@@ -1,0 +1,205 @@
+# PATINA — An Antique Mall Story
+
+Original 2D visual-novel management game for Android (landscape), built in **Godot 4.3** (GDScript, `gl_compatibility` renderer so it runs on low-end phones).
+
+You inherit a stall-and-a-half and a mountain of debt at **The Magpie's Nest**, a sleepy antique mall in the river town of **Larkspur Falls**, from your late great-aunt Rosalind. You have one season (12 weeks) to make the mall's back-rent payments, rebuild your booth's name, and figure out what Rosalind was really hunting for in her last notebook.
+
+The scope/quality benchmark is the genre of storage-unit-flipping sims (bid, uncover, appraise, clean, resell, upgrade). We do NOT copy any existing game's name, characters, art, UI or text. Our angle: everything is presented as a warm, illustrated 2D visual novel with real characters, and sourcing is broader than storage units.
+
+---
+
+## 1. Core loop
+
+```
+ Morning (Hub: town map / office)
+   ├─ Go SOURCING (costs time + gas money)
+   │    ├─ Thrift store        cheap, mostly junk, rare sleepers, fixed prices, "dig" bins
+   │    ├─ Antique store       expensive, higher quality odds, haggle with owner
+   │    ├─ Estate sale (pop-up event, only on certain days)  rooms to explore, family stories, haggle
+   │    ├─ Online marketplace ("Swapline")  listings w/ blurry photos, message sellers, scam risk, pickup
+   │    └─ Storage auction (event days)  peek at the unit, bid vs rival NPCs w/ tells, then uncover contents
+   ├─ WORKSHOP   clean & repair minigames, then the item sits on the bench for real game-time
+   │             (15 min → days depending on rarity/size). Appraise with tools.
+   ├─ NOTEBOOK   Rosalind's notebook: historical price info, set checklists, customer notes
+   ├─ BOOTH      curate your booth (place items, price tags, display quality)
+   │             → customers visit, browse, haggle (VN scenes), buy
+   ├─ SWAPLINE   list items online to sell faster (fees, lowballers)
+   └─ OFFICE     decorate office/workshop (cosmetic + small buffs), pick PERKS
+ Night: story beat / next day. Weekly rent due every 7th day.
+```
+
+### Key design pillars (from Monti)
+- Antique store is the most expensive source, but has the highest chance of high-quality items.
+- **Sets**: many items belong to sets (e.g. 4 "Hollis Bluebird" teacups + teapot + creamer). Sell singly, or complete the set for a big multiplier.
+- **Customers** have 1–3 favourite item categories and **traits** that shape buying (e.g. *Knows Their Worth*: won't pay more than 10% over market value; *Looking for The One*: only buys a specific type at top condition & cleanliness; *Bargain Hunter*, *Impulse Buyer*, *Collector*, *Decorator*…). After 2–3 purchases they become regulars and bring **specific requests** (commissions) with a reward.
+- **Condition & cleanliness**: items arrive damaged and/or dirty. **Clean** and **repair** minigames, then workshop time (15 min to TBD hours/days by rarity/size).
+- **Notebook** helps with historical price info (price ranges you have observed/researched).
+- **Online listing** on the fictional marketplace **Swapline** to move items faster.
+- **Decorate** workshop/office.
+- **Perks** to specialise in categories (art, furniture, trinkets, clothing, etc.).
+
+---
+
+## 2. Tech contract (ALL parts must follow)
+
+- Godot **4.3-stable**. Base resolution **1280×720**, stretch mode `canvas_items`, aspect `expand`. Landscape. Every interaction must be touch-friendly: tap targets ≥ 64 px, no hover-only information, no right-click, no keyboard required.
+- GDScript only. Static typing encouraged. No C#, no GDExtension, no external addons.
+- **No external art assets.** All art is original vector SVG written by hand (by us) under `art/`, or procedural drawing in `_draw()`. SVGs are imported by Godot as textures. Keep each SVG < 60 KB.
+- Fonts (OFL, in `fonts/`): `PlayfairDisplay-Variable.ttf` (titles), `Lora-Variable.ttf` (VN body text), `Nunito-Variable.ttf` (UI), `PatrickHand-Regular.ttf` (handwriting: notebook, price tags).
+- Each part owns its own directories (see §6). Do not edit another part's files; if you need something from another part, use the autoload APIs below, or add a clearly marked `TODO(integration):` comment.
+- Shared autoloads (in `autoload/`) — API is fixed; implementations may be extended by the owner listed:
+
+| Autoload | Owner | Purpose |
+|---|---|---|
+| `GameState` | P8 (stub by lead) | money, day/time clock, inventory, booth, flags, relationships, perks, decor, save/load |
+| `ItemDB` | P3 | item catalogue, sets, value/appraisal math, item instance creation |
+| `VN` | P1 | visual novel runner: backgrounds, portraits, dialogue, choices |
+| `Router` | lead | scene switching with fade |
+| `Palette` | P1 | shared colours/fonts/theme helpers |
+| `ShotRunner` | lead | screenshot/test harness (dev only) |
+
+### 2.1 GameState (autoload/game_state.gd)
+```
+var money: int                      # cents NOT used; whole dollars
+var day: int                        # 1-based
+var minute: int                     # minutes since midnight, day starts 480 (8:00), ends 1260 (21:00)
+var reputation: int                 # 0..100
+var inventory: Array[Dictionary]    # item INSTANCES (see ItemDB.make_instance)
+var booth: Array                    # slot index -> instance uid or ""   (size grows with upgrades)
+var flags: Dictionary               # story flags, arbitrary
+var relationships: Dictionary       # npc_id -> int affinity
+var customers: Dictionary           # customer_id -> {purchases:int, regular:bool, request:Dictionary|null}
+var perks: Array[String]
+var decor: Dictionary               # slot -> decor_id
+var notebook: Dictionary            # item_id -> {seen_prices:Array[int], researched:bool}
+var workshop_jobs: Array[Dictionary]# {uid, kind:"clean"|"repair"|"restore", done_at_abs_minute:int}
+signal money_changed(v); signal time_changed(day, minute); signal inventory_changed()
+func add_money(d:int, reason:="") ; func spend(cost:int) -> bool
+func advance_time(minutes:int)     # may roll the day over; completes workshop jobs
+func abs_minute() -> int           # day*1440+minute
+func add_item(inst:Dictionary); func remove_item(uid:String); func get_item(uid) -> Dictionary
+func set_flag(k, v:=true); func flag(k) -> Variant
+func save_game(slot:=0); func load_game(slot:=0) -> bool; func new_game()
+func load_preset(name:String)      # dev presets for screenshots: "new", "midgame", "rich"
+```
+
+### 2.2 Item instances (owned by P3 / ItemDB)
+Catalogue in `data/items.json`. An **instance** is a Dictionary:
+```
+{ uid:"i_000123", id:"hollis_bluebird_teacup", quality: 0..1 (hidden true quality / authenticity of the piece),
+  condition: 0..100 (damage; 100 = perfect), dirt: 0..100 (0 = spotless),
+  authentic: bool (false = reproduction/fake), appraised: bool, est_low:int, est_high:int,
+  provenance: String (optional story text), source: "thrift"|"antique"|"estate"|"online"|"auction",
+  paid:int, ask_price:int }
+```
+`ItemDB` API:
+```
+func get_def(id) -> Dictionary          # name, category, subcategory, era, maker, base_value, rarity(1..5), size("s","m","l"), set_id, tells[], art path
+func all_ids() -> Array
+func make_instance(id, source:String, rng:RandomNumberGenerator, quality_bias:=0.0) -> Dictionary
+func roll_item(source:String, rng, filters:={}) -> Dictionary   # source-aware loot tables
+func market_value(inst) -> int          # true value given condition/dirt/authenticity
+func set_bonus(set_id, owned_uids:Array) -> float
+func art(id) -> Texture2D
+```
+Categories (perks key off these): `furniture, art, glass_ceramics, trinkets, jewelry, clothing, toys, books_paper, clocks_tech, kitchenware, tools_signs`.
+
+### 2.3 VN (autoload/vn.gd, owned by P1)
+A CanvasLayer overlay usable from any scene.
+```
+func play(script_id:String, label:="") -> void   # await VN.play("ch1_intro") ; scripts in data/story/*.vn
+func say(speaker:String, text:String, expr:="") -> void   # await, for quick inline lines from gameplay code
+func ask(prompt:String, options:Array[String], speaker:="") -> int  # await, returns index
+func show_char(id, expr:="neutral", pos:="center"); func hide_char(id); func set_bg(id) # id -> res://art/backgrounds/<id>.svg
+signal line_shown(speaker, text); signal finished(script_id)
+var active: bool
+```
+#### `.vn` script format (plain text, one command per line)
+```
+# comment
+label start
+bg mall_exterior                 # set background (fade)
+show dot smile left              # show character id, expression, position left|center|right|farleft|farright
+hide dot
+dot: Text the character says.    # speaker id from data/cast.json; "you:" = player, "narrator:" or no prefix = narration
+dot[worried]: Text with an expression change.
+"Plain narration line in quotes or without speaker."
+choice
+  "Option one" -> label_a
+  "Option two" -> label_b  [if flag:met_vivian]  [set flag:x=1]  [rel vivian+1]
+jump label_c
+if flag:met_vivian -> label_d
+set flag:met_vivian=1
+rel dot+2
+money +50
+call some_gameplay_hook arg1 arg2    # emits VN.hook(name, args) for gameplay code to handle
+wait 0.5
+sfx name                          # optional, may be a no-op
+end
+```
+Characters are defined in `data/cast.json`: `{ id: {name, color, portrait_dir:"res://art/characters/<id>/", expressions:[...]} }`. Portraits are `art/characters/<id>/<expr>.svg`, bust-up, 600×900 canvas, character facing roughly 3/4, consistent baseline.
+
+### 2.4 Router
+```
+func goto(key:String, params:={})   # keys: title, hub, office, workshop, notebook, booth,
+                                    #       venue_thrift, venue_antique, venue_estate, venue_online, venue_auction
+var params: Dictionary              # params of the current scene
+```
+Scene map is in `autoload/router.gd` `SCENES` dict → `res://scenes/<...>/<name>.tscn`. Every scene root must work when loaded directly (use `GameState` defaults).
+
+### 2.5 Screenshot / test harness (owned by lead — use it, don't modify)
+Run:
+```
+tools/shot.sh <shotscript.gd> [outdir]
+```
+It copies the project to a private temp dir (so parallel agents don't clash), imports, then runs the game under Xvfb with `--shotscript=res://<path>`. A shotscript extends `res://tools/shot_script_base.gd` and overrides `run()`; it can `await goto("booth")`, `await wait(1.0)`, `await shot("booth_full")`, `tap(Vector2)`, `press_button("Text")`, set `GameState` fields, etc. PNGs go to `outdir` (default `shots/<scriptname>/`, git-ignored). `tools/test.sh <test.gd>` runs headless logic tests (extends `res://tools/test_base.gd`).
+
+Every part MUST ship at least one shotscript in `tests/shots/` that walks through the part's main screens/flow and screenshots each meaningful state, so critics can review real output.
+
+---
+
+## 3. Art direction (all art parts follow)
+
+- **Look**: warm, cosy "golden-hour antique shop" illustration. Flat vector shapes with soft shading layers (2–3 tones per material), subtle paper grain via low-opacity pattern, rounded friendly silhouettes, clear outlines in a dark warm brown (`#3b2a20`, 3–4 px at 1280×720), not pure black.
+- **Palette** (Palette autoload exposes these):
+  - ink `#3b2a20`, paper `#f4ead7`, paper_dark `#e6d5b5`, wood `#8a5a3b`, wood_dark `#5e3b26`,
+  - brass `#c9a24a`, sage `#8fa58a`, teal `#2f6f73`, rose `#c46a5a`, plum `#6b4a6e`, night `#24303f`
+  - money green `#4f8a4b`, danger `#b84a3a`.
+- **UI**: paper cards with torn/deckled edges, brass-framed buttons, price tags on string, handwritten notes (PatrickHand) for notebook & tags; serif (Lora) dialogue text on a semi-opaque paper dialogue box with the speaker's name on a coloured ribbon tab. Smooth tweens (0.15–0.35 s), button press squash, item "pop" when revealed.
+- **Characters**: grounded, adult, diverse, expressive; each with a strong silhouette and signature colour/prop.
+
+## 4. Cast (original)
+| id | Name | Role | Signature |
+|---|---|---|---|
+| you | (player, named at start; not drawn) | heir to Rosalind's booth | — |
+| dot | Dorothea "Dot" Kessler, 71 | Rosalind's old partner, mall manager, appraisal mentor, dry wit | loupe on a chain, cardigan, silver bob |
+| benny | Benedict "Benny" Okafor, 26 | online reseller, Swapline whiz, friendly rival/best friend | snapback, phone, bomber jacket |
+| vivian | Vivian Thorne, 40s | owner of Thorne Fine Antiques, polished rival who bids against you | camel coat, pearl earrings, red lipstick |
+| gus | Augustin "Gus" Pellerin, 60s | storage auctioneer, rapid-fire patter | bolo tie, cowboy hat, clipboard |
+| marisol | Marisol Reyes, 30s | runs pop-up estate sales, kind, carries family stories | headscarf, clipboard, lanyard |
+| ike | Isaac "Ike" Mendel, 50s | manager of Second Chances thrift, gruff softie | apron, reading glasses on head |
+| june | June Albright, 60s | owner of Albright's Antiques (antique store), proud, sharp haggler | brooch, cat-eye glasses |
+| Customers | ~10 distinct customers with traits & favourites (P7 designs and draws them in `art/customers/`) | | |
+
+Story: 12-week season, ~3 chapters. Mystery thread: Rosalind's notebook references "the Larkspur Set" — a scattered set of pieces from the town's old pottery; completing it is the season's climax. Vivian wants it too.
+
+## 5. Economy targets (rough)
+- Starting money $400. Rent $350/week rising to $600 by week 12. Day = 08:00–21:00 (780 game minutes).
+- Travel: thrift 30 min, antique store 30 min, estate 60 min, auction 60 min, online pickup 45 min.
+- Typical flips: thrift buy $2–40 sells $10–300; antique store buy $40–600 sells $80–1500; auction unit $50–1200 contains 6–14 items.
+- Sets: completed set value = sum × 1.6–2.5.
+
+## 6. Parts & ownership
+
+| Part | Owns |
+|---|---|
+| P1 VN engine, UI theme, title/save | `autoload/vn.gd`, `autoload/palette.gd`, `vn/`, `ui/`, `scenes/title/` , `data/cast.json`|
+| P2 Cast & backgrounds art | `art/characters/`, `art/backgrounds/` |
+| P3 Item catalogue, item art, notebook | `autoload/item_db.gd`, `data/items.json`, `data/sets.json`, `art/items/`, `scenes/notebook/` |
+| P4 Workshop: appraise, clean & repair minigames, bench timers | `scenes/workshop/` |
+| P5 Auction + Estate sale | `scenes/venues/auction/`, `scenes/venues/estate/` |
+| P6 Thrift + Antique store + Swapline buying | `scenes/venues/thrift/`, `scenes/venues/antique_store/`, `scenes/venues/online/` |
+| P7 Booth, customers, haggling, Swapline selling | `scenes/booth/`, `data/customers.json`, `art/customers/` |
+| P8 Hub/day loop, story, perks, office decor, GameState | `autoload/game_state.gd`, `scenes/hub/`, `scenes/office/`, `data/story/`, `data/perks.json`, `data/decor.json` |
+
+Each part also owns `tests/shots/<part>_*.gd` and `tests/<part>_*.gd`.

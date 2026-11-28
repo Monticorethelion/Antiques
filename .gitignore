@@ -1,0 +1,8 @@
+.godot/
+shots/
+*.tmp
+/android/
+export/
+*.apk
+*.aab
+.tools/
