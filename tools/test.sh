@@ -8,7 +8,7 @@ WORK="$(mktemp -d /tmp/patina-test-XXXXXX)"
 tar -C "$ROOT" --exclude=./.git --exclude=./shots --exclude=./.godot --exclude=./.tools -cf - . | tar -C "$WORK" -xf -
 timeout 300 "$GODOT" --headless --path "$WORK" --import >"$WORK/import.log" 2>&1 || true
 grep -E "SCRIPT ERROR|Parse Error" "$WORK/import.log" | head -20
-timeout 300 "$GODOT" --headless --path "$WORK" -- --testscript="res://$SCRIPT" 2>&1 | grep -v -E "ALSA|audio" | tail -60
+timeout 300 "$GODOT" --headless --audio-driver Dummy --path "$WORK" -- --testscript="res://$SCRIPT" 2>&1 | grep -v -E "ALSA|audio" | tail -60
 CODE=${PIPESTATUS[0]}
 rm -rf "$WORK"
 exit $CODE

@@ -1,0 +1,121 @@
+class_name PModal
+extends CanvasLayer
+## Base for modal pop-ups: dims the screen, centres a PaperPanel, pops it in, and frees itself
+## on close. Subclasses fill `body` (a VBoxContainer inside the panel) in _build().
+##   var m := PModal.new(); m.panel_size = Vector2(640, 0); get_tree().root.add_child(m)
+##   var result = await m.closed
+## Tapping the dimmed backdrop closes with `dismiss_result` when `dismissable` is true.
+
+signal closed(result: Variant)
+
+var panel: PaperPanel
+var body: VBoxContainer
+var dimmer: ColorRect
+var panel_size := Vector2(620, 0)
+var dismissable := true
+var dismiss_result: Variant = null
+var _wrap: Control
+var _closing := false
+
+func _init() -> void:
+	layer = 70
+	add_to_group("patina_modal")
+	process_mode = Node.PROCESS_MODE_ALWAYS
+
+func _ready() -> void:
+	dimmer = ColorRect.new()
+	dimmer.color = Color(Palette.NIGHT, 0.0)
+	dimmer.set_anchors_preset(Control.PRESET_FULL_RECT)
+	dimmer.mouse_filter = Control.MOUSE_FILTER_STOP
+	dimmer.gui_input.connect(_on_dimmer_input)
+	add_child(dimmer)
+	var cc := CenterContainer.new()
+	cc.set_anchors_preset(Control.PRESET_FULL_RECT)
+	cc.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(cc)
+	_wrap = Control.new()
+	_wrap.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	cc.add_child(_wrap)
+	panel = PaperPanel.new()
+	panel.look = "card"
+	panel.padding = 34
+	panel.custom_minimum_size = panel_size
+	panel.mouse_filter = Control.MOUSE_FILTER_STOP
+	_wrap.add_child(panel)
+	body = VBoxContainer.new()
+	body.add_theme_constant_override("separation", 14)
+	panel.add_child(body)
+	_build()
+	panel.minimum_size_changed.connect(_fit)
+	_wrap.modulate.a = 0.0
+	await get_tree().process_frame
+	_fit()
+	_wrap.pivot_offset = _wrap.size * 0.5
+	_wrap.scale = Vector2(0.92, 0.92)
+	var tw := create_tween().set_parallel(true)
+	tw.tween_property(dimmer, "color:a", 0.55, 0.22)
+	tw.tween_property(_wrap, "modulate:a", 1.0, 0.18)
+	tw.tween_property(_wrap, "scale", Vector2.ONE, 0.32).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+
+func _fit() -> void:
+	_wrap.custom_minimum_size = panel.get_combined_minimum_size()
+	panel.size = _wrap.custom_minimum_size
+	_wrap.pivot_offset = _wrap.custom_minimum_size * 0.5
+
+## Override to add content to `body`.
+func _build() -> void:
+	pass
+
+func _on_dimmer_input(e: InputEvent) -> void:
+	if dismissable and e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT:
+		close(dismiss_result)
+
+func close(result: Variant = null) -> void:
+	if _closing:
+		return
+	_closing = true
+	var tw := create_tween().set_parallel(true)
+	tw.tween_property(dimmer, "color:a", 0.0, 0.18)
+	tw.tween_property(_wrap, "modulate:a", 0.0, 0.16)
+	tw.tween_property(_wrap, "scale", Vector2(0.95, 0.95), 0.16)
+	await tw.finished
+	closed.emit(result)
+	queue_free()
+
+# --- shared builders for subclasses ---------------------------------------------
+func heading(txt: String, size: int = 34) -> Label:
+	var l := Palette.label(txt, Palette.font_title_bold, size, Palette.INK)
+	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	return l
+
+func ornament() -> Control:
+	var o := Control.new()
+	o.custom_minimum_size = Vector2(0, 14)
+	o.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	o.draw.connect(func():
+		var c := Vector2(o.size.x * 0.5, 7)
+		o.draw_line(c - Vector2(120, 0), c - Vector2(12, 0), Palette.BRASS_DARK, 1.5, true)
+		o.draw_line(c + Vector2(12, 0), c + Vector2(120, 0), Palette.BRASS_DARK, 1.5, true)
+		o.draw_colored_polygon(PackedVector2Array([c + Vector2(0, -6), c + Vector2(7, 0), c + Vector2(0, 6), c + Vector2(-7, 0)]), Palette.BRASS)
+		o.draw_circle(c - Vector2(126, 0), 2.5, Palette.BRASS_DARK)
+		o.draw_circle(c + Vector2(126, 0), 2.5, Palette.BRASS_DARK))
+	return o
+
+func para(txt: String, size: int = 21, width: float = 0.0) -> RichTextLabel:
+	var r := RichTextLabel.new()
+	r.bbcode_enabled = true
+	r.fit_content = true
+	r.scroll_active = false
+	r.text = txt
+	r.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	r.add_theme_font_size_override("normal_font_size", size)
+	r.add_theme_font_size_override("italics_font_size", size)
+	r.add_theme_font_size_override("bold_font_size", size)
+	r.add_theme_constant_override("line_separation", 4)
+	if width > 0:
+		r.custom_minimum_size.x = width
+	return r
+
+static func root_add(n: Node) -> void:
+	var tree := Engine.get_main_loop() as SceneTree
+	tree.root.add_child(n)

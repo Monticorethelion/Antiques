@@ -16,7 +16,7 @@ tar -C "$ROOT" --exclude=./.git --exclude=./shots --exclude=./.godot --exclude=.
 if [ -d "$CACHE/.godot" ]; then cp -r "$CACHE/.godot" "$WORK/.godot" 2>/dev/null || true; fi
 timeout 300 "$GODOT" --headless --path "$WORK" --import >"$WORK/import.log" 2>&1 || true
 grep -E "ERROR|SCRIPT ERROR|Parse Error" "$WORK/import.log" | grep -v -E "audio|ALSA" | head -20
-timeout "${SHOT_WALL:-300}" xvfb-run -a -s "-screen 0 1280x720x24" "$GODOT" --path "$WORK" --rendering-driver opengl3 \
+timeout "${SHOT_WALL:-300}" xvfb-run -a -s "-screen 0 1280x720x24" "$GODOT" --path "$WORK" --rendering-driver opengl3 --audio-driver Dummy \
   --resolution 1280x720 -- --shotscript="res://$SCRIPT" --shotdir="$OUT" 2>&1 \
   | grep -v -E "ALSA|audio_driver|audio drivers|audio_server|^\s*at: init|^\s*at: initialize" | tail -60
 CODE=${PIPESTATUS[0]}

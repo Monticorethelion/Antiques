@@ -1,0 +1,1649 @@
+{
+ "items": {
+  "hollis_bluebird_teacup": {
+   "id": "hollis_bluebird_teacup",
+   "name": "Hollis Bluebird Teacup",
+   "category": "glass_ceramics",
+   "subcategory": "teacup",
+   "era": "1950s",
+   "maker": "Hollis & Wren Potteries",
+   "base_value": 28,
+   "rarity": 2,
+   "size": "s",
+   "set_id": "hollis_bluebird",
+   "tells": [
+    "Back-stamp: a wren on a branch in blue",
+    "Bluebird transfer faces left on genuine cups",
+    "Handle has a small thumb-rest"
+   ],
+   "repro_chance": 0.08,
+   "flavour": "Thousands made, and yet a full set is surprisingly hard to find.",
+   "workshop_minutes": 20
+  },
+  "larkspur_teapot": {
+   "id": "larkspur_teapot",
+   "name": "Larkspur 'Falls' Teapot",
+   "category": "glass_ceramics",
+   "subcategory": "teapot",
+   "era": "1920s",
+   "maker": "Larkspur Pottery Works",
+   "base_value": 440,
+   "rarity": 5,
+   "size": "m",
+   "set_id": "larkspur",
+   "tells": [
+    "Impressed mark under the foot: a three-petal spur over 'LPW'",
+    "Celadon glaze pools darker in the crevices, never flat",
+    "Each larkspur spike is hand-painted, no two alike",
+    "Reproductions have a printed (not impressed) mark and a heavy, cold body"
+   ],
+   "repro_chance": 0.14,
+   "flavour": "Rosalind circled this one twice. The lid fits so snugly it sighs when you lift it.",
+   "workshop_minutes": 90
+  },
+  "larkspur_creamer": {
+   "id": "larkspur_creamer",
+   "name": "Larkspur 'Falls' Creamer",
+   "category": "glass_ceramics",
+   "subcategory": "creamer",
+   "era": "1920s",
+   "maker": "Larkspur Pottery Works",
+   "base_value": 220,
+   "rarity": 4,
+   "size": "s",
+   "set_id": "larkspur",
+   "tells": [
+    "Spout has a tiny thumb-dent from the potter",
+    "Gilt rim line is worn thin where lips touched it",
+    "Impressed spur mark under the base"
+   ],
+   "repro_chance": 0.14,
+   "flavour": "Small enough to hide in a coat pocket. Somebody once did.",
+   "workshop_minutes": 45
+  },
+  "larkspur_sugar_bowl": {
+   "id": "larkspur_sugar_bowl",
+   "name": "Larkspur 'Falls' Sugar Bowl",
+   "category": "glass_ceramics",
+   "subcategory": "sugar bowl",
+   "era": "1920s",
+   "maker": "Larkspur Pottery Works",
+   "base_value": 240,
+   "rarity": 4,
+   "size": "s",
+   "set_id": "larkspur",
+   "tells": [
+    "Lid finial is a closed larkspur bud",
+    "Twin handles are pulled, not moulded: slightly different sizes",
+    "Unglazed foot ring shows pinkish river clay"
+   ],
+   "repro_chance": 0.14,
+   "flavour": "Still smells faintly of sugar cubes and cedar drawers.",
+   "workshop_minutes": 45
+  },
+  "hollis_bluebird_saucer": {
+   "id": "hollis_bluebird_saucer",
+   "name": "Hollis Bluebird Saucer",
+   "category": "glass_ceramics",
+   "subcategory": "saucer",
+   "era": "1950s",
+   "maker": "Hollis & Wren Potteries",
+   "base_value": 14,
+   "rarity": 1,
+   "size": "s",
+   "set_id": "hollis_bluebird",
+   "tells": [
+    "Two bluebirds chase each other around the rim",
+    "Ring of twelve dots inside the band",
+    "Wren back-stamp, sometimes faint"
+   ],
+   "repro_chance": 0.05,
+   "flavour": "Every grandmother in the valley had a stack of these.",
+   "workshop_minutes": 15
+  },
+  "larkspur_cake_stand": {
+   "id": "larkspur_cake_stand",
+   "name": "Larkspur 'Falls' Cake Stand",
+   "category": "glass_ceramics",
+   "subcategory": "cake stand",
+   "era": "1920s",
+   "maker": "Larkspur Pottery Works",
+   "base_value": 380,
+   "rarity": 5,
+   "size": "m",
+   "set_id": "larkspur",
+   "tells": [
+    "Rim ring of fourteen tiny painted flowers",
+    "Pedestal is thrown separately and joined: look for the seam",
+    "Stilt marks under the plate from the kiln"
+   ],
+   "repro_chance": 0.12,
+   "flavour": "Made for the town's 1924 centenary picnic, if the stories are true.",
+   "workshop_minutes": 90
+  },
+  "larkspur_vase": {
+   "id": "larkspur_vase",
+   "name": "Larkspur Iris-Neck Vase",
+   "category": "glass_ceramics",
+   "subcategory": "vase",
+   "era": "1920s",
+   "maker": "Larkspur Pottery Works",
+   "base_value": 560,
+   "rarity": 5,
+   "size": "m",
+   "set_id": "larkspur",
+   "tells": [
+    "Tall spikes painted in three violets, never two",
+    "Glaze crazing is fine and even, like frost",
+    "Base is signed with a painter's initial beside the spur mark",
+    "Fakes often use a bright modern purple"
+   ],
+   "repro_chance": 0.16,
+   "flavour": "The showpiece of the set. Rosalind's notes call it 'the keystone'.",
+   "workshop_minutes": 90
+  },
+  "hollis_bluebird_teapot": {
+   "id": "hollis_bluebird_teapot",
+   "name": "Hollis Bluebird Teapot",
+   "category": "glass_ceramics",
+   "subcategory": "teapot",
+   "era": "1950s",
+   "maker": "Hollis & Wren Potteries",
+   "base_value": 110,
+   "rarity": 3,
+   "size": "m",
+   "set_id": "hollis_bluebird",
+   "tells": [
+    "Large bluebird transfer, wing slightly lifted",
+    "Strainer holes inside the spout are hand-punched",
+    "Lid has a small vent hole"
+   ],
+   "repro_chance": 0.1,
+   "flavour": "The pot that most often broke, which is why it's worth the most.",
+   "workshop_minutes": 60
+  },
+  "hollis_bluebird_creamer": {
+   "id": "hollis_bluebird_creamer",
+   "name": "Hollis Bluebird Creamer",
+   "category": "glass_ceramics",
+   "subcategory": "creamer",
+   "era": "1950s",
+   "maker": "Hollis & Wren Potteries",
+   "base_value": 36,
+   "rarity": 2,
+   "size": "s",
+   "set_id": "hollis_bluebird",
+   "tells": [
+    "Band of cobalt under the rim, thin band at the foot",
+    "Wren back-stamp",
+    "Pinched pouring lip"
+   ],
+   "repro_chance": 0.08,
+   "flavour": "Fits perfectly in the palm. Pours without a single drip.",
+   "workshop_minutes": 20
+  },
+  "uranium_candy_dish": {
+   "id": "uranium_candy_dish",
+   "name": "Glow-Green Candy Dish",
+   "category": "glass_ceramics",
+   "subcategory": "pressed glass",
+   "era": "1930s",
+   "maker": "Sorrel Glassworks",
+   "base_value": 70,
+   "rarity": 3,
+   "size": "s",
+   "set_id": null,
+   "tells": [
+    "Glows bright green under a blacklight",
+    "Mould seams run up the ribs",
+    "Scalloped rim is fire-polished smooth",
+    "Modern copies glow weakly or not at all"
+   ],
+   "repro_chance": 0.2,
+   "flavour": "Sorrel Glassworks added a pinch of something unusual to its batch. Keep a blacklight handy.",
+   "workshop_minutes": 20
+  },
+  "souvenir_mug": {
+   "id": "souvenir_mug",
+   "name": "Larkspur Falls Souvenir Mug",
+   "category": "glass_ceramics",
+   "subcategory": "mug",
+   "era": "1980s",
+   "maker": "Gift-shop stock",
+   "base_value": 5,
+   "rarity": 1,
+   "size": "s",
+   "set_id": null,
+   "tells": [
+    "Printed decal, not painted",
+    "Chip on the rim",
+    "Coffee stain rings inside"
+   ],
+   "repro_chance": 0.0,
+   "flavour": "A cartoon of the falls, faded by a thousand dishwasher cycles. Somebody loved it.",
+   "workshop_minutes": 15
+  },
+  "tin_robot": {
+   "id": "tin_robot",
+   "name": "Whirligig Tin Robot 'Major Sprocket'",
+   "category": "toys",
+   "subcategory": "tin toy",
+   "era": "1950s",
+   "maker": "Whirligig Works",
+   "base_value": 150,
+   "rarity": 3,
+   "size": "s",
+   "set_id": "whirligig",
+   "tells": [
+    "Lithographed tin, not painted: look for tiny printed dots",
+    "Folded metal tabs hold the body together",
+    "Pinwheel badge on the chest",
+    "Reproductions use shiny new tin and Phillips screws"
+   ],
+   "repro_chance": 0.25,
+   "flavour": "Walks three steps, sparks behind the visor, then sits down for a think.",
+   "workshop_minutes": 45
+  },
+  "tin_rocket": {
+   "id": "tin_rocket",
+   "name": "Whirligig 'Starhopper' Rocket",
+   "category": "toys",
+   "subcategory": "tin toy",
+   "era": "1950s",
+   "maker": "Whirligig Works",
+   "base_value": 130,
+   "rarity": 3,
+   "size": "s",
+   "set_id": "whirligig",
+   "tells": [
+    "Friction motor whirrs when the base is rolled",
+    "Portholes are celluloid, slightly yellowed",
+    "Pinwheel badge low on the fuselage"
+   ],
+   "repro_chance": 0.25,
+   "flavour": "Built for a moon nobody had visited yet.",
+   "workshop_minutes": 45
+  },
+  "tin_mouse": {
+   "id": "tin_mouse",
+   "name": "Whirligig Clockwork Mouse",
+   "category": "toys",
+   "subcategory": "wind-up toy",
+   "era": "1950s",
+   "maker": "Whirligig Works",
+   "base_value": 48,
+   "rarity": 2,
+   "size": "s",
+   "set_id": null,
+   "tells": [
+    "Winding key stamped with a tiny pinwheel",
+    "Felt ears often missing",
+    "Wheels hidden under a red skirt"
+   ],
+   "repro_chance": 0.2,
+   "flavour": "Scurries in a perfect figure-eight, if wound exactly six times.",
+   "workshop_minutes": 30
+  },
+  "tin_carousel": {
+   "id": "tin_carousel",
+   "name": "Whirligig Musical Carousel",
+   "category": "toys",
+   "subcategory": "tin toy",
+   "era": "1950s",
+   "maker": "Whirligig Works",
+   "base_value": 190,
+   "rarity": 4,
+   "size": "s",
+   "set_id": "whirligig",
+   "tells": [
+    "Canopy spins when the knob is pressed",
+    "Three tin horses on brass-coloured poles",
+    "Pinwheel badge on the canopy",
+    "Music comb inside the drum: count the teeth"
+   ],
+   "repro_chance": 0.25,
+   "flavour": "Plays half a waltz, then thinks better of it.",
+   "workshop_minutes": 60
+  },
+  "teddy_bear": {
+   "id": "teddy_bear",
+   "name": "Mohair Teddy Bear",
+   "category": "toys",
+   "subcategory": "plush",
+   "era": "1930s",
+   "maker": "Bramble & Co.",
+   "base_value": 95,
+   "rarity": 3,
+   "size": "s",
+   "set_id": null,
+   "tells": [
+    "Excelsior (wood-wool) stuffing crunches when squeezed",
+    "Boot-button eyes",
+    "Jointed limbs with card discs",
+    "A darned patch tells you he was loved"
+   ],
+   "repro_chance": 0.15,
+   "flavour": "Answers to 'Bartholomew'. He's been through some things.",
+   "workshop_minutes": 60
+  },
+  "whirligig_spinning_top": {
+   "id": "whirligig_spinning_top",
+   "name": "Whirligig Humming Top",
+   "category": "toys",
+   "subcategory": "tin toy",
+   "era": "1950s",
+   "maker": "Whirligig Works",
+   "base_value": 60,
+   "rarity": 2,
+   "size": "s",
+   "set_id": "whirligig",
+   "tells": [
+    "Plunger handle is turned wood",
+    "Hums a low note when spun",
+    "Lithographed stripes in red, yellow and blue"
+   ],
+   "repro_chance": 0.2,
+   "flavour": "Pump the plunger and the whole booth hums along.",
+   "workshop_minutes": 30
+  },
+  "odette_hand_mirror": {
+   "id": "odette_hand_mirror",
+   "name": "Odette Hand Mirror",
+   "category": "trinkets",
+   "subcategory": "vanity",
+   "era": "1930s",
+   "maker": "Maison Odette",
+   "base_value": 80,
+   "rarity": 3,
+   "size": "s",
+   "set_id": "odette",
+   "tells": [
+    "Jade-green enamel over brass",
+    "Gilt fan motif at the neck",
+    "Bevelled glass with silvering spots at the edge"
+   ],
+   "repro_chance": 0.18,
+   "flavour": "Odette vanity pieces were sold one by one at the old department store. Few women owned all four.",
+   "workshop_minutes": 30
+  },
+  "odette_hairbrush": {
+   "id": "odette_hairbrush",
+   "name": "Odette Hairbrush",
+   "category": "trinkets",
+   "subcategory": "vanity",
+   "era": "1930s",
+   "maker": "Maison Odette",
+   "base_value": 48,
+   "rarity": 2,
+   "size": "s",
+   "set_id": "odette",
+   "tells": [
+    "Boar bristles set in tidy rows",
+    "Gilt sunburst on the back",
+    "Enamel chips easily at the paddle edge"
+   ],
+   "repro_chance": 0.18,
+   "flavour": "A single silver hair still tangled in the bristles.",
+   "workshop_minutes": 30
+  },
+  "odette_powder_jar": {
+   "id": "odette_powder_jar",
+   "name": "Odette Powder Jar",
+   "category": "trinkets",
+   "subcategory": "vanity",
+   "era": "1930s",
+   "maker": "Maison Odette",
+   "base_value": 58,
+   "rarity": 2,
+   "size": "s",
+   "set_id": "odette",
+   "tells": [
+    "Fan finial on the lid",
+    "Frosted glass with a band of gilt diamonds",
+    "Traces of rose-pink powder inside"
+   ],
+   "repro_chance": 0.18,
+   "flavour": "Open it and the room smells of 1934.",
+   "workshop_minutes": 30
+  },
+  "odette_atomiser": {
+   "id": "odette_atomiser",
+   "name": "Odette Perfume Atomiser",
+   "category": "trinkets",
+   "subcategory": "vanity",
+   "era": "1930s",
+   "maker": "Maison Odette",
+   "base_value": 90,
+   "rarity": 3,
+   "size": "s",
+   "set_id": "odette",
+   "tells": [
+    "Cut-glass rays meet at the base",
+    "Silk-covered bulb with gilt tassel",
+    "Perished bulbs are common: check for cracks"
+   ],
+   "repro_chance": 0.2,
+   "flavour": "Still holds a ghost of violet scent.",
+   "workshop_minutes": 45
+  },
+  "music_box": {
+   "id": "music_box",
+   "name": "Ballerina Music Box",
+   "category": "trinkets",
+   "subcategory": "music box",
+   "era": "1900s",
+   "maker": "Nightingale Music Box Co.",
+   "base_value": 170,
+   "rarity": 3,
+   "size": "s",
+   "set_id": null,
+   "tells": [
+    "Pinned cylinder movement, not a cheap disc",
+    "Inlaid lid with a brass escutcheon",
+    "The dancer's spindle should spin freely",
+    "Later copies use a plastic dancer"
+   ],
+   "repro_chance": 0.12,
+   "flavour": "Plays a lullaby nobody in town can name.",
+   "workshop_minutes": 90
+  },
+  "ceramic_poodle": {
+   "id": "ceramic_poodle",
+   "name": "Pink Ceramic Poodle",
+   "category": "trinkets",
+   "subcategory": "figurine",
+   "era": "1960s",
+   "maker": "Gift-shop stock",
+   "base_value": 8,
+   "rarity": 1,
+   "size": "s",
+   "set_id": null,
+   "tells": [
+    "Slip-cast, hollow and light",
+    "Gold collar is a cheap lustre",
+    "Chip on the base"
+   ],
+   "repro_chance": 0.0,
+   "flavour": "Gaudy, glorious and absolutely somebody's favourite thing.",
+   "workshop_minutes": 15
+  },
+  "postcard_falls": {
+   "id": "postcard_falls",
+   "name": "Postcard: The Falls",
+   "category": "books_paper",
+   "subcategory": "postcard",
+   "era": "1910s",
+   "maker": "Riverbend Photo-Card Co.",
+   "base_value": 10,
+   "rarity": 1,
+   "size": "s",
+   "set_id": "riverbend_postcards",
+   "tells": [
+    "Hand-tinted photograph",
+    "Divided back with a one-cent stamp box",
+    "Riverbend's little paddle-wheel logo on the back"
+   ],
+   "repro_chance": 0.1,
+   "flavour": "'Wish you were here. The roar is louder than I thought.' — signed only 'M'.",
+   "workshop_minutes": 15
+  },
+  "postcard_hotel": {
+   "id": "postcard_hotel",
+   "name": "Postcard: Grand Larkspur Hotel",
+   "category": "books_paper",
+   "subcategory": "postcard",
+   "era": "1910s",
+   "maker": "Riverbend Photo-Card Co.",
+   "base_value": 14,
+   "rarity": 2,
+   "size": "s",
+   "set_id": "riverbend_postcards",
+   "tells": [
+    "The hotel burned in 1931: pre-fire views are scarcer",
+    "Hand-tinted red roof",
+    "Riverbend logo on the back"
+   ],
+   "repro_chance": 0.1,
+   "flavour": "Before the fire, the hotel had ninety rooms and a ballroom with a sprung floor.",
+   "workshop_minutes": 15
+  },
+  "postcard_riverboat": {
+   "id": "postcard_riverboat",
+   "name": "Postcard: The Riverboat 'Gilded Wren'",
+   "category": "books_paper",
+   "subcategory": "postcard",
+   "era": "1910s",
+   "maker": "Riverbend Photo-Card Co.",
+   "base_value": 12,
+   "rarity": 2,
+   "size": "s",
+   "set_id": "riverbend_postcards",
+   "tells": [
+    "Twin stacks and a red paddle box",
+    "Postmarked Larkspur Falls",
+    "Riverbend logo on the back"
+   ],
+   "repro_chance": 0.1,
+   "flavour": "Pleasure cruises every Sunday, weather permitting, which it rarely did.",
+   "workshop_minutes": 15
+  },
+  "postcard_mainstreet": {
+   "id": "postcard_mainstreet",
+   "name": "Postcard: Main Street",
+   "category": "books_paper",
+   "subcategory": "postcard",
+   "era": "1910s",
+   "maker": "Riverbend Photo-Card Co.",
+   "base_value": 12,
+   "rarity": 2,
+   "size": "s",
+   "set_id": "riverbend_postcards",
+   "tells": [
+    "Clock tower at the end of the street",
+    "One motorcar: an early view",
+    "Riverbend logo on the back"
+   ],
+   "repro_chance": 0.1,
+   "flavour": "Look closely: the building third from the left is The Magpie's Nest.",
+   "workshop_minutes": 15
+  },
+  "postcard_mill": {
+   "id": "postcard_mill",
+   "name": "Postcard: Pottery Mill",
+   "category": "books_paper",
+   "subcategory": "postcard",
+   "era": "1910s",
+   "maker": "Riverbend Photo-Card Co.",
+   "base_value": 22,
+   "rarity": 3,
+   "size": "s",
+   "set_id": "riverbend_postcards",
+   "tells": [
+    "Shows the waterwheel of the Larkspur Pottery Works",
+    "Rarest of the Riverbend run",
+    "Riverbend logo on the back"
+   ],
+   "repro_chance": 0.1,
+   "flavour": "The only known card that shows the pottery's waterwheel turning.",
+   "workshop_minutes": 15
+  },
+  "merriweather_vol1": {
+   "id": "merriweather_vol1",
+   "name": "The Key Beneath the Moon",
+   "category": "books_paper",
+   "subcategory": "first edition",
+   "era": "1930s",
+   "maker": "Halcyon Press",
+   "base_value": 38,
+   "rarity": 2,
+   "size": "s",
+   "set_id": "merriweather",
+   "tells": [
+    "First printing has a crescent-moon colophon",
+    "Dust jacket price not clipped",
+    "Book One of the Merriweather Mysteries"
+   ],
+   "repro_chance": 0.1,
+   "flavour": "Inspector Merriweather's first case. Somebody underlined every clue in pencil.",
+   "workshop_minutes": 30
+  },
+  "merriweather_vol2": {
+   "id": "merriweather_vol2",
+   "name": "The Clocktower Confession",
+   "category": "books_paper",
+   "subcategory": "first edition",
+   "era": "1930s",
+   "maker": "Halcyon Press",
+   "base_value": 44,
+   "rarity": 2,
+   "size": "s",
+   "set_id": "merriweather",
+   "tells": [
+    "Crescent-moon colophon on the title page",
+    "Plum dust jacket fades to brown on the spine",
+    "Book Two of the Merriweather Mysteries"
+   ],
+   "repro_chance": 0.1,
+   "flavour": "The clocktower on the cover looks suspiciously like the one on Main Street.",
+   "workshop_minutes": 30
+  },
+  "merriweather_vol3": {
+   "id": "merriweather_vol3",
+   "name": "A Cup of Something Bitter",
+   "category": "books_paper",
+   "subcategory": "first edition",
+   "era": "1930s",
+   "maker": "Halcyon Press",
+   "base_value": 66,
+   "rarity": 3,
+   "size": "s",
+   "set_id": "merriweather",
+   "tells": [
+    "Short print run: the press closed that year",
+    "Crescent-moon colophon",
+    "Book Three of the Merriweather Mysteries"
+   ],
+   "repro_chance": 0.12,
+   "flavour": "The last Merriweather. The author never revealed who poisoned the vicar's tea.",
+   "workshop_minutes": 30
+  },
+  "paperback_bundle": {
+   "id": "paperback_bundle",
+   "name": "Bundle of Paperbacks",
+   "category": "books_paper",
+   "subcategory": "paperbacks",
+   "era": "1970s",
+   "maker": "Assorted",
+   "base_value": 4,
+   "rarity": 1,
+   "size": "s",
+   "set_id": null,
+   "tells": [
+    "Cracked spines",
+    "Pencil prices inside the covers",
+    "Mostly westerns and one cookbook"
+   ],
+   "repro_chance": 0.0,
+   "flavour": "Tied with twine. Fifty cents for the lot, says a sticker.",
+   "workshop_minutes": 15
+  },
+  "meadowlark_flour": {
+   "id": "meadowlark_flour",
+   "name": "Meadowlark Flour Canister",
+   "category": "kitchenware",
+   "subcategory": "canister",
+   "era": "1950s",
+   "maker": "Meadowlark Enamelware",
+   "base_value": 26,
+   "rarity": 2,
+   "size": "m",
+   "set_id": "meadowlark",
+   "tells": [
+    "Enamel over steel: chips show black underneath",
+    "Wheat-sheaf label",
+    "Tallest of the nesting four"
+   ],
+   "repro_chance": 0.12,
+   "flavour": "Still dusted inside with flour from a kitchen long gone.",
+   "workshop_minutes": 30
+  },
+  "meadowlark_sugar": {
+   "id": "meadowlark_sugar",
+   "name": "Meadowlark Sugar Canister",
+   "category": "kitchenware",
+   "subcategory": "canister",
+   "era": "1950s",
+   "maker": "Meadowlark Enamelware",
+   "base_value": 22,
+   "rarity": 1,
+   "size": "s",
+   "set_id": "meadowlark",
+   "tells": [
+    "Sugar-cube label",
+    "Red lid with black knob",
+    "Nests inside the flour canister"
+   ],
+   "repro_chance": 0.12,
+   "flavour": "Rattles. There is one ancient sugar cube inside.",
+   "workshop_minutes": 30
+  },
+  "meadowlark_coffee": {
+   "id": "meadowlark_coffee",
+   "name": "Meadowlark Coffee Canister",
+   "category": "kitchenware",
+   "subcategory": "canister",
+   "era": "1950s",
+   "maker": "Meadowlark Enamelware",
+   "base_value": 22,
+   "rarity": 1,
+   "size": "s",
+   "set_id": "meadowlark",
+   "tells": [
+    "Coffee-bean label",
+    "Meadowlark perched above the label",
+    "Lid seals with a satisfying pop"
+   ],
+   "repro_chance": 0.12,
+   "flavour": "Smells exactly like a diner at six in the morning.",
+   "workshop_minutes": 30
+  },
+  "meadowlark_tea": {
+   "id": "meadowlark_tea",
+   "name": "Meadowlark Tea Canister",
+   "category": "kitchenware",
+   "subcategory": "canister",
+   "era": "1950s",
+   "maker": "Meadowlark Enamelware",
+   "base_value": 28,
+   "rarity": 2,
+   "size": "s",
+   "set_id": "meadowlark",
+   "tells": [
+    "Tea-leaf label",
+    "Smallest of the four, most often lost",
+    "Meadowlark perched above the label"
+   ],
+   "repro_chance": 0.12,
+   "flavour": "The baby of the family, and always the first to go missing.",
+   "workshop_minutes": 30
+  },
+  "cast_iron_skillet": {
+   "id": "cast_iron_skillet",
+   "name": "Cast-Iron Skillet No. 8",
+   "category": "kitchenware",
+   "subcategory": "cookware",
+   "era": "1910s",
+   "maker": "Hartwell Foundry",
+   "base_value": 58,
+   "rarity": 2,
+   "size": "m",
+   "set_id": null,
+   "tells": [
+    "Smooth-milled cooking surface",
+    "Heat ring on the underside",
+    "Hartwell's anvil mark near the handle",
+    "Modern pans have a pebbly, sand-cast surface"
+   ],
+   "repro_chance": 0.22,
+   "flavour": "Rust comes off. Character doesn't. Re-season it and it'll outlive you.",
+   "workshop_minutes": 60
+  },
+  "marguerite_brooch": {
+   "id": "marguerite_brooch",
+   "name": "Marguerite Daisy Brooch",
+   "category": "jewelry",
+   "subcategory": "brooch",
+   "era": "1900s",
+   "maker": "Fennimore & Vale",
+   "base_value": 190,
+   "rarity": 3,
+   "size": "s",
+   "set_id": "marguerite",
+   "tells": [
+    "Seed-pearl petals, slightly uneven",
+    "Rose-cut garnet centre",
+    "F&V maker's mark beside the pin hinge",
+    "Paste copies have glass 'pearls' that feel warm"
+   ],
+   "repro_chance": 0.2,
+   "flavour": "Part of a parure made for a bride who left town the week after her wedding.",
+   "workshop_minutes": 45
+  },
+  "marguerite_earrings": {
+   "id": "marguerite_earrings",
+   "name": "Marguerite Pearl Drop Earrings",
+   "category": "jewelry",
+   "subcategory": "earrings",
+   "era": "1900s",
+   "maker": "Fennimore & Vale",
+   "base_value": 150,
+   "rarity": 3,
+   "size": "s",
+   "set_id": "marguerite",
+   "tells": [
+    "Shepherd's-hook fittings in gold",
+    "Baroque pearl drops",
+    "F&V mark on each daisy back"
+   ],
+   "repro_chance": 0.2,
+   "flavour": "One drop is a hair longer than the other. Genuine pearls are rarely twins.",
+   "workshop_minutes": 45
+  },
+  "marguerite_necklace": {
+   "id": "marguerite_necklace",
+   "name": "Marguerite Daisy Necklace",
+   "category": "jewelry",
+   "subcategory": "necklace",
+   "era": "1900s",
+   "maker": "Fennimore & Vale",
+   "base_value": 340,
+   "rarity": 4,
+   "size": "s",
+   "set_id": "marguerite",
+   "tells": [
+    "Graduated pearl strand on gold wire",
+    "Three daisies, the centre one largest",
+    "F&V mark on the box clasp",
+    "Rub a pearl on your tooth: real ones feel gritty"
+   ],
+   "repro_chance": 0.22,
+   "flavour": "The heart of the parure. The clasp still works with a perfect little click.",
+   "workshop_minutes": 60
+  },
+  "signet_ring": {
+   "id": "signet_ring",
+   "name": "Gold Signet Ring",
+   "category": "jewelry",
+   "subcategory": "ring",
+   "era": "1910s",
+   "maker": "Unknown jeweller",
+   "base_value": 110,
+   "rarity": 2,
+   "size": "s",
+   "set_id": null,
+   "tells": [
+    "Hallmark inside the band",
+    "Engraved crest: a small bird in flight",
+    "Onyx face set flush",
+    "Plated fakes wear through to pink copper"
+   ],
+   "repro_chance": 0.25,
+   "flavour": "The crest bird looks a lot like the one on the Riverbend postcards.",
+   "workshop_minutes": 30
+  },
+  "charm_bracelet": {
+   "id": "charm_bracelet",
+   "name": "Silver Charm Bracelet",
+   "category": "jewelry",
+   "subcategory": "bracelet",
+   "era": "1950s",
+   "maker": "Assorted",
+   "base_value": 72,
+   "rarity": 2,
+   "size": "s",
+   "set_id": null,
+   "tells": [
+    "Sterling mark on the clasp tag",
+    "Charms added over years: mixed wear",
+    "A tiny bell that still rings"
+   ],
+   "repro_chance": 0.15,
+   "flavour": "A heart, a horse, a star and a bell. A whole life on one wrist.",
+   "workshop_minutes": 30
+  },
+  "ridgeway_hand_drill": {
+   "id": "ridgeway_hand_drill",
+   "name": "Ridgeway Egg-Beater Hand Drill",
+   "category": "tools_signs",
+   "subcategory": "hand drill",
+   "era": "1920s",
+   "maker": "Ridgeway Tool Co.",
+   "base_value": 36,
+   "rarity": 1,
+   "size": "s",
+   "set_id": "ridgeway",
+   "tells": [
+    "Red-painted gear wheel with five lightening holes",
+    "Hollow beech side handle that unscrews to hold bits",
+    "Chuck jaws stamped with the ridge-line logo",
+    "Repainted gears hide rust pits under glossy modern paint"
+   ],
+   "repro_chance": 0.06,
+   "flavour": "Turn the crank and it purrs like a sewing machine.",
+   "workshop_minutes": 45
+  },
+  "ridgeway_spirit_level": {
+   "id": "ridgeway_spirit_level",
+   "name": "Ridgeway Brass-Bound Spirit Level",
+   "category": "tools_signs",
+   "subcategory": "level",
+   "era": "1910s",
+   "maker": "Ridgeway Tool Co.",
+   "base_value": 52,
+   "rarity": 2,
+   "size": "m",
+   "set_id": "ridgeway",
+   "tells": [
+    "Cherry body with brass end caps and top plate",
+    "Original vials have a faint green tint",
+    "Screw slots all line up on factory-fitted plates",
+    "Clear plastic vials mean a later repair"
+   ],
+   "repro_chance": 0.06,
+   "flavour": "Still true after a hundred years. Most of us can't say that.",
+   "workshop_minutes": 90
+  },
+  "ridgeway_jack_plane": {
+   "id": "ridgeway_jack_plane",
+   "name": "Ridgeway No. 5 Jack Plane",
+   "category": "tools_signs",
+   "subcategory": "hand plane",
+   "era": "1920s",
+   "maker": "Ridgeway Tool Co.",
+   "base_value": 58,
+   "rarity": 2,
+   "size": "m",
+   "set_id": "ridgeway",
+   "tells": [
+    "Long japanned sole for flattening boards",
+    "Original blade has the ridge-line stamp",
+    "Brass depth wheel, not steel",
+    "Replacement totes are usually darker wood"
+   ],
+   "repro_chance": 0.08,
+   "flavour": "Jack of all trades, and master of a surprising number.",
+   "workshop_minutes": 120
+  },
+  "crestline_oil_sign": {
+   "id": "crestline_oil_sign",
+   "name": "Crestline Motor Oil Porcelain Sign",
+   "category": "tools_signs",
+   "subcategory": "advertising sign",
+   "era": "1940s",
+   "maker": "Crestline Oil Co.",
+   "base_value": 270,
+   "rarity": 3,
+   "size": "m",
+   "set_id": null,
+   "tells": [
+    "Porcelain enamel fired in layers: feel the step between colours",
+    "Chips show dark iron beneath",
+    "Grommeted mounting holes",
+    "Fakes are thin, printed and suspiciously glossy"
+   ],
+   "repro_chance": 0.38,
+   "flavour": "Hung outside the old filling station by the bridge for thirty years.",
+   "workshop_minutes": 120
+  },
+  "rooster_weathervane": {
+   "id": "rooster_weathervane",
+   "name": "Copper Rooster Weathervane",
+   "category": "tools_signs",
+   "subcategory": "weathervane",
+   "era": "1890s",
+   "maker": "Folk workshop",
+   "base_value": 480,
+   "rarity": 4,
+   "size": "l",
+   "set_id": null,
+   "tells": [
+    "Hollow-bodied, hammered over a mould",
+    "Verdigris in the seams, not painted on",
+    "Bullet hole in the tail (they almost all have one)",
+    "New copies are bright and solid-cast"
+   ],
+   "repro_chance": 0.3,
+   "flavour": "Pointed north-north-west for a century, then the barn came down.",
+   "workshop_minutes": 240
+  },
+  "rocking_chair": {
+   "id": "rocking_chair",
+   "name": "Oak Ladder-Back Rocker",
+   "category": "furniture",
+   "subcategory": "chair",
+   "era": "1900s",
+   "maker": "Ashgrove Chair Co.",
+   "base_value": 230,
+   "rarity": 2,
+   "size": "l",
+   "set_id": null,
+   "tells": [
+    "Square pegs through round holes: hand-joined",
+    "Rockers worn flat underneath",
+    "Ashgrove paper label under the seat"
+   ],
+   "repro_chance": 0.1,
+   "flavour": "Creaks on the back-swing like it's agreeing with you.",
+   "workshop_minutes": 480
+  },
+  "piecrust_table": {
+   "id": "piecrust_table",
+   "name": "Mahogany Piecrust Tilt-Top Table",
+   "category": "furniture",
+   "subcategory": "side table",
+   "era": "1880s",
+   "maker": "Pemberton Cabinetmakers",
+   "base_value": 360,
+   "rarity": 3,
+   "size": "m",
+   "set_id": null,
+   "tells": [
+    "Carved scalloped 'piecrust' rim, not applied",
+    "Top is a single board",
+    "Tilt mechanism with a brass catch",
+    "Shrinkage makes the top slightly oval"
+   ],
+   "repro_chance": 0.15,
+   "flavour": "Set for tea, folded flat for dancing. Both, often.",
+   "workshop_minutes": 360
+  },
+  "steamer_trunk": {
+   "id": "steamer_trunk",
+   "name": "Canvas Steamer Trunk",
+   "category": "furniture",
+   "subcategory": "trunk",
+   "era": "1910s",
+   "maker": "Tillman Trunk & Bag",
+   "base_value": 190,
+   "rarity": 2,
+   "size": "l",
+   "set_id": null,
+   "tells": [
+    "Oak slats and brass corners",
+    "Tillman lock stamped with a key number",
+    "Travel labels from long-gone hotels"
+   ],
+   "repro_chance": 0.08,
+   "flavour": "Smells of mothballs and the sea. One label reads 'Grand Larkspur Hotel'.",
+   "workshop_minutes": 360
+  },
+  "club_armchair": {
+   "id": "club_armchair",
+   "name": "Leather Club Armchair",
+   "category": "furniture",
+   "subcategory": "armchair",
+   "era": "1930s",
+   "maker": "Haverford Upholstery",
+   "base_value": 460,
+   "rarity": 3,
+   "size": "l",
+   "set_id": null,
+   "tells": [
+    "Horsehair stuffing and coil springs",
+    "Brass nailhead trim",
+    "Leather crazed into a fine web on the arms",
+    "Bonded-leather copies peel instead of crazing"
+   ],
+   "repro_chance": 0.12,
+   "flavour": "The kind of chair that makes a person tell the truth.",
+   "workshop_minutes": 720
+  },
+  "mahogany_secretary": {
+   "id": "mahogany_secretary",
+   "name": "Mahogany Secretary Bookcase",
+   "category": "furniture",
+   "subcategory": "desk",
+   "era": "1820s",
+   "maker": "Pemberton Cabinetmakers",
+   "base_value": 1450,
+   "rarity": 5,
+   "size": "l",
+   "set_id": null,
+   "tells": [
+    "Hand-cut dovetails, wider at one end",
+    "Wavy hand-blown glass in the doors",
+    "Secret compartment behind the centre pigeonhole",
+    "Oxidised secondary wood inside drawers"
+   ],
+   "repro_chance": 0.1,
+   "flavour": "Rosalind wrote that she once found a letter inside one of these. She never said whose.",
+   "workshop_minutes": 4320
+  },
+  "milking_stool": {
+   "id": "milking_stool",
+   "name": "Painted Milking Stool",
+   "category": "furniture",
+   "subcategory": "stool",
+   "era": "1900s",
+   "maker": "Farmhouse made",
+   "base_value": 26,
+   "rarity": 1,
+   "size": "s",
+   "set_id": null,
+   "tells": [
+    "Three splayed legs wedged through the seat",
+    "Paint worn to bare wood where someone sat",
+    "Folk flower painted on the seat"
+   ],
+   "repro_chance": 0.05,
+   "flavour": "Three legs never wobble. Farmers knew things.",
+   "workshop_minutes": 60
+  },
+  "river_landscape": {
+   "id": "river_landscape",
+   "name": "Oil Landscape: Larkspur River",
+   "category": "art",
+   "subcategory": "oil painting",
+   "era": "1890s",
+   "maker": "E. Calloway",
+   "base_value": 390,
+   "rarity": 4,
+   "size": "m",
+   "set_id": null,
+   "tells": [
+    "Craquelure in the varnish",
+    "Canvas tacked, not stapled, to the stretcher",
+    "Signed 'E.C.' in the lower corner",
+    "Prints on canvas have a dotted pattern under a loupe"
+   ],
+   "repro_chance": 0.22,
+   "flavour": "The river bends just there, below the old pottery. Calloway painted it at dawn.",
+   "workshop_minutes": 240
+  },
+  "oval_portrait": {
+   "id": "oval_portrait",
+   "name": "Oval Portrait of a Lady",
+   "category": "art",
+   "subcategory": "portrait",
+   "era": "1840s",
+   "maker": "Unknown itinerant painter",
+   "base_value": 270,
+   "rarity": 4,
+   "size": "s",
+   "set_id": null,
+   "tells": [
+    "Painted on board, not canvas",
+    "Gilt oval frame with velvet backing",
+    "Cameo detail matches period dress"
+   ],
+   "repro_chance": 0.2,
+   "flavour": "Nobody knows her name. She has the patience of someone who's been waiting a long time.",
+   "workshop_minutes": 180
+  },
+  "bronze_heron": {
+   "id": "bronze_heron",
+   "name": "Bronze Heron on Marble",
+   "category": "art",
+   "subcategory": "sculpture",
+   "era": "1910s",
+   "maker": "Atelier Brenneau",
+   "base_value": 540,
+   "rarity": 4,
+   "size": "m",
+   "set_id": null,
+   "tells": [
+    "Foundry mark on the plinth edge",
+    "Patina is green in the recesses, warm brown on the high points",
+    "Heavy: real bronze, not spelter",
+    "Spelter copies are lighter and show grey metal when scratched"
+   ],
+   "repro_chance": 0.28,
+   "flavour": "Stands on one leg forever, which is more than most of us manage.",
+   "workshop_minutes": 120
+  },
+  "needlework_sampler": {
+   "id": "needlework_sampler",
+   "name": "Alphabet Sampler",
+   "category": "art",
+   "subcategory": "needlework",
+   "era": "1830s",
+   "maker": "Stitched by a schoolgirl",
+   "base_value": 220,
+   "rarity": 3,
+   "size": "m",
+   "set_id": null,
+   "tells": [
+    "Hand-spun linen ground, uneven weave",
+    "Silk threads faded on the front, bright on the back",
+    "Alphabet rows, a house and two fruit trees"
+   ],
+   "repro_chance": 0.1,
+   "flavour": "Stitched by a girl of eleven. You can see where she unpicked a mistake and tried again.",
+   "workshop_minutes": 180
+  },
+  "paint_by_number": {
+   "id": "paint_by_number",
+   "name": "Paint-by-Number Ducks",
+   "category": "art",
+   "subcategory": "hobby painting",
+   "era": "1960s",
+   "maker": "Hobby kit",
+   "base_value": 7,
+   "rarity": 1,
+   "size": "s",
+   "set_id": null,
+   "tells": [
+    "Faint printed numbers still visible",
+    "One region never painted",
+    "Cardboard backing"
+   ],
+   "repro_chance": 0.0,
+   "flavour": "Somebody gave up on one patch of sky. Relatable.",
+   "workshop_minutes": 15
+  },
+  "felt_fedora": {
+   "id": "felt_fedora",
+   "name": "Fur-Felt Fedora",
+   "category": "clothing",
+   "subcategory": "hat",
+   "era": "1940s",
+   "maker": "Fairhaven Hatters",
+   "base_value": 48,
+   "rarity": 2,
+   "size": "s",
+   "set_id": null,
+   "tells": [
+    "Fur felt is softer than wool felt",
+    "Hatter's stamp on the sweatband",
+    "Grosgrain ribbon band with a feather"
+   ],
+   "repro_chance": 0.08,
+   "flavour": "Initials 'R.A.' punched into the sweatband.",
+   "workshop_minutes": 45
+  },
+  "beaded_evening_bag": {
+   "id": "beaded_evening_bag",
+   "name": "Beaded Evening Bag",
+   "category": "clothing",
+   "subcategory": "handbag",
+   "era": "1920s",
+   "maker": "Unknown atelier",
+   "base_value": 120,
+   "rarity": 3,
+   "size": "s",
+   "set_id": null,
+   "tells": [
+    "Tiny glass beads hand-strung on silk",
+    "Gilt frame with kiss-lock clasp",
+    "Silk lining, often shredded"
+   ],
+   "repro_chance": 0.12,
+   "flavour": "Danced at least one Charleston. Possibly several.",
+   "workshop_minutes": 60
+  },
+  "western_boots": {
+   "id": "western_boots",
+   "name": "Tooled Western Boots",
+   "category": "clothing",
+   "subcategory": "boots",
+   "era": "1970s",
+   "maker": "Juniper Bootworks",
+   "base_value": 90,
+   "rarity": 2,
+   "size": "m",
+   "set_id": null,
+   "tells": [
+    "Hand-tooled stitching on the shafts",
+    "Leather sole with wooden pegs",
+    "Juniper's little tree stamp inside"
+   ],
+   "repro_chance": 0.1,
+   "flavour": "Barely worn. Someone bought these to be a different person and changed their mind.",
+   "workshop_minutes": 90
+  },
+  "cloche_hat": {
+   "id": "cloche_hat",
+   "name": "Rose Felt Cloche",
+   "category": "clothing",
+   "subcategory": "hat",
+   "era": "1920s",
+   "maker": "Unknown milliner",
+   "base_value": 68,
+   "rarity": 2,
+   "size": "s",
+   "set_id": null,
+   "tells": [
+    "Bell shape pulled low over the brow",
+    "Hand-sewn ribbon rosette",
+    "Milliner's label in the crown"
+   ],
+   "repro_chance": 0.1,
+   "flavour": "Rosalind's mother wore one just like it, if the photograph is anything to go by.",
+   "workshop_minutes": 45
+  },
+  "mantel_clock": {
+   "id": "mantel_clock",
+   "name": "Walnut Tambour Mantel Clock",
+   "category": "clocks_tech",
+   "subcategory": "clock",
+   "era": "1910s",
+   "maker": "Ostrander Clock Co.",
+   "base_value": 160,
+   "rarity": 3,
+   "size": "m",
+   "set_id": null,
+   "tells": [
+    "Eight-day movement, chimes on the hour",
+    "Ostrander stamp on the backplate",
+    "Original key in the case"
+   ],
+   "repro_chance": 0.12,
+   "flavour": "Runs four minutes fast. It always has. Don't fix it.",
+   "workshop_minutes": 240
+  },
+  "pocket_watch": {
+   "id": "pocket_watch",
+   "name": "Gold-Filled Pocket Watch",
+   "category": "clocks_tech",
+   "subcategory": "watch",
+   "era": "1900s",
+   "maker": "Wexley Watch Co.",
+   "base_value": 220,
+   "rarity": 3,
+   "size": "s",
+   "set_id": null,
+   "tells": [
+    "Seventeen-jewel movement",
+    "Serial number dates the movement",
+    "Gold-filled case: look for the stamp inside",
+    "Brassy wear at the edges means plated, not filled"
+   ],
+   "repro_chance": 0.18,
+   "flavour": "Engraved inside the case: 'For every hour we lost.'",
+   "workshop_minutes": 180
+  },
+  "tube_radio": {
+   "id": "tube_radio",
+   "name": "Bakelite Tube Radio",
+   "category": "clocks_tech",
+   "subcategory": "radio",
+   "era": "1940s",
+   "maker": "Brightwater Radio Co.",
+   "base_value": 140,
+   "rarity": 2,
+   "size": "m",
+   "set_id": null,
+   "tells": [
+    "Five tubes glowing orange when it works",
+    "Cream grille and three knobs",
+    "Brightwater decal on the back panel"
+   ],
+   "repro_chance": 0.1,
+   "flavour": "Picks up one station: an old-time music show that never seems to end.",
+   "workshop_minutes": 300
+  },
+  "rotary_phone": {
+   "id": "rotary_phone",
+   "name": "Rotary Desk Telephone",
+   "category": "clocks_tech",
+   "subcategory": "telephone",
+   "era": "1960s",
+   "maker": "Kestrel Telephone",
+   "base_value": 48,
+   "rarity": 1,
+   "size": "m",
+   "set_id": null,
+   "tells": [
+    "Heavy steel base plate",
+    "Finger wheel returns with a purr",
+    "Kestrel bird stamped underneath"
+   ],
+   "repro_chance": 0.05,
+   "flavour": "Rings loud enough to wake the whole mall.",
+   "workshop_minutes": 90
+  },
+  "silk_scarf": {
+   "id": "silk_scarf",
+   "name": "Paisley Silk Square",
+   "category": "clothing",
+   "subcategory": "scarf",
+   "era": "1960s",
+   "maker": "Maison Odette",
+   "base_value": 64,
+   "rarity": 2,
+   "size": "s",
+   "set_id": null,
+   "tells": [
+    "Hand-rolled edges, stitched toward the front",
+    "Colours bleed through to the back on real silk",
+    "Printed (not woven) care label means a reproduction"
+   ],
+   "repro_chance": 0.18,
+   "flavour": "Knotted at the throat, it turns any coat into an occasion.",
+   "workshop_minutes": 30
+  },
+  "leather_satchel": {
+   "id": "leather_satchel",
+   "name": "Saddle Leather Satchel",
+   "category": "clothing",
+   "subcategory": "bag",
+   "era": "1950s",
+   "maker": "Harrow & Finch Leatherworks",
+   "base_value": 110,
+   "rarity": 2,
+   "size": "m",
+   "set_id": null,
+   "tells": [
+    "Hand-stitched seams, about eight stitches to the inch",
+    "Brass buckles with a little green patina",
+    "Glued seams and bonded leather mean a modern copy"
+   ],
+   "repro_chance": 0.12,
+   "flavour": "Smells of rain, pencil shavings and the 1950s.",
+   "workshop_minutes": 120
+  },
+  "chore_jacket": {
+   "id": "chore_jacket",
+   "name": "Faded Blue Chore Jacket",
+   "category": "clothing",
+   "subcategory": "workwear",
+   "era": "1940s",
+   "maker": "Corliss Workwear",
+   "base_value": 78,
+   "rarity": 2,
+   "size": "m",
+   "set_id": null,
+   "tells": [
+    "Triple-stitched seams in yellow thread",
+    "Stamped tin donut buttons",
+    "Chain-stitch hem, not overlocked"
+   ],
+   "repro_chance": 0.1,
+   "flavour": "Paint flecks on the elbow: it worked for a living.",
+   "workshop_minutes": 60
+  },
+  "schoolhouse_clock": {
+   "id": "schoolhouse_clock",
+   "name": "Octagon Schoolhouse Clock",
+   "category": "clocks_tech",
+   "subcategory": "wall clock",
+   "era": "1900s",
+   "maker": "Bellweather Clock Co.",
+   "base_value": 210,
+   "rarity": 3,
+   "size": "m",
+   "set_id": null,
+   "tells": [
+    "Paper dial with tiny flyspecks",
+    "Pendulum bob stamped with a bell",
+    "Hand-cut keyhole in the drop box door",
+    "Battery movement inside = converted, worth far less"
+   ],
+   "repro_chance": 0.08,
+   "flavour": "It ticked through forty years of spelling bees.",
+   "workshop_minutes": 240
+  },
+  "box_camera": {
+   "id": "box_camera",
+   "name": "Leatherette Box Camera",
+   "category": "clocks_tech",
+   "subcategory": "camera",
+   "era": "1930s",
+   "maker": "Pellham Optical",
+   "base_value": 42,
+   "rarity": 1,
+   "size": "s",
+   "set_id": null,
+   "tells": [
+    "Two brilliant viewfinders on the faceplate",
+    "Film winding key on the side",
+    "Art Deco faceplate pressing"
+   ],
+   "repro_chance": 0.05,
+   "flavour": "Point it at someone you love and hold very still.",
+   "workshop_minutes": 60
+  },
+  "typewriter": {
+   "id": "typewriter",
+   "name": "Portable Typewriter",
+   "category": "clocks_tech",
+   "subcategory": "typewriter",
+   "era": "1940s",
+   "maker": "Kestrel Business Machines",
+   "base_value": 120,
+   "rarity": 2,
+   "size": "m",
+   "set_id": null,
+   "tells": [
+    "Glass-topped keys with chrome rings",
+    "Serial number under the carriage",
+    "Original ribbon spools are metal, not plastic"
+   ],
+   "repro_chance": 0.05,
+   "flavour": "Every key strikes like a tiny round of applause.",
+   "workshop_minutes": 180
+  },
+  "duck_decoy": {
+   "id": "duck_decoy",
+   "name": "Painted Mallard Decoy",
+   "category": "art",
+   "subcategory": "folk carving",
+   "era": "1920s",
+   "maker": "Hollow Creek carvers",
+   "base_value": 260,
+   "rarity": 3,
+   "size": "m",
+   "set_id": null,
+   "tells": [
+    "Glass eyes set in carved sockets",
+    "Paint worn to bare cedar where hands held it",
+    "Lead weight nailed underneath",
+    "Even 'wear' and a sprayed finish mean it was faked"
+   ],
+   "repro_chance": 0.22,
+   "flavour": "Fooled ducks for decades. Now it fools collectors.",
+   "workshop_minutes": 180
+  },
+  "stained_glass_panel": {
+   "id": "stained_glass_panel",
+   "name": "Lupin Stained Glass Window",
+   "category": "art",
+   "subcategory": "stained glass",
+   "era": "1910s",
+   "maker": "Brightwater Glass Studio",
+   "base_value": 420,
+   "rarity": 4,
+   "size": "l",
+   "set_id": null,
+   "tells": [
+    "Lead came is soft grey, oxidised, not shiny",
+    "Hand-blown glass has bubbles and waves",
+    "Copper-foil seams mean a later hobby piece"
+   ],
+   "repro_chance": 0.12,
+   "flavour": "Morning light turns the whole booth violet.",
+   "workshop_minutes": 1440
+  },
+  "cameo_pendant": {
+   "id": "cameo_pendant",
+   "name": "Shell Cameo Pendant",
+   "category": "jewelry",
+   "subcategory": "pendant",
+   "era": "1890s",
+   "maker": "Unknown Italian carver",
+   "base_value": 180,
+   "rarity": 3,
+   "size": "s",
+   "set_id": null,
+   "tells": [
+    "Hold to light: real shell glows through",
+    "Carving has undercut, crisp hair curls",
+    "Moulded resin cameos feel warm and look flat"
+   ],
+   "repro_chance": 0.3,
+   "flavour": "She has been looking left for a hundred and thirty years.",
+   "workshop_minutes": 60
+  },
+  "bakelite_bangles": {
+   "id": "bakelite_bangles",
+   "name": "Carved Bakelite Bangles",
+   "category": "jewelry",
+   "subcategory": "bracelet",
+   "era": "1930s",
+   "maker": "Marbleton Novelty Co.",
+   "base_value": 95,
+   "rarity": 2,
+   "size": "s",
+   "set_id": null,
+   "tells": [
+    "Deep carved grooves, hand-polished",
+    "Clunks heavily, not a plastic click",
+    "Warm water brings out a sharp chemical smell"
+   ],
+   "repro_chance": 0.25,
+   "flavour": "Butterscotch, cherry and pea-green. They chatter when you walk.",
+   "workshop_minutes": 45
+  },
+  "enamel_coffee_pot": {
+   "id": "enamel_coffee_pot",
+   "name": "Speckled Enamel Coffee Pot",
+   "category": "kitchenware",
+   "subcategory": "coffee pot",
+   "era": "1930s",
+   "maker": "Bluefield Enamelware",
+   "base_value": 38,
+   "rarity": 1,
+   "size": "m",
+   "set_id": null,
+   "tells": [
+    "Black iron shows through every chip",
+    "Seamed spout riveted on",
+    "Wooden-ball knob on the lid"
+   ],
+   "repro_chance": 0.08,
+   "flavour": "Camp coffee, strong enough to stand a spoon in.",
+   "workshop_minutes": 45
+  },
+  "copper_jelly_mould": {
+   "id": "copper_jelly_mould",
+   "name": "Copper Jelly Mould",
+   "category": "kitchenware",
+   "subcategory": "mould",
+   "era": "1880s",
+   "maker": "Carrow & Sons",
+   "base_value": 150,
+   "rarity": 3,
+   "size": "m",
+   "set_id": null,
+   "tells": [
+    "Tin lining inside, worn grey",
+    "Dovetailed seam on the side",
+    "Maker's crown stamp on the rim",
+    "Bright pink copper and no seams: a decorator copy"
+   ],
+   "repro_chance": 0.2,
+   "flavour": "Built for wobbling desserts at very grand dinners.",
+   "workshop_minutes": 120
+  },
+  "cobbler_boot_sign": {
+   "id": "cobbler_boot_sign",
+   "name": "Cobbler's Boot Trade Sign",
+   "category": "tools_signs",
+   "subcategory": "trade sign",
+   "era": "1890s",
+   "maker": "Unknown sign carver",
+   "base_value": 360,
+   "rarity": 4,
+   "size": "l",
+   "set_id": null,
+   "tells": [
+    "Carved pine with layers of old paint",
+    "Hand-forged iron bracket",
+    "Gold-leaf laces flaking, never bright"
+   ],
+   "repro_chance": 0.2,
+   "flavour": "Before anybody read, everybody knew where to fix a heel.",
+   "workshop_minutes": 960
+  },
+  "railway_lantern": {
+   "id": "railway_lantern",
+   "name": "Railway Signal Lantern",
+   "category": "tools_signs",
+   "subcategory": "lantern",
+   "era": "1920s",
+   "maker": "Northline Lamp Works",
+   "base_value": 88,
+   "rarity": 2,
+   "size": "m",
+   "set_id": null,
+   "tells": [
+    "Embossed railroad initials on the cap",
+    "Red Fresnel globe, cast, not moulded plastic",
+    "Kerosene fount stamped with a patent date"
+   ],
+   "repro_chance": 0.1,
+   "flavour": "It swung on the last train out of Larkspur Falls.",
+   "workshop_minutes": 90
+  },
+  "dairy_enamel_sign": {
+   "id": "dairy_enamel_sign",
+   "name": "Bluebell Dairy Enamel Sign",
+   "category": "tools_signs",
+   "subcategory": "enamel sign",
+   "era": "1940s",
+   "maker": "Bluebell Dairy",
+   "base_value": 190,
+   "rarity": 3,
+   "size": "m",
+   "set_id": null,
+   "tells": [
+    "Layers of enamel with a glassy edge",
+    "Grommets ringed with chipping",
+    "Reproductions are thin and print the 'chips'"
+   ],
+   "repro_chance": 0.3,
+   "flavour": "Fresh milk, every morning, said the blue cow.",
+   "workshop_minutes": 120
+  }
+ }
+}

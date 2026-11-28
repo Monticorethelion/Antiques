@@ -1,0 +1,55 @@
+{
+  "you": {
+    "name": "You", "full_name": "(player)", "role": "Heir to Rosalind's booth at The Magpie's Nest",
+    "color": "#5e3b26", "portrait_dir": "", "expressions": []
+  },
+  "dot": {
+    "name": "Dot", "full_name": "Dorothea \"Dot\" Kessler", "age": 71,
+    "role": "Mall manager, Rosalind's old partner, appraisal mentor",
+    "signature": "loupe on a chain, cardigan, silver bob",
+    "color": "#6b4a6e", "head": [170, 156, 280, 280], "portrait_dir": "res://art/characters/dot/",
+    "expressions": ["neutral", "smile", "laugh", "worried", "annoyed", "surprised", "thinking"]
+  },
+  "benny": {
+    "name": "Benny", "full_name": "Benedict \"Benny\" Okafor", "age": 26,
+    "role": "Online reseller, Swapline whiz, friendly rival and best friend",
+    "signature": "snapback, phone, bomber jacket",
+    "color": "#2f6f73", "head": [160, 150, 280, 280], "portrait_dir": "res://art/characters/benny/",
+    "expressions": ["neutral", "smile", "laugh", "worried", "annoyed", "surprised", "thinking"]
+  },
+  "vivian": {
+    "name": "Vivian", "full_name": "Vivian Thorne", "age": 45,
+    "role": "Owner of Thorne Fine Antiques, polished rival",
+    "signature": "camel coat, pearl earrings, red lipstick",
+    "color": "#a3383a", "head": [175, 148, 270, 270], "portrait_dir": "res://art/characters/vivian/",
+    "expressions": ["neutral", "smile", "laugh", "worried", "annoyed", "surprised", "thinking"]
+  },
+  "gus": {
+    "name": "Gus", "full_name": "Augustin \"Gus\" Pellerin", "age": 64,
+    "role": "Storage auctioneer with rapid-fire patter",
+    "signature": "bolo tie, cowboy hat, clipboard",
+    "color": "#94622e", "head": [145, 185, 300, 300], "portrait_dir": "res://art/characters/gus/",
+    "expressions": ["neutral", "smile", "laugh", "worried", "annoyed", "surprised", "thinking"]
+  },
+  "marisol": {
+    "name": "Marisol", "full_name": "Marisol Reyes", "age": 34,
+    "role": "Runs pop-up estate sales; keeper of family stories",
+    "signature": "headscarf, clipboard, lanyard",
+    "color": "#4f7a56", "head": [165, 150, 290, 290], "portrait_dir": "res://art/characters/marisol/",
+    "expressions": ["neutral", "smile", "laugh", "worried", "annoyed", "surprised", "thinking"]
+  },
+  "ike": {
+    "name": "Ike", "full_name": "Isaac \"Ike\" Mendel", "age": 56,
+    "role": "Manager of Second Chances thrift; gruff softie",
+    "signature": "apron, reading glasses on head",
+    "color": "#3f5a78", "head": [145, 145, 300, 300], "portrait_dir": "res://art/characters/ike/",
+    "expressions": ["neutral", "smile", "laugh", "worried", "annoyed", "surprised", "thinking"]
+  },
+  "june": {
+    "name": "June", "full_name": "June Albright", "age": 63,
+    "role": "Owner of Albright's Antiques; proud, sharp haggler",
+    "signature": "brooch, cat-eye glasses",
+    "color": "#b0507a", "head": [170, 155, 290, 290], "portrait_dir": "res://art/characters/june/",
+    "expressions": ["neutral", "smile", "laugh", "worried", "annoyed", "surprised", "thinking"]
+  }
+}
