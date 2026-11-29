@@ -1,0 +1,71 @@
+# Week 7 (arrival at Second Chances, days 47-50): Ike's crate lid. (P8)
+label start
+bg thrift_store 0.9
+show ike neutral center
+ike: Huh. Good. You. Stay there.
+"Ike disappears into the back room and returns with a slab of grey wood the size of a tea tray,"
+"Holding it like it might bite."
+ike: Came in with a pallet of garage junk from the Kessler place up on Ridge Road.
+ike: Estate's clearing it out. The old man died in the spring.
+ike[thinking]: Crate lid. Stencilled. Look.
+call show_piece crate_lid
+"Faded black letters, pressed into the grain: *L.P.W.* And a name: *K. KESSLER.*"
+# staged: keeps the face clear of the choice menu
+show ike farleft
+choice "Ike pushes his glasses down off his head to read it again."
+  "Kessler. Like Dot?" -> dot
+  "Ridge Road. Who lived there?" -> who
+label dot
+# staged: keeps the face clear of the choice menu
+show ike center
+ike[worried]: Like Dot's husband. Ex. Karl Kessler. Dot doesn't talk about him and I don't ask.
+jump more
+label who
+# staged: keeps the face clear of the choice menu
+show ike center
+ike: Karl Kessler. Dot's ex-husband. Lived up there alone thirty years. Paid his bills by mail. Nobody visited.
+label more
+ike[thinking]: There's more. Pallet had a stack of these. Storage receipts. Pellerin Self-Storage. Same unit. Every month. Thirty years.
+ike: Unit 31C. Autopay. Bank account closed when he died. Gus'll be auctioning it off once the paperwork clears.
+show ike smile center
+ike: I'm a thrift store guy. I don't know pottery.
+ike: But I know when a man pays rent on a box for thirty years, there's something in the box.
+# staged: keeps the face clear of the choice menu
+show ike farleft
+choice "He holds out the crate lid."
+  "Can I buy it?" -> buy
+  "Ike, you're a genius." -> genius  [rel ike+2]
+label buy
+# staged: keeps the face clear of the choice menu
+show ike center
+ike[annoyed]: Buy it? It's a board. Take it. Bring me coffee sometime.
+rel ike+1
+jump end
+label genius
+# staged: keeps the face clear of the choice menu
+show ike center
+ike[laugh]: Huh. Nobody's said that since the eighth grade. And she was being sarcastic.
+jump end
+label end
+ike[thinking]: Rest of the Kessler pallet's in the dig bin. Lantern, a level, some junk. Twenty-five for the lot, since it's you.
+# staged: keeps the face clear of the choice menu
+show ike farleft
+choice "Ike nods at the bin by the door. A railway lantern sits on top."
+  "I'll take the pallet. ($25)" -> pallet  [if money>=25]
+  "Leave it for the regulars." -> nopallet
+label pallet
+# staged: keeps the face clear of the choice menu
+show ike center
+money -25
+call give_kessler
+ike[smile]: Good. Saves me hauling it to the dump.
+jump bye
+label nopallet
+# staged: keeps the face clear of the choice menu
+show ike center
+ike: Suit yourself. Somebody'll want the lantern.
+label bye
+ike: Go talk to Dot. Gently. She's a friend of mine.
+set crate_lid=1
+set knows_unit_31c=1
+end

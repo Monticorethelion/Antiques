@@ -1,0 +1,28 @@
+# Week 1, day 7 (Sunday) morning: first rent day. (P8)
+label start
+bg mall_interior 0.8
+show dot neutral center
+dot: Sunday. You know what Sunday is.
+# staged: keeps the face clear of the choice menu
+show dot farleft
+choice "She is holding a small brown envelope with your booth number on it."
+  "Church?" -> joke  [rel dot+1]
+  "Rent day." -> rent
+label joke
+# staged: keeps the face clear of the choice menu
+show dot center
+dot[laugh]: For some. For you it's the collection plate, and I'm the plate.
+jump rent
+label rent
+dot: Tonight, when you lock up, the week's rent comes out of your till. This week it's three hundred and fifty.
+if money>=350 -> covered
+dot[worried]: And you're short. I can see it in your face and I can see it in your till.
+dot: You've got today. Sell something. Anything. Put a fair price on the shelf and talk to people like they're people.
+dot[thinking]: If you can't make it, we'll talk. I don't like those talks. Neither will you.
+jump done
+label covered
+dot[smile]: And you've got it. Look at you. First week, rent covered. Rosalind didn't manage that until her second year.
+dot: Don't get comfortable. It goes up every week, like everything else.
+label done
+dot[neutral]: Booths that make it are the ones that keep stock moving. Buy a little, fix a little, sell a little. Every day.
+end

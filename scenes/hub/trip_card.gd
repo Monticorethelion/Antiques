@@ -1,0 +1,221 @@
+extends PModal
+## "Plan a trip" card for a venue on the hub map (P8). Shows the place (a crop of its background art
+## with the owner's photo pinned on), today's teaser, travel time, arrival time and opening days.
+## Closes with true when the player sets off.
+
+const HV := preload("res://scenes/hub/hub_venues.gd")
+
+var key := ""
+var _listings: Array = []
+
+static func open_for(k: String) -> bool:
+	var c = load("res://scenes/hub/trip_card.gd").new()
+	c.key = k
+	c.dismiss_result = false
+	PModal.root_add(c)
+	var r = await c.closed
+	return r == true
+
+func _build() -> void:
+	var v: Dictionary = HV.VENUES[key]
+	panel_size = Vector2(660, 0)
+	panel.custom_minimum_size = panel_size
+	panel.padding = 26
+	var open := GameState.venue_open(key)
+	if key == "online":
+		var sd := HV._try("res://scenes/venues/online/swap_data.gd")
+		if sd:
+			var l = sd.call("listings", GameState.day)
+			if typeof(l) == TYPE_ARRAY:
+				_listings = (l as Array).slice(0, 4)
+	var travel := int(v.travel)
+	var arrive := GameState.minute + travel
+	var late := arrive >= GameState.DAY_END - 15
+	# header picture
+	var head := Control.new()
+	head.custom_minimum_size = Vector2(608, 200)
+	head.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	body.add_child(head)
+	var bgid := str(v.bg)
+	var tex: Texture2D = null
+	if bgid != "" and ResourceLoader.exists("res://art/backgrounds/%s.svg" % bgid):
+		tex = load("res://art/backgrounds/%s.svg" % bgid)
+	var owner := str(v.owner)
+	var face: Texture2D = null
+	var fp := "res://art/characters/%s/smile.svg" % owner
+	if ResourceLoader.exists(fp):
+		var at := AtlasTexture.new()
+		at.atlas = load(fp)
+		var hb: Array = Palette.cast_info(owner).get("head", [160, 150, 280, 280])
+		var sc := float(at.atlas.get_width()) / 600.0
+		at.region = Rect2(float(hb[0]) * sc, float(hb[1]) * sc, float(hb[2]) * sc, float(hb[3]) * sc)
+		face = at
+	head.draw.connect(func():
+		var r := Rect2(Vector2(4, 4), head.size - Vector2(8, 8))
+		head.draw_rect(r.grow(4), Palette.INK)
+		if tex:
+			# crop the middle band of the 1280x720 background
+			var src := Rect2(160, 150, 960, 960.0 * r.size.y / r.size.x)
+			head.draw_texture_rect_region(tex, r, Rect2(src.position * (tex.get_width() / 1280.0), src.size * (tex.get_width() / 1280.0)))
+		else:
+			_draw_phone_header(head, r)
+		if not open:
+			head.draw_rect(r, Color(Palette.NIGHT, 0.45))
+		# gradient at the bottom for the caption
+		var g := PackedVector2Array([r.position + Vector2(0, r.size.y - 60), r.end - Vector2(r.size.x, 0) + Vector2(r.size.x, -60), r.end, Vector2(r.position.x, r.end.y)])
+		head.draw_polygon(g, PackedColorArray([Color(0, 0, 0, 0), Color(0, 0, 0, 0), Color(0.1, 0.07, 0.05, 0.75), Color(0.1, 0.07, 0.05, 0.75)]))
+		head.draw_string(Palette.font_title_bold, r.position + Vector2(18, r.size.y - 18), str(v.name), HORIZONTAL_ALIGNMENT_LEFT, -1, 34, Palette.PAPER)
+		# owner photo pinned in the corner
+		if face:
+			var pr := Rect2(r.end.x - 132, r.position.y + 12, 112, 124)
+			head.draw_set_transform(pr.get_center(), 0.06, Vector2.ONE)
+			var lr := Rect2(-pr.size * 0.5, pr.size)
+			head.draw_rect(Rect2(lr.position + Vector2(3, 4), lr.size), Color(0, 0, 0, 0.3))
+			head.draw_rect(lr, Color("#fbf5e8"))
+			var img := Rect2(lr.position + Vector2(8, 8), Vector2(lr.size.x - 16, lr.size.x - 16))
+			head.draw_rect(img, Palette.cast_color(owner).lightened(0.55))
+			head.draw_texture_rect(face, img, false)
+			head.draw_rect(img, Color(Palette.INK, 0.5), false, 1.0)
+			var nm := Palette.cast_name(owner)
+			var nw := Palette.font_hand.get_string_size(nm, HORIZONTAL_ALIGNMENT_LEFT, -1, 18).x
+			head.draw_string(Palette.font_hand, Vector2(-nw * 0.5, lr.end.y - 4), nm, HORIZONTAL_ALIGNMENT_LEFT, -1, 18, Palette.INK)
+			head.draw_circle(Vector2(0, lr.position.y + 2), 5, Palette.ROSE)
+			head.draw_set_transform(Vector2.ZERO, 0, Vector2.ONE)
+		if not open:
+			head.draw_set_transform(r.get_center() + Vector2(-60, -10), -0.12, Vector2.ONE)
+			var st := "CLOSED TODAY"
+			var sw := Palette.font_ui_black.get_string_size(st, HORIZONTAL_ALIGNMENT_LEFT, -1, 34).x
+			head.draw_rect(Rect2(-sw * 0.5 - 14, -30, sw + 28, 46), Color(Palette.DANGER, 0.9), false, 4.0)
+			head.draw_string(Palette.font_ui_black, Vector2(-sw * 0.5, 6), st, HORIZONTAL_ALIGNMENT_LEFT, -1, 34, Color(Palette.PAPER, 0.95))
+			head.draw_set_transform(Vector2.ZERO, 0, Vector2.ONE))
+	# kind line
+	var kind := Palette.label("%s  ·  %s" % [str(v.kind).to_upper(), GameState.venue_days(key).to_upper()], Palette.font_ui_black, 14, Palette.INK_SOFT)
+	body.add_child(kind)
+	# teaser
+	var tz := HV.teaser(key)
+	if tz != "":
+		var tl := para("[color=#6b4a6e][font_size=24]%s[/font_size][/color]" % tz, 22, 600)
+		tl.add_theme_font_override("normal_font", Palette.font_hand)
+		body.add_child(tl)
+	body.add_child(para(str(v.blurb), 19, 600))
+	# info chips
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 10)
+	body.add_child(row)
+	if travel > 0:
+		row.add_child(_chip("van", "%d min drive" % travel if key != "online" else "Pickups: %d min" % travel, Palette.TEAL))
+		if key != "online":
+			row.add_child(_chip("clock", "Arrive %s" % Palette.time_str(arrive), Palette.DANGER if late else Palette.PLUM))
+	if open:
+		row.add_child(_chip("check", "Open today", Palette.MONEY))
+	else:
+		var n := GameState.days_until_open(key)
+		row.add_child(_chip("calendar", "Opens %s" % Palette.weekday(GameState.day + n), Palette.ROSE))
+	_add_odds()
+	# buttons
+	var btns := HBoxContainer.new()
+	btns.alignment = BoxContainer.ALIGNMENT_CENTER
+	btns.add_theme_constant_override("separation", 20)
+	body.add_child(btns)
+	var no := BrassButton.make("Not now", "paper", 200)
+	no.pressed.connect(func(): close(false))
+	btns.add_child(no)
+	var go_txt := "Open Swapline" if key == "online" else "Drive there"
+	if not open:
+		go_txt = "Closed today"
+	elif late and key != "online":
+		go_txt = "Too late today"
+	var go := BrassButton.make(go_txt, "teal", 260)
+	go.icon_name = "play"
+	go.disabled = not open or (late and key != "online") or GameState.minutes_left_today() <= 0
+	go.pressed.connect(func(): close(true))
+	btns.add_child(go)
+
+## What turns up here, from the real loot tables, and how your specialties fare at this venue.
+func _add_odds() -> void:
+	var src: String = {"estate": "estate", "thrift": "thrift", "antique": "antique", "auction": "auction", "online": "online"}.get(key, "")
+	if src == "":
+		return
+	var w: Dictionary = ItemDB.loot_weights(src, {"no_story": true})
+	var by := {}
+	var tot := 0.0
+	for id in w:
+		var cat := str(ItemDB.get_def(str(id)).get("category", ""))
+		by[cat] = float(by.get(cat, 0.0)) + float(w[id])
+		tot += float(w[id])
+	if tot <= 0.0:
+		return
+	var cats: Array = by.keys()
+	cats.sort_custom(func(a, b): return float(by[a]) > float(by[b]))
+	var top: Array = []
+	for c in cats.slice(0, 3):
+		top.append(ItemDB.category_label(str(c)))
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 10)
+	body.add_child(row)
+	var l := Palette.label("Turns up most: " + ", ".join(top), Palette.font_ui_bold, 17, Palette.INK_SOFT)
+	l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	row.add_child(l)
+	# your specialties: odds of a piece you read on sight
+	var mine := 0.0
+	var stamps: Array = []
+	for c in by:
+		var pk := GameState.specialist_for(str(c))
+		if pk != "":
+			mine += float(by[c])
+			var stp := GameState.specialist_stamp(pk)
+			if not stamps.has(stp):
+				stamps.append(stp)
+	if stamps.is_empty():
+		return
+	var pct := int(round(100.0 * mine / tot))
+	var txt := "%s · about 1 find in %d here you read on sight" % [" + ".join(stamps), maxi(1, int(round(100.0 / maxf(1.0, pct))))] if pct < 50 else "%s · most finds here you read on sight" % " + ".join(stamps)
+	var st := Control.new()
+	var fw := Palette.font_ui_black.get_string_size(txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x
+	st.custom_minimum_size = Vector2(minf(600, fw + 56), 42)
+	st.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	st.draw.connect(func():
+		var r := Rect2(Vector2(2, 3), st.size - Vector2(4, 6))
+		st.draw_rect(r, Color(Palette.PLUM, 0.1))
+		st.draw_rect(r, Color(Palette.PLUM, 0.75), false, 2.5)
+		HubGlyphs.draw(st, "search", Vector2(22, st.size.y * 0.5), 20, Palette.PLUM)
+		st.draw_string(Palette.font_ui_black, Vector2(40, st.size.y * 0.5 + 6), txt, HORIZONTAL_ALIGNMENT_LEFT, st.size.x - 46, 16, Palette.PLUM.darkened(0.2)))
+	body.add_child(st)
+
+func _chip(icon: String, txt: String, col: Color) -> Control:
+	var c := Control.new()
+	var fw := Palette.font_ui_bold.get_string_size(txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x
+	c.custom_minimum_size = Vector2(fw + 50, 40)
+	c.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	c.draw.connect(func():
+		var r := Rect2(Vector2(0, 2), c.size - Vector2(0, 4))
+		Palette.draw_round_rect(c, r, 18, Color(col, 0.12), Color(col, 0.55), 2)
+		HubGlyphs.draw(c, icon, Vector2(21, c.size.y * 0.5), 20, col)
+		c.draw_string(Palette.font_ui_bold, Vector2(38, c.size.y * 0.5 + 6), txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, col.darkened(0.25)))
+	return c
+
+func _draw_phone_header(ci: Control, r: Rect2) -> void:
+	ci.draw_rect(r, Color("#2f6f73"))
+	for i in 9:
+		ci.draw_circle(r.position + Vector2(40 + i * 70, 40 + (i % 3) * 50), 40 + (i % 2) * 20, Color(1, 1, 1, 0.05))
+	# today's real listings: photo thumb, title, price
+	for i in 4:
+		var cr := Rect2(r.position + Vector2(24 + i * 146, 16), Vector2(130, 114))
+		Palette.draw_round_rect(ci, Rect2(cr.position + Vector2(2, 4), cr.size), 10, Color(0, 0, 0, 0.25))
+		Palette.draw_round_rect(ci, cr, 10, Color("#f4ead7"))
+		var ph := Rect2(cr.position + Vector2(8, 8), Vector2(114, 60))
+		ci.draw_rect(ph, Color("#d9ccb0"))
+		if i < _listings.size():
+			var l: Dictionary = _listings[i]
+			var id := str(l.get("shown_id", l.get("inst", {}).get("id", "")))
+			var tex := ItemDB.thumb(id, 128)
+			if tex:
+				var s := minf(ph.size.x / tex.get_width(), ph.size.y / tex.get_height()) * 0.92
+				var ts := Vector2(tex.get_width(), tex.get_height()) * s
+				ci.draw_texture_rect(tex, Rect2(ph.get_center() - ts * 0.5, ts), false)
+			var t := str(l.get("title", ""))
+			ci.draw_string(Palette.font_ui_bold, cr.position + Vector2(8, 84), t, HORIZONTAL_ALIGNMENT_LEFT, 114, 12, Palette.INK)
+			ci.draw_string(Palette.font_ui_black, cr.position + Vector2(8, 104), Palette.money_str(int(l.get("price", 0))), HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Palette.MONEY.darkened(0.1))
+			ci.draw_string(Palette.font_ui_semibold, cr.position + Vector2(64, 104), "%.1f mi" % float(l.get("dist", 1.0)), HORIZONTAL_ALIGNMENT_LEFT, 60, 12, Palette.INK_SOFT)
+		ci.draw_rect(ph, Color(Palette.INK, 0.3), false, 1.0)

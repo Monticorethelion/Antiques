@@ -1,0 +1,114 @@
+extends Control
+## One venue marker on the hub's town map (P8): a pulsing ring around the painted pin, an invisible
+## tap target over the pin itself, and a paper tag (name + travel time / open status) next to it.
+## Emits `pressed(key)`. Position this control at the pin tip in screen space.
+
+signal pressed(key: String)
+
+const HV := preload("res://scenes/hub/hub_venues.gd")
+
+var key := ""
+var title := ""
+var status_text := ""
+var status_col := Palette.MONEY
+var open := true
+var highlight := false     # story/event today: golden ring + star
+var teaser := ""           # tiny third line: today's hook ("Sale today: the Whitcombe house")
+var tag_offset := Vector2(30, -10)
+var _t := randf() * 10.0
+var _tag: _Tag
+var _hit: Button
+
+class _Tag extends FaceButton:
+	var owner_pin
+	var seed := 3
+	func _draw_face(f: Control, r: Rect2, state: String) -> void:
+		var p = owner_pin
+		var rr := Rect2(r.position + Vector2(0, 4 if state == "pressed" else 2), r.size - Vector2(0, 6))
+		var col := Palette.PAPER if p.open else Palette.PAPER_DARK
+		Palette.draw_paper(f, rr, seed, col, {"amp": 2.5, "shadow": 1.3, "specks": false})
+		# colour stripe for the venue
+		var stripe := Rect2(rr.position + Vector2(6, 7), Vector2(5, rr.size.y - 14))
+		f.draw_rect(stripe, HV.VENUES[p.key].color)
+		var fnt: Font = Palette.font_ui_black
+		var fs := 19
+		f.draw_string(fnt, rr.position + Vector2(20, 27), p.title, HORIZONTAL_ALIGNMENT_LEFT, rr.size.x - 28, fs, Palette.INK if p.open else Palette.INK_SOFT)
+		var f2: Font = Palette.font_ui_bold
+		f.draw_circle(rr.position + Vector2(25, 45), 5, p.status_col)
+		f.draw_string(f2, rr.position + Vector2(36, 51), p.status_text, HORIZONTAL_ALIGNMENT_LEFT, rr.size.x - 40, 16, p.status_col.darkened(0.15))
+		if p.teaser != "":
+			var tc := Palette.PLUM.darkened(0.1) if not p.highlight else Palette.ROSE.darkened(0.25)
+			f.draw_line(rr.position + Vector2(18, 61), rr.position + Vector2(rr.size.x - 12, 61), Color(Palette.INK, 0.15), 1.0)
+			f.draw_string(Palette.font_hand, rr.position + Vector2(18, 84), p.teaser, HORIZONTAL_ALIGNMENT_LEFT, rr.size.x - 28, 21, tc)
+		if p.highlight:
+			PIcons.draw(f, "star", rr.position + Vector2(rr.size.x - 14, 14), 18, Palette.BRASS_DARK)
+		if not p.open:
+			# a pencilled "closed" diagonal
+			f.draw_line(rr.position + Vector2(14, rr.size.y - 10), rr.position + Vector2(rr.size.x - 10, 10), Color(Palette.ROSE, 0.25), 2.0, true)
+
+func _ready() -> void:
+	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_hit = Button.new()
+	_hit.flat = true
+	_hit.focus_mode = Control.FOCUS_NONE
+	var empty := StyleBoxEmpty.new()
+	for s in ["normal", "hover", "pressed", "hover_pressed", "disabled", "focus"]:
+		_hit.add_theme_stylebox_override(s, empty)
+	_hit.position = Vector2(-38, -72)
+	_hit.size = Vector2(76, 86)
+	_hit.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	_hit.pressed.connect(func(): PSfx.play("click", 1.0, -6.0); pressed.emit(key))
+	add_child(_hit)
+	_tag = _Tag.new()
+	_tag.owner_pin = self
+	_tag.seed = hash(key) % 997
+	_tag.text = title
+	_tag.hide_text = true
+	_tag.position = tag_offset
+	_tag.pressed.connect(func(): pressed.emit(key))
+	add_child(_tag)
+	_size_tag()
+
+func _size_tag() -> void:
+	var w := maxf(Palette.font_ui_black.get_string_size(title, HORIZONTAL_ALIGNMENT_LEFT, -1, 19).x, Palette.font_ui_bold.get_string_size(status_text, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x + 14) + 42
+	if teaser != "":
+		w = maxf(w, Palette.font_hand.get_string_size(teaser, HORIZONTAL_ALIGNMENT_LEFT, -1, 21).x + 34)
+	w = clampf(w, 190, 262)
+	if teaser != "":
+		while teaser.length() > 8 and Palette.font_hand.get_string_size(teaser, HORIZONTAL_ALIGNMENT_LEFT, -1, 21).x > w - 34:
+			teaser = teaser.substr(0, teaser.length() - 2).strip_edges() + "…"
+			teaser = teaser.replace("……", "…")
+	_tag.size = Vector2(w, 94 if teaser != "" else 70)
+	_tag.custom_minimum_size = _tag.size
+	_tag.position = tag_offset
+	if tag_offset.x < 0:
+		_tag.position.x = -_tag.size.x - 30
+
+func refresh() -> void:
+	if _tag:
+		_size_tag()
+		_tag.queue_redraw()
+		_tag._face.queue_redraw()
+	queue_redraw()
+
+func _process(d: float) -> void:
+	_t += d
+	queue_redraw()
+
+func _draw() -> void:
+	# soft pulse ring under the painted pin's tip
+	var c := Vector2(0, -2)
+	var ph := fmod(_t * 0.6, 1.0)
+	var col := Palette.GLOW if highlight else Color(1, 1, 1)
+	if open:
+		draw_arc(c, 10 + ph * 26, 0, TAU, 40, Color(col, (1.0 - ph) * (0.75 if highlight else 0.5)), 3.0, true)
+		draw_circle(c, 5, Color(Palette.INK, 0.25))
+	else:
+		draw_circle(c, 6, Color(Palette.INK, 0.2))
+	# a dotted leader from pin to tag
+	var tag_anchor := _tag.position + Vector2(0 if _tag.position.x > 0 else _tag.size.x, _tag.size.y * 0.5) if _tag else c
+	var a := c + (tag_anchor - c).normalized() * 12
+	var n := int(a.distance_to(tag_anchor) / 7)
+	for i in n:
+		var p := a.lerp(tag_anchor, float(i) / maxf(n, 1))
+		draw_circle(p, 1.4, Color(Palette.INK, 0.45))

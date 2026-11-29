@@ -20,7 +20,9 @@ def mix(a, b, t):
 
 
 def shade(c, k):
-    return mix(c, "#2a1810", k) if k > 0 else mix(c, "#fff3d6", -k)
+    # round 6: core shadows a full value step deeper and cooler (violet-brown), lit tones warmer, so every
+    # prop carries the scene's light in its own form instead of relying on overlays
+    return mix(c, "#22162a", min(0.92, k * 1.4)) if k > 0 else mix(c, "#fff0c8", min(0.9, -k * 1.15))
 
 
 # ------------------------------------------------------------------ atmosphere

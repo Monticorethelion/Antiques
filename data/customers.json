@@ -1,0 +1,1071 @@
+{
+ "_doc": "Booth customers (P7). Read by scenes/booth (shifts, haggling, requests) and scenes/notebook (Folks tab). Portraits: art/customers/<id>/<expr>.svg (600x900, same rig as the cast). 'look' is the notebook's sketch-portrait description (folks.gd format). traits: knows_worth, the_one, bargain_hunter, impulse, collector, decorator, haggler, nostalgic. budget: 1..3 ($ signs in the notebook); budget_max: most they'll spend in one visit. patience: counter-offers they'll sit through. lines: personal dialogue. Substitutions: {the_item}/{The_item}/{an_item} = how the item is said (handles book titles & postcards — never write 'this {item}'), {price} = money, {the_set}/{The_set}, {why}; request lines also get {cond_s} (a full sentence), {reward}, {day}. *word* = italics. Haggle-move replies: story_yes/story_no, cond_yes/cond_no, rival_yes/rival_no. tells: {high, room, tight} narration shown when you read them (high = they'd pay your tag, room = there's room above their offer, tight = near their limit).",
+ "customers": {
+  "mabel": {
+   "name": "Mabel",
+   "full_name": "Mabel Hargrove",
+   "age": 72,
+   "color": "#c46a5a",
+   "who": "retired schoolteacher · comes Tuesdays",
+   "favourites": [
+    "glass_ceramics",
+    "kitchenware"
+   ],
+   "traits": [
+    "collector",
+    "haggler"
+   ],
+   "collects": [
+    "hollis_bluebird",
+    "meadowlark",
+    "larkspur"
+   ],
+   "budget": 2,
+   "budget_max": 260,
+   "patience": 5,
+   "weekday_bias": [
+    2
+   ],
+   "bio": "Taught third grade at Larkspur Elementary for thirty-one years. Turns every cup over before she even looks at the front. Hums when she likes something. Haggles politely and always wins.",
+   "note": "Turns every cup over before she even looks at the front. Hums when she likes something. Haggles politely and always wins.",
+   "look": {
+    "skin": 0,
+    "hair": 5,
+    "style": "bun",
+    "top": "#c46a5a",
+    "collar": "cardigan",
+    "glasses": true,
+    "prop": "pearls",
+    "bg": "#e9c7b8"
+   },
+   "lines": {
+    "request": [
+     "Dear, would you keep an eye out for {an_item}? {cond_s} I'd pay {reward} if it turns up by {day}.",
+     "I've a gap in my cabinet the exact shape of {an_item}. {cond_s} {reward}, if you find one by {day}."
+    ],
+    "greet": [
+     "Good morning, dear. I'm only looking. I'm always only looking.",
+     "Ah, you've moved things around. I approve."
+    ],
+    "pick": [
+     "Oh, now — {the_item}! Let me just turn it over...",
+     "Would you look at {the_item}. Hmm-hmm-hmm."
+    ],
+    "open": [
+     "Now, I'd be robbing you if I offered more than {price}, wouldn't I?",
+     "I could do {price}, and I'd thank you kindly."
+    ],
+    "counter": [
+     "Let's meet a little closer, shall we? {price}.",
+     "You drive a hard bargain for someone so young. {price}."
+    ],
+    "accept": [
+     "Wonderful. Wrap it in something soft, would you?",
+     "Done. Rosalind would be proud of you, you know."
+    ],
+    "insult": [
+     "Oh, my. No, dear. No.",
+     "I taught arithmetic for thirty years. That number doesn't add up."
+    ],
+    "walk": [
+     "Another time, perhaps.",
+     "I'll think on it over my tea."
+    ],
+    "nothing": [
+     "Nothing calling to me today. But it's a lovely display."
+    ],
+    "story_yes": [
+     "Oh, I didn't know that about {the_item}. You see? You learn something every day. That's worth a little more to me."
+    ],
+    "story_no": [
+     "Lovely story, dear. I taught third grade; I know a sweetener when I hear one."
+    ],
+    "cond_yes": [
+     "*Hm-hm-hmm.* No chips, no crazing. You've looked after it. I'll allow it."
+    ],
+    "cond_no": [
+     "Turn it over with me, dear. There. You see what I see."
+    ],
+    "rival_yes": [
+     "Someone else? Well, we can't have that. I've had my eye on it since I came in."
+    ],
+    "rival_no": [
+     "Of course they did, dear. They always do."
+    ]
+   },
+   "tells": {
+    "high": [
+     "Mabel turns {the_item} over twice and starts to hum. She's already decided."
+    ],
+    "room": [
+     "Mabel is humming under her breath — quietly, but she's humming."
+    ],
+    "tight": [
+     "Mabel has stopped humming. She sets her purse down very precisely."
+    ]
+   }
+  },
+  "priya": {
+   "name": "Priya",
+   "full_name": "Priya Raman",
+   "age": 38,
+   "color": "#b8902e",
+   "who": "architect · doing up a 1920s bungalow",
+   "favourites": [
+    "furniture",
+    "clocks_tech",
+    "art"
+   ],
+   "traits": [
+    "decorator",
+    "knows_worth"
+   ],
+   "budget": 3,
+   "budget_max": 900,
+   "patience": 3,
+   "bio": "Restoring a 1920s bungalow on Mill Street one room at a time. Measures everything with a little brass tape. Wants honest wear, not shiny refinishing. Pays fast.",
+   "note": "Measures everything with a little brass tape. Wants honest wear, not shiny refinishing. Pays fast.",
+   "look": {
+    "skin": 2,
+    "hair": 0,
+    "style": "long",
+    "top": "#c9a24a",
+    "collar": "shirt",
+    "glasses": true,
+    "earrings": true,
+    "bg": "#c9d6c4"
+   },
+   "lines": {
+    "request": [
+     "Can I put in an order? I need {an_item} for the bungalow. {cond_s} {reward} if you find one by {day}."
+    ],
+    "greet": [
+     "Hi! The sun porch is finally plastered. I need things to put on it.",
+     "Morning. I've got forty minutes and a tape measure."
+    ],
+    "pick": [
+     "{The_item} would sit perfectly under the east window.",
+     "Let me just measure {the_item}... yes. Maybe."
+    ],
+    "open": [
+     "I've seen these go for about {price}. That's my number.",
+     "{price}, and I'll carry it out myself."
+    ],
+    "counter": [
+     "I can stretch to {price}. That's fair for the condition.",
+     "{price}. I know what these sell for."
+    ],
+    "accept": [
+     "Perfect. I'll send you a photo once it's in the room.",
+     "Sold. You priced that honestly, I appreciate it."
+    ],
+    "insult": [
+     "That's well over what it's worth. I'll pass.",
+     "No. I do my homework, you know."
+    ],
+    "walk": [
+     "I'll keep looking. Thanks anyway.",
+     "Not at that price, sorry."
+    ],
+    "nothing": [
+     "Nothing for the bungalow today. Nice arrangement though."
+    ],
+    "story_yes": [
+     "Wait — really? That's exactly the kind of history the house deserves. Okay, that matters to me."
+    ],
+    "story_no": [
+     "Great story. I still have a budget spreadsheet, though."
+    ],
+    "cond_yes": [
+     "You're right, it's honest wear, not damage. That's what I want. Fair point."
+    ],
+    "cond_no": [
+     "I'm an architect. I can see where it's been glued."
+    ],
+    "rival_yes": [
+     "Ugh, don't tell me that. Okay, I don't want to lose it."
+    ],
+    "rival_no": [
+     "Then they can measure their own sun porch. I'll wait."
+    ]
+   },
+   "tells": {
+    "high": [
+     "Priya has her brass tape out and is measuring {the_item} — she's already placing it in a room."
+    ],
+    "room": [
+     "Priya taps the edge of {the_item} with her pencil, doing sums in her head. They seem to add up."
+    ],
+    "tight": [
+     "Priya opens the budget on her phone and winces at it."
+    ]
+   }
+  },
+  "theo": {
+   "name": "Theo",
+   "full_name": "Theo Baptiste",
+   "age": 24,
+   "color": "#456a8a",
+   "who": "barista at the Falls Café · saving up",
+   "favourites": [
+    "toys",
+    "books_paper"
+   ],
+   "traits": [
+    "bargain_hunter",
+    "impulse"
+   ],
+   "budget": 1,
+   "budget_max": 120,
+   "patience": 3,
+   "bio": "Pulls espresso at the Falls Café and spends his tips on tin toys and pulp paperbacks. Reads the backs of every book. Knows all the toy makers by heart.",
+   "note": "Reads the backs of every paperback. Knows all the tin-toy makers by heart. Brings me coffee.",
+   "look": {
+    "skin": 4,
+    "hair": 0,
+    "style": "curly",
+    "hat": "beanie",
+    "hat_col": "#2f6f73",
+    "top": "#456a8a",
+    "collar": "jacket",
+    "prop": "pencil",
+    "bg": "#d8cfe4"
+   },
+   "lines": {
+    "request": [
+     "Okay, big ask. Could you find me {an_item}? {cond_s} I'll have {reward} saved by {day}. Promise."
+    ],
+    "request_done": [
+     "You're kidding! Okay. Okay! Take my money. All of it. Well, that much."
+    ],
+    "greet": [
+     "Payday! Okay. Okay. Be cool, Theo.",
+     "Hey! I brought you a cortado. It's mostly foam, sorry."
+    ],
+    "pick": [
+     "No way. Is that {the_item}? Like, the *real* one?",
+     "Oh man, {the_item}. I need this. I don't need this. I need this."
+    ],
+    "open": [
+     "Could you do {price}? I've got exactly that. Well, almost.",
+     "Would {price} be rude? Be honest."
+    ],
+    "counter": [
+     "I could do {price} if I skip lunch.",
+     "{price}? Please? I'll tell everyone about your booth."
+    ],
+    "accept": [
+     "YES. Okay. Thank you! Best day.",
+     "Deal! I'm putting this right on my shelf."
+    ],
+    "insult": [
+     "Oof. That's like a week of tips.",
+     "Ha... no. I make coffee for a living."
+    ],
+    "walk": [
+     "Maybe next payday.",
+     "I'll... come visit it."
+    ],
+    "nothing": [
+     "Nothing in my budget today. Saving up, though!"
+    ],
+    "story_yes": [
+     "No way. Seriously? Okay, that's going on the shelf card. I'm in."
+    ],
+    "story_no": [
+     "Cool, cool. Story doesn't change my tips jar, though."
+    ],
+    "cond_yes": [
+     "Oh, it's really clean. Like, *really* clean. Okay. Okay."
+    ],
+    "cond_no": [
+     "Yeah, I saw the scuffs. I'm broke, not blind."
+    ],
+    "rival_yes": [
+     "Wait, what? Who? Okay, okay, don't sell it to them."
+    ],
+    "rival_no": [
+     "Ha. Nice try. Nobody else in town wants this stuff but me."
+    ]
+   },
+   "tells": {
+    "high": [
+     "Theo is bouncing on his heels. He's holding {the_item} like it might run away."
+    ],
+    "room": [
+     "Theo counts his tip money twice under the table and smiles at the total."
+    ],
+    "tight": [
+     "Theo's counted his tips three times now. The number isn't changing."
+    ]
+   }
+  },
+  "hank": {
+   "name": "Hank",
+   "full_name": "Henri \"Hank\" Dubois",
+   "age": 66,
+   "color": "#3f5a78",
+   "who": "retired railway machinist",
+   "favourites": [
+    "tools_signs",
+    "clocks_tech"
+   ],
+   "traits": [
+    "the_one",
+    "knows_worth"
+   ],
+   "want": {
+    "ids": [
+     "railway_lantern",
+     "ridgeway_jack_plane",
+     "ridgeway_hand_drill",
+     "ridgeway_spirit_level",
+     "pocket_watch"
+    ],
+    "min_condition": 85,
+    "max_dirt": 12,
+    "label": "railway & workshop pieces in proper working order"
+   },
+   "budget": 2,
+   "budget_max": 400,
+   "patience": 2,
+   "bio": "Forty years keeping the Larkspur & Western's engines running. Only buys tools he'd actually use, and only if they're in proper working order. Can tell a re-handled plane from across the room.",
+   "note": "Only buys tools in proper working order. Spots a re-handled plane from across the room. Doesn't haggle much — says what he'll pay.",
+   "look": {
+    "skin": 1,
+    "hair": 4,
+    "style": "buzz",
+    "hat": "flatcap",
+    "hat_col": "#7a6a50",
+    "top": "#3f5a78",
+    "collar": "jacket",
+    "beard": false,
+    "bg": "#cfd6dc"
+   },
+   "lines": {
+    "request": [
+     "Keep an eye out for {an_item}. {cond_s} There's {reward} in it for you if it's here by {day}."
+    ],
+    "request_done": [
+     "That's the one. Good work. Here."
+    ],
+    "request_check": [
+     "Any joy with {the_item}?"
+    ],
+    "greet": [
+     "Mornin'.",
+     "Got anything that still works?"
+    ],
+    "pick": [
+     "Hm. {The_item}. Let's see if it's sound.",
+     "Now, {the_item} — that's proper work, that is."
+    ],
+    "open": [
+     "I'll give you {price}. It's what it's worth.",
+     "{price}. Fair's fair."
+    ],
+    "counter": [
+     "{price}. That's as far as I go.",
+     "Alright. {price}, and that's me."
+    ],
+    "accept": [
+     "Good. It'll get used, I promise you that.",
+     "Done. You keep 'em in good nick."
+    ],
+    "insult": [
+     "Don't take me for a tourist.",
+     "That's a city price. No."
+    ],
+    "walk": [
+     "No harm done.",
+     "Another day."
+    ],
+    "nothing": [
+     "Nothing in working order I need. Keep at it."
+    ],
+    "not_the_one": [
+     "Close. But it's not right — {why}."
+    ],
+    "story_yes": [
+     "Huh. Didn't know that. Respect it a bit more now."
+    ],
+    "story_no": [
+     "Don't need a story. Need it to work."
+    ],
+    "cond_yes": [
+     "Mm. Tight. Clean. No slop in it. That's worth something."
+    ],
+    "cond_no": [
+     "Don't sell me on it. I can see what's wrong with it from here."
+    ],
+    "rival_yes": [
+     "That so. Well. Wouldn't want it going to someone who'd hang it on a wall."
+    ],
+    "rival_no": [
+     "Nobody's asking about that. I've been in here an hour."
+    ]
+   },
+   "tells": {
+    "high": [
+     "Hank works the action of {the_item} and grunts. From Hank, that's a love letter."
+    ],
+    "room": [
+     "Hank's thumb keeps finding its way back to {the_item}. He hasn't put it down."
+    ],
+    "tight": [
+     "Hank has his wallet out and is reading it like a timetable. Not much there."
+    ]
+   }
+  },
+  "celeste": {
+   "name": "Celeste",
+   "full_name": "Celeste Park",
+   "age": 31,
+   "color": "#9a4a78",
+   "who": "costume designer · Riverside Playhouse",
+   "favourites": [
+    "clothing",
+    "jewelry",
+    "trinkets"
+   ],
+   "traits": [
+    "impulse",
+    "decorator"
+   ],
+   "budget": 2,
+   "budget_max": 320,
+   "patience": 2,
+   "bio": "Dresses every show at the Riverside Playhouse on a budget held together with safety pins. Falls in love at first sight, about four times a visit. A beautiful booth makes her reckless.",
+   "note": "Falls in love at first sight, about four times a visit. A pretty booth makes her reckless.",
+   "look": {
+    "skin": 5,
+    "hair": 1,
+    "style": "bob",
+    "hat": "beret",
+    "hat_col": "#d1a84c",
+    "top": "#24303f",
+    "collar": "round",
+    "earrings": true,
+    "bg": "#ecd0dc"
+   },
+   "lines": {
+    "request": [
+     "Emergency! The show needs {an_item}. {cond_s} I can squeeze {reward} out of props if it's here by {day}!"
+    ],
+    "greet": [
+     "Ooh, it smells like old perfume in here. I love it.",
+     "Hi hi! I need something for Act Two. I don't know what yet."
+    ],
+    "pick": [
+     "Oh. Oh! {The_item}! That's the whole second act.",
+     "Stop it. {The_item}? It's *perfect*."
+    ],
+    "open": [
+     "I'll do {price}. Right now. Before I think.",
+     "{price}? Say yes, say yes."
+    ],
+    "counter": [
+     "Okay, {price}. My director will kill me.",
+     "{price} — that's my absolute last costume dollar."
+    ],
+    "accept": [
+     "Ahh! Thank you! It's going on stage Friday.",
+     "Sold! Come see the show, I'll get you a ticket."
+    ],
+    "insult": [
+     "Oh. Wow. That's... a lot. Never mind.",
+     "Ha! No. Theatre budget, remember?"
+    ],
+    "walk": [
+     "Ugh, I'll dream about it.",
+     "Not today. My heart's breaking a little."
+    ],
+    "nothing": [
+     "Nothing's speaking to me. Wait — no. Nothing. Bye!"
+    ],
+    "story_yes": [
+     "Stop. *Stop.* That's a whole character. I can build a scene around that. Okay!"
+    ],
+    "story_no": [
+     "Darling, I'm in costumes. Everything has a story. The budget doesn't."
+    ],
+    "cond_yes": [
+     "Oh, it'll read beautifully under the lights. You're right."
+    ],
+    "cond_no": [
+     "The front row will see that. The front row sees *everything.*"
+    ],
+    "rival_yes": [
+     "No! No, no. It's mine. It's already in the second act."
+    ],
+    "rival_no": [
+     "Sweetie, I wrote that line in three plays. Nice delivery, though."
+    ]
+   },
+   "tells": {
+    "high": [
+     "Celeste is holding {the_item} up to the light and humming a show tune. She's gone."
+    ],
+    "room": [
+     "Celeste's eyes keep drifting back to {the_item}. She's casting it in something."
+    ],
+    "tight": [
+     "Celeste is mouthing numbers. One of them is her director's phone number."
+    ]
+   }
+  },
+  "walt": {
+   "name": "Walt",
+   "full_name": "Walter Fenwick",
+   "age": 81,
+   "color": "#6f7a4a",
+   "who": "widower · Rosalind's old dance partner",
+   "favourites": [
+    "art",
+    "trinkets",
+    "books_paper"
+   ],
+   "traits": [
+    "nostalgic"
+   ],
+   "memories": {
+    "ids": [
+     "postcard_falls",
+     "postcard_riverboat",
+     "postcard_hotel",
+     "postcard_mainstreet",
+     "postcard_mill",
+     "music_box",
+     "river_landscape",
+     "mantel_clock",
+     "odette_hand_mirror",
+     "cameo_pendant",
+     "oval_portrait"
+    ],
+    "categories": [
+     "books_paper",
+     "art"
+    ]
+   },
+   "stories": {
+    "postcard_riverboat": "We took the riverboat on our first anniversary, Elsie and I. She was sick over the side. Laughed the whole way home.",
+    "music_box": "Elsie had one just like it. Played the same waltz. I'd know it anywhere.",
+    "mantel_clock": "There was a clock like this in my father's shop. Ticked so loud you could hear it from the street.",
+    "odette_hand_mirror": "My Elsie had a mirror like this on her dressing table. Sixty years, and I can still see her in it.",
+    "cameo_pendant": "I bought Elsie a cameo once. Pawned my good watch for it. Best trade I ever made.",
+    "_default": "This takes me back. Nineteen fifty-something. Everything was a bit more golden, or maybe I was."
+   },
+   "budget": 2,
+   "budget_max": 300,
+   "patience": 4,
+   "bio": "Danced with Rosalind at every Harvest Social from 1961 to 2019. Comes by most weeks to chat; buys only the things that remind him of someone. Will tell you the story first.",
+   "note": "Buys only the things that remind him of someone — mostly Elsie. Let him tell the story first. Rosalind's old dance partner.",
+   "look": {
+    "skin": 0,
+    "hair": 4,
+    "style": "buzz",
+    "top": "#7a7a4a",
+    "collar": "jacket",
+    "glasses": true,
+    "bg": "#dcdcc4"
+   },
+   "lines": {
+    "request": [
+     "Would you look out for {an_item} for an old man? {cond_s} I'd give {reward}, if it came by {day}."
+    ],
+    "request_done": [
+     "You found it. Oh, my. Elsie would have... here. Take this, and thank you."
+    ],
+    "greet": [
+     "Hello, hello. Rosalind's booth. Still smells like her lavender.",
+     "Morning. My knees and I thought we'd come say hello."
+    ],
+    "pick": [
+     "Oh... would you look at that. {The_item}.",
+     "Now, {the_item}... hold on a moment."
+    ],
+    "open": [
+     "Would {price} be alright? I'm on a pension, you understand.",
+     "I could manage {price}."
+    ],
+    "counter": [
+     "{price}, then. For old times' sake.",
+     "Let's say {price}. Elsie always said I was too soft."
+    ],
+    "accept": [
+     "Thank you, dear. Thank you.",
+     "Ah. That's going on the mantel, next to her picture."
+    ],
+    "insult": [
+     "Goodness. I'm old, not rich.",
+     "Ha! Rosalind would've given me a cup of tea for that much."
+    ],
+    "walk": [
+     "Ah well. Some things are for remembering, not owning.",
+     "Another time."
+    ],
+    "nothing": [
+     "Nothing that talks to me today. But it was nice to see you."
+    ],
+    "story_yes": [
+     "Oh, my. Oh, my word. You'll have to give me a moment."
+    ],
+    "story_no": [
+     "That's a nice thing to know. But I'm on a pension, you understand."
+    ],
+    "cond_yes": [
+     "Well, it's in better shape than I am. That's a point in its favour."
+    ],
+    "cond_no": [
+     "Bit like me, then. Seen some wear."
+    ],
+    "rival_yes": [
+     "Oh dear. I'd hate for it to go to a stranger. Not this one."
+    ],
+    "rival_no": [
+     "Rosalind used to say that too. Every single week."
+    ]
+   },
+   "tells": {
+    "high": [
+     "Walt's hand is resting on {the_item} the way you'd rest it on a friend's shoulder."
+    ],
+    "room": [
+     "Walt is smiling at something far away. He hasn't looked at the tag once."
+    ],
+    "tight": [
+     "Walt opens his coin purse, looks inside, and closes it very gently."
+    ]
+   }
+  },
+  "dez": {
+   "name": "Dez",
+   "full_name": "Desmond Achebe",
+   "age": 44,
+   "color": "#a8742a",
+   "who": "museum registrar · serious collector",
+   "favourites": [
+    "toys",
+    "books_paper",
+    "glass_ceramics"
+   ],
+   "traits": [
+    "collector",
+    "knows_worth"
+   ],
+   "collects": [
+    "whirligig",
+    "merriweather",
+    "riverbend_postcards",
+    "larkspur"
+   ],
+   "budget": 3,
+   "budget_max": 1500,
+   "patience": 3,
+   "bio": "Catalogues the county historical museum by day and his own collections by night. Pays properly for set pieces he's missing and handsomely for a complete run — but he knows exactly what things are worth.",
+   "note": "Pays properly for set pieces he's missing — handsomely for a complete set. Knows exactly what things are worth.",
+   "look": {
+    "skin": 3,
+    "hair": 0,
+    "style": "buzz",
+    "top": "#3a3e46",
+    "collar": "jacket",
+    "glasses": true,
+    "beard": true,
+    "bg": "#d8cdb8"
+   },
+   "lines": {
+    "request": [
+     "I'm still missing {an_item}. {cond_s} I'll pay {reward} if you can locate one by {day}."
+    ],
+    "request_done": [
+     "Exactly what I wanted. Here's the fee as agreed."
+    ],
+    "set_done": [
+     "Complete. Properly catalogued at last. Thank you."
+    ],
+    "greet": [
+     "Good morning. Anything new from the Whirligig works? Or Merriweather?",
+     "Hello. I'm filling gaps today."
+    ],
+    "pick": [
+     "Ah. {The_item}. Let me check the mark.",
+     "Interesting. {The_item}. Condition's... acceptable."
+    ],
+    "open": [
+     "I'd value it at {price}. I'm happy to pay that.",
+     "{price} is the going rate for this example."
+    ],
+    "counter": [
+     "I can go to {price}. Not more.",
+     "{price}, as it completes something for me."
+    ],
+    "accept": [
+     "Excellent. It'll be properly catalogued.",
+     "Agreed. A pleasure doing business."
+    ],
+    "insult": [
+     "That's not a market price. I'll pass.",
+     "You're welcome to try that on a tourist."
+    ],
+    "walk": [
+     "Perhaps when it's priced realistically.",
+     "I'll wait for another."
+    ],
+    "nothing": [
+     "Nothing I'm missing today. Keep an eye out for me."
+    ],
+    "set_offer": [
+     "That's {the_set}. Every piece. I'll take the lot — {price}, all together.",
+     "{The_set}, all together? That's rare. {price} for the lot."
+    ],
+    "story_yes": [
+     "That's documented? Then it's a better piece than its label. I'll account for that."
+    ],
+    "story_no": [
+     "Provenance needs paperwork. Without it, it's an anecdote."
+    ],
+    "cond_yes": [
+     "Very good condition. I'd grade it fine. That moves the number."
+    ],
+    "cond_no": [
+     "I'd grade it fair at best. I'm afraid that's generous."
+    ],
+    "rival_yes": [
+     "Then I won't risk it going into a private collection where nobody will see it."
+    ],
+    "rival_no": [
+     "I know every collector in the county. None of them were in today."
+    ]
+   },
+   "tells": {
+    "high": [
+     "Dez has his notebook out and is already writing a catalogue number for {the_item}."
+    ],
+    "room": [
+     "Dez checks {the_item} against a list in his notebook, and ticks something."
+    ],
+    "tight": [
+     "Dez closes his notebook. He's said his number; he'll say it again."
+    ]
+   }
+  },
+  "lou": {
+   "name": "Lou",
+   "full_name": "Lucille \"Lou\" Martel",
+   "age": 55,
+   "color": "#c2607a",
+   "who": "runs the Larkspur Diner",
+   "favourites": [
+    "kitchenware",
+    "tools_signs",
+    "glass_ceramics"
+   ],
+   "traits": [
+    "decorator",
+    "haggler"
+   ],
+   "budget": 2,
+   "budget_max": 420,
+   "patience": 6,
+   "bio": "Owns the Larkspur Diner and has been redecorating it, one enamel sign at a time, since 1994. Loves a good-looking booth and a long haggle. Will try to pay you partly in pie.",
+   "note": "Decorating the diner one enamel sign at a time. Loves a long haggle. Will try to pay partly in pie.",
+   "look": {
+    "skin": 1,
+    "hair": 3,
+    "style": "curly",
+    "top": "#e39aa6",
+    "collar": "round",
+    "prop": "pencil",
+    "bg": "#f0d4d8"
+   },
+   "lines": {
+    "request": [
+     "Hon, find me {an_item} for the diner. {cond_s} {reward}, cash, if it's here by {day}."
+    ],
+    "request_done": [
+     "Look at that! You're a peach, hon. Here — and pie's on me."
+    ],
+    "request_check": [
+     "Well? Did you find {the_item} or do I have to cry into my apron?"
+    ],
+    "greet": [
+     "Hon, I've got twenty minutes before the lunch rush. Show me something.",
+     "Lord, this booth looks good. Don't let it go to your head."
+    ],
+    "pick": [
+     "Now *that* would look sharp over the counter. {The_item}, huh?",
+     "{The_item}. Hmm. Talk to me."
+    ],
+    "open": [
+     "I'll give you {price} and a slice of rhubarb pie.",
+     "{price}. And that's me being generous, hon."
+    ],
+    "counter": [
+     "Ooh, you're tough. {price}.",
+     "Fine, fine. {price}. You're killing me."
+    ],
+    "accept": [
+     "Deal! Come by the diner, coffee's on me.",
+     "Sold, sweetheart. Pie's in the oven Thursday."
+    ],
+    "insult": [
+     "Ha! You're funny. Bye now.",
+     "That's highway robbery and I've been robbed on the highway."
+    ],
+    "walk": [
+     "Your loss, hon.",
+     "I'll be back. You'll miss me."
+    ],
+    "nothing": [
+     "Nothing for the diner today. Love what you've done though."
+    ],
+    "story_yes": [
+     "Hon, that's going on the menu board. Okay, you got me."
+    ],
+    "story_no": [
+     "Cute story. My customers can't eat it."
+    ],
+    "cond_yes": [
+     "Yeah, it's a looker. Fine. It'd brighten up booth six."
+    ],
+    "cond_no": [
+     "Hon, I've cleaned grills with less grime than that."
+    ],
+    "rival_yes": [
+     "Oh, I don't think so. Not if it's going on my wall."
+    ],
+    "rival_no": [
+     "Ha! You learned that from Rosalind. She used it on me for twenty years."
+    ]
+   },
+   "tells": {
+    "high": [
+     "Lou is already measuring the wall behind the diner counter with her hands."
+    ],
+    "room": [
+     "Lou keeps checking her watch, but she's smiling at {the_item}."
+    ],
+    "tight": [
+     "Lou is doing the till sums on a napkin. She underlines the bottom one twice."
+    ]
+   }
+  },
+  "kenji": {
+   "name": "Kenji",
+   "full_name": "Kenji Mori",
+   "age": 35,
+   "color": "#55606e",
+   "who": "watchmaker & jeweller, Bridge Street",
+   "favourites": [
+    "jewelry",
+    "clocks_tech"
+   ],
+   "traits": [
+    "the_one",
+    "collector"
+   ],
+   "want": {
+    "ids": [
+     "pocket_watch",
+     "mantel_clock",
+     "schoolhouse_clock",
+     "signet_ring",
+     "marguerite_brooch",
+     "marguerite_earrings",
+     "marguerite_necklace"
+    ],
+    "min_condition": 88,
+    "max_dirt": 10,
+    "label": "fine movements and jewellery in near-perfect order"
+   },
+   "collects": [
+    "marguerite"
+   ],
+   "budget": 3,
+   "budget_max": 1200,
+   "patience": 3,
+   "bio": "Took over his grandfather's repair bench on Bridge Street. Will pay more than anyone in town for exactly the right piece in exactly the right condition — and nothing at all for anything else.",
+   "note": "Only buys a piece in near-perfect condition. Then pays more than anyone. Collecting the Marguerite parure.",
+   "look": {
+    "skin": 5,
+    "hair": 0,
+    "style": "short",
+    "top": "#5c6470",
+    "collar": "shirt",
+    "bg": "#d4d8de"
+   },
+   "lines": {
+    "request": [
+     "May I ask a favour? I am searching for {an_item}. {cond_s} I would pay {reward}, if it is here by {day}."
+    ],
+    "request_done": [
+     "It's exactly right. Thank you — truly."
+    ],
+    "greet": [
+     "Good day. May I look closely?",
+     "Hello. I'm hoping for something exceptional."
+    ],
+    "pick": [
+     "{The_item}. May I?",
+     "{The_item}... the finish is remarkable."
+    ],
+    "open": [
+     "For this example, {price}.",
+     "I would pay {price}. It's an honest price for something this fine."
+    ],
+    "counter": [
+     "{price}. I won't find another like it.",
+     "Very well. {price}."
+    ],
+    "accept": [
+     "Thank you. My grandfather would have loved this one.",
+     "Agreed. It's in good hands."
+    ],
+    "insult": [
+     "I'm afraid not.",
+     "That isn't a serious number."
+    ],
+    "walk": [
+     "Thank you for your time.",
+     "Perhaps another day."
+    ],
+    "nothing": [
+     "Nothing quite right today. I'll come again."
+    ],
+    "not_the_one": [
+     "It's lovely, but no — {why}. I only buy them perfect."
+    ],
+    "story_yes": [
+     "I didn't know that. Thank you. It matters to know where a thing has been."
+    ],
+    "story_no": [
+     "The movement doesn't know its story. I am paying for the movement."
+    ],
+    "cond_yes": [
+     "Yes. No pitting, no marks. You are right; that is rare."
+    ],
+    "cond_no": [
+     "I saw it the moment I picked it up. Please don't."
+    ],
+    "rival_yes": [
+     "Then I would rather not leave it to chance."
+    ],
+    "rival_no": [
+     "Perhaps. But I am the only one in town who would know how to look after it."
+    ]
+   },
+   "tells": {
+    "high": [
+     "Kenji has his loupe in his eye and has stopped breathing for a moment. He's found it."
+    ],
+    "room": [
+     "Kenji sets {the_item} down very carefully, square to the edge of the shelf. A good sign."
+    ],
+    "tight": [
+     "Kenji puts his loupe away. Politely final."
+    ]
+   }
+  },
+  "birdie": {
+   "name": "Birdie",
+   "full_name": "Bernadette \"Birdie\" Haines",
+   "age": 22,
+   "color": "#7f6ab0",
+   "who": "art student · 'Birdie Finds' video channel",
+   "favourites": [
+    "art",
+    "clothing",
+    "trinkets"
+   ],
+   "traits": [
+    "bargain_hunter",
+    "haggler",
+    "impulse"
+   ],
+   "budget": 1,
+   "budget_max": 140,
+   "patience": 4,
+   "bio": "Paints at the community college and films haul videos for her small but loyal channel. Loves a deal more than the thing itself. Every purchase gets a story — and sometimes your booth gets a shout-out.",
+   "note": "Loves a deal more than the thing itself. Films haul videos — a happy Birdie is free advertising.",
+   "look": {
+    "skin": 3,
+    "hair": 0,
+    "style": "bun",
+    "top": "#a493cc",
+    "collar": "round",
+    "earrings": true,
+    "prop": "paint",
+    "bg": "#dcd4ec"
+   },
+   "lines": {
+    "request": [
+     "Okay so my followers keep asking about {an_item}. {cond_s} I'll pay {reward} if you get one by {day}!"
+    ],
+    "request_done": [
+     "NO WAY. You actually found it! Here here here."
+    ],
+    "greet": [
+     "Heyyy! Is it okay if I film a little? Kidding. Mostly.",
+     "Hi! I have eleven dollars and a dream."
+    ],
+    "pick": [
+     "Oh my gosh, {the_item}. Chat would lose it.",
+     "Wait wait wait. Is that {the_item}? How much?"
+    ],
+    "open": [
+     "Would you take {price}? Pretty please?",
+     "{price}? I'll tag your booth!"
+    ],
+    "counter": [
+     "Okay okay, {price}. Final final.",
+     "{price}! And a shout-out. That's worth like... a dollar."
+    ],
+    "accept": [
+     "Eee! Thank you! This is going in the video.",
+     "Deal! You're officially my favourite booth."
+    ],
+    "insult": [
+     "Ha, no way. I'm a student.",
+     "That's a rent-money price. Nope."
+    ],
+    "walk": [
+     "Aw. Maybe next haul!",
+     "Okay, I'll be strong. Bye!"
+    ],
+    "nothing": [
+     "Nothing in my price range. Your booth's cute though!"
+    ],
+    "story_yes": [
+     "Wait, that's *content.* Okay, that's worth a little more. Say it again for the camera?"
+    ],
+    "story_no": [
+     "Love that for it. Still a dollar store budget, though."
+    ],
+    "cond_yes": [
+     "Oh, it's clean clean. Okay, that's fair, that's fair."
+    ],
+    "cond_no": [
+     "Ha — I'll call that \"patina\" in the video. But I'm not paying for it."
+    ],
+    "rival_yes": [
+     "What? No! Okay, okay, I'm buying it before I lose my nerve."
+    ],
+    "rival_no": [
+     "Pfft. Nobody else is that into this. That's literally my brand."
+    ]
+   },
+   "tells": {
+    "high": [
+     "Birdie has her phone out and is framing {the_item} for the thumbnail."
+    ],
+    "room": [
+     "Birdie keeps whispering \"it's so good\" to herself."
+    ],
+    "tight": [
+     "Birdie is checking her bank app with one eye closed."
+    ]
+   }
+  }
+ }
+}

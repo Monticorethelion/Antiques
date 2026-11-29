@@ -1,0 +1,74 @@
+# Week 2, day 12: pie with Dot. Dot's history with Rosalind, part one; an appraisal lesson. (P8)
+label start
+bg diner 0.9
+show dot neutral center
+"The Larkspur Diner does three things well: coffee, pie, and knowing everyone's business by noon."
+dot: Sit. I ordered you the cherry. If you don't like cherry, lie to me.
+# staged: keeps the face clear of the choice menu
+show dot farleft
+choice "The pie arrives with an ominous lattice."
+  "I love cherry." -> pie
+  "I don't like cherry." -> honest  [rel dot+1]
+label honest
+# staged: keeps the face clear of the choice menu
+show dot center
+dot[laugh]: Honesty. Rosalind's family curse. Eat the crust then.
+jump story
+label pie
+# staged: keeps the face clear of the choice menu
+show dot center
+dot[smile]: Good. You're learning to read a room.
+label story
+dot[thinking]: Nineteen eighty-two. Rosalind and I were the two youngest dealers at the county flea market.
+dot: Both of us broke. Both of us right about everything.
+dot: We pooled what we had and rented a feed store with a hole in the roof.
+dot: Called it The Magpie's Nest because she said magpies collect shiny things and never apologise.
+dot[laugh]: The hole's still there, by the way. I've just put a skylight in it.
+dot[thinking]: She had the eye. I had the books.
+dot: She could find the one real thing in a room full of junk, and I made sure we didn't starve while she did it.
+# staged: keeps the face clear of the choice menu
+show dot farleft
+choice "She turns her coffee cup a slow quarter turn."
+  "You two must have been close." -> close
+  "What happened between you?" -> rift  [if rel:dot>=2]
+  "Teach me the eye." -> lesson
+label close
+# staged: keeps the face clear of the choice menu
+show dot center
+dot[smile]: Like sisters. Which is to say, we didn't speak for two years once.
+dot[worried]: Another time. Pie's getting cold.
+jump lesson
+label rift
+# staged: keeps the face clear of the choice menu
+show dot center
+dot[worried]: ...
+dot: Something got lost. Something that wasn't mine to lose. She forgave me eventually. I'm still working on it.
+dot[neutral]: Another time. I mean that. Not never.
+set dot_hinted_rift=1
+jump lesson
+label lesson
+dot: Here. Lesson one, and the only one that matters.
+"She slides her loupe across the table on its chain and turns the diner's sugar bowl upside down."
+dot: Everybody looks at the front of a thing. The face. The pretty part. That's what the fakers fake.
+dot[smile]: Look at the *foot*. The bottom. Wear marks, glaze, the mark. Look at how it was made, not what it's pretending to be.
+dot: Rosalind used to say a fake is a liar with good posture. Check its shoes.
+"The diner's sugar bowl has *MADE IN TAIWAN* on its foot,"
+# staged: keeps the face clear of the choice menu
+show dot farleft
+choice "And a sticker that says *PROPERTY OF LARKSPUR DINER DO NOT STEAL*."
+  "Faker. Look at its shoes." -> laugh  [rel dot+1]
+  "Got it. The foot first." -> got
+label laugh
+# staged: keeps the face clear of the choice menu
+show dot center
+dot[laugh]: Ha! There she is.
+jump end
+label got
+# staged: keeps the face clear of the choice menu
+show dot center
+dot[smile]: Good. Now you'll never look at a teacup the same way. You're welcome.
+label end
+dot: That's worth something, that lesson. Write it down.
+call perk_point 1
+"Dot's lesson sticks. You earned a perk point: spend it in the office."
+end

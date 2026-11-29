@@ -1,0 +1,64 @@
+# Rent scenes (P8), played by the hub the morning after rent night. Labels: paid_first, missed, gameover.
+label paid_first
+bg mall_interior 0.8
+show dot smile center
+dot: Your first week's rent. Paid, in full, on time. I've written you a receipt. By hand. I don't do that for everybody.
+dot[thinking]: Next week's a little more. And the week after. The roof, you understand.
+dot[smile]: Rosalind used to buy a doughnut every rent day she made it. Thought you should know there's a tradition.
+end
+
+label missed
+bg office 0.8
+show dot worried center
+"Dot is sitting at Rosalind's desk with the rent book open in front of her and her reading glasses pushed up into her hair."
+dot: You came up short last night.
+dot[thinking]: I'm not angry. I'm a landlady. Landladies don't get angry, they get *specific*.
+show dot neutral center close
+dot: Here's specific. You've got three days to make up what you owe. I'll carry it that long.
+dot: Not one day more. If I carry you, I have to carry everybody.
+dot: And Hal in booth nine has been waiting fifteen years for me to go soft.
+dot[worried]: And if it happens again, kiddo... the lease goes. I won't have a choice. Neither will you.
+dot[thinking]: I'll pencil a late mark next to your name. Four weeks paid on time and I rub it out. Until then, it stays.
+# staged: keeps the face clear of the choice menu
+show dot farleft
+choice "She closes the rent book very gently."
+  "I'll make it up. I promise." -> promise  [rel dot+1]
+  "What do I do?" -> advice
+label promise
+# staged: keeps the face clear of the choice menu
+show dot center
+dot[smile]: I know you will. Rosalind missed one too, in '87.
+dot: She sold her own wristwatch. Don't do that. Sell something from the shelf.
+end
+label advice
+# staged: keeps the face clear of the choice menu
+show dot center
+dot: Sell. Mark a few things down, put out what's been sitting in the stockroom, list something on Swapline.
+dot: Money moves when stock moves.
+dot[thinking]: And don't buy anything you can't flip by Wednesday.
+end
+
+label gameover
+bg night_street 1.0
+show dot worried center
+"The lights in The Magpie's Nest are on late."
+"Dot is standing at booth fourteen with a roll of tape and a stack of flattened boxes."
+dot: I'm sorry, kiddo. Twice is twice. The other tenants know, and the bank knows, and Hal in booth nine definitely knows.
+dot[thinking]: The booth goes back on the market Monday. Vivian's already called. Of course she has.
+dot[worried]: Rosalind... Rosalind took eleven years to make it work.
+dot: You had twelve weeks. That's not a fair fight, and I know it isn't.
+dot: Keep the notebook. That's yours. Nobody gets to repossess what you learned.
+"You carry the last box out to the car. Behind you, the *N* in *Nest* tilts a little further, like it's watching you go."
+end
+
+# Morning after a buyer reported one of the "barn find" signs (GameState._hustle_check).
+label hustle_report
+bg office 0.8
+show dot annoyed center
+dot: A man rang the mall at seven this morning. He bought a "barn find" sign off your Swapline.
+dot[thinking]: He turned it over. The back says *MADE IN OHIO 2019*. He read it to me. Twice.
+dot: I refunded him out of your float. And I told him we'd look into it, which we just did.
+show benny worried right
+benny: In my defence, the barn was real.
+dot[annoyed]: Benedict.
+end

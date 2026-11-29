@@ -1,0 +1,40 @@
+# Week 10, day 66: Benny bought a suit. (P8)
+label start
+bg mall_interior 0.8
+show benny laugh center
+"Benny is wearing a suit. It is teal. It is very, very teal."
+benny: Do you like it? Don't answer. You love it.
+benny[smile]: Big news. Swapline asked me to run their "Local Treasures" livestream.
+benny: Weekly. With a *budget*. They said they liked my "authentic voice".
+if flag:hustle_choice=joined -> rebuilt
+benny[thinking]: Authentic. Me. Because somebody wouldn't let me sell barn signs. I'm putting that in my acceptance speech.
+jump offer
+label rebuilt
+benny[thinking]: After the ban I rebuilt from nothing. Every listing honest, every photo real.
+benny: Turns out people *like* that. Who knew. You knew. Shut up.
+label offer
+show benny neutral center close
+benny: So. Unit 31C. Saturday after next. I've been doing maths, which you know I hate.
+if rel:benny>=6 -> loan
+benny[worried]: I wish I could help more. Most of the livestream money's already spent. On... this suit.
+benny[smile]: But I'll be there. Front row. Loudest person in the crowd. That I can promise.
+end
+label loan
+benny: I've got five hundred bucks put aside. It's yours for the auction. Pay me back whenever. Or never. Or in teapots.
+# staged: keeps the face clear of the choice menu
+show benny farleft
+choice "He means it. You can tell because he's stopped smiling."
+  "Benny... thank you. I'll pay you back." -> accept  [set flag:benny_loan=1]  [rel benny+2]
+  "I can't take your money." -> refuse  [rel benny+1]
+label accept
+# staged: keeps the face clear of the choice menu
+show benny center
+benny[laugh]: Great! Good! I was going to cry if you said no. In the suit. Which doesn't breathe.
+benny[smile]: Benny owes {name}: one (1) big one. Paid in full.
+end
+label refuse
+# staged: keeps the face clear of the choice menu
+show benny center
+benny[thinking]: Okay. But the offer stands. Saturday morning, if you change your mind, I'll be the teal blur in the front row.
+set benny_loan_offered=1
+end

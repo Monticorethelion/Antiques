@@ -497,6 +497,7 @@ def estate_attic():
     K.plank_floor(d, 470, 720, 640, cols=("#8a6040", "#7d5638", "#96693f"), seed=8, k=0.3, bw=110)
     d.end()
     d.path("M0 720L470 470H810L1280 720", "none", INK, 3)
+    L.mark(d, "floor")
     # rafter pairs (A-frames) receding toward the gable
     for t in (0.16, 0.36, 0.6, 1.0):
         k = 1 / (0.35 + t * 1.6)
@@ -622,6 +623,7 @@ def office():
     d.rect(150, 408, 1130, 18, "#a8754d", INK, 3)
     d.path("M150 411H1280", "none", K.RIM, 2, 0.6)
     d.rect(150, WB - 14, 1130, 14, "#5e3b26", INK, 2)
+    L.mark(d, "wall")
     # ---- left side wall in perspective with an open door (foreground jamb)
     d.path(poly([(0, -20), (150, 0), (150, WB), (0, 650)]), "#93a483")
     K.damask(d, 0, 0, 150, 640, "#e8ecd8", pitch=40, op=0.18)
@@ -639,6 +641,7 @@ def office():
     d.path(stripes, "#ffd890", op=0.3)
     K.rug(d, [(260, 600), (1020, 600), (1120, 700), (160, 700)], "#2f5f63", MUSTARD, "#7a3a32", seed=3)
     d.path(poly([(160, 700), (1120, 700), (1140, 720), (140, 720)]), "#5e3b26", op=0.6)
+    L.mark(d, "floor")
     # ---- bookcase (back wall, left)
     K.cast_floor(d, 225, WB + 4, 150, 40, op=0.25, rise=0.15)
     d.rect(160, 40, 140, 524, "#5e3b26", INK, 4)
@@ -707,6 +710,7 @@ def office():
             d.path("M%d %dq20 10 40 0" % (x0 + 100, 538 + i * 58), "none", BRASS, 3)
     d.rect(580, 504, 200, 196, "#2a1810")
     d.rect(580, 504, 200, 40, SH, op=0.5)
+    L.mark(d, "desktop")
     # desk items (right half): banker's lamp, typewriter, ledgers, mug, phone
     K.glow(d, 990, 420, 170, "#ffe6a8", 0.4)
     K.cast_wall(d, 720, 462, 90, 70, op=0.18)
@@ -889,6 +893,7 @@ def diner():
         z += T; row += 1
     d.path(tiles, "#2f6f73")
     C.quad(d, [(XL, FY, 0.55), (XR, FY, 0.55), (XR, FY, ZB), (XL, FY, ZB)], d.lingrad([(0, SH, 0.35), (0.5, SH, 0.05), (1, "#fff0d0", 0.1)]), None)
+    L.mark(d, "floor")
     # warm window light spilling onto the floor: feathered pools (no hard-edged patches)
     for (z0, z1) in wins:
         zc = (z0 + z1) / 2
@@ -1068,6 +1073,7 @@ def antique_store():
     d.path(pq[1], "#7e5032", "#5e3b26", 1)
     C.quad(d, [(XL, FY, 0.7), (XR, FY, 0.7), (XR, FY, ZB), (XL, FY, ZB)], d.lingrad([(0, SH, 0.4), (0.6, SH, 0.0), (1, "#ffe0b0", 0.12)]), None)
     K.rug(d, [C.p(-1.1, FY, 6.4), C.p(1.1, FY, 6.4), C.p(1.3, FY, 1.6), C.p(-1.3, FY, 1.6)], "#7a2a32", MUSTARD, NAVY, seed=2)
+    L.mark(d, "floor")
     # ---- left wall: tall arched window with heavy drapes (the light source)
     wq = [(XL, 1.3, 2.2), (XL, 1.3, 4.2), (XL, -0.5, 4.2), (XL, -0.5, 2.2)]
     d.begin(transform=wall_tf(C, XL, 1.6, -0.5, 3.0, 5.0, 200, 210))
@@ -1252,9 +1258,11 @@ def estate_house():
     # pale rectangles where pictures hung for decades (already sold)
     for (xx, yy, w, h) in ((-2.6, 1.1, 0.6, 0.7), (2.2, 1.2, 0.5, 0.5)):
         C.quad(d, [(xx, yy, ZB), (xx + w, yy, ZB), (xx + w, yy - h, ZB), (xx, yy - h, ZB)], "#efe0b8", None, op=0.6)
+    L.mark(d, "walls")
     # ---- floor: boards + worn rug
     K.plank_floor(d, C.p(0, FY, ZB)[1], 720, 600, cols=("#8a5a36", "#7e5032", "#946440"), seed=21, k=500 / ZB / 500 * 0.95, bw=240)
     K.rug(d, [C.p(-1.9, FY, 5.2), C.p(1.9, FY, 5.2), C.p(2.3, FY, 1.6), C.p(-2.3, FY, 1.6)], "#4a5a7a", "#c9a070", "#7a3a32", seed=6)
+    L.mark(d, "floor")
     # ---- left wall: pair of tall sash windows with lace (light source)
     for z0 in (2.5, 4.3):
         z1 = z0 + 1.2
@@ -1294,6 +1302,7 @@ def estate_house():
     d.rect(mr0[0], mr0[1], mr1[0] - mr0[0], mr1[1] - mr0[1], BRASS, INK, 3, rx=6)
     d.rect(mr0[0] + 8, mr0[1] + 8, mr1[0] - mr0[0] - 16, mr1[1] - mr0[1] - 16, d.lingrad([(0, "#e8e0d0"), (1, "#a89a88")], 0, 0, 1, 1), INK, 1.6)
     d.path("M%d %dl40 -50h20l-40 50Z" % (mr0[0] + 30, mr1[1] - 12), "#ffffff", op=0.4)
+    L.mark(d, "fire")
     # mantel dressing (with tags)
     ms = 0.62
     K.mantel_clock(d, (x0 + x1) / 2, y0 - 10, ms * 1.3, "#6a3e28")
@@ -1823,6 +1832,7 @@ def workshop():
     px0, py0, px1, py1 = 440, 70, 900, 330
     d.rect(px0, py0, px1 - px0, py1 - py0, "#c89a68", INK, 3)
     K.dot_grid(d, px0 + 10, py0 + 10, px1 - px0 - 16, py1 - py0 - 16, 16, "#8a6440", 3, 0.6)
+    L.mark(d, "peg")
     tools = [("saw", 470, 96, 1.0), ("hammer", 640, 106, 1.0), ("hammer", 690, 112, 0.8), ("wrench", 740, 110, 1.0),
              ("wrench", 770, 112, 0.8), ("pliers", 815, 118, 1.0), ("chisel", 852, 100, 0.9), ("chisel", 876, 100, 0.8),
              ("square", 470, 190, 1.0), ("brace", 560, 200, 1.1), ("chisel", 640, 216, 1.0), ("chisel", 664, 216, 0.9), ("chisel", 688, 216, 0.8)]
@@ -1879,6 +1889,7 @@ def workshop():
     for lx in (262, 948):
         K.board(d, lx, 494, 36, 210, "#8a5a3b", seed=lx, vertical=True)
     K.board(d, 296, 600, 652, 20, "#8a5a3b", seed=17)
+    L.mark(d, "bench")
     # lower shelf under the bench: crates, paint cans
     K.box3(d, 330, 548, 130, 52, 10, "#c49a64", seed=21)
     d.path("M340 566h110M340 584h110", "none", "#8a6a44", 2)

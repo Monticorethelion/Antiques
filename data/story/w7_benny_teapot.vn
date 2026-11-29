@@ -1,0 +1,24 @@
+# Week 7, day 44 (morning): Benny's goose alarm. Two Larkspur teapots on Swapline at once. (P8)
+# The hunt itself is w7_teapot_hunt (scenes/hub/enc_teapot.gd), on the phone, days 44-46.
+label start
+bg booth 0.7
+show benny surprised center
+sfx blip
+benny: HONK. HONK. That's the goose. That's my LARKSPUR GOOSE.
+show benny laugh center close
+benny: I set an alert. Any listing with "green" and "teapot" and "flowers" within twenty miles. The alert is a goose noise.
+benny[thinking]: And this morning the goose went off *twice*.
+show benny neutral center normal
+benny: Listing one. "Larkspur 'Falls' Teapot, 1920s, excellent." Gorgeous photo. Proper dealer, two hundred reviews.
+benny: Listing two. "old green teapot w flowers." Photo is mostly thumb. Seller's called Doreen. She has a goat. The goat is in the photo.
+benny[worried]: Two Larkspur teapots in one county in one morning. Rosalind looked for thirty years and found zero.
+benny[thinking]: So one of them is lying. Maybe not on purpose. But one of them is.
+if flag:hustle_choice=joined -> banned_note
+jump plan
+label banned_note
+benny[worried]: And I can't message anyone, because I'm still banned on my main account. Thanks to the signs. It has to be you.
+label plan
+benny[smile]: Rule one, no deposits. Rule two, ask for the base. Rule three, the goose is never wrong. Rule three is new.
+benny[laugh]: Phone. Now. It's the little phone on your desk. The one that's buzzing.
+set teapot_alert=1
+end

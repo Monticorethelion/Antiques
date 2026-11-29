@@ -1,0 +1,155 @@
+extends "res://tools/test_base.gd"
+## P7: headless logic tests for the booth (slots, appeal, customers, negotiation, requests, Swapline).
+## Run: tools/test.sh tests/p7_booth_test.gd
+
+const BL := preload("res://scenes/booth/booth_logic.gd")
+const SW := preload("res://scenes/booth/swapline_market.gd")
+
+func _give(id: String, r: RandomNumberGenerator, cond := 90, dirt := 5) -> Dictionary:
+	var inst: Dictionary = ItemDB.make_instance(id, "estate", r)
+	inst.condition = cond
+	inst.dirt = dirt
+	inst.authentic = true
+	inst.paid = 10
+	GameState.add_item(inst)
+	return inst
+
+func run() -> void:
+	GameState.load_preset("midgame")
+	var r := RandomNumberGenerator.new()
+	r.seed = 7
+	# --- customers data ----------------------------------------------------------------------
+	var defs := BL.defs()
+	check(defs.size() >= 10, "10 customers (%d)" % defs.size())
+	for cid in defs:
+		var d: Dictionary = defs[cid]
+		check(d.has("name") and d.has("favourites") and d.has("traits") and d.has("budget_max"), "%s fields" % cid)
+		for t in d.traits:
+			check(BL.TRAITS.has(t), "%s trait %s known" % [cid, t])
+		for f in d.favourites:
+			check(ItemDB.CATEGORIES.has(f), "%s fav %s valid" % [cid, f])
+		for e in ["neutral", "smile", "annoyed"]:
+			check(ResourceLoader.exists("res://art/customers/%s/%s.svg" % [cid, e]), "%s %s portrait" % [cid, e])
+	BL.register_cast()
+	check(Palette.cast.has("mabel"), "customers registered as speakers")
+	# --- booth & appeal ----------------------------------------------------------------------
+	BL.ensure_booth()
+	eq(GameState.booth.size(), BL.capacity(), "booth array sized")
+	var ap := BL.appeal()
+	check(ap.score > 0 and ap.score <= 100, "appeal in range %d" % ap.score)
+	var chair := _give("rocking_chair", r)
+	check(BL.slot_accepts(5, chair), "chair fits on the table")
+	check(not BL.slot_accepts(0, chair), "chair doesn't fit on a shelf")
+	var scarf := _give("silk_scarf", r)
+	check(BL.slot_accepts(13, scarf), "scarf hangs on the peg")
+	var cup := _give("hollis_bluebird_teacup", r)
+	check(not BL.slot_accepts(13, cup), "teacup doesn't hang")
+	# dirty booth scores lower
+	for u in BL.booth_uids():
+		GameState.get_item(u).dirt = 0
+	var clean_score: int = BL.appeal().score
+	for u in BL.booth_uids():
+		GameState.get_item(u).dirt = 90
+	var dirty_score: int = BL.appeal().score
+	check(clean_score > dirty_score, "clean booth beats dirty (%d > %d)" % [clean_score, dirty_score])
+	for u in BL.booth_uids():
+		GameState.get_item(u).dirt = 5
+	# --- valuation & traits ----------------------------------------------------------------------
+	var lantern := _give("railway_lantern", r, 95, 2)
+	var bad_lantern := _give("railway_lantern", r, 40, 60)
+	var v1: Dictionary = BL.valuation("hank", lantern, 60)
+	var v2: Dictionary = BL.valuation("hank", bad_lantern, 60)
+	check((v1.notes as Array).has("the_one"), "pristine lantern is The One for Hank")
+	check((v2.notes as Array).has("not_the_one"), "grotty lantern isn't")
+	check(v1.max > v2.max * 2, "Hank pays far more for the right one")
+	var mv := ItemDB.market_value(lantern)
+	check(v1.max <= int(mv * 1.1) + 1, "Knows Their Worth caps at +10%% (%d vs %d)" % [v1.max, mv])
+	# --- negotiation ------------------------------------------------------------------------------
+	cup.ask_price = ItemDB.market_value(cup) * 3
+	var won := 0
+	var walked := 0
+	for k in 40:
+		var rr := RandomNumberGenerator.new()
+		rr.seed = k
+		var neg := BL.neg_start("mabel", cup, 60, rr)
+		check(int(neg.offer) <= int(neg.max), "opening offer under max")
+		var guard := 0
+		var price := int(cup.ask_price)
+		while str(neg.state) in ["open"] and guard < 12:
+			guard += 1
+			price = maxi(int(neg.offer) + 1, int(price * 0.85))
+			var res := BL.neg_counter(neg, price, rr)
+			if res.result == "accept":
+				won += 1
+				check(int(res.offer) <= int(neg.max) or int(res.offer) <= int(neg.offer), "accepted at or under max")
+			elif res.result == "walk":
+				walked += 1
+			elif res.result == "final":
+				check(int(res.offer) <= int(neg.max), "final offer under max")
+		check(guard < 12, "negotiation terminates")
+	print("haggles won: ", won, " walked: ", walked)
+	# insult ends it for a Knows-Their-Worth buyer
+	var rr2 := RandomNumberGenerator.new()
+	rr2.seed = 3
+	lantern.ask_price = ItemDB.market_value(lantern) * 5
+	var neg2 := BL.neg_start("priya", lantern, 50, rr2)
+	var res2 := BL.neg_counter(neg2, int(neg2.max * 3), rr2)
+	eq(res2.result, "walk", "insulting counter makes Priya walk")
+	# --- sale bookkeeping + regulars --------------------------------------------------------------
+	var before := GameState.money
+	var t1 := _give("tin_robot", r)
+	BL.record_sale("theo", t1, 120)
+	eq(GameState.money, before + 120, "money added")
+	check(GameState.get_item(str(t1.uid)).is_empty(), "item removed")
+	eq(int(BL.cstate("theo").purchases), 1, "purchase recorded")
+	eq((BL.cstate("theo").bought as Array)[0].id, "tin_robot", "bought list")
+	check(GameState.notebook.has("tin_robot"), "price recorded in notebook")
+	BL.record_sale("theo", _give("tin_mouse", r), 30)
+	BL.record_sale("theo", _give("teddy_bear", r), 60)
+	check(bool(BL.cstate("theo").regular), "regular after 3 purchases")
+	# --- requests ---------------------------------------------------------------------------------
+	var req := BL.make_request("mabel", r)
+	check(not req.is_empty() and req.has("id") and req.has("deadline") and int(req.reward) > 0, "request made %s" % str(req))
+	BL.cstate("mabel").request = req
+	var match_inst := _give(str(req.id), r, 99, 0)
+	eq(BL.request_match_uid(req), str(match_inst.uid), "matching stock found")
+	var fr := BL.fulfil_request("mabel", str(match_inst.uid))
+	check(int(fr.reward) > 0 and BL.cstate("mabel").request == null, "request fulfilled")
+	BL.cstate("mabel").request = {"id": "souvenir_mug", "deadline": GameState.day - 1, "reward": 5}
+	var gone := BL.expire_requests()
+	eq(gone.size(), 1, "expired request cleared")
+	# --- visitors ---------------------------------------------------------------------------------
+	var vis := BL.shift_visitors(r, 70)
+	check(vis.size() >= 2 and vis.size() <= 6, "2..6 visitors (%d)" % vis.size())
+	# --- collector complete set -----------------------------------------------------------------
+	GameState.booth.fill("")
+	var i := 0
+	for p in ItemDB.get_set("whirligig").pieces:
+		var it := _give(p, r, 90, 5)
+		GameState.booth[i] = it.uid
+		i += 1
+	var so := BL.collector_set_offer("dez", r)
+	check(not so.is_empty() and int(so.price) > int(so.single), "Dez bids for the full set above singles (%s)" % str(so))
+	# --- Swapline ---------------------------------------------------------------------------------
+	var item := _give("mantel_clock", r, 90, 5)
+	var m0 := GameState.money
+	var l := SW.list_item(item, SW.suggested(item))
+	check(not l.is_empty(), "listed")
+	eq(GameState.money, m0 - int(l.fee), "fee paid")
+	check(BL.is_listed(str(item.uid)), "is_listed")
+	GameState.advance_time(600)
+	GameState.end_day()
+	GameState.advance_time(300)
+	var news := SW.catch_up()
+	print("swapline news: ", news, " threads: ", (l.threads as Array).size())
+	check((l.threads as Array).size() >= 1, "buyers wrote in over a day and a half")
+	var offer_t: Dictionary = {}
+	for t in l.threads:
+		if int(t.amount) > 0 and str(t.state) == "open":
+			offer_t = t
+	if not offer_t.is_empty():
+		var m1 := GameState.money
+		var res := SW.accept(l, offer_t)
+		eq(GameState.money, m1 + int(res.price), "Swapline sale paid")
+		check(GameState.get_item(str(item.uid)).is_empty(), "sold item removed")
+	print("P7 booth tests done, failures: ", failures)

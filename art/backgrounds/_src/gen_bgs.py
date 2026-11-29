@@ -181,12 +181,16 @@ def mall_exterior(night=False):
     d.path(poly([(612, 590), (634, 530), (670, 530), (692, 590)]), "#2c3a36", INK, 2)
     d.path("M640 548c10 -8 20 -8 26 0M630 566h46M636 578h30", "none", "#f4ead7", 2.5, op=0.85)
     # street lamp (foreground right)
+    # (at night the lamp stands further right, clear of the clapboard shop, so it lights the street)
+    lx = 159 if night else 0
+    d.begin(transform="translate(%d 0)" % lx) if lx else None
     d.rect(994, 280, 14, 320, "#2c3a36", INK, 3)
     d.path("M984 600h34l-6 -24h-22Z", "#2c3a36", INK, 3)
     d.path("M980 280h42l-8 -30h-26Z", "#2c3a36", INK, 3)
     d.rect(988, 236, 26, 18, "#ffe6a6", INK, 2.5)
     d.path("M984 236h34l-17 -16Z", "#2c3a36", INK, 3)
     glow(d, 1001, 244, 70, "#ffe6a6", 0.5)
+    d.end() if lx else None
     # foreground tree framing top-left
     d.path(smooth([(-40, -40), (260, -40), (300, 20), (250, 70), (180, 60), (120, 110), (60, 100), (-40, 160)]), "#5f7a56", INK, 4)
     d.path(smooth([(-40, 60), (60, 60), (120, 90), (60, 120), (-40, 140)]), "#4a6346", op=0.8)
@@ -219,23 +223,85 @@ def night_overlay(d):
         if i in (1, 3):
             glow(d, wx + 43, 220, 110, "#ffcf7a", 0.35)
             window(d, wx, 160, 86, 120, "#c9b99a", ("#ffe2a0", "#f0a050"), arch=True, panes=(2, 3))
-    # storefront glow
+            # lived-in rooms upstairs: drawn curtains, a lampshade, a figure reading by the glass
+            d.path("M%d 196q14 40 6 84h-10v-84Z" % (wx + 4), "#7a3a2a", op=0.85)
+            d.path("M%d 196q-14 40 -6 84h10v-84Z" % (wx + 82), "#7a3a2a", op=0.85)
+            if i == 1:
+                d.path("M%d 280c0 -30 6 -44 18 -46c-8 -4 -8 -20 4 -22c12 2 12 18 4 22c12 4 16 20 16 46Z" % (wx + 26), "#3a1e14", op=0.9)
+            else:
+                d.path("M%d 238h28l-6 -16h-16Z" % (wx + 30), "#fff0c8")
+                d.path("M%d 238v42" % (wx + 44), "none", "#3a1e14", 3)
+    # storefronts: a real interior seen through the glass - a dim warm room lit by two hanging bulbs,
+    # back shelves in silhouette, the display goods rim-lit from behind
     for wx in (182, 600):
-        glow(d, wx + 115, 490, 200, "#ffcf7a", 0.4)
-        d.rect(wx, 440, 230, 90, "#ffcf7a", op=0.55)
+        glow(d, wx + 115, 490, 200, "#ffcf7a", 0.3)
+        d.rect(wx, 440, 230, 90, "#3a2418")
+        d.rect(wx, 440, 230, 90, d.lingrad([(0, "#5a3420"), (0.6, "#2e1c14"), (1, "#20140e")]))
+        d.begin(clip=d.clip("M%d 440h230v90h-230Z" % wx))
+        for bx in (wx + 60, wx + 170):
+            d.circle(bx, 470, 60, d.radgrad([(0, "#ffd890", 0.85), (0.35, "#ffb860", 0.4), (1, "#ffb860", 0)], bx, 470, 60))
+            d.path("M%d 440v16" % bx, "none", "#1a100a", 2)
+            d.circle(bx, 460, 5, "#fff4d0")
+        sr = random.Random(wx)
+        for y in (462, 492):
+            d.path("M%d %dh230" % (wx, y), "none", "#1a100a", 4)
+            x = wx + 4
+            sil = ""
+            while x < wx + 222:
+                w = sr.uniform(6, 16); h = sr.uniform(8, 20)
+                sil += "M%d %dv-%dh%dv%dZ" % (x, y, h, w, h)
+                x += w + sr.uniform(1, 6)
+            d.path(sil, "#24160e", op=0.85)
+        d.end()
         P.clutter(d, wx + 4, wx + 226, 530, 0.75, wx)
+        d.rect(wx, 440, 230, 90, d.lingrad([(0, "#14182a", 0), (0.7, "#14182a", 0), (1, "#14182a", 0.35)]))
+        # cool moon reflection streak on the glass
+        d.path("M%d 530l46 -90h26l-46 90Z" % (wx + 140), "#c8d8ff", op=0.12)
         d.rect(wx, 440, 230, 90, "none", INK, 3)
     glow(d, 505, 340, 200, "#ffd890", 0.35)
     d.rect(310, 318, 390, 48, "none", "#ffe6a6", 3, rx=4)
-    # side building window lit
-    d.rect(912, 432, 136, 70, "#ffcf7a", INK, 2.5)
-    glow(d, 980, 470, 140, "#ffcf7a", 0.35)
-    # street lamp pools + wet reflections
-    glow(d, 1001, 244, 160, "#ffe6a6", 0.6)
-    d.rect(988, 236, 26, 18, "#fff0c0", INK, 2.5)
-    d.ellipse(1001, 600, 150, 30, "#ffe6a6", op=0.25)
-    for (x, w, c) in ((297, 120, "#ffcf7a"), (715, 120, "#ffcf7a"), (505, 60, "#ffd890"), (1001, 20, "#ffe6a6")):
+    # side building window: a lamp-lit back room, shelves, a cat on the sill
+    d.rect(912, 432, 136, 70, "#2e2018", INK, 2.5)
+    d.begin(clip=d.clip("M912 432h136v70h-136Z"))
+    d.circle(990, 450, 70, d.radgrad([(0, "#ffd890", 0.8), (0.4, "#ffb060", 0.35), (1, "#ffb060", 0)], 990, 450, 70))
+    d.path("M912 470h136M912 488h136", "none", "#1a100a", 3)
+    d.path("M920 470v-10h8v10M934 470v-14h6v14M952 470v-8h12v8M1010 470v-16h6v16M1024 470v-10h14v10M922 488v-9h20v9M1000 488v-12h8v12",
+           "#24160e")
+    d.end()
+    d.path("M930 502c0 -14 6 -20 14 -20c2 -6 4 -8 6 -8l2 6c4 2 4 8 2 12c6 4 6 10 4 10Z", "#120c0a")
+    d.path("M958 502q14 -2 16 -12", "none", "#120c0a", 3)
+    d.rect(912, 432, 136, 70, "none", INK, 2.5)
+    glow(d, 980, 470, 140, "#ffcf7a", 0.3)
+    # street lamp (moved clear of the clapboard shop) - pool + wet reflections
+    LX = 1160
+    glow(d, LX, 244, 160, "#ffe6a6", 0.6)
+    d.rect(LX - 13, 236, 26, 18, "#fff0c0", INK, 2.5)
+    d.ellipse(LX, 600, 150, 30, "#ffe6a6", op=0.25)
+    # puddles on the road + sidewalk, each holding broken reflections of the windows, the lamp and the moon
+    pr = random.Random(9)
+    for (x, y, rx, ry) in ((300, 660, 120, 16), (700, 690, 150, 18), (1090, 650, 90, 12), (520, 572, 70, 8), (60, 690, 70, 12)):
+        d.ellipse(x, y, rx, ry, "#0a0e1c", op=0.55)
+        d.begin(clip=d.clip("M%d %da%d %d 0 1 0 %d 0a%d %d 0 1 0 -%d 0Z" % (x - rx, y, rx, ry, 2 * rx, rx, ry, 2 * rx)))
+        s1 = ""
+        s2 = ""
+        for _ in range(10):
+            xx = x + pr.uniform(-rx, rx); yy = y + pr.uniform(-ry, ry)
+            s1 += "M%d %dh%d" % (xx, yy, pr.uniform(8, 30))
+        for (sx, c) in ((297, "#ffcf7a"), (715, "#ffcf7a"), (LX, "#fff0c0"), (1080, "#e8ecff"), (980, "#ffcf7a")):
+            if abs(sx - x) < rx:
+                for k in range(4):
+                    s2 += "M%d %dh%d" % (sx - 14 + pr.uniform(-6, 6), y - ry + 3 + k * ry * 0.5, pr.uniform(10, 28))
+        d.path(s1, "none", "#6a7aa8", 2.5, 0.6)
+        d.path(s2, "none", "#ffd890", 3, 0.85)
+        d.end()
+        d.path("M%d %da%d %d 0 0 0 %d 0" % (x - rx, y, rx, ry, 2 * rx), "none", "#9ab0d0", 1.5, 0.35)
+    for (x, w, c) in ((297, 120, "#ffcf7a"), (715, 120, "#ffcf7a"), (505, 60, "#ffd890"), (LX, 20, "#ffe6a6")):
         d.path("M%d 620h%dl-10 100h%dZ" % (x - w / 2, w, -w + 20), c, op=0.22)
+    # moonlight: cool rim on the cornice, the pediment and the right edges of both buildings
+    d.path("M136 74H874M404 74L505 6L606 74", "none", "#c8d8ff", 3, 0.6)
+    d.path("M136 104H874", "none", "#c8d8ff", 2, 0.35)
+    d.path("M862 70V530M1090 250V530M846 252L975 196L1104 252", "none", "#a8bce8", 2.5, 0.35)
+    d.path("M150 108h710", "none", "#0a0e1c", 6, 0.35)
     d.path("M0 640h1280", "none", "#9ab0d0", 2, op=0.25)
 
 
@@ -494,6 +560,8 @@ def booth():
 exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "scenes2.py")).read())
 # round 3: richer layered scenes (override the earlier versions of the same ids)
 exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "scenes3.py")).read())
+# round 4: painted value structure / lighting pass (override the earlier versions of the same ids)
+exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "scenes4.py")).read())
 
 
 # round 5: every background gets an opaque base layer under the art, so anti-aliased seams and the
@@ -521,16 +589,34 @@ def backdrop(svg, k):
     return svg[:i] + "<defs>" + grad + "</defs>" + rect + svg[i:]
 
 
+import kit as K  # noqa: E402
+PRE = globals().get("PRE", {})
+POST = globals().get("POST", {})
+
+
 def main(only):
     for k, fn in SCENES.items():
         if only and k not in only:
             continue
+        K.HOOK = PRE.get(k)
+        import light as L
+        del L.LIGHTS[:]
+        del L.GLOWS[:]
         d = fn()
+        K.HOOK = None
+        if k in POST:
+            POST[k](d)
         s = backdrop(d.svg(), k)
+        # The brush-stroke paint pass was judged to muddy the line art (critic, wave 2) — opt-in only.
+        if os.environ.get("PAINT"):
+            import paint
+            s = paint.paint(s, k)
         with open(os.path.join(OUT, k + ".svg"), "w") as fh:
             fh.write(s)
-        print(k, len(s), "TOO BIG" if len(s) > 60000 else "")
+        print(k, len(s), "OVER 60K" if len(s) > 60000 else "")
 
 
 if __name__ == "__main__":
     main(sys.argv[1:])
+    import paint
+    paint.cleanup()

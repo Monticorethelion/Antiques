@@ -1,0 +1,36 @@
+# Week 11, day 72: Rosalind's last letter. (P8)
+label start
+bg office 0.8
+show dot thinking center
+dot: The lawyer gave me two envelopes. One for you, which you got. One for me, "to open when the heir has proven stubborn."
+dot[smile]: I've decided you qualify.
+dot: I haven't opened it. I wanted you here. In case it's a bill.
+"The handwriting is shakier than in the notebook. The ink is the same violet."
+dot[worried]: *Dot. I always knew about Karl and the vase. He told me himself, at the Christmas party in '91.*
+dot: *Drunk and gloating. I knew you hadn't lost it.*
+dot: *I never said, because you'd have spent the rest of your life apologising,*
+dot: *and I'd have spent mine accepting it, and we'd have had no time left for pie.*
+show dot surprised center
+dot: *If our kid is reading this over your shoulder: the vase is in unit 31C at Pellerin's.*
+dot: *I checked. I couldn't afford to wait for it. You can.*
+dot[laugh]: *Don't let Vivian have it. Unless she asks nicely. She never asks nicely. — R.*
+# staged: keeps the face clear of the choice menu
+show dot farleft
+choice "Dot sets the letter down very carefully and takes off her glasses."
+  "She forgave you thirty years ago, Dot." -> forgave  [rel dot+2]
+  "'Our kid.'" -> kid  [rel dot+2]
+label forgave
+# staged: keeps the face clear of the choice menu
+show dot center
+dot[smile]: Thirty-three. She always did get there first. Infuriating woman.
+jump end
+label kid
+# staged: keeps the face clear of the choice menu
+show dot center
+dot[laugh]: "Our kid." The nerve of her.
+dot[smile]: Well. She's not wrong.
+label end
+dot: Right. Enough. I'm going to blow my nose and you're going to sell something.
+dot: The auction's in ten days and the rent's still the rent.
+set read_rosalind_letter=1
+end

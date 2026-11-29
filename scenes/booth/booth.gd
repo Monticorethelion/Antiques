@@ -1,21 +1,1195 @@
 extends Control
-## PLACEHOLDER scene for "booth" — replace with the real implementation (see DESIGN.md §6).
+## The Booth (P7): curate your display, price tags, booth appeal, open for a shift of customers who
+## browse and haggle (VN conversations), regulars' requests, Swapline selling, end-of-shift report.
+##
+## Router params (all optional): {"swapline": true} opens the phone, {"requests": true} the board,
+##   {"open": true} starts a shift straight away.
+## Public helpers used by tests/shots: place(uid, slot), select_stock(uid), open_price(uid),
+##   open_swapline(), open_requests(), start_shift(visitors := []), close_early().
+
+const BL := preload("res://scenes/booth/booth_logic.gd")
+const SW := preload("res://scenes/booth/swapline_market.gd")
+const BoothItem := preload("res://scenes/booth/booth_item.gd")
+const StockDrawer := preload("res://scenes/booth/stock_drawer.gd")
+const AppealCard := preload("res://scenes/booth/appeal_card.gd")
+const PriceSheet := preload("res://scenes/booth/price_sheet.gd")
+const HaggleView := preload("res://scenes/booth/haggle_view.gd")
+const RequestsBoard := preload("res://scenes/booth/requests_board.gd")
+const SwaplinePhone := preload("res://scenes/booth/swapline_phone.gd")
+const ShiftReport := preload("res://scenes/booth/shift_report.gd")
+const AppealTips := preload("res://scenes/booth/appeal_tips.gd")
+const PinCard := preload("res://scenes/booth/pin_card.gd")
+const Dress := preload("res://scenes/booth/booth_dressing.gd")
+
+const DRAWER_RECT := Rect2(1010, 96, 262, 534)
+const DRAG_START := 14.0
+
+var mode := "curate"            # curate | shift
+var bg: TextureRect
+var slot_layer: Control
+var item_layer: Control
+var fx_layer: Control
+var dress_back: Control         # appeal-reactive set dressing behind the stock (string lights)
+var dress_front: Control        # ...and in front of it (lace edging, set cards)
+var dress: Dictionary = {}      # what the current appeal earns: {lace, lights, sets:[{name,n,pos,row}]}
+var items := {}                 # slot -> BoothItem
+var drawer: StockDrawer
+var appeal_card: AppealCard
+var top_bar: TopBar
+var bottom_bar: Control
+var shift_bar: Control
+var btn_requests: BrassButton
+var btn_swapline: BrassButton
+var btn_open: BrassButton
+var btn_expand: BrassButton
+var rng := RandomNumberGenerator.new()
+var selected_uid := ""
+var report: Dictionary = {}
+var _close_req := false
+var _shift_progress: Control
+var _shift_end := 0
+var _shift_start := 0
+var _takings_l: Label
+var _visitors_l: Label
+var _cust: VNPortrait
+var _cust_card: Control
+# drag state
+var _press := false
+var _press_pos := Vector2.ZERO
+var _press_uid := ""
+var _press_from := ""          # "drawer" | "slot"
+var _press_slot := -1
+var _dragging := false
+var _ghost: TextureRect
+var _hover_slot := -1
+var _scrolling := false
+var _last_y := 0.0
+var _phone = null
+var _listed_n := -1
+## Test/shot hook: cid -> uid a visiting customer will pick up (if it's still on show).
+var forced_picks := {}
 
 func _ready() -> void:
-	var bg := ColorRect.new()
-	bg.color = Palette.PAPER
+	rng.seed = GameState.day * 1009 + GameState.minute
+	BL.register_cast()
+	BL.ensure_booth()
+	_build()
+	_refresh_all(true)
+	var gone := BL.expire_requests()
+	SW.catch_up()
+	GameState.time_changed.connect(_on_time)
+	GameState.inventory_changed.connect(_on_inventory)
+	_update_badges()
+	await get_tree().process_frame
+	for e in gone:
+		BL.note("%s's request ran out — maybe next time." % BL.cname(e.cid), "bad", "clock")
+	var n := SW.unread_count()
+	if n > 0:
+		BL.note("Swapline: %d new message%s" % [n, "" if n == 1 else "s"], "info", "speech")
+	var p: Dictionary = Router.params if Router.current_key == "booth" else {}
+	if p.get("swapline", false):
+		open_swapline()
+	elif p.get("requests", false):
+		open_requests()
+	elif p.get("open", false):
+		start_shift()
+
+# =============================================================================================
+# build
+# =============================================================================================
+func _build() -> void:
+	bg = TextureRect.new()
+	bg.texture = load("res://art/backgrounds/booth.svg")
 	bg.set_anchors_preset(Control.PRESET_FULL_RECT)
+	bg.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	bg.stretch_mode = TextureRect.STRETCH_SCALE
+	bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(bg)
-	var l := Label.new()
-	l.text = "booth (placeholder)"
-	l.add_theme_font_override("font", Palette.font_title)
-	l.add_theme_font_size_override("font_size", 48)
-	l.add_theme_color_override("font_color", Palette.INK)
-	l.position = Vector2(80, 80)
-	add_child(l)
-	var b := Button.new()
-	b.text = "Back"
-	b.position = Vector2(80, 200)
-	b.custom_minimum_size = Vector2(240, 72)
-	b.pressed.connect(func(): Router.goto("hub"))
-	add_child(b)
+	slot_layer = Control.new()
+	slot_layer.set_anchors_preset(Control.PRESET_FULL_RECT)
+	slot_layer.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	slot_layer.draw.connect(_draw_slots)
+	add_child(slot_layer)
+	dress_back = Control.new()
+	dress_back.set_anchors_preset(Control.PRESET_FULL_RECT)
+	dress_back.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	dress_back.draw.connect(_draw_dress_back)
+	add_child(dress_back)
+	item_layer = Control.new()
+	item_layer.set_anchors_preset(Control.PRESET_FULL_RECT)
+	item_layer.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(item_layer)
+	dress_front = Control.new()
+	dress_front.set_anchors_preset(Control.PRESET_FULL_RECT)
+	dress_front.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	dress_front.draw.connect(_draw_dress_front)
+	add_child(dress_front)
+	fx_layer = Control.new()
+	fx_layer.set_anchors_preset(Control.PRESET_FULL_RECT)
+	fx_layer.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(fx_layer)
+	# left: appeal card
+	appeal_card = AppealCard.new()
+	appeal_card.position = Vector2(14, 100)
+	appeal_card.size = Vector2(184, 406)
+	appeal_card.tapped.connect(_show_appeal_tips)
+	add_child(appeal_card)
+	# "rent more space" lives OFF the display, on a brass plate under the appeal card
+	btn_expand = BrassButton.make("More space", "wood", 184, 66)
+	btn_expand.icon_name = "plus"
+	btn_expand.font_size = 19
+	btn_expand.position = Vector2(14, 520)
+	btn_expand.pressed.connect(func(): _offer_expand(GameState.booth.size()))
+	add_child(btn_expand)
+	# right: stockroom
+	drawer = StockDrawer.new()
+	drawer.position = DRAWER_RECT.position
+	drawer.size = DRAWER_RECT.size
+	add_child(drawer)
+	drawer.fill_pressed.connect(fill_shelves)
+	# bottom bar
+	bottom_bar = HBoxContainer.new()
+	bottom_bar.position = Vector2(210, 634)
+	bottom_bar.size = Vector2(794, 78)
+	(bottom_bar as HBoxContainer).add_theme_constant_override("separation", 14)
+	(bottom_bar as HBoxContainer).alignment = BoxContainer.ALIGNMENT_CENTER
+	add_child(bottom_bar)
+	btn_requests = BrassButton.make("Requests", "wood", 210, 70)
+	btn_requests.icon_name = "note"
+	btn_requests.pressed.connect(open_requests)
+	btn_swapline = BrassButton.make("Swapline", "rose", 210, 70)
+	btn_swapline.icon_name = "tag"
+	btn_swapline.pressed.connect(open_swapline)
+	btn_open = BrassButton.make("Open the booth", "money", 330, 70)
+	btn_open.icon_name = "play"
+	btn_open.font_size = 23
+	btn_open.pressed.connect(func(): start_shift())
+	for b in [btn_requests, btn_swapline, btn_open]:
+		bottom_bar.add_child(b)
+	_build_shift_bar()
+	top_bar = TopBar.new()
+	top_bar.title = ""
+	top_bar.show_back = true
+	top_bar.back_pressed.connect(_on_back)
+	add_child(top_bar)
+	_ghost = TextureRect.new()
+	_ghost.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_ghost.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	_ghost.size = Vector2(120, 120)
+	_ghost.pivot_offset = Vector2(60, 60)
+	_ghost.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_ghost.visible = false
+	add_child(_ghost)
+
+func _build_shift_bar() -> void:
+	shift_bar = Control.new()
+	shift_bar.position = Vector2(210, 634)
+	shift_bar.size = Vector2(794, 78)
+	shift_bar.visible = false
+	shift_bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(shift_bar)
+	var card := Control.new()
+	card.size = Vector2(560, 74)
+	card.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	card.draw.connect(func():
+		Palette.draw_paper(card, Rect2(Vector2.ZERO, card.size), 31, Palette.PAPER, {"amp": 2.0})
+		# OPEN sign
+		Palette.draw_round_rect(card, Rect2(14, 14, 92, 46), 8, Palette.MONEY.darkened(0.1), Palette.INK, 2.5)
+		card.draw_string(Palette.font_title_black, Vector2(14, 47), "OPEN", HORIZONTAL_ALIGNMENT_CENTER, 92, 24, Palette.PAPER_LIGHT))
+	shift_bar.add_child(card)
+	_shift_progress = Control.new()
+	_shift_progress.position = Vector2(122, 12)
+	_shift_progress.size = Vector2(250, 50)
+	_shift_progress.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_shift_progress.draw.connect(_draw_shift_progress)
+	card.add_child(_shift_progress)
+	_takings_l = Palette.label("$0", Palette.font_title_black, 30, Palette.MONEY)
+	_takings_l.position = Vector2(388, 6)
+	card.add_child(_takings_l)
+	_visitors_l = Palette.label("", Palette.font_ui_semibold, 14, Palette.INK_SOFT)
+	_visitors_l.position = Vector2(390, 44)
+	card.add_child(_visitors_l)
+	var close_b := BrassButton.make("Close early", "wood", 210, 70)
+	close_b.icon_name = "close"
+	close_b.position = Vector2(580, 2)
+	close_b.pressed.connect(close_early)
+	shift_bar.add_child(close_b)
+
+func _draw_shift_progress() -> void:
+	var c := _shift_progress
+	var span := float(maxi(1, _shift_end - _shift_start))
+	var f := clampf(float(GameState.minute - _shift_start) / span, 0.0, 1.0)
+	c.draw_string(Palette.font_ui_black, Vector2(0, 14), "UNTIL %s" % Palette.time_str(_shift_end), HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Palette.INK_SOFT)
+	var r := Rect2(0, 24, c.size.x, 14)
+	Palette.draw_round_rect(c, r, 7, Color(Palette.INK, 0.12), Color(Palette.INK, 0.5), 1.5)
+	if f > 0.01:
+		Palette.draw_round_rect(c, Rect2(r.position, Vector2(r.size.x * f, r.size.y)), 7, Palette.TEAL)
+	c.draw_string(Palette.font_hand, Vector2(0, 58), Palette.time_str(GameState.minute), HORIZONTAL_ALIGNMENT_LEFT, -1, 19, Palette.INK)
+
+# =============================================================================================
+# refresh
+# =============================================================================================
+func _refresh_all(instant := false) -> void:
+	for k in items:
+		items[k].queue_free()
+	items.clear()
+	for i in GameState.booth.size():
+		var u := str(GameState.booth[i])
+		if u == "" or i >= BL.SLOTS.size():
+			continue
+		var it: Dictionary = GameState.get_item(u)
+		if it.is_empty():
+			GameState.booth[i] = ""
+			continue
+		var si := i
+		if not BL.slot_accepts(i, it):
+			# legacy/preset placement that doesn't fit: move it somewhere it does
+			GameState.booth[i] = ""
+			si = _free_slot_for(it)
+			if si < 0:
+				continue
+			GameState.booth[si] = u
+		if not items.has(si):
+			_add_item_node(si, it)
+	# back-to-front: peg hooks, top shelf, middle shelf, table back row, table front row
+	var order: Array = items.keys()
+	order.sort_custom(func(a, b): return int(BL.SLOTS[a].layer) < int(BL.SLOTS[b].layer) or (int(BL.SLOTS[a].layer) == int(BL.SLOTS[b].layer) and int(BL.SLOTS[a].x) < int(BL.SLOTS[b].x)))
+	for k in order.size():
+		item_layer.move_child(items[order[k]], k)
+	drawer.refresh()
+	drawer.fill_btn.disabled = _fillable().is_empty()
+	appeal_card.refresh(instant)
+	slot_layer.queue_redraw()
+	_dress_refresh()
+	_update_badges()
+
+func _dress_refresh() -> void:
+	dress = Dress.compute()
+	dress_back.queue_redraw()
+	dress_front.queue_redraw()
+
+func _draw_dress_back() -> void:
+	Dress.draw_back(dress_back, dress, Time.get_ticks_msec() / 1000.0)
+
+func _draw_dress_front() -> void:
+	Dress.draw_front(dress_front, dress, Time.get_ticks_msec() / 1000.0)
+
+func _add_item_node(i: int, it: Dictionary) -> BoothItem:
+	if int(it.get("ask_price", 0)) <= 0:
+		it.ask_price = int(BL.known_value(it).value)
+	var n := BoothItem.new()
+	n.setup(i, it)
+	item_layer.add_child(n)
+	items[i] = n
+	return n
+
+## Stock that could go on show right now (not displayed, listed or on the bench, and a spot fits it).
+func _fillable() -> Array:
+	var out: Array = []
+	for it in GameState.inventory:
+		var u := str(it.get("uid", ""))
+		if BL.slot_of(u) >= 0 or BL.is_listed(u) or BL.on_bench(u):
+			continue
+		if BL.best_free_slot(it) >= 0:
+			out.append(u)
+	return out
+
+## "Fill the shelves": dress every open spot from the stockroom — set pieces first so they land
+## side by side, then the most valuable pieces. Each goes to the spot that suits it best.
+func fill_shelves() -> void:
+	if _blocked():
+		return
+	var cand: Array = []
+	for it in GameState.inventory:
+		var u := str(it.get("uid", ""))
+		if BL.slot_of(u) >= 0 or BL.is_listed(u) or BL.on_bench(u):
+			continue
+		cand.append(it)
+	cand.sort_custom(func(a, b):
+		var sa := 0 if ["", "null"].has(str(ItemDB.get_def(str(a.id)).get("set_id", ""))) else 1
+		var sb := 0 if ["", "null"].has(str(ItemDB.get_def(str(b.id)).get("set_id", ""))) else 1
+		if sa != sb:
+			return sa > sb
+		return ItemDB.market_value(a) > ItemDB.market_value(b))
+	var n := 0
+	for it in cand:
+		var i := BL.best_free_slot(it)
+		if i < 0:
+			continue
+		GameState.booth[i] = str(it.uid)
+		if int(it.get("ask_price", 0)) <= 0:
+			it.ask_price = int(BL.known_value(it).value)
+		n += 1
+	if n == 0:
+		BL.note("Nothing in the stockroom fits the open spots.", "info")
+		return
+	set_selected("")
+	_refresh_all()
+	for k in items:
+		items[k].pop()
+	PSfx.play("chime", 1.0, -6)
+	BL.note("Put out %d piece%s — tap any of them to adjust its tag." % [n, "" if n == 1 else "s"], "good", "sparkle")
+
+func _free_slot_for(it: Dictionary) -> int:
+	return BL.best_free_slot(it)
+
+func _update_badges() -> void:
+	# counts ride on little badges so the buttons never change width (the bar can't reflow)
+	var nreq := BL.active_requests().size()
+	_set_badge(btn_requests, str(nreq) if nreq > 0 else "", Palette.ROSE)
+	var un := SW.unread_count()
+	var nl := SW.active().size()
+	_set_badge(btn_swapline, ("%d new" % un) if un > 0 else (str(nl) if nl > 0 else ""), Palette.DANGER if un > 0 else Palette.TEAL)
+	if btn_expand:
+		var more := GameState.booth.size() < BL.MAX_SLOTS
+		btn_expand.visible = mode == "curate" and more
+		_set_badge(btn_expand, Palette.money_str(expand_cost()) if more else "", Palette.BRASS_DARK)
+	var left := GameState.minutes_left_today()
+	btn_open.disabled = left < 30 or mode != "curate"
+	btn_open.text = "Open the booth" if left >= 30 else "Mall's closing"
+
+func _set_badge(b: Control, txt: String, col: Color) -> void:
+	var bd: Control = b.get_node_or_null("badge")
+	if bd == null:
+		bd = Control.new()
+		bd.name = "badge"
+		bd.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		bd.draw.connect(func():
+			var t := str(bd.get_meta("t", ""))
+			if t == "":
+				return
+			var c: Color = bd.get_meta("c", Palette.ROSE)
+			var w := maxf(28.0, Palette.font_ui_black.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, 15).x + 16.0)
+			var r := Rect2(bd.size.x - w, 0, w, 28)
+			bd.draw_rect(Rect2(r.position + Vector2(1, 3), r.size), Color(0, 0, 0, 0.0))
+			Palette.draw_round_rect(bd, r.grow(1), 14, Color(0, 0, 0, 0.25))
+			Palette.draw_round_rect(bd, r, 14, c, Palette.PAPER_LIGHT, 2)
+			bd.draw_string(Palette.font_ui_black, Vector2(r.position.x, 20), t, HORIZONTAL_ALIGNMENT_CENTER, w, 15, Palette.PAPER_LIGHT))
+		b.add_child(bd)
+	bd.size = Vector2(b.custom_minimum_size.x + 10, 30)
+	bd.position = Vector2(0, -12)
+	bd.set_meta("t", txt)
+	bd.set_meta("c", col)
+	bd.queue_redraw()
+
+func _on_inventory() -> void:
+	if mode == "curate" and is_inside_tree():
+		drawer.refresh()
+
+func _on_time(_d: int, _m: int) -> void:
+	var news := SW.catch_up()
+	if news > 0 and is_inside_tree():
+		if _phone == null:
+			BL.note("Swapline: %d new message%s" % [news, "" if news == 1 else "s"], "info", "speech")
+		else:
+			_phone.refresh()
+	if shift_bar:
+		_shift_progress.queue_redraw()
+	if is_inside_tree():
+		_update_badges()
+
+func _on_back() -> void:
+	if mode == "shift":
+		close_early()
+		return
+	Router.goto("hub")
+
+# =============================================================================================
+# slots drawing
+# =============================================================================================
+func _draw_slots() -> void:
+	var c := slot_layer
+	var drag_it: Dictionary = GameState.get_item(_press_uid) if _dragging else {}
+	var sel_it: Dictionary = GameState.get_item(selected_uid) if selected_uid != "" else {}
+	var t := Time.get_ticks_msec() / 1000.0
+	var cap := GameState.booth.size()
+	for i in BL.SLOTS.size():
+		if i >= cap:
+			# the next spot to rent is a faint dashed "ghost" footprint — empty by definition, so it
+			# never sits on stock. The priced offer itself lives on the brass plate under the appeal card.
+			if i == cap and mode == "curate" and i < BL.MAX_SLOTS and not _dragging:
+				var gr := BL.slot_rect(i).grow(-6)
+				_dashed_rect(c, gr, Color(Palette.PAPER_LIGHT, 0.28 + 0.1 * sin(t * 2.0)), 2.0)
+				c.draw_circle(gr.get_center(), 13, Color(Palette.BRASS, 0.55))
+				PIcons.draw(c, "plus", gr.get_center(), 13, Color(Palette.INK, 0.6))
+			continue
+		var filled := str(GameState.booth[i]) != ""
+		if filled and not (_dragging and _press_from == "slot" and _press_slot == i):
+			continue
+		# Empty spots are invisible while you just look at the booth (a half-stocked booth reads as
+		# intentional); they light up only while a piece is being dragged or is selected.
+		var ok := false
+		if _dragging:
+			ok = BL.slot_accepts(i, drag_it)
+		elif not sel_it.is_empty():
+			ok = BL.slot_accepts(i, sel_it)
+			if not ok:
+				continue
+		else:
+			continue
+		var r := BL.slot_rect(i).grow(-4)
+		var col := Color(Palette.GLOW, 0.75) if ok else Color(Palette.DANGER, 0.3)
+		var wdt := 3.0
+		if _dragging and i == _hover_slot:
+			col = Color(Palette.MONEY.lightened(0.3), 0.95) if ok else Color(Palette.DANGER, 0.85)
+			wdt = 4.5
+			c.draw_rect(r, Color(col, 0.16))
+		elif not _dragging:
+			col = Color(Palette.GLOW, 0.55 + 0.3 * sin(t * 4.0))
+		_dashed_rect(c, r, col, wdt)
+		if not _dragging:
+			c.draw_circle(r.get_center(), 11, Color(col, col.a * 0.6))
+			PIcons.draw(c, "plus", r.get_center(), 13, Color(Palette.INK, 0.45))
+
+func _dashed_rect(c: CanvasItem, r: Rect2, col: Color, w: float) -> void:
+	var pts := [r.position, Vector2(r.end.x, r.position.y), r.end, Vector2(r.position.x, r.end.y), r.position]
+	for k in 4:
+		var a: Vector2 = pts[k]
+		var b: Vector2 = pts[k + 1]
+		var L := a.distance_to(b)
+		var n := int(L / 14.0)
+		for j in n:
+			if j % 2 == 0:
+				c.draw_line(a.lerp(b, float(j) / n), a.lerp(b, float(j + 1) / n), col, w, true)
+
+func _process(_d: float) -> void:
+	if _dragging or selected_uid != "":
+		slot_layer.queue_redraw()
+	if bool(dress.get("lights", false)):
+		dress_back.queue_redraw()
+	if _phone != null:
+		var nl := SW.active().size()
+		if nl != _listed_n:
+			_listed_n = nl
+			drawer.refresh()
+			drawer.fill_btn.disabled = _fillable().is_empty()
+			_update_badges()
+
+# =============================================================================================
+# input: drag from the stockroom / between slots, taps
+# =============================================================================================
+func _blocked() -> bool:
+	if mode != "curate" or VN.active or _phone != null:
+		return true
+	return not get_tree().get_nodes_in_group("patina_modal").is_empty()
+
+func _input(e: InputEvent) -> void:
+	if _blocked():
+		_press = false
+		return
+	if e is InputEventMouseButton and e.button_index == MOUSE_BUTTON_LEFT:
+		if e.pressed:
+			_on_down(e.position)
+		else:
+			_on_up(e.position)
+	elif e is InputEventMouseMotion and _press:
+		_on_move(e.position, e.relative)
+
+func _on_down(p: Vector2) -> void:
+	_press = false
+	_press_uid = ""
+	_scrolling = false
+	if drawer.contains(p):
+		var u := drawer.tile_at(p)
+		_press = true
+		_press_pos = p
+		_last_y = p.y
+		_press_from = "drawer"
+		_press_uid = u
+		return
+	var s := _slot_at(p)
+	if s >= 0 and s < GameState.booth.size() and str(GameState.booth[s]) != "":
+		_press = true
+		_press_pos = p
+		_press_from = "slot"
+		_press_slot = s
+		_press_uid = str(GameState.booth[s])
+		return
+	if s >= 0:
+		# empty / locked slot tap
+		_press = true
+		_press_pos = p
+		_press_from = "empty"
+		_press_slot = s
+
+func _on_move(p: Vector2, rel: Vector2) -> void:
+	if _dragging:
+		_ghost.position = p - _ghost.size * 0.5 - Vector2(0, 30)
+		_hover_slot = _slot_at(p, true)
+		get_viewport().set_input_as_handled()
+		return
+	var d := p - _press_pos
+	if _press_from == "drawer":
+		if _scrolling:
+			drawer.scroll_by(-(p.y - _last_y))
+			drawer.fling(-rel.y * 40.0)
+			_last_y = p.y
+			return
+		if d.length() < DRAG_START:
+			return
+		if absf(d.y) > absf(d.x) * 1.1 or _press_uid == "":
+			_scrolling = true
+			_last_y = p.y
+			return
+		_begin_drag(p)
+	elif _press_from == "slot":
+		if d.length() >= DRAG_START:
+			_begin_drag(p)
+
+func _begin_drag(p: Vector2) -> void:
+	var it: Dictionary = GameState.get_item(_press_uid)
+	if it.is_empty():
+		return
+	var why := ""
+	if BL.is_listed(_press_uid):
+		why = "It's listed on Swapline — delist it first."
+	elif BL.on_bench(_press_uid):
+		why = "It's still on the workshop bench."
+	if why != "":
+		_press = false
+		BL.note(why, "bad")
+		return
+	_dragging = true
+	_ghost.texture = ItemDB.thumb(str(it.id), 128)
+	ItemDB.apply_look(_ghost, it)
+	_ghost.visible = true
+	_ghost.position = p - _ghost.size * 0.5 - Vector2(0, 30)
+	_ghost.scale = Vector2(0.6, 0.6)
+	create_tween().tween_property(_ghost, "scale", Vector2(1.05, 1.05), 0.15).set_trans(Tween.TRANS_BACK)
+	if _press_from == "slot" and items.has(_press_slot):
+		items[_press_slot].dim = true
+	PSfx.play("pop", 1.1, -6)
+	set_selected("")
+	get_viewport().set_input_as_handled()
+
+func _on_up(p: Vector2) -> void:
+	if not _press:
+		return
+	_press = false
+	if _dragging:
+		_dragging = false
+		_ghost.visible = false
+		var s := _slot_at(p, true)
+		if _press_from == "slot" and items.has(_press_slot):
+			items[_press_slot].dim = false
+		if drawer.contains(p) and _press_from == "slot":
+			take_down(_press_uid)
+		elif s >= 0:
+			place(_press_uid, s)
+		_hover_slot = -1
+		slot_layer.queue_redraw()
+		get_viewport().set_input_as_handled()
+		return
+	if _scrolling:
+		_scrolling = false
+		return
+	# taps
+	match _press_from:
+		"drawer":
+			if _press_uid != "":
+				_tap_stock(_press_uid)
+		"slot":
+			open_price(_press_uid)
+		"empty":
+			_tap_empty_slot(_press_slot)
+
+func _slot_at(p: Vector2, generous := false) -> int:
+	var best := -1
+	var bd := 1e9
+	for i in BL.SLOTS.size():
+		if i > GameState.booth.size() or (i == GameState.booth.size() and (generous or mode != "curate")):
+			continue
+		var r := BL.slot_rect(i)
+		if generous:
+			r = r.grow(18)
+		if items.has(i):
+			r = r.merge(items[i].hit_rect())
+		if r.has_point(p):
+			var dd := p.distance_to(r.get_center())
+			if dd < bd:
+				bd = dd
+				best = i
+	return best
+
+# =============================================================================================
+# placing & pricing
+# =============================================================================================
+func place(uid: String, s: int) -> bool:
+	var it: Dictionary = GameState.get_item(uid)
+	if it.is_empty():
+		return false
+	if s >= GameState.booth.size():
+		_tap_empty_slot(s)
+		return false
+	if not BL.slot_accepts(s, it):
+		BL.note(BL.slot_reason(s, it), "bad")
+		PSfx.play("error")
+		return false
+	var from := BL.slot_of(uid)
+	var occupant := str(GameState.booth[s])
+	if from == s:
+		return true
+	if occupant != "" and from >= 0:
+		# swap if the other piece fits where this one came from
+		var other: Dictionary = GameState.get_item(occupant)
+		if not BL.slot_accepts(from, other):
+			BL.note("Those two won't swap — the other piece doesn't fit there.", "bad")
+			return false
+		GameState.booth[from] = occupant
+	elif from >= 0:
+		GameState.booth[from] = ""
+	GameState.booth[s] = uid
+	if int(it.get("ask_price", 0)) <= 0:
+		it.ask_price = int(BL.known_value(it).value)
+	_refresh_all()
+	if items.has(s):
+		items[s].pop()
+	PSfx.play("pop", 0.95, -4)
+	return true
+
+func take_down(uid: String) -> void:
+	var s := BL.slot_of(uid)
+	if s < 0:
+		return
+	GameState.booth[s] = ""
+	PSfx.play("page")
+	_refresh_all()
+
+func set_selected(uid: String) -> void:
+	selected_uid = uid
+	drawer.set_selected(uid)
+	slot_layer.queue_redraw()
+
+func select_stock(uid: String) -> void:
+	set_selected(uid)
+
+func _tap_stock(uid: String) -> void:
+	if BL.slot_of(uid) >= 0:
+		open_price(uid)
+		return
+	if selected_uid == uid:
+		open_price(uid)
+		return
+	set_selected(uid)
+	PSfx.play("click", 1.2, -8)
+	var it: Dictionary = GameState.get_item(uid)
+	if _free_slot_for(it) < 0 and not BL.is_listed(uid):
+		BL.note("No free spot that fits it — take something down first.", "info")
+
+func _tap_empty_slot(s: int) -> void:
+	if s >= GameState.booth.size():
+		_offer_expand(s)
+		return
+	if selected_uid != "":
+		var u := selected_uid
+		if place(u, s):
+			set_selected("")
+
+func expand_cost() -> int:
+	return 120 + 60 * maxi(0, GameState.booth_size - 8)
+
+func _offer_expand(s: int) -> void:
+	if s != GameState.booth.size() or s >= BL.MAX_SLOTS:
+		BL.note("Unlock the spots in order — tap \"More space\" under the appeal card.", "info")
+		return
+	var cost := expand_cost()
+	var where: String = {"shelf_mid": "middle shelf", "table": "display table", "shelf_top": "top shelf", "peg": "pegboard (a hook for something that hangs)"}.get(str(BL.SLOTS[s].kind), "booth")
+	if await ConfirmDialog.ask("More display space?", "Dot can let you have another spot on the [b]%s[/b] for a one-off [b]%s[/b]. More stock on show, more for customers to fall for." % [where, Palette.money_str(cost)], "Rent it · %s" % Palette.money_str(cost), "Not now", "money"):
+		if GameState.spend(cost, "Booth expansion"):
+			GameState.booth_size += 1
+			BL.ensure_booth()
+			_refresh_all()
+			BL.note("New display spot unlocked!", "good", "sparkle")
+		else:
+			BL.note("Not enough cash for that yet.", "bad")
+
+func open_price(uid: String) -> void:
+	var it: Dictionary = GameState.get_item(uid)
+	if it.is_empty():
+		return
+	set_selected("")
+	var shown := BL.slot_of(uid) >= 0
+	var can := _free_slot_for(it) >= 0 and not BL.is_listed(uid) and not BL.on_bench(uid)
+	var res: Dictionary = await PriceSheet.open(it, shown, can)
+	if int(res.get("price", -1)) > 0:
+		it.ask_price = int(res.get("price", 0))
+	match str(res.get("action", "")):
+		"take_down":
+			take_down(uid)
+		"display":
+			var j := _free_slot_for(it)
+			if j >= 0:
+				place(uid, j)
+		"swapline":
+			open_swapline(uid)
+	var s := BL.slot_of(uid)
+	if items.has(s):
+		items[s].refresh_price()
+	appeal_card.refresh()
+	_dress_refresh()
+	drawer.refresh()
+
+func _show_appeal_tips() -> void:
+	if _blocked() and mode == "curate":
+		return
+	var m := AppealTips.new()
+	PModal.root_add(m)
+	await m.closed
+
+# =============================================================================================
+# boards & phone
+# =============================================================================================
+func open_requests() -> void:
+	BL.clear_notes()
+	var m := RequestsBoard.new()
+	PModal.root_add(m)
+	await m.closed
+	_update_badges()
+
+func open_swapline(uid: String = "") -> void:
+	if _phone != null:
+		return
+	BL.clear_notes()
+	_phone = SwaplinePhone.new()
+	_phone.add_to_group("swapline_phone")
+	_phone.compose_uid = uid
+	get_tree().root.add_child(_phone)
+	await _phone.closed
+	_phone = null
+	_refresh_all()
+
+# =============================================================================================
+# SHIFT
+# =============================================================================================
+func start_shift(visitors: Array = []) -> void:
+	if mode != "curate":
+		return
+	if GameState.minutes_left_today() < 30:
+		BL.note("The mall closes at 9 — too late to open up.", "bad", "clock")
+		return
+	if BL.booth_uids().is_empty():
+		BL.note("Put something on the shelves first!", "bad")
+		return
+	mode = "shift"
+	set_selected("")
+	_close_req = false
+	_shift_start = GameState.minute
+	_shift_end = mini(GameState.minute + BL.SHIFT_MINUTES, GameState.DAY_END)
+	var ap: int = BL.appeal().score
+	if visitors.is_empty():
+		visitors = BL.shift_visitors(rng, ap)
+	report = {"start": _shift_start, "end": _shift_end, "sales": [], "visitors": [], "new_regulars": [],
+		"requests": [], "fulfilled": [], "money0": GameState.money, "appeal": ap, "walkouts": 0, "day": GameState.day}
+	_update_badges()
+	# UI swap: stockroom + buttons slide away, the OPEN strip comes up
+	var tw := create_tween().set_parallel(true)
+	tw.tween_property(drawer, "position:x", 1300.0, 0.35).set_trans(Tween.TRANS_CUBIC)
+	tw.tween_property(bottom_bar, "modulate:a", 0.0, 0.2)
+	shift_bar.visible = true
+	shift_bar.modulate.a = 0.0
+	tw.tween_property(shift_bar, "modulate:a", 1.0, 0.3).set_delay(0.15)
+	bottom_bar.visible = true
+	slot_layer.queue_redraw()
+	await tw.finished
+	bottom_bar.visible = false
+	_refresh_shift_bar()
+	await _open_sign("%s – %s" % [Palette.time_str(_shift_start), Palette.time_str(_shift_end)])
+	# the first browser is in within a few minutes of the sign going up; the rest spread over the shift
+	var gap := float(_shift_end - _shift_start - 12) / maxf(1.0, float(visitors.size()))
+	for vi in visitors.size():
+		var cid = visitors[vi]
+		if _close_req or GameState.minute >= _shift_end:
+			break
+		var want := rng.randf_range(4.0, 12.0) if vi == 0 else gap * rng.randf_range(0.7, 1.15)
+		var adv := int(clampf(want, 4.0, float(_shift_end - GameState.minute)))
+		GameState.advance_time(adv)
+		_shift_progress.queue_redraw()
+		if not is_inside_tree():
+			return
+		await _visit(str(cid))
+		if not is_inside_tree():
+			return
+		_refresh_shift_bar()
+	if not _close_req and GameState.minute < _shift_end:
+		GameState.advance_time(_shift_end - GameState.minute)
+	report["end"] = GameState.minute
+	await _end_shift()
+
+## A wooden OPEN sign swings down on its chains over the booth (the booth stays in view), rings the
+## bell, hangs for a beat and is hauled back up.
+func _open_sign(hours: String) -> void:
+	var sign := Control.new()
+	sign.size = Vector2(380, 170)
+	sign.pivot_offset = Vector2(190, -120)
+	sign.position = Vector2(640 - 190 - 50, -330)
+	sign.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	sign.draw.connect(func():
+		var w := sign.size.x
+		for x in [70.0, w - 70.0]:
+			for k in 12:
+				var y := -240.0 + k * 20.0
+				sign.draw_arc(Vector2(x, y + 10), 7, 0, TAU, 12, Palette.BRASS_DARK, 3.0)
+		sign.draw_rect(Rect2(Vector2(8, 12), sign.size), Color(0, 0, 0, 0.3))
+		Palette.draw_round_rect(sign, Rect2(Vector2.ZERO, sign.size), 14, Palette.WOOD, Palette.WOOD_DARK, 4.0)
+		Palette.draw_round_rect(sign, Rect2(Vector2(12, 12), sign.size - Vector2(24, 24)), 9, Color(0, 0, 0, 0), Color(Palette.BRASS, 0.8), 2.0)
+		for k in 4:
+			sign.draw_line(Vector2(20, 40 + k * 32), Vector2(w - 20, 44 + k * 32), Color(Palette.WOOD_DARK, 0.25), 2.0)
+		for x in [70.0, w - 70.0]:
+			sign.draw_circle(Vector2(x, 10), 7, Palette.BRASS)
+		sign.draw_string(Palette.font_title_bold, Vector2(0, 98), "OPEN", HORIZONTAL_ALIGNMENT_CENTER, w, 78, Color(0, 0, 0, 0.3))
+		sign.draw_string(Palette.font_title_bold, Vector2(0, 94), "OPEN", HORIZONTAL_ALIGNMENT_CENTER, w, 78, Palette.PAPER_LIGHT)
+		sign.draw_string(Palette.font_hand, Vector2(0, 146), "come on in · " + hours, HORIZONTAL_ALIGNMENT_CENTER, w, 27, Palette.BRASS_LIGHT))
+	fx_layer.add_child(sign)
+	PSfx.play("door_bell")
+	var tw := create_tween()
+	tw.tween_property(sign, "position:y", 150.0, 0.55).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	tw.parallel().tween_property(sign, "rotation", 0.06, 0.3)
+	tw.tween_property(sign, "rotation", -0.04, 0.35).set_trans(Tween.TRANS_SINE)
+	tw.tween_property(sign, "rotation", 0.015, 0.35).set_trans(Tween.TRANS_SINE)
+	tw.tween_property(sign, "rotation", 0.0, 0.3).set_trans(Tween.TRANS_SINE)
+	tw.tween_interval(0.35)
+	tw.tween_property(sign, "position:y", -330.0, 0.45).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN)
+	await tw.finished
+	sign.queue_free()
+
+func close_early() -> void:
+	if mode == "shift" and not _close_req:
+		_close_req = true
+		BL.note("Closing up after this customer.", "info", "clock")
+
+func _refresh_shift_bar() -> void:
+	var tk := 0
+	for s in report.get("sales", []):
+		tk += int(s.price)
+	_takings_l.text = Palette.money_str(tk)
+	_visitors_l.text = BL.visit_summary(report)
+	_shift_progress.queue_redraw()
+
+func _end_shift() -> void:
+	var m := ShiftReport.new()
+	m.report = report
+	PModal.root_add(m)
+	var res = await m.closed
+	mode = "curate"
+	shift_bar.visible = false
+	bottom_bar.visible = true
+	bottom_bar.modulate.a = 1.0
+	drawer.position.x = DRAWER_RECT.position.x
+	_refresh_all()
+	if res == "hub" or GameState.minutes_left_today() <= 0:
+		Router.goto("hub")
+
+# ---------------------------------------------------------------------------------------------
+# one customer
+# ---------------------------------------------------------------------------------------------
+func _enter(cid: String) -> void:
+	PSfx.play("door_bell")
+	_cust = VNPortrait.new()
+	_cust.setup(cid, "neutral")
+	_cust.add_to_group("vn_hide_under")
+	fx_layer.add_child(_cust)
+	_cust.stage_scale = 0.8
+	_cust.set_facing(-1.0, true)
+	# stands in the aisle at the right, whole head in frame and below their name card
+	_cust.base_y = 720.0 + 110.0 - _cust.size.y
+	_cust.base_x = 1320.0
+	_cust.position = Vector2(1320, _cust.base_y)
+	_cust.set_focus("neutral", true)
+	var tw := create_tween()
+	tw.tween_property(_cust, "base_x", 915.0, 0.7).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	_cust_card = _make_cust_card(cid)
+	_cust_card.modulate.a = 0.0
+	fx_layer.add_child(_cust_card)
+	tw.parallel().tween_property(_cust_card, "modulate:a", 1.0, 0.3).set_delay(0.4)
+	await tw.finished
+
+func _leave() -> void:
+	if _cust == null:
+		return
+	var c := _cust
+	var card := _cust_card
+	_cust = null
+	_cust_card = null
+	c.set_facing(1.0)
+	var tw := create_tween().set_parallel(true)
+	tw.tween_property(c, "base_x", 1340.0, 0.6).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN)
+	tw.tween_property(c, "modulate:a", 0.0, 0.5).set_delay(0.15)
+	if card:
+		tw.tween_property(card, "modulate:a", 0.0, 0.25)
+	await tw.finished
+	c.queue_free()
+	if card:
+		card.queue_free()
+
+func _make_cust_card(cid: String) -> Control:
+	var d := BL.cdef(cid)
+	var st := BL.cstate(cid)
+	var c := Control.new()
+	c.position = Vector2(1018, 98)
+	c.size = Vector2(250, 150)
+	c.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var known := BL.traits_known(cid)
+	var favs: Array = d.get("favourites", [])
+	c.draw.connect(func():
+		Palette.draw_paper(c, Rect2(Vector2.ZERO, c.size), 5 + cid.length(), Palette.PAPER, {"amp": 2.0})
+		var col := BL.ccolor(cid)
+		c.draw_rect(Rect2(0, 0, 6, c.size.y), col)
+		c.draw_string(Palette.font_title_bold, Vector2(16, 32), str(d.get("full_name", BL.cname(cid))), HORIZONTAL_ALIGNMENT_LEFT, c.size.x - 24, 21, Palette.INK)
+		c.draw_string(Palette.font_ui_semibold, Vector2(16, 52), StockDrawer.fit(Palette.font_ui_semibold, str(d.get("who", "")), 13, c.size.x - 26), HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Palette.INK_SOFT)
+		var y := 78.0
+		if known:
+			var x := 16.0
+			for t in d.get("traits", []):
+				var nm := str(BL.TRAITS[t].name)
+				var w := Palette.font_ui_bold.get_string_size(nm, HORIZONTAL_ALIGNMENT_LEFT, -1, 12).x + 16
+				if x + w > c.size.x - 8:
+					x = 16.0
+					y += 24.0
+				Palette.draw_round_rect(c, Rect2(x, y - 15, w, 21), 10, Color(col, 0.16), Color(col, 0.7), 1.2)
+				c.draw_string(Palette.font_ui_bold, Vector2(x + 8, y), nm, HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Palette.INK)
+				x += w + 6
+		else:
+			c.draw_string(Palette.font_hand, Vector2(16, y), "New face — who are they?", HORIZONTAL_ALIGNMENT_LEFT, -1, 19, Palette.INK_SOFT)
+		y += 28.0
+		var ft := "Likes: " + ", ".join(favs.map(func(f): return ItemDB.category_label(str(f))))
+		c.draw_string(Palette.font_hand, Vector2(16, y), StockDrawer.fit(Palette.font_hand, ft, 18, c.size.x - 26), HORIZONTAL_ALIGNMENT_LEFT, -1, 18, Palette.TEAL.darkened(0.2))
+		if bool(st.regular):
+			c.draw_set_transform(Vector2(c.size.x - 52, 24), -0.18, Vector2.ONE)
+			Palette.draw_round_rect(c, Rect2(-44, -13, 88, 26), 4, Color(0, 0, 0, 0), Color(Palette.DANGER, 0.8), 2.5)
+			c.draw_string(Palette.font_ui_black, Vector2(-44, 6), "REGULAR", HORIZONTAL_ALIGNMENT_CENTER, 88, 14, Color(Palette.DANGER, 0.85))
+			c.draw_set_transform(Vector2.ZERO, 0, Vector2.ONE))
+	return c
+
+func _vn(cid: String, text: String, expr: String) -> void:
+	VN.show_char(cid, expr, "center")
+	await VN.say(cid, text, expr)
+
+func _visit(cid: String) -> void:
+	var st := BL.cstate(cid)
+	st.visits = int(st.visits) + 1
+	st["last_visit"] = GameState.day
+	(report.visitors as Array).append(cid)
+	_refresh_shift_bar()
+	await _enter(cid)
+	await get_tree().create_timer(0.3).timeout
+	VN.begin()
+	await _vn(cid, BL.line(cid, "greet", rng), "smile")
+	# 1) a regular's request we can fill?
+	var req = st.get("request", null)
+	if typeof(req) == TYPE_DICTIONARY and not req.is_empty():
+		var mu := BL.request_match_uid(req)
+		var rs := BL.request_subs(req)
+		if mu != "":
+			await _vn(cid, BL.line(cid, "request_check", rng, rs), "thinking")
+			var mi: Dictionary = GameState.get_item(mu)
+			var card := _request_card(cid, req, "Their request", "yours: %s · %s" % [ItemDB.condition_label(mi).to_lower(), ItemDB.dirt_label(mi).to_lower()])
+			var ch: int = await VN.ask("You've got one that fits the bill.", ["Hand it over — %s" % Palette.money_str(int(req.reward)), "Not yet, sorry"], "")
+			card.dismiss()
+			if ch == 0:
+				var inst: Dictionary = GameState.get_item(mu)
+				var s := BL.slot_of(mu)
+				var r := BL.fulfil_request(cid, mu)
+				(report.fulfilled as Array).append({"cid": cid, "id": str(inst.id), "price": int(r.reward)})
+				(report.sales as Array).append({"cid": cid, "id": str(inst.id), "price": int(r.reward), "paid": int(inst.get("paid", 0)), "request": true})
+				if r.new_regular:
+					(report.new_regulars as Array).append(cid)
+				VN.show_char(cid, "laugh", "center")
+				VN.hop(cid, 1.0)
+				await VN.say(cid, BL.line(cid, "request_done", rng, rs), "laugh")
+				BL.note("Request filled: +%s" % Palette.money_str(int(r.reward)), "money", "coin")
+				if s >= 0:
+					_refresh_all()
+				_refresh_shift_bar()
+				await VN.finish()
+				await _leave()
+				return
+			else:
+				await _vn(cid, BL.line(cid, "request_wait", rng, rs), "neutral")
+		elif BL.days_left(req) >= 0:
+			await _vn(cid, BL.line(cid, "request_remind", rng, rs), "neutral")
+	# 2) a collector spots a complete set on display
+	var so := BL.collector_set_offer(cid, rng)
+	if not so.is_empty():
+		var sw := BL.set_words(str(so.set_id))
+		sw["price"] = Palette.money_str(int(so.price))
+		await _vn(cid, BL.line(cid, "set_offer", rng, sw), "surprised")
+		var ids: Array = []
+		for u in so.uids:
+			ids.append(str(GameState.get_item(str(u)).get("id", "")))
+		var mult := float(so.price) / maxf(1.0, float(so.single))
+		var card2 := PinCard.show_card(self, {"cid": cid, "header": "Whole-set offer", "ids": ids,
+			"title": str(ItemDB.get_set(str(so.set_id)).get("name", "Set")),
+			"lines": ["%d pieces, all together" % ids.size(), "singly ≈ %s" % Palette.money_str(int(so.single))],
+			"money": int(so.price), "money_label": "%s offers" % BL.cname(cid),
+			"foot": ("×%.1f — a whole set is worth more than its parts, even to %s" % [mult, BL.cname(cid)]) if BL.has_trait(cid, "knows_worth") else "×%.1f for keeping it whole" % mult})
+		var ch2: int = await VN.ask("Sold one by one, they'd fetch about %s." % Palette.money_str(int(so.single)), ["Sell the whole set — %s" % Palette.money_str(int(so.price)), "Keep it together for now"], "")
+		card2.dismiss()
+		if ch2 == 0:
+			await VN.finish()
+			_sell_set(cid, so)
+			await _celebrate_set(so)
+			VN.begin()
+			await _vn(cid, BL.line(cid, "set_done", rng), "laugh")
+			await VN.finish()
+			await _leave()
+			return
+		else:
+			await _vn(cid, BL.line(cid, "set_wait", rng), "thinking")
+	await VN.finish()
+	# 3) browse
+	var ap: int = BL.appeal().score
+	var pick := BL.pick_item(cid, rng, ap)
+	if forced_picks.has(cid) and BL.slot_of(str(forced_picks[cid])) >= 0:
+		pick = str(forced_picks[cid])
+	await _browse(pick)
+	if pick == "":
+		VN.begin()
+		await _vn(cid, BL.line(cid, "nothing", rng), "neutral")
+		await _maybe_request(cid)
+		await VN.finish()
+		await _leave()
+		return
+	var inst2: Dictionary = GameState.get_item(pick)
+	var slot := BL.slot_of(pick)
+	# The One: right kind, wrong condition
+	if BL.has_trait(cid, "the_one") and BL.is_want(cid, inst2):
+		var why := BL.the_one_problem(cid, inst2)
+		if why != "":
+			VN.begin()
+			await _vn(cid, BL.line(cid, "not_the_one", rng, {"why": why}), "worried")
+			await VN.finish()
+			if items.has(slot):
+				items[slot].lifted = 0.0
+				items[slot].gaze = 0.0
+			await _leave()
+			return
+	if items.has(slot):
+		items[slot].gaze = 0.0
+	var neg := BL.neg_start(cid, inst2, ap, rng)
+	_cust.visible = false
+	var hv := HaggleView.new()
+	hv.setup(cid, inst2, neg, rng.randi())
+	add_child(hv)
+	var res: Dictionary = await hv.finished
+	if _cust:
+		_cust.visible = true
+	if items.has(slot):
+		items[slot].lifted = 0.0
+	if str(res.get("outcome", "")) == "sold":
+		var price := int(res.get("price", 0))
+		if items.has(slot):
+			items[slot].set_sold()
+		var paid := int(inst2.get("paid", 0))
+		var r2 := BL.record_sale(cid, inst2, price)
+		(report.sales as Array).append({"cid": cid, "id": str(inst2.id), "price": price, "paid": paid})
+		_refresh_shift_bar()
+		await get_tree().create_timer(0.6).timeout
+		_refresh_all()
+		if r2.new_regular:
+			(report.new_regulars as Array).append(cid)
+			VN.begin()
+			VN.show_char(cid, "laugh", "center")
+			BL.note("%s is now a regular!" % BL.cname(cid), "story", "star")
+			await VN.say(cid, BL.line(cid, "new_regular", rng), "laugh")
+			await _maybe_request(cid, true)
+			await VN.finish()
+		elif bool(st.regular):
+			VN.begin()
+			await _maybe_request(cid)
+			await VN.finish()
+	elif str(res.get("outcome", "")) == "walked":
+		report.walkouts = int(report.walkouts) + 1
+		GameState.add_rel(cid, -1)
+	await _leave()
+
+func _browse(pick: String) -> void:
+	var shown := BL.booth_uids()
+	shown.shuffle()
+	var looks: Array = []
+	for u in shown:
+		if u != pick and looks.size() < 2:
+			looks.append(u)
+	if pick != "":
+		looks.append(pick)
+	for u in looks:
+		var s := BL.slot_of(u)
+		if not items.has(s):
+			continue
+		var n: BoothItem = items[s]
+		var tw := create_tween()
+		tw.tween_property(n, "gaze", 1.0, 0.18)
+		await get_tree().create_timer(0.55).timeout
+		if u == pick:
+			PSfx.play("pop", 1.05, -6)
+			create_tween().tween_property(n, "lifted", 1.0, 0.3).set_trans(Tween.TRANS_BACK)
+			await get_tree().create_timer(0.5).timeout
+		else:
+			create_tween().tween_property(n, "gaze", 0.0, 0.18)
+
+func _maybe_request(cid: String, force := false) -> void:
+	var st := BL.cstate(cid)
+	if not bool(st.regular):
+		return
+	var req = st.get("request", null)
+	if typeof(req) == TYPE_DICTIONARY and not req.is_empty():
+		return
+	if not force and rng.randf() > 0.6:
+		return
+	var r := BL.make_request(cid, rng)
+	if r.is_empty():
+		return
+	await _vn(cid, BL.line(cid, "request", rng, BL.request_subs(r)), "thinking")
+	var card := _request_card(cid, r, "%s's request" % BL.cname(cid))
+	var ch: int = await VN.ask("A standing order from a regular. Worth hunting for?", ["I'll find you one", "Can't promise anything"], "")
+	card.dismiss()
+	st.request = r
+	(report.requests as Array).append({"cid": cid, "req": r})
+	if ch == 0:
+		GameState.add_rel(cid, 1)
+		await _vn(cid, BL.line(cid, "request_yes", rng), "laugh")
+	else:
+		await _vn(cid, BL.line(cid, "request_no", rng), "neutral")
+	BL.note("New request pinned to your board", "story", "note")
+	_update_badges()
+
+## The index card pinned beside the choices: what they want, how good, the reward and the deadline.
+func _request_card(cid: String, req: Dictionary, header: String, extra := "") -> CanvasLayer:
+	var minc := int(req.get("min_condition", 70))
+	var lines: Array = ["condition %d+ · dirt under %d" % [minc, int(req.get("max_dirt", 30))]]
+	if extra != "":
+		lines = [extra]
+	var n := BL.days_left(req)
+	var foot := "due %s · %s" % [Palette.weekday(int(req.deadline)), "today" if n <= 0 else ("tomorrow" if n == 1 else "%d days" % n)]
+	return PinCard.show_card(self, {"cid": cid, "header": header, "ids": [str(req.id)],
+		"title": str(ItemDB.get_def(str(req.id)).get("name", "")), "lines": lines,
+		"money": int(req.reward), "money_label": "Reward", "foot": foot, "foot_bad": n <= 1})
+
+func _sell_set(cid: String, so: Dictionary) -> void:
+	var uids: Array = so.uids
+	var total := 0
+	var single := maxi(1, int(so.single))
+	var price := int(so.price)
+	for k in uids.size():
+		var it: Dictionary = GameState.get_item(str(uids[k]))
+		if it.is_empty():
+			continue
+		var share := int(round(float(ItemDB.market_value(it)) / single * price))
+		if k == uids.size() - 1:
+			share = price - total
+		total += share
+		var paid := int(it.get("paid", 0))
+		var r := BL.record_sale(cid, it, share)
+		(report.sales as Array).append({"cid": cid, "id": str(it.id), "price": share, "paid": paid, "set": str(so.set_id)})
+		if r.new_regular and not (report.new_regulars as Array).has(cid):
+			(report.new_regulars as Array).append(cid)
+	_refresh_shift_bar()
+
+func _celebrate_set(so: Dictionary) -> void:
+	PSfx.play("chime")
+	BL.note("Complete set sold: %s!" % Palette.money_str(int(so.price)), "money", "star")
+	for k in items:
+		if (so.uids as Array).has(items[k].uid):
+			items[k].set_sold()
+			items[k].pop()
+	await get_tree().create_timer(0.9).timeout
+	_refresh_all()

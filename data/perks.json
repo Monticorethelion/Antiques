@@ -1,0 +1,897 @@
+{
+ "_doc": "P8 perk tree. Points: 1 to start, reputation 30/50/70/90, sales $1.5k/$4k/$8k/$14k/$22k, plus story beats (GameState.perk_points). 'requires' = perk ids owned first; 'chapter' = story chapter that must have started. 'tab' = skills|specialties. Layout: 'branch' column, 'tier' row. Specialty fields read by GameState: reads:[categories] (Specialist's Read on acquisition: tight estimate, fakes exposed, a category-specific note), bench:{category:factor} (workshop bench time multiplier), bonus:{key:value} (same keys as decor buffs, e.g. booth_slots), network:<branch> (morning calls from that branch's contact: a premium buyer or a picker's lead). effects:[[icon, text]] = the 'what changes' list on the perk card.",
+ "branches": [
+  {
+   "id": "eye",
+   "tab": "skills",
+   "name": "The Eye",
+   "blurb": "Reading a piece before it reads you.",
+   "color": "#6b4a6e",
+   "icon": "search"
+  },
+  {
+   "id": "hands",
+   "tab": "skills",
+   "name": "The Hands",
+   "blurb": "Workshop craft: cleaning and repair.",
+   "color": "#8a5a3b",
+   "icon": "sparkle"
+  },
+  {
+   "id": "trade",
+   "tab": "skills",
+   "name": "The Trade",
+   "blurb": "People, prices and patience.",
+   "color": "#2f6f73",
+   "icon": "speech"
+  },
+  {
+   "id": "road",
+   "tab": "skills",
+   "name": "The Road",
+   "blurb": "Getting there first, hauling it home.",
+   "color": "#c46a5a",
+   "icon": "clock"
+  },
+  {
+   "id": "g_art",
+   "tab": "specialties",
+   "name": "Art & Paper",
+   "blurb": "Canvases, prints, books and ephemera.",
+   "color": "#6b4a6e",
+   "icon": "frame"
+  },
+  {
+   "id": "g_furniture",
+   "tab": "specialties",
+   "name": "Furniture & Tools",
+   "blurb": "Heavy wood, honest iron, old signs.",
+   "color": "#8a5a3b",
+   "icon": "chair"
+  },
+  {
+   "id": "g_trinkets",
+   "tab": "specialties",
+   "name": "Trinkets & Jewelry",
+   "blurb": "Small, shiny, and easy to underprice.",
+   "color": "#c9a24a",
+   "icon": "ring"
+  },
+  {
+   "id": "g_clothing",
+   "tab": "specialties",
+   "name": "Clothing & Toys",
+   "blurb": "Fabric, tin and nostalgia.",
+   "color": "#c46a5a",
+   "icon": "bag"
+  },
+  {
+   "id": "g_glass",
+   "tab": "specialties",
+   "name": "Glass & Kitchen",
+   "blurb": "China, crystal, enamel and cast iron.",
+   "color": "#2f6f73",
+   "icon": "teacup"
+  },
+  {
+   "id": "g_clocks",
+   "tab": "specialties",
+   "name": "Clocks & Tech",
+   "blurb": "Things that tick, hum and crackle.",
+   "color": "#3f5a78",
+   "icon": "clock"
+  }
+ ],
+ "perks": [
+  {
+   "id": "keen_eye",
+   "branch": "eye",
+   "tier": 0,
+   "cost": 1,
+   "requires": [],
+   "name": "Keen Eye",
+   "desc": "Tells jump out sooner under the loupe, and your appraisal ranges come back narrower. Fakes have a harder time slipping past.",
+   "quote": "Look at the foot first. Everybody looks at the face. — Dot",
+   "effects": [
+    [
+     "search",
+     "Tells surface sooner under the loupe"
+    ],
+    [
+     "tag",
+     "Appraisal estimates come back narrower"
+    ],
+    [
+     "sparkle",
+     "Fakes slip past less often"
+    ]
+   ],
+   "short": "narrower estimates"
+  },
+  {
+   "id": "dots_protege",
+   "branch": "eye",
+   "tier": 1,
+   "cost": 2,
+   "requires": [
+    "keen_eye"
+   ],
+   "name": "Dot's Protégé",
+   "desc": "Dot's lessons stick. Your appraisal skill rises again; estimates tighten everywhere you look.",
+   "quote": "I didn't teach you that. You were paying attention. Annoying.",
+   "effects": [
+    [
+     "search",
+     "Appraisal skill +15% everywhere"
+    ]
+   ],
+   "short": "appraisal +15%"
+  },
+  {
+   "id": "elbow_grease",
+   "branch": "hands",
+   "tier": 0,
+   "cost": 1,
+   "requires": [],
+   "name": "Elbow Grease",
+   "desc": "Cleaning goes faster and lifts more grime per pass, with less risk of scrubbing off what matters.",
+   "quote": "Patience and a soft cloth. Mostly patience.",
+   "effects": [
+    [
+     "sparkle",
+     "Bigger brush, more grime per pass"
+    ],
+    [
+     "clock",
+     "Cleaning jobs 25% shorter"
+    ]
+   ],
+   "short": "faster cleaning"
+  },
+  {
+   "id": "steady_hands",
+   "branch": "hands",
+   "tier": 1,
+   "cost": 2,
+   "requires": [
+    "elbow_grease"
+   ],
+   "name": "Steady Hands",
+   "desc": "Repairs get wider sweet spots and better results: glue lines vanish, fills sand flush.",
+   "quote": "Breathe out, then glue. Never the other way round.",
+   "effects": [
+    [
+     "wrench",
+     "Wider sweet spots on repairs"
+    ]
+   ],
+   "short": "wider repair sweet spots"
+  },
+  {
+   "id": "silver_tongue",
+   "branch": "trade",
+   "tier": 0,
+   "cost": 1,
+   "requires": [],
+   "name": "Silver Tongue",
+   "desc": "Sellers and buyers bend a little further when you haggle, and counter-offers cost less patience.",
+   "quote": "You're not cheap. You're conversational.",
+   "effects": [
+    [
+     "speech",
+     "Sellers bend further; counters cost less patience"
+    ]
+   ],
+   "short": "sellers bend further"
+  },
+  {
+   "id": "people_person",
+   "branch": "trade",
+   "tier": 1,
+   "cost": 2,
+   "requires": [
+    "silver_tongue"
+   ],
+   "name": "People Person",
+   "desc": "Customers remember you. They become regulars after fewer purchases and bring requests sooner.",
+   "quote": "Remember the dog's name. Always the dog's name.",
+   "effects": [
+    [
+     "heart",
+     "Customers become regulars after 2 purchases"
+    ],
+    [
+     "search",
+     "You see a customer's traits on first visit"
+    ]
+   ],
+   "short": "regulars come sooner"
+  },
+  {
+   "id": "swapline_pro",
+   "branch": "trade",
+   "tier": 1,
+   "cost": 2,
+   "requires": [
+    "silver_tongue"
+   ],
+   "name": "Swapline Pro",
+   "desc": "Lower Swapline listing fees, and offers on your listings arrive faster.",
+   "quote": "Good light, three angles, no blurry thumbs. — Benny",
+   "effects": [
+    [
+     "coin",
+     "Lower Swapline fees"
+    ],
+    [
+     "clock",
+     "Messages answered in 2 minutes"
+    ]
+   ],
+   "short": "lower Swapline fees"
+  },
+  {
+   "id": "good_tenant",
+   "branch": "trade",
+   "tier": 2,
+   "cost": 3,
+   "requires": [
+    "people_person"
+   ],
+   "name": "Good Tenant",
+   "desc": "Dot shaves ten percent off your weekly rent. She'll deny it if anyone asks.",
+   "quote": "Don't tell Hal in booth nine. He pays full price and complains for free.",
+   "effects": [
+    [
+     "home",
+     "Weekly rent 10% cheaper"
+    ]
+   ],
+   "short": "rent 10% cheaper"
+  },
+  {
+   "id": "early_bird",
+   "branch": "road",
+   "tier": 0,
+   "cost": 1,
+   "requires": [],
+   "name": "Early Bird",
+   "desc": "At estate sales Marisol lets you knock on the side door: first pick of the house before the line gets in.",
+   "quote": "The good stuff goes by 9:05.",
+   "effects": [
+    [
+     "door",
+     "First pick at estate sales: the side door"
+    ]
+   ],
+   "short": "first pick at estate sales"
+  },
+  {
+   "id": "auction_nerve",
+   "branch": "road",
+   "tier": 1,
+   "cost": 2,
+   "requires": [
+    "early_bird"
+   ],
+   "name": "Auction Nerve",
+   "desc": "At Gus's storage auctions you can read the rivals: a twitch, a sigh, a glance at the wallet. See their tells.",
+   "quote": "Vivian touches her earring when she's at her limit.",
+   "effects": [
+    [
+     "search",
+     "See rival bidders' tells at auctions"
+    ]
+   ],
+   "short": "you can read rival tells"
+  },
+  {
+   "id": "big_truck",
+   "branch": "road",
+   "tier": 1,
+   "cost": 2,
+   "requires": [
+    "early_bird"
+   ],
+   "name": "Big Truck",
+   "desc": "Borrow Ike's box truck: carry large furniture home and bid on the bigger storage units.",
+   "quote": "Bring it back with a full tank. And no singing in the cab. — Ike",
+   "effects": [
+    [
+     "van",
+     "Haul large furniture; bid on bigger units"
+    ]
+   ],
+   "short": "haul large furniture"
+  },
+  {
+   "id": "spec_art",
+   "branch": "g_art",
+   "tier": 0,
+   "cost": 2,
+   "requires": [],
+   "name": "Art Specialist",
+   "desc": "You read a painting the way Rosalind did: canvas, stretcher, the hand behind it. Every artwork you bring home is read on the spot.",
+   "quote": "Turn it over. The back of a painting never lies. — R.",
+   "reads": [
+    "art"
+   ],
+   "effects": [
+    [
+     "search",
+     "Specialist's Read: every painting you acquire is appraised on the spot, tight"
+    ],
+    [
+     "book",
+     "Attribution line: period, school and hand"
+    ],
+    [
+     "close",
+     "Overpainted prints and copies exposed at once"
+    ],
+    [
+     "coin",
+     "Art worth 10% more to you"
+    ]
+   ],
+   "short": "paintings read on sight"
+  },
+  {
+   "id": "spec_books_paper",
+   "branch": "g_art",
+   "tier": 1,
+   "cost": 3,
+   "requires": [
+    "spec_art"
+   ],
+   "name": "The Print Room",
+   "desc": "Cordelia Ainsley, who has bought every good print in the county since 1979, starts taking your calls. And you can read paper now too.",
+   "quote": "Darling, I don't haggle. I simply wait for people to come round. — Cordelia",
+   "reads": [
+    "books_paper"
+   ],
+   "network": "g_art",
+   "effects": [
+    [
+     "phone",
+     "Cordelia Ainsley phones to buy art & paper at +30%"
+    ],
+    [
+     "van",
+     "Pickers ring you first with canvases and ephemera"
+    ],
+    [
+     "search",
+     "Specialist's Read extends to books & paper"
+    ],
+    [
+     "coin",
+     "Books & paper worth 10% more"
+    ]
+   ],
+   "short": "Cordelia will call"
+  },
+  {
+   "id": "spec_furniture",
+   "branch": "g_furniture",
+   "tier": 0,
+   "cost": 2,
+   "requires": [],
+   "name": "Furniture Specialist",
+   "desc": "Dovetails, saw marks, a married top. You read furniture on sight, and you know which jobs can skip a coat.",
+   "quote": "Pull the drawer out. All the way. Smell it. — Dot",
+   "reads": [
+    "furniture"
+   ],
+   "bench": {
+    "furniture": 0.6
+   },
+   "effects": [
+    [
+     "search",
+     "Specialist's Read on every piece of furniture"
+    ],
+    [
+     "wrench",
+     "Furniture bench jobs take 40% less time"
+    ],
+    [
+     "close",
+     "Married pieces and copies exposed at once"
+    ],
+    [
+     "coin",
+     "Furniture worth 10% more"
+    ]
+   ],
+   "short": "furniture read, bench -40%"
+  },
+  {
+   "id": "spec_tools_signs",
+   "branch": "g_furniture",
+   "tier": 1,
+   "cost": 3,
+   "requires": [
+    "spec_furniture"
+   ],
+   "name": "Walt's Workshop",
+   "desc": "Walt Brandvold restores barns and builds kitchens from them. He'll take good wood and honest iron off your hands, and he knows every picker on Route 9.",
+   "quote": "If it's got a maker's stamp and a bit of rust, call me. — Walt",
+   "reads": [
+    "tools_signs"
+   ],
+   "network": "g_furniture",
+   "effects": [
+    [
+     "phone",
+     "Walt Brandvold phones to buy furniture, tools & signs at +30%"
+    ],
+    [
+     "van",
+     "Pickers ring you first with planes, levels and enamel"
+    ],
+    [
+     "search",
+     "Specialist's Read extends to tools & signs"
+    ],
+    [
+     "coin",
+     "Tools & signs worth 10% more"
+    ]
+   ],
+   "short": "Walt will call"
+  },
+  {
+   "id": "spec_trinkets",
+   "branch": "g_trinkets",
+   "tier": 0,
+   "cost": 2,
+   "requires": [],
+   "name": "Acid Kit",
+   "desc": "A touchstone, three little bottles of acid and a jeweller's loupe in a tin. Every trinket and jewel you bring home gets tested: gold, silver, or paste.",
+   "quote": "Scratch, drip, wait. If it fizzes green, smile politely. — Dot",
+   "reads": [
+    "trinkets",
+    "jewelry"
+   ],
+   "effects": [
+    [
+     "search",
+     "Specialist's Read on every trinket AND every jewel"
+    ],
+    [
+     "sparkle",
+     "Metal test: solid gold, sterling, plate or paste"
+    ],
+    [
+     "close",
+     "Paste and plate exposed at once"
+    ],
+    [
+     "coin",
+     "Trinkets worth 10% more"
+    ]
+   ],
+   "short": "trinkets & jewels tested"
+  },
+  {
+   "id": "spec_jewelry",
+   "branch": "g_trinkets",
+   "tier": 1,
+   "cost": 3,
+   "requires": [
+    "spec_trinkets"
+   ],
+   "name": "Front Street Jeweller",
+   "desc": "Priya Sandoval's family has sold rings on Front Street for three generations. Now she buys from you, and passes along what the estate lawyers bring her.",
+   "quote": "Bring me something with a story and a hallmark. In that order. — Priya",
+   "reads": [
+    "jewelry"
+   ],
+   "network": "g_trinkets",
+   "effects": [
+    [
+     "phone",
+     "Priya Sandoval phones to buy trinkets & jewelry at +30%"
+    ],
+    [
+     "van",
+     "Pickers ring you first with brooches and compacts"
+    ],
+    [
+     "coin",
+     "Jewelry worth 10% more"
+    ]
+   ],
+   "short": "Priya will call"
+  },
+  {
+   "id": "spec_clothing",
+   "branch": "g_clothing",
+   "tier": 0,
+   "cost": 2,
+   "requires": [],
+   "name": "Rag Trade",
+   "desc": "You can date a dress by its zip and a coat by its lining. And you've found Rosalind's old garment rail in the storeroom.",
+   "quote": "Metal zip, side seam, pinked edges: nineteen-fifties, or I'm a goat. — Dot",
+   "reads": [
+    "clothing"
+   ],
+   "bonus": {
+    "booth_slots": 1
+   },
+   "effects": [
+    [
+     "bag",
+     "Rosalind's garment rail: +1 booth display spot"
+    ],
+    [
+     "search",
+     "Specialist's Read on every piece of clothing"
+    ],
+    [
+     "close",
+     "Modern copies exposed at once"
+    ],
+    [
+     "coin",
+     "Clothing worth 10% more"
+    ]
+   ],
+   "short": "+1 booth display spot"
+  },
+  {
+   "id": "spec_toys",
+   "branch": "g_clothing",
+   "tier": 1,
+   "cost": 3,
+   "requires": [
+    "spec_clothing"
+   ],
+   "name": "The Playhouse",
+   "desc": "Lou Fairweather dresses every show at the Falls Playhouse and needs props by Thursday. Always by Thursday.",
+   "quote": "Is it period? Will it survive a matinee? Sold. — Lou",
+   "reads": [
+    "toys"
+   ],
+   "network": "g_clothing",
+   "effects": [
+    [
+     "phone",
+     "Lou Fairweather phones to buy clothing & toys at +30%"
+    ],
+    [
+     "van",
+     "Pickers ring you first with tin, dolls and hatboxes"
+    ],
+    [
+     "search",
+     "Specialist's Read extends to toys"
+    ],
+    [
+     "coin",
+     "Toys worth 10% more"
+    ]
+   ],
+   "short": "Lou will call"
+  },
+  {
+   "id": "spec_glass_ceramics",
+   "branch": "g_glass",
+   "tier": 0,
+   "cost": 2,
+   "requires": [],
+   "name": "Glass & China Specialist",
+   "desc": "Rosalind's own specialty. Under raking light you find the hairline nobody mentioned, and you know which set a stray cup belongs to.",
+   "quote": "If the glaze pools at the foot, it was fired standing up. — R.",
+   "reads": [
+    "glass_ceramics"
+   ],
+   "bench": {
+    "glass_ceramics": 0.7
+   },
+   "effects": [
+    [
+     "search",
+     "Specialist's Read on every piece of glass & china"
+    ],
+    [
+     "teacup",
+     "Hairline check plus set tally: 'Hollis Bluebird, you hold 3 of 6'"
+    ],
+    [
+     "wrench",
+     "China bench jobs take 30% less time"
+    ],
+    [
+     "coin",
+     "Glass & ceramics worth 10% more"
+    ]
+   ],
+   "short": "china read, sets tallied"
+  },
+  {
+   "id": "spec_kitchenware",
+   "branch": "g_glass",
+   "tier": 1,
+   "cost": 3,
+   "requires": [
+    "spec_glass_ceramics"
+   ],
+   "name": "Osei & Daughter",
+   "desc": "Kwame Osei restores china for the county museum and buys good kitchenware for his daughter's café. He calls on Tuesdays, mostly.",
+   "quote": "A plate that's been used is a plate that was loved. Still, no chips. — Kwame",
+   "reads": [
+    "kitchenware"
+   ],
+   "network": "g_glass",
+   "effects": [
+    [
+     "phone",
+     "Kwame Osei phones to buy glass, china & kitchenware at +30%"
+    ],
+    [
+     "van",
+     "Pickers ring you first with china and enamel"
+    ],
+    [
+     "search",
+     "Specialist's Read extends to kitchenware"
+    ],
+    [
+     "coin",
+     "Kitchenware worth 10% more"
+    ]
+   ],
+   "short": "Kwame will call"
+  },
+  {
+   "id": "spec_clocks_tech",
+   "branch": "g_clocks",
+   "tier": 0,
+   "cost": 2,
+   "requires": [],
+   "name": "Clocks & Tech Specialist",
+   "desc": "You can hear a healthy movement across a room. You read clocks, radios and cameras on sight, and you know exactly which screw to turn.",
+   "quote": "Tick, tock, tick... tock. Hear that? Beat's out. Ten minutes. — Dot",
+   "reads": [
+    "clocks_tech"
+   ],
+   "bench": {
+    "clocks_tech": 0.5
+   },
+   "effects": [
+    [
+     "search",
+     "Specialist's Read on every clock, radio and camera"
+    ],
+    [
+     "clock",
+     "Clocks & tech bench jobs take half the time"
+    ],
+    [
+     "close",
+     "Re-cased fakes exposed at once"
+    ],
+    [
+     "coin",
+     "Clocks & tech worth 10% more"
+    ]
+   ],
+   "short": "clock bench time halved"
+  },
+  {
+   "id": "clock_network",
+   "branch": "g_clocks",
+   "tier": 1,
+   "cost": 3,
+   "requires": [
+    "spec_clocks_tech"
+   ],
+   "name": "Wren's Circle",
+   "desc": "Tobias Wren repairs every church clock between here and the state line. He buys running movements and hears about attic radios before anyone.",
+   "quote": "Bring it running and I'll pay for the running. — Tobias",
+   "network": "g_clocks",
+   "effects": [
+    [
+     "phone",
+     "Tobias Wren phones to buy clocks & tech at +30%"
+    ],
+    [
+     "van",
+     "Pickers ring you first with clocks and radios"
+    ]
+   ],
+   "short": "Tobias will call"
+  },
+  {
+   "id": "rosalinds_margins",
+   "branch": "eye",
+   "tier": 2,
+   "cost": 3,
+   "requires": [
+    "dots_protege"
+   ],
+   "name": "Rosalind's Margins",
+   "desc": "You've read every note she pencilled in the margins. Appraisal skill rises a third time: estimates come back tight enough to price by.",
+   "quote": "If the glaze pools at the foot, it was fired standing up. Write that down. — R.",
+   "effect": "+0.10 appraisal skill",
+   "chapter": 3,
+   "effects": [
+    [
+     "book",
+     "Appraisal skill +10%: tight enough to price by"
+    ],
+    [
+     "lock",
+     "Opens in Chapter 3, once you've read her margins"
+    ]
+   ],
+   "short": "appraisal +10%"
+  },
+  {
+   "id": "bench_master",
+   "branch": "hands",
+   "tier": 2,
+   "cost": 3,
+   "requires": [
+    "steady_hands"
+   ],
+   "name": "Bench Master",
+   "desc": "Your bench runs like Rosalind's did: one more job fits on it, and cleaning goes a little quicker.",
+   "quote": "A tidy bench is a fast bench. A fast bench pays rent. — Dot",
+   "effect": "+1 bench slot, cleaning 15% faster",
+   "chapter": 2,
+   "bonus": {
+    "bench_slots": 1,
+    "clean_speed": 0.15
+   },
+   "effects": [
+    [
+     "wrench",
+     "+1 workbench slot"
+    ],
+    [
+     "clock",
+     "Cleaning 15% faster"
+    ]
+   ],
+   "short": "+1 workbench slot"
+  },
+  {
+   "id": "town_favourite",
+   "branch": "trade",
+   "tier": 3,
+   "cost": 3,
+   "requires": [
+    "good_tenant"
+   ],
+   "name": "Town Favourite",
+   "desc": "Everyone in Larkspur Falls knows your name and says it kindly. Your reputation creeps up by one every morning.",
+   "quote": "You don't buy a good name. You get lent one, a little at a time. — Ike",
+   "effect": "+1 reputation every morning",
+   "chapter": 3,
+   "effects": [
+    [
+     "star",
+     "+1 reputation every morning"
+    ]
+   ],
+   "short": "+1 reputation daily"
+  },
+  {
+   "id": "dawn_patrol",
+   "branch": "road",
+   "tier": 2,
+   "cost": 3,
+   "requires": [
+    "auction_nerve"
+   ],
+   "name": "Dawn Patrol",
+   "desc": "Thermos, van keys, out the door before the town is up. Every day starts half an hour earlier.",
+   "quote": "The early picker gets the Bakelite. — Benny",
+   "effect": "Days start at 7:30 AM",
+   "chapter": 2,
+   "bonus": {
+    "early_start": 30
+   },
+   "effects": [
+    [
+     "clock",
+     "Every day starts at 7:30 AM"
+    ]
+   ],
+   "short": "days start at 7:30"
+  }
+ ],
+ "contacts": {
+  "g_art": {
+   "name": "Cordelia Ainsley",
+   "trade": "print & portrait collector",
+   "cats": [
+    "art",
+    "books_paper"
+   ],
+   "color": "#6b4a6e",
+   "buy": [
+    "Darling. I hear you have the {item}. I'll give you {price}, and I'll send my nephew with the car.",
+    "It's Cordelia. The {item}: {price}, today, before I talk myself out of it."
+   ],
+   "pick": "Cordelia here. A house on Elm is clearing out; I don't want the {item}, but you might. They'll take {price}."
+  },
+  "g_furniture": {
+   "name": "Walt Brandvold",
+   "trade": "restoration carpenter",
+   "cats": [
+    "furniture",
+    "tools_signs"
+   ],
+   "color": "#8a5a3b",
+   "buy": [
+    "Walt. That {item} of yours: {price}, and I'll pick it up myself.",
+    "Got a kitchen job needs a {item}. Yours. {price}. Deal?"
+   ],
+   "pick": "Walt. Cleared a barn on Route 9 and there's a {item} I can't use. {price} and it's yours."
+  },
+  "g_trinkets": {
+   "name": "Priya Sandoval",
+   "trade": "jeweller, Front Street",
+   "cats": [
+    "trinkets",
+    "jewelry"
+   ],
+   "color": "#c9a24a",
+   "buy": [
+    "Priya, from Front Street. A client wants a {item}. I can do {price}, if it's what I think it is.",
+    "It's Priya. The {item}: I'll pay {price}. Hallmarked and happy."
+   ],
+   "pick": "Priya. A lawyer dropped off an estate box. The {item} isn't my line; {price} to you."
+  },
+  "g_clothing": {
+   "name": "Lou Fairweather",
+   "trade": "wardrobe, Falls Playhouse",
+   "cats": [
+    "clothing",
+    "toys"
+   ],
+   "color": "#c46a5a",
+   "buy": [
+    "Lou, at the Playhouse! I NEED that {item}. Second act. {price}?",
+    "It's Lou. Our {item} got sat on by a tenor. Yours: {price}, by Thursday."
+   ],
+   "pick": "Lou! We're striking a set and there's a {item} nobody claims. {price} and you haul it."
+  },
+  "g_glass": {
+   "name": "Kwame Osei",
+   "trade": "china restorer & collector",
+   "cats": [
+    "glass_ceramics",
+    "kitchenware"
+   ],
+   "color": "#2f6f73",
+   "buy": [
+    "Kwame Osei. That {item}: {price}. My daughter's café could use it, and the museum would forgive me.",
+    "It's Kwame. I'd give {price} for the {item}. No chips, I trust?"
+   ],
+   "pick": "Kwame. A client's mother is downsizing. A {item}, {price}. I've checked the rim myself."
+  },
+  "g_clocks": {
+   "name": "Tobias Wren",
+   "trade": "clockmaker",
+   "cats": [
+    "clocks_tech"
+   ],
+   "color": "#3f5a78",
+   "buy": [
+    "Wren here. The {item}, if it's running: {price}.",
+    "Tobias Wren. I've a customer for a {item}. {price} suit you?"
+   ],
+   "pick": "Wren. Serviced a {item} for a widow who'd rather have the money. {price}."
+  },
+  "picker": {
+   "name": "Ray Dunphy",
+   "trade": "picker with a pickup truck",
+   "color": "#5e3b26"
+  }
+ }
+}

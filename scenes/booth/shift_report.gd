@@ -1,0 +1,180 @@
+extends PModal
+## End-of-shift report: a ledger page of the shift's sales (piece, buyer, price, profit), the totals,
+## who came in, new regulars and new requests. closed("booth"|"hub")
+
+const BL := preload("res://scenes/booth/booth_logic.gd")
+const RB := preload("res://scenes/booth/requests_board.gd")
+
+var report: Dictionary = {}
+
+func _init() -> void:
+	super()
+	panel_size = Vector2(1040, 0)
+	dismissable = false
+
+func _build() -> void:
+	var sales: Array = report.get("sales", [])
+	var takings := 0
+	var profit := 0
+	for s in sales:
+		takings += int(s.price)
+		profit += int(s.price) - int(s.get("paid", 0))
+	var head := VBoxContainer.new()
+	head.add_theme_constant_override("separation", 0)
+	head.add_child(heading("Shift report", 36))
+	var sub := Palette.label("%s · %s – %s" % [Palette.weekday(int(report.get("day", GameState.day))), Palette.time_str(int(report.get("start", 0))), Palette.time_str(int(report.get("end", 0)))], Palette.font_title_italic, 20, Palette.INK_SOFT)
+	sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	head.add_child(sub)
+	body.add_child(head)
+	body.add_child(ornament())
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 24)
+	body.add_child(row)
+	# --- ledger -------------------------------------------------------------------------------------
+	var ledger := Control.new()
+	ledger.custom_minimum_size = Vector2(600, 380)
+	ledger.draw.connect(func():
+		var r := Rect2(Vector2.ZERO, ledger.custom_minimum_size)
+		ledger.draw_rect(Rect2(r.position + Vector2(3, 5), r.size), Color(Palette.INK, 0.15))
+		ledger.draw_rect(r, Color("#fbf6e6"))
+		ledger.draw_line(Vector2(0, 40), Vector2(r.size.x, 40), Color(Palette.ROSE, 0.6), 1.5)
+		ledger.draw_line(Vector2(438, 0), Vector2(438, r.size.y), Color(Palette.ROSE, 0.35), 1.2)
+		ledger.draw_line(Vector2(516, 0), Vector2(516, r.size.y), Color(Palette.ROSE, 0.35), 1.2)
+		for k in 6:
+			ledger.draw_line(Vector2(0, 98 + k * 56), Vector2(r.size.x, 98 + k * 56), Color(Palette.TEAL, 0.15), 1.0)
+		ledger.draw_string(Palette.font_ui_black, Vector2(14, 27), "SOLD", HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Palette.INK_SOFT)
+		ledger.draw_string(Palette.font_ui_black, Vector2(438, 27), "PRICE", HORIZONTAL_ALIGNMENT_CENTER, 78, 13, Palette.INK_SOFT)
+		ledger.draw_string(Palette.font_ui_black, Vector2(516, 27), "PROFIT", HORIZONTAL_ALIGNMENT_CENTER, 84, 13, Palette.INK_SOFT)
+		ledger.draw_rect(r, Color(Palette.INK, 0.35), false, 1.2)
+		if sales.is_empty():
+			ledger.draw_string(Palette.font_hand, Vector2(30, 120), "No sales this time. Browsers aren't buyers —", HORIZONTAL_ALIGNMENT_LEFT, -1, 26, Palette.INK_SOFT)
+			ledger.draw_string(Palette.font_hand, Vector2(30, 156), "try fairer tags, cleaner pieces, or their favourites.", HORIZONTAL_ALIGNMENT_LEFT, -1, 26, Palette.INK_SOFT))
+	row.add_child(ledger)
+	var shown := mini(sales.size(), 6)
+	for k in shown:
+		var s: Dictionary = sales[k]
+		var y := 44.0 + k * 56.0
+		var art := BL.art({"id": str(s.id), "uid": "rep%d" % k, "condition": 90, "dirt": 0}, 50)
+		art.position = Vector2(10, y + 2)
+		ledger.add_child(art)
+		var face := TextureRect.new()
+		face.texture = RB.face_texture(str(s.cid))
+		face.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		face.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+		face.size = Vector2(34, 34)
+		face.position = Vector2(394, y + 10)
+		ledger.add_child(face)
+		var nm := str(ItemDB.get_def(str(s.id)).get("name", s.id))
+		var tag := ""
+		if s.get("request", false):
+			tag = "  · request"
+		elif str(s.get("set", "")) != "":
+			tag = "  · full set"
+		var pr := int(s.price) - int(s.get("paid", 0))
+		var line := Control.new()
+		line.position = Vector2(0, y)
+		line.size = Vector2(600, 56)
+		line.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		line.draw.connect(func():
+			line.draw_string(Palette.font_ui_bold, Vector2(70, 24), _fit_t(nm, 15, 316), HORIZONTAL_ALIGNMENT_LEFT, -1, 15, Palette.INK)
+			line.draw_string(Palette.font_hand, Vector2(70, 46), "to %s%s" % [BL.cname(str(s.cid)), tag], HORIZONTAL_ALIGNMENT_LEFT, -1, 20, Color("#2b4a7a"))
+			line.draw_string(Palette.font_hand, Vector2(438, 36), Palette.money_str(int(s.price)), HORIZONTAL_ALIGNMENT_CENTER, 78, 24, Palette.INK)
+			line.draw_string(Palette.font_hand, Vector2(516, 36), ("+" if pr >= 0 else "−") + Palette.money_str(absi(pr)), HORIZONTAL_ALIGNMENT_CENTER, 84, 24, Palette.MONEY if pr >= 0 else Palette.DANGER))
+		ledger.add_child(line)
+	if sales.size() > shown:
+		var more := Palette.label("… and %d more" % (sales.size() - shown), Palette.font_hand, 22, Palette.INK_SOFT)
+		more.position = Vector2(70, 380 - 34)
+		ledger.add_child(more)
+	# --- totals -------------------------------------------------------------------------------------
+	var col := VBoxContainer.new()
+	col.add_theme_constant_override("separation", 10)
+	col.custom_minimum_size.x = 340
+	row.add_child(col)
+	var tot := Control.new()
+	tot.custom_minimum_size = Vector2(340, 150)
+	tot.draw.connect(func():
+		Palette.draw_round_rect(tot, Rect2(Vector2.ZERO, tot.custom_minimum_size), 12, Palette.PAPER_DARK, Color(Palette.INK, 0.4), 1.5)
+		tot.draw_string(Palette.font_ui_black, Vector2(18, 30), "TAKINGS", HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Palette.INK_SOFT)
+		tot.draw_string(Palette.font_title_black, Vector2(18, 76), Palette.money_str(takings), HORIZONTAL_ALIGNMENT_LEFT, -1, 42, Palette.MONEY)
+		tot.draw_string(Palette.font_ui_black, Vector2(190, 30), "PROFIT", HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Palette.INK_SOFT)
+		tot.draw_string(Palette.font_title_bold, Vector2(190, 72), ("+" if profit >= 0 else "−") + Palette.money_str(absi(profit)), HORIZONTAL_ALIGNMENT_LEFT, -1, 30, Palette.MONEY if profit >= 0 else Palette.DANGER)
+		var vis: Array = report.get("visitors", [])
+		var walk := int(report.get("walkouts", 0))
+		var t2 := BL.visit_summary(report)
+		if walk > 0:
+			t2 += " · %d stormed off" % walk
+		tot.draw_string(Palette.font_ui_semibold, Vector2(18, 112), t2, HORIZONTAL_ALIGNMENT_LEFT, 310, 15, Palette.INK)
+		tot.draw_string(Palette.font_ui_semibold, Vector2(18, 134), "Booth appeal %d · %s" % [int(report.get("appeal", 0)), BL.appeal_word(int(report.get("appeal", 0)))], HORIZONTAL_ALIGNMENT_LEFT, 310, 15, Palette.INK_SOFT))
+	col.add_child(tot)
+	# who came in
+	col.add_child(Palette.label("WHO CAME IN", Palette.font_ui_black, 13, Palette.INK_SOFT))
+	var faces := HFlowContainer.new()
+	faces.add_theme_constant_override("h_separation", 8)
+	faces.add_theme_constant_override("v_separation", 8)
+	var buyers := {}
+	for s in sales:
+		buyers[str(s.cid)] = true
+	for cid in report.get("visitors", []):
+		faces.add_child(_face_chip(str(cid), buyers.has(str(cid)), (report.get("new_regulars", []) as Array).has(cid)))
+	col.add_child(faces)
+	var nr: Array = report.get("new_regulars", [])
+	var rq: Array = report.get("requests", [])
+	var news := ""
+	for cid in nr:
+		news += "★ %s is a regular now.\n" % BL.cname(str(cid))
+	for e in rq:
+		news += "✎ %s wants %s\n" % [BL.cname(str(e.cid)), str(ItemDB.get_def(str(e.req.id)).get("name", ""))]
+	for e in report.get("fulfilled", []):
+		news += "✓ Filled %s's request (+%s)\n" % [BL.cname(str(e.cid)), Palette.money_str(int(e.price))]
+	if news != "":
+		var nl := Palette.label(news.strip_edges(), Palette.font_hand, 22, Color("#2b4a7a"))
+		nl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		nl.custom_minimum_size.x = 330
+		col.add_child(nl)
+	# --- buttons -------------------------------------------------------------------------------------
+	var brow := HBoxContainer.new()
+	brow.alignment = BoxContainer.ALIGNMENT_CENTER
+	brow.add_theme_constant_override("separation", 16)
+	body.add_child(brow)
+	if GameState.minutes_left_today() > 0:
+		var b1 := BrassButton.make("Back to the booth", "teal", 270, 68)
+		b1.icon_name = "home"
+		b1.pressed.connect(func(): close("booth"))
+		brow.add_child(b1)
+		var b2 := BrassButton.make("Head out", "wood", 220, 68)
+		b2.icon_name = "back"
+		b2.pressed.connect(func(): close("hub"))
+		brow.add_child(b2)
+	else:
+		var b3 := BrassButton.make("Call it a day", "plum", 280, 68)
+		b3.icon_name = "home"
+		b3.pressed.connect(func(): close("hub"))
+		brow.add_child(b3)
+
+func _fit_t(t: String, fs: int, w: float) -> String:
+	var f: Font = Palette.font_ui_bold
+	if f.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x <= w:
+		return t
+	while t.length() > 1 and f.get_string_size(t + "…", HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x > w:
+		t = t.substr(0, t.length() - 1)
+	return t + "…"
+
+func _face_chip(cid: String, bought: bool, newreg: bool) -> Control:
+	var c := Control.new()
+	c.custom_minimum_size = Vector2(60, 76)
+	var face := TextureRect.new()
+	face.texture = RB.face_texture(cid)
+	face.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	face.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	face.size = Vector2(52, 52)
+	face.position = Vector2(4, 2)
+	if not bought:
+		face.modulate = Color(0.75, 0.72, 0.7)
+	c.add_child(face)
+	c.draw.connect(func():
+		c.draw_rect(Rect2(3, 1, 54, 54), Palette.MONEY if bought else Color(Palette.INK, 0.4), false, 2.5 if bought else 1.5)
+		c.draw_string(Palette.font_ui_bold, Vector2(0, 72), BL.cname(cid), HORIZONTAL_ALIGNMENT_CENTER, 60, 12, Palette.INK)
+		if newreg:
+			c.draw_circle(Vector2(52, 6), 10, Palette.BRASS)
+			PIcons.draw(c, "star", Vector2(52, 6), 12, Palette.PAPER_LIGHT))
+	return c

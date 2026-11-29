@@ -155,20 +155,32 @@ def cast_floor(d, x, y, w, L, op=0.24, rise=0.22, grad=False):
 
 
 def light_pool(d, pts, col="#ffe2a0", op=0.3):
+    import light as L
+    L.reg(pts)
     g = d.lingrad([(0, col, op), (1, col, op * 0.25)], user=(pts[0][0], pts[0][1], pts[2][0], pts[2][1]))
     d.path(poly(pts), g)
 
 
+BEAM_K = 0.45   # round 7: volumetric beams were a milky veil over whole rooms; keep them as a whisper
+
+
 def beam(d, pts, col="#fff0c0", op=0.16):
+    op *= BEAM_K
     # fade from the middle of the source edge (pts 0-1) to the middle of the far edge (pts 2-3), so the
     # beam has no hard-edged corner left over where it meets the floor
     a = ((pts[0][0] + pts[1][0]) / 2, (pts[0][1] + pts[1][1]) / 2)
     b = ((pts[2][0] + pts[3][0]) / 2, (pts[2][1] + pts[3][1]) / 2)
+    if op >= 0.1:
+        import light as L
+        L.reg(pts, 0.96)
     g = d.lingrad([(0, col, op), (0.75, col, op * 0.2), (1, col, 0)], user=(a[0], a[1], b[0], b[1]))
     d.path(poly(pts), g)
 
 
 def glow(d, x, y, r, col=GLOW, op=0.6):
+    if op >= 0.3 and r >= 30:
+        import light as L
+        L.reg_ellipse(x, y, r * 0.6, r * 0.6)
     d.circle(x, y, r, d.radgrad([(0, col, op), (1, col, 0)], x, y, r))
 
 
@@ -206,7 +218,15 @@ def warm_grade(d, op=0.18, top="#ffb070", bottom="#7a3a20"):
     d.rect(0, 0, 1280, 720, d.lingrad([(0, top, op), (0.55, top, 0), (1, bottom, op * 0.8)]))
 
 
+HOOK = None      # round 4: per-scene lighting pass (set by gen_bgs.py); returns kwargs for light.finish
+
+
 def finish(d, seed=3, vig=0.5, grain_op=0.07, grade=0.16):
+    if HOOK is not None:
+        import light as L
+        kw = HOOK(d) or {}
+        L.finish(d, seed, **kw)
+        return
     if grade:
         warm_grade(d, grade)
     paper_grain(d, seed, op=grain_op)
@@ -458,7 +478,7 @@ def lathe(d, x, y, s, prof, col, sw=2.4, op=None, gloss=True, band=None):
     core = [(x + sd * r * s * 0.72, y - h * s) for r, h in prof]
     cp = [outer[0] + ('c',)] + outer[1:-1] + [outer[-1] + ('c',), core[-1] + ('c',)] + core[-2:0:-1] + [core[0] + ('c',)]
     if not lite:
-        d.path(sm(cp), shade(col, 0.34), op=0.55)
+        d.path(sm(cp), shade(col, 0.34), op=0.75)
     if band:
         bh, bc, bw = band
         rr = None

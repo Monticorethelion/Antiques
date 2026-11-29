@@ -1,0 +1,169 @@
+extends RefCounted
+## Venue table and daily teasers for the hub (P8). Static only.
+##   const HV := preload("res://scenes/hub/hub_venues.gd")
+## Teasers read other parts' data scripts at runtime (load(), guarded) so a broken venue can't break the hub.
+
+const MAP_SCALE := 0.79
+const MAP_ORIGIN := Vector2(14, 100)
+
+const VENUES := {
+	"estate": {"name": "Estate Sale", "kind": "Pop-up estate sale", "owner": "marisol", "travel": 60, "route": "venue_estate",
+		"bg": "estate_house", "pin": Vector2(330, 128), "tag": Vector2(30, -14), "color": Color("#6f8a6a"),
+		"blurb": "Whole houses, whole lives. Marisol runs the line, knows every story, and haggles like a friend."},
+	"thrift": {"name": "Second Chances", "kind": "Thrift store", "owner": "ike", "travel": 30, "route": "venue_thrift",
+		"bg": "thrift_store", "pin": Vector2(300, 428), "tag": Vector2(30, -8), "color": Color("#c9a24a"),
+		"blurb": "Cheap, chaotic, mostly junk. Ike's sticker prices are firm, and the dig bin hides the odd sleeper."},
+	"mall": {"name": "The Magpie's Nest", "kind": "Your booth at the mall", "owner": "dot", "travel": 0, "route": "booth",
+		"bg": "mall_interior", "pin": Vector2(640, 312), "tag": Vector2(34, 18), "color": Color("#c46a5a"),
+		"blurb": "Rosalind's booth, now yours. Stock the shelves, set the tags, and charm the regulars."},
+	"antique": {"name": "Albright's Antiques", "kind": "Antique store", "owner": "june", "travel": 30, "route": "venue_antique",
+		"bg": "antique_store", "pin": Vector2(930, 198), "tag": Vector2(32, 8), "color": Color("#6b4a6e"),
+		"blurb": "The finest stock in the county, at prices to match. June Albright haggles like it's a blood sport."},
+	"auction": {"name": "Pellerin Storage", "kind": "Storage-unit auction", "owner": "gus", "travel": 60, "route": "venue_auction",
+		"bg": "storage_facility", "pin": Vector2(1060, 480), "tag": Vector2(-206, 4), "color": Color("#2f6f73"),
+		"blurb": "Gus rolls up the doors, you get one peek, then bid against the regulars. Vivian rarely misses one."},
+	"online": {"name": "Swapline", "kind": "Online marketplace", "owner": "benny", "travel": 45, "route": "venue_online",
+		"bg": "", "pin": Vector2(-1, -1), "color": Color("#2f6f73"),
+		"blurb": "Blurry photos, chatty sellers, the odd scammer. Browsing is free; a pickup is a 45-minute drive."},
+}
+
+const ORDER := ["estate", "thrift", "mall", "antique", "auction"]
+
+static func pin_screen(key: String) -> Vector2:
+	var v: Dictionary = VENUES[key]
+	return MAP_ORIGIN + Vector2(v.pin) * MAP_SCALE
+
+static func _try(path: String) -> Script:
+	if not ResourceLoader.exists(path):
+		return null
+	var s = load(path)
+	if s is Script and s.can_instantiate():
+		return s
+	return null
+
+## One-line teaser for today (or the next open day).
+static func teaser(key: String, day: int = -1) -> String:
+	if day < 0:
+		day = GameState.day
+	var ev := GameState.venue_event(key, day)
+	if not ev.is_empty():
+		return str(ev.teaser)
+	match key:
+		"estate":
+			var s := _try("res://scenes/venues/estate/estate_data.gd")
+			var house := ""
+			if s:
+				var fam = s.call("family_for_day", day if GameState.venue_open("estate") else day + GameState.days_until_open("estate"))
+				if typeof(fam) == TYPE_DICTIONARY:
+					house = str(fam.get("house", ""))
+			if GameState.venue_open("estate"):
+				return "Sale today: %s" % house if house != "" else "Estate sale today"
+			var n := GameState.days_until_open("estate")
+			return "Next sale %s%s" % [Palette.weekday(day + n), (": " + house) if house != "" else ""]
+		"thrift":
+			var s := _try("res://scenes/venues/thrift/thrift_data.gd")
+			if s:
+				var deal = s.call("deal_for_day", day)
+				var t := str(s.call("deal_text", deal))
+				return t.capitalize() if t != "" else "Fresh racks every morning"
+			return "Fresh racks every morning"
+		"antique":
+			if (day - 1) % 3 == 0 and day > 1:
+				return "New stock in the vitrine today"
+			return "June's prices are firm. Mostly."
+		"auction":
+			if not GameState.venue_open("auction"):
+				var n := GameState.days_until_open("auction")
+				return "Next auction %s, 10 AM" % Palette.weekday(day + n)
+			var s := _try("res://scenes/venues/auction/auction_data.gd")
+			if s:
+				var d = s.call("make_day", day)
+				if typeof(d) == TYPE_DICTIONARY:
+					var units: Array = d.get("units", [])
+					var viv := (d.get("rivals", []) as Array).has("vivian")
+					return "%d units today%s" % [units.size(), " · Vivian's bidding" if viv else ""]
+			return "Auction today at 10 AM"
+		"online":
+			var s := _try("res://scenes/venues/online/swap_data.gd")
+			if s:
+				var l = s.call("listings", day)
+				if typeof(l) == TYPE_ARRAY:
+					return "%d new listings near you" % (l as Array).size()
+			return "New listings near you"
+		"mall":
+			var filled := 0
+			for u in GameState.booth:
+				if str(u) != "":
+					filled += 1
+			return "Booth: %d of %d slots stocked" % [filled, GameState.booth.size()]
+	return ""
+
+## A very short hook for the pin plate (fits ~26 characters of handwriting).
+static func pin_teaser(key: String) -> String:
+	var ev := GameState.venue_event(key)
+	if not ev.is_empty():
+		return str(ev.title)
+	for t in _sd().teasers():
+		if str(t.get("at", "")) == key:
+			return str(t.text)
+	if GameState.minutes_left_today() <= 0:
+		return ""
+	match key:
+		"estate":
+			if GameState.venue_open("estate"):
+				var s := _try("res://scenes/venues/estate/estate_data.gd")
+				if s:
+					var fam = s.call("family_for_day", GameState.day)
+					if typeof(fam) == TYPE_DICTIONARY and str(fam.get("house", "")) != "":
+						# the map tag has room for the house, not the directions: "the Okafor place out on Mill Road"
+						var h := str(fam.house).get_slice(" out on ", 0).get_slice(" on ", 0).get_slice(" off ", 0).get_slice(",", 0)
+						return h.substr(0, 1).to_upper() + h.substr(1)
+				return "Estate sale today"
+			return ""
+		"auction":
+			return "Units at 10 AM" if GameState.venue_open("auction") else ""
+		"antique":
+			return "New stock in the vitrine" if (GameState.day - 1) % 3 == 0 and GameState.day > 1 else ""
+		"thrift":
+			var s2 := _try("res://scenes/venues/thrift/thrift_data.gd")
+			if s2:
+				var t := str(s2.call("deal_text", s2.call("deal_for_day", GameState.day)))
+				return t.capitalize() if t != "" else ""
+		"mall":
+			var filled := 0
+			for u in GameState.booth:
+				if str(u) != "":
+					filled += 1
+			return "Booth %d of %d stocked" % [filled, GameState.booth.size()]
+	return ""
+
+static func _sd() -> Script:
+	return load("res://scenes/hub/story_director.gd")
+
+## Short status for the map tag: [text, colour].
+static func status(key: String) -> Array:
+	if key == "mall":
+		return ["Home base", Palette.WOOD]
+	if GameState.minutes_left_today() <= 0:
+		return ["Closed for the night", Palette.DANGER]
+	if not GameState.venue_open(key):
+		var n := GameState.days_until_open(key)
+		return ["Opens %s" % Palette.weekday_short(GameState.day + n), Palette.ROSE.darkened(0.15)]
+	var t := int(VENUES[key].travel)
+	if key != "online" and GameState.minute + t >= GameState.DAY_END - 15:
+		return ["Too late to set out", Palette.ROSE.darkened(0.15)]
+	return ["%d min · Open" % t, Palette.MONEY]
+
+## A rotating local-radio tip for the planner (needs the Cathedral Radio decor).
+static func radio_tip() -> String:
+	var tips: Array = []
+	var tomorrow := GameState.day + 1
+	var wd := GameState.weekday_index(tomorrow)
+	if wd in [4, 5]:
+		tips.append("KLRK: there's an estate sale tomorrow. Get there early.")
+	if wd in [2, 5]:
+		tips.append("KLRK: Gus has units going tomorrow at ten.")
+	tips.append("KLRK: Albright's restocks every third morning.")
+	tips.append("KLRK: Second Chances marks down a tag colour most days.")
+	tips.append("KLRK: Collectors pay extra for a complete set. Just saying.")
+	return tips[GameState.day % tips.size()]

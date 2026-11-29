@@ -1,0 +1,191 @@
+{
+ "_doc": "P8 story schedule, read by scenes/hub/story_director.gd. Day 1 = Monday. 12 weeks, 3 chapters. Beats with 'encounter' run a staged set piece (scenes/hub/set_pieces.gd); 'event' marks the venue on the map for day..until.",
+ "beats": [
+  {
+   "id": "ch1_intro",
+   "script": "ch1_intro",
+   "day": 1,
+   "until": 99,
+   "chapter": 1,
+   "title": "Chapter One",
+   "subtitle": "The Bequest"
+  },
+  {
+   "id": "w1_benny_swapline",
+   "script": "w1_benny_swapline",
+   "day": 2,
+   "teaser": "Benny has 'a business proposal'"
+  },
+  {
+   "id": "w1_first_sunday",
+   "script": "w1_first_sunday",
+   "day": 7,
+   "until": 7,
+   "when": "morning",
+   "teaser": "Rent is due tonight"
+  },
+  {
+   "id": "w2_vivian_offer",
+   "script": "w2_vivian_offer",
+   "day": 9,
+   "teaser": "Someone in a camel coat is waiting at your booth"
+  },
+  {
+   "id": "w2_dot_diner",
+   "script": "w2_dot_diner",
+   "day": 12,
+   "teaser": "Dot: 'Pie. Diner. Nine sharp.'"
+  },
+  {
+   "id": "w3_benny_hustle",
+   "script": "w3_benny_hustle",
+   "day": 15,
+   "teaser": "Benny's van is full of boxes"
+  },
+  {
+   "id": "w3_june_creamer",
+   "script": "w3_june_creamer",
+   "day": 17,
+   "teaser": "June Albright sent a note"
+  },
+  {
+   "id": "w3_postcard",
+   "script": "w3_postcard",
+   "day": 20,
+   "teaser": "Something in the notebook doesn't add up"
+  },
+  {
+   "id": "w4_pick_a_lane",
+   "script": "w4_pick_a_lane",
+   "day": 22,
+   "teaser": "Dot has your sales ledger open"
+  },
+  {
+   "id": "ch1_end",
+   "script": "ch1_end",
+   "day": 24,
+   "until": 30,
+   "teaser": "Marisol called twice"
+  },
+  {
+   "id": "w5_benny_trouble",
+   "script": "w5_benny_trouble",
+   "day": 29,
+   "chapter": 2,
+   "title": "Chapter Two",
+   "subtitle": "Scattered Pieces",
+   "teaser": "Benny hasn't posted in three days"
+  },
+  {
+   "id": "ch2_marisol_sale",
+   "script": "ch2_marisol_sale",
+   "day": 32,
+   "until": 34,
+   "teaser": "Marisol's family sale: the Reyes house",
+   "when": "arrival",
+   "at": "estate",
+   "encounter": "reyes",
+   "event": "reyes_sale",
+   "travel": 60
+  },
+  {
+   "id": "w6_vivian_june",
+   "script": "w6_vivian_june",
+   "day": 38,
+   "until": 41,
+   "when": "arrival",
+   "at": "antique",
+   "teaser": "June says Vivian's been 'sniffing round the vitrine'",
+   "encounter": "stand",
+   "event": "albright_stand",
+   "travel": 30
+  },
+  {
+   "id": "w7_benny_teapot",
+   "script": "w7_benny_teapot",
+   "day": 44,
+   "teaser": "Benny: 'DROP EVERYTHING. Teapot.'",
+   "until": 46
+  },
+  {
+   "id": "w7_teapot_hunt",
+   "script": "w7_teapot_hunt",
+   "day": 44,
+   "until": 46,
+   "when": "arrival",
+   "at": "online",
+   "if": "flag:teapot_alert",
+   "encounter": "teapot",
+   "event": "teapot_listing",
+   "travel": 0,
+   "teaser": "Two Larkspur teapots on Swapline"
+  },
+  {
+   "id": "w7_ike_cart",
+   "script": "w7_ike_cart",
+   "day": 47,
+   "until": 50,
+   "when": "arrival",
+   "at": "thrift",
+   "teaser": "Ike found 'something with your name on it'"
+  },
+  {
+   "id": "ch2_end",
+   "script": "ch2_end",
+   "day": 52,
+   "until": 56,
+   "teaser": "Dot closed the mall early"
+  },
+  {
+   "id": "w9_vivian_truce",
+   "script": "w9_vivian_truce",
+   "day": 58,
+   "chapter": 3,
+   "title": "Chapter Three",
+   "subtitle": "The Keystone",
+   "teaser": "Vivian Thorne asks for ten minutes"
+  },
+  {
+   "id": "w10_benny_offer",
+   "script": "w10_benny_offer",
+   "day": 66,
+   "teaser": "Benny bought a suit"
+  },
+  {
+   "id": "w10_marisol_letter",
+   "script": "w10_marisol_letter",
+   "day": 68,
+   "if": "flag:creamer_left_with_family",
+   "teaser": "A parcel from Marisol"
+  },
+  {
+   "id": "w11_dot_letter",
+   "script": "w11_dot_letter",
+   "day": 72,
+   "teaser": "Dot has something of Rosalind's"
+  },
+  {
+   "id": "w11_gus_preview",
+   "script": "w11_gus_preview",
+   "day": 76,
+   "teaser": "Gus is putting up flyers"
+  },
+  {
+   "id": "finale",
+   "script": "finale",
+   "day": 83,
+   "until": 84,
+   "teaser": "One lot only: Unit 31C, the Kessler unit",
+   "when": "arrival",
+   "at": "auction",
+   "auction": true
+  },
+  {
+   "id": "w12_eve",
+   "script": "w12_eve",
+   "day": 82,
+   "until": 82,
+   "when": "evening"
+  }
+ ]
+}

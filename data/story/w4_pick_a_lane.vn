@@ -1,0 +1,79 @@
+# Week 4, day 22: Dot on specialising. Points the player at the Specialties tab of the trade manual.
+# Sets flag lane=<branch> and a matching notebook hint. (P8)
+label start
+bg mall_interior 0.8
+show dot thinking center
+"Dot is behind the counter with a ledger, three pencils and the expression of a woman doing long division out of spite."
+dot: Come here. Look at this.
+"She turns the ledger round. Every sale you've made, in her tidy capitals."
+dot: A teacup. A typewriter. A hat. A wind-up frog. A lamp shaped like a swan, which, fine, somebody had to.
+dot[annoyed]: You are buying like a raccoon in a jewellery box.
+# staged: keeps the face clear of the choice menu
+show dot farleft
+choice "She taps the frog twice."
+  "The frog made forty dollars." -> frog
+  "What's wrong with variety?" -> variety
+label frog
+# staged: keeps the face clear of the choice menu
+show dot center
+dot[laugh]: The frog was luck. I'm talking about the next eleven weeks.
+jump lane
+label variety
+# staged: keeps the face clear of the choice menu
+show dot center
+dot: Nothing, if you've got forty years. You've got eleven weeks.
+label lane
+dot[neutral]: Nobody knows everything. Rosalind didn't. She knew china. Glass, glaze, a hairline under a thumbnail.
+dot: Walt Brandvold knows wood. Priya on Front Street knows gold. Tobias Wren can hear a clock lying from across a room.
+dot[smile]: People like that don't just know what a thing's worth. They know who wants it, and they pick up the phone.
+dot: Pick a lane. Learn it so well you can read a piece the second it's in your hands. Then the people in that lane start calling you.
+show dot neutral center close
+dot: So. What do you actually like?
+# staged: keeps the face clear of the choice menu
+show dot farleft
+choice "The ledger waits. So does Dot."
+  "Paintings. Prints. Old paper." -> art  [set flag:lane=g_art]
+  "Wood. Tools. Things built to last." -> wood  [set flag:lane=g_furniture]
+  "Small shiny things." -> shiny  [set flag:lane=g_trinkets]
+  "Clothes, and the toys in the attic next to them." -> rag  [set flag:lane=g_clothing]
+  "China. Like Rosalind." -> china  [set flag:lane=g_glass]  [rel dot+1]
+  "Anything that ticks." -> tick  [set flag:lane=g_clocks]
+label art
+# staged: keeps the face clear of the choice menu
+show dot center
+dot[smile]: Ha. Then you'll want to meet Cordelia Ainsley. Eventually. When you can survive her.
+dot: Turn every painting over. The back never lies.
+jump close
+label wood
+# staged: keeps the face clear of the choice menu
+show dot center
+dot: Pull the drawers all the way out. Smell them. If it smells like a hardware store, put it back.
+jump close
+label shiny
+# staged: keeps the face clear of the choice menu
+show dot center
+dot[thinking]: Then buy an acid kit and learn what fizzing means. Half the gold in this town is optimism.
+jump close
+label rag
+# staged: keeps the face clear of the choice menu
+show dot center
+dot[laugh]: Lou at the Playhouse will love you. Lou loves everyone who owns a hatbox.
+dot: Check the zip. Metal and on the side: you're in business.
+jump close
+label china
+# staged: keeps the face clear of the choice menu
+show dot center
+dot[worried]: ...
+dot[smile]: Of course you did.
+dot: Her notes are all through that notebook. Read the margins.
+jump close
+label tick
+# staged: keeps the face clear of the choice menu
+show dot center
+dot: Then listen before you look. A healthy movement has a heartbeat. A sick one has a limp.
+label close
+show dot neutral center
+dot: It's in Rosalind's trade manual, in the office. The Specialties pages. She wrote it for herself, so the handwriting's terrible.
+dot[thinking]: You won't have the points to learn everything. Good. Choosing is the whole job.
+"Dot closes the ledger. The frog, on the shelf behind her, looks unrepentant."
+end

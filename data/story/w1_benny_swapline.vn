@@ -1,0 +1,44 @@
+# Week 1, day 2: Benny's Swapline pitch. Starts the Benny subplot. (P8)
+label start
+bg booth 0.8
+show benny smile right
+benny: Morning, partner! Not partner. Neighbour. Booth-adjacent associate.
+benny[thinking]: Okay, so. I've been thinking about your situation all night, which is normal and not weird.
+show benny smile right close
+benny: Rosalind's booth gets maybe forty people a day through that door. Swapline gets *four thousand*. Within twenty miles.
+benny[laugh]: Blurry photo, "estate find, no idea, make an offer"... people go feral.
+benny: I sold a box of doorknobs for ninety bucks last week. Doorknobs!
+# staged: keeps the face clear of the choice menu
+show benny farleft
+choice "He's showing you his phone. The doorknobs are, admittedly, nicely lit."
+  "Teach me. How does it work?" -> teach  [rel benny+1]  [set flag:benny_taught=1]
+  "Isn't it full of scammers?" -> scam
+  "Doorknobs. Really." -> knobs  [rel benny+1]
+label teach
+# staged: keeps the face clear of the choice menu
+show benny right
+benny[laugh]: YES. Okay. Two halves. Buying: you browse listings, message the seller, haggle, then drive out for the pickup.
+benny: Forty-five minutes, usually.
+benny: Selling: from your booth you can list stuff online. Small fee, more eyeballs, faster sales.
+benny: Lowballers will message you at two in the morning. You'll learn to love them.
+benny[thinking]: Rule one: if it's too good to be true, it's a photo of a teapot they found on the internet.
+jump end
+label scam
+# staged: keeps the face clear of the choice menu
+show benny right
+benny[thinking]: Some. Rule one: never send a deposit to someone named "Antique_Deals_Legit_4U".
+benny[smile]: Rule two: if they won't let you see it before you pay, they don't have it.
+benny: Rule three: trust your gut, then trust Dot's gut, which is better.
+jump end
+label knobs
+# staged: keeps the face clear of the choice menu
+show benny right
+benny[annoyed]: *Brass* doorknobs. Victorian. Porcelain ones too. There's a whole community.
+benny[laugh]: Never underestimate the people of the internet, friend. They will buy anything that's photographed with love.
+jump end
+label end
+show benny smile right normal
+benny: The phone's on your desk at the map. Swapline. Little teal icon. Go wild.
+benny[thinking]: Also, if you ever find anything with a larkspur on it... you call me first. Before Vivian. Before *God*.
+set met_benny=1
+end
