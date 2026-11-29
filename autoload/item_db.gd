@@ -52,7 +52,11 @@ extends Node
 ##                                           Shader: res://art/items/condition.gdshader
 ##   apply_look(canvas_item, inst)           sets that material on a TextureRect/Sprite2D showing the item art.
 ##                                           Re-call after clean/repair, or tween its "dirt"/"wear" parameters.
-##   make_art(inst, px := 128) -> TextureRect  art + condition look in one call
+##   make_art(inst, px := 128, min_px := -1.0) -> TextureRect  art + condition look in one call.
+##                                           px = texture resolution; min_px = custom_minimum_size
+##                                           (-1: px x px like before, 0: none, so a container can
+##                                           shrink it; any other value: that square)
+##   clear_caches()                          drops cached thumbnails (also done on quit / exit)
 
 signal notebook_updated(id: String)
 
@@ -122,6 +126,19 @@ var _thumbs: Dictionary = {}
 
 func _ready() -> void:
 	_load()
+
+## Drop the cached thumbnails (their GPU textures). Called on quit so the renderer doesn't report
+## leaked textures at exit; harmless to call any time (thumbs are rebuilt on demand).
+func clear_caches() -> void:
+	_thumbs.clear()
+	_cond_shader = null
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_WM_CLOSE_REQUEST or what == NOTIFICATION_PREDELETE:
+		clear_caches()
+
+func _exit_tree() -> void:
+	clear_caches()
 
 func _load() -> void:
 	defs = {}
@@ -257,14 +274,18 @@ func apply_look(ci: CanvasItem, inst: Dictionary) -> void:
 	if ci:
 		ci.material = condition_material(inst)
 
-## Convenience: a TextureRect of the instance's art at px size with its condition look applied.
-func make_art(inst: Dictionary, px: int = 128) -> TextureRect:
+## Convenience: a TextureRect of the instance's art at px resolution with its condition look applied.
+## min_px: -1 keeps the old behaviour (minimum size px x px); 0 sets no minimum so the caller's
+## container/anchors decide the size; any other value pins that square instead.
+func make_art(inst: Dictionary, px: int = 128, min_px: float = -1.0) -> TextureRect:
 	var tr := TextureRect.new()
 	tr.texture = thumb(str(inst.get("id", "")), px) if px <= 256 else art(str(inst.get("id", "")))
 	tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	tr.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	tr.custom_minimum_size = Vector2(px, px)
-	tr.size = Vector2(px, px)
+	var m := float(px) if min_px < 0.0 else min_px
+	if m > 0.0:
+		tr.custom_minimum_size = Vector2(m, m)
+	tr.size = Vector2(m, m) if m > 0.0 else Vector2(px, px)
 	tr.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	apply_look(tr, inst)
 	return tr
@@ -343,6 +364,37 @@ func roll_item(source: String, rng: RandomNumberGenerator, filters: Dictionary =
 			inst["misdescribed"] = true
 			inst["listed_as"] = same[rng.randi() % same.size()]
 	return inst
+
+## The jackpot curve's sleeper (GameState.jackpot_at): a genuine, good-quality scarce-or-better piece in
+## decent shape, so its market value is a real multiple of what a careless seller asks for it.
+## Extra filters (size, category, exclude) are respected where the catalogue allows.
+func roll_jackpot(source: String, rng: RandomNumberGenerator, filters: Dictionary = {}) -> Dictionary:
+	var f := filters.duplicate()
+	f["min_rarity"] = 3
+	f["min_value"] = 140
+	f["no_story"] = true
+	f["quality_bias"] = 0.0
+	var cands := _candidates(source, f)
+	if cands.is_empty():
+		f.erase("category")
+		cands = _candidates(source, f)
+	if cands.is_empty():
+		return {}
+	var id: String = cands[rng.randi() % cands.size()][0]
+	var inst := make_instance(id, source, rng, 0.25)
+	inst["authentic"] = true
+	inst["quality"] = maxf(float(inst.quality), 0.62)
+	inst["condition"] = maxi(int(inst.condition), 58)
+	inst.erase("misdescribed")
+	inst.erase("listed_as")
+	inst["jackpot"] = true
+	return inst
+
+## A careless seller's price for a jackpot piece: 1/6 .. 1/12 of what it's really worth (>= 5x margin).
+func jackpot_price(inst: Dictionary, rng: RandomNumberGenerator, lo: int, hi: int) -> int:
+	var mv := float(market_value(inst))
+	var p := _nice(mv / rng.randf_range(6.0, 12.0))
+	return clampi(mini(p, int(mv / 5.0)), lo, maxi(lo, hi))
 
 func roll_lot(source: String, rng: RandomNumberGenerator, count: int, filters: Dictionary = {}) -> Array:
 	var out: Array = []
@@ -465,8 +517,15 @@ func suggested_price(inst: Dictionary, source: String) -> int:
 		mv = float(market_value(_as_genuine(inst)))  # sellers price fakes as the real thing
 	if source == "thrift":
 		# Thrift prices by the look of the thing, not its value.
-		var flat: float = {"s": 4.0, "m": 12.0, "l": 30.0}.get(str(def.get("size", "m")), 8.0)
-		return maxi(1, _nice(flat + mv * float(prof.markup)))
+		# Integration economy pass 3: the sticker never asks more than about half of what a genuine
+		# piece is worth as it sits (grime and all), so even the cheap stuff turns a small profit once
+		# it's cleaned; the money is still in spotting the pieces priced like junk. Fakes are stickered
+		# as the real thing, so they still lose.
+		var flat: float = {"s": 2.0, "m": 7.0, "l": 18.0}.get(str(def.get("size", "m")), 5.0)
+		var p := maxi(1, _nice(flat + mv * float(prof.markup)))
+		if bool(inst.get("authentic", true)):
+			p = mini(p, maxi(1, int(round(mv * 0.5))))
+		return p
 	return maxi(1, _nice(mv * float(prof.markup)))
 
 func _as_genuine(inst: Dictionary) -> Dictionary:
@@ -523,7 +582,9 @@ func set_progress(set_id: String, inv = null) -> Dictionary:
 	if inv == null:
 		inv = GameState.inventory
 	var best := {}   # id -> instance (best value)
-	for inst in inv:
+	for inst0 in inv:
+		# callers may pass bare item ids (e.g. what a customer already owns) instead of instances
+		var inst: Dictionary = inst0 if inst0 is Dictionary else {"id": str(inst0), "uid": ""}
 		var id := str(inst.get("id", ""))
 		# Undetected fakes still look like set pieces to the player; known fakes don't count.
 		if pieces.has(id) and not bool(inst.get("repro_known", false)):

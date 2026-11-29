@@ -183,14 +183,13 @@ func _draw_over() -> void:
 			continue
 		var cr := Rect2(cp, CELL)
 		# badges
-		var bx := cr.position.x + 6
-		var by := cr.end.y - 22
+		var by := cr.end.y - 24
 		var cond := int(it.get("condition", 100))
 		var ccol := Palette.MONEY if cond >= 82 else (Palette.BRASS_DARK if cond >= 50 else Palette.DANGER)
-		_badge(Rect2(bx, by, 48, 18), {"Excellent": "Fine"}.get(ItemDB.condition_label(it), ItemDB.condition_label(it)), ccol)
+		_badge(Rect2(cr.position.x + 4, by, 52, 20), {"Excellent": "Fine"}.get(ItemDB.condition_label(it), ItemDB.condition_label(it)), ccol)
 		var dv := int(it.get("dirt", 0))
 		if dv > 5:
-			_badge(Rect2(cr.end.x - 54, by, 48, 18), ItemDB.dirt_label(it), Color("#7a5a38") if dv > 50 else Color("#9a8060"))
+			_badge(Rect2(cr.end.x - 56, by, 52, 20), ItemDB.dirt_label(it), Color("#7a5a38") if dv > 50 else Color("#9a8060"))
 		if bool(it.get("appraised", false)):
 			var ar := Rect2(cr.end.x - 26, cr.position.y + 4, 22, 22)
 			_over.draw_circle(ar.get_center(), 11, Palette.PLUM)
@@ -229,5 +228,6 @@ func _draw_over() -> void:
 
 func _badge(r: Rect2, txt: String, col: Color) -> void:
 	Palette.draw_round_rect(_over, r, 9, col, Palette.INK, 1)
-	var w := Palette.font_ui_black.get_string_size(txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 11).x
-	_over.draw_string(Palette.font_ui_black, Vector2(r.get_center().x - w * 0.5, r.position.y + 13.5), txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Palette.PAPER)
+	var fs := 12 if r.size.y >= 20 else 11
+	var w := Palette.font_ui_black.get_string_size(txt, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
+	_over.draw_string(Palette.font_ui_black, Vector2(r.get_center().x - w * 0.5, r.position.y + r.size.y * 0.5 + fs * 0.36), txt, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Palette.PAPER)

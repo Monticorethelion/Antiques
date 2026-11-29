@@ -55,10 +55,10 @@ const THEMES := {
 ## n: real finds rolled from the loot table, fill: cheap padding (filler & junk). waves: how many layers deep
 ## the pile goes (a big unit has a back half you only reach after you clear the front).
 const SIZES := {
-	"5x5": {"n": [5, 6], "fill": [3, 4], "w": 3.0, "label": "5 × 5 locker", "waves": 1, "empties": 2},
-	"5x10": {"n": [7, 8], "fill": [5, 6], "w": 4.0, "label": "5 × 10 unit", "waves": 1, "empties": 4},
-	"10x10": {"n": [9, 10], "fill": [7, 8], "w": 3.0, "label": "10 × 10 unit", "waves": 2, "empties": 6},
-	"10x15": {"n": [11, 12], "fill": [10, 12], "w": 1.4, "label": "10 × 15 unit", "waves": 2, "empties": 7},
+	"5x5": {"n": [5, 6], "fill": [1, 2], "w": 3.0, "label": "5 × 5 locker", "waves": 1, "empties": 2},
+	"5x10": {"n": [7, 8], "fill": [2, 3], "w": 4.0, "label": "5 × 10 unit", "waves": 1, "empties": 4},
+	"10x10": {"n": [9, 10], "fill": [3, 4], "w": 3.0, "label": "10 × 10 unit", "waves": 2, "empties": 6},
+	"10x15": {"n": [11, 12], "fill": [4, 6], "w": 1.4, "label": "10 × 15 unit", "waves": 2, "empties": 7},
 }
 ## Pile rows on the storage_unit floor: back (against the wall), middle, front. Baseline y, perspective scale,
 ## and the widest the row may spread (centred on CX, which keeps the pile left of the uncover side panel).
@@ -202,17 +202,26 @@ static func make_unit(rng: RandomNumberGenerator, label: String, size_key: Strin
 	var nfill := rng.randi_range(int(sz.fill[0]), int(sz.fill[1]))
 	var th: Dictionary = THEMES[theme]
 	var luck := rng.randf()
-	var jackpot := rng.randf() < 0.16 + 0.1 * luck
+	# about one unit in four hides a standout: one piece worth more than the whole unit goes for
+	var jackpot := rng.randf() < 0.18 + 0.14 * luck
+	var srng := RandomNumberGenerator.new()
+	srng.seed = rng.randi()
 	var items: Array = []
-	if jackpot:
-		items.append_array(ItemDB.roll_lot("auction", rng, 1, {"min_rarity": 4, "quality_bias": 0.1}))
 	var themed := int(round(count * 0.62)) if not th.cats.is_empty() else 0
+	# the real finds: things somebody kept on purpose (worth carrying home), themed by whose life it was
 	if themed > 0:
-		items.append_array(ItemDB.roll_lot("auction", rng, themed, {"category": th.cats}))
+		items.append_array(ItemDB.roll_lot("auction", rng, themed, {"category": th.cats, "min_value": 14}))
 	if count > items.size():
-		items.append_array(ItemDB.roll_lot("auction", rng, count - items.size()))
+		items.append_array(ItemDB.roll_lot("auction", rng, count - items.size(), {"min_value": 10}))
 	# the padding every real unit has: cheap filler and outright junk
 	items.append_array(ItemDB.roll_lot("auction", rng, nfill, {"max_value": 30, "max_rarity": 2}))
+	var vis := 0
+	for it in items:
+		vis += ItemDB.market_value(it)
+	if jackpot:
+		var so := standout(srng, vis, th.cats)
+		if not so.is_empty():
+			items.append(so)
 	_shuffle(items, rng)
 	# months behind on rent and how long they rented (older tenants -> older things, and a hint of luck)
 	var behind := rng.randi_range(3, 11)
@@ -228,7 +237,46 @@ static func make_unit(rng: RandomNumberGenerator, label: String, size_key: Strin
 	for it in items:
 		tv += ItemDB.market_value(it)
 	u["true_value"] = tv
+	# what the doorway shows: the bidders (and Gus's opening ask) price the unit on this, not on
+	# the standout boxed up at the back
+	u["visible_value"] = vis
 	return u
+
+## The standout for a unit whose ordinary contents are worth `vis`: a genuine piece whose value alone
+## beats what the unit should sell for (rivals top out near 0.55-0.75 of what they can see).
+static func standout(rng: RandomNumberGenerator, vis: int, cats: Array) -> Dictionary:
+	var need := float(vis) * 0.85 + 60.0
+	var best: Array = []
+	var top_id := ""
+	var top_v := 0
+	for c in ItemDB._candidates("auction", {"min_rarity": 3, "no_story": true}):
+		var bv := int(ItemDB.get_def(str(c[0])).get("base_value", 0))
+		if bv > top_v:
+			top_v = bv
+			top_id = str(c[0])
+		if float(bv) * 0.95 >= need:
+			var w := 2.0 if cats.has(str(ItemDB.get_def(str(c[0])).get("category", ""))) else 1.0
+			best.append([str(c[0]), w / maxf(1.0, float(bv) / need)])
+	var id := top_id
+	if not best.is_empty():
+		var tot := 0.0
+		for b in best:
+			tot += float(b[1])
+		var r := rng.randf() * tot
+		for b in best:
+			r -= float(b[1])
+			if r <= 0.0:
+				id = str(b[0])
+				break
+	if id == "":
+		return {}
+	var inst := ItemDB.make_instance(id, "auction", rng, 0.3)
+	inst["authentic"] = true
+	inst["quality"] = maxf(float(inst.quality), rng.randf_range(0.82, 0.97))
+	inst["condition"] = maxi(int(inst.condition), rng.randi_range(72, 94))
+	inst["dirt"] = clampi(int(inst.dirt), 20, 55)
+	inst["standout"] = true
+	return inst
 
 static func _gus_remark(th: Dictionary, jackpot: bool, rng: RandomNumberGenerator) -> String:
 	var pool: Array = th.gus

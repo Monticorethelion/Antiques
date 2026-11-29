@@ -118,7 +118,7 @@ func _after_art() -> void:
 func _build() -> void:
 	method = WS.repair_kind(inst)
 	var rl := WS.tool_level("repair")
-	ez = 1.0 + 0.15 * rl + (0.3 if GameState.has_perk("steady_hands") else 0.0)
+	ez = 1.0 + 0.15 * rl + (0.3 if GameState.has_perk("steady_hands") else 0.0) + GameState.bonus("repair_ease")
 	chip_col = ItemDB.art_layers(inst).chip
 	inside_px = Look.silhouette(alpha_img, MASK_N)
 	# mute the generic random wear so the damage you see is the damage you fix

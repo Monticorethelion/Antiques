@@ -8,6 +8,7 @@ extends Control
 ## Persistent: GameState.flags.p6_swap = {day, chats, saved, intro, lessons:[ids]}.
 ## Dev hooks for shot scripts: phone, app, listings, start_pickup(listing), toggle_note(), learn(id).
 
+const VenueGate := preload("res://scenes/hub/venue_gate.gd")
 const Kit := preload("res://scenes/venues/thrift/p6_kit.gd")
 const SData := preload("res://scenes/venues/online/swap_data.gd")
 const Phone := preload("res://scenes/venues/online/swap_phone.gd")
@@ -59,6 +60,7 @@ func _ready() -> void:
 		st["saved"] = []
 	if not st.has("lessons"):
 		st["lessons"] = ["photos", "inspect"]
+	VenueGate.note_trip("online")
 	listings = SData.listings(GameState.day)
 	phone = Phone.new()
 	add_child(phone)
@@ -96,6 +98,9 @@ func _ready() -> void:
 	add_child(_top)
 	if GameState.minutes_left_today() <= 0:
 		_day_over()
+		return
+	# entered directly on a story day (Two Larkspur teapots): the set piece runs here
+	if await VenueGate.gate(self, "online", false):
 		return
 	if not bool(st.get("intro", false)):
 		_intro()
@@ -144,10 +149,36 @@ func _day_over() -> void:
 	await VN.say("", "It's late. Sellers stop answering after dark. Swapline can wait till tomorrow.")
 	Router.goto("hub")
 
+## The Sell tab: Swapline's selling screens (P7's seller phone) open right here over the buying app,
+## same app chrome, no trip to the mall. Its Browse tab (or "Back to browsing") returns to the feed.
+var _sell_phone: CanvasLayer
 func _on_sell() -> void:
-	# Selling is P7's (booth Swapline phone).
-	# TODO(integration): booth opens its Swapline seller phone with Router params {"swapline": true}.
-	Router.goto("booth", {"swapline": true})
+	if _sell_phone != null or _leaving:
+		return
+	_busy = true
+	var SP = load("res://scenes/booth/swapline_phone.gd")
+	_sell_phone = SP.new()
+	_sell_phone.from_buy = true
+	_sell_phone.add_to_group("swapline_phone")
+	var tw := create_tween().set_parallel(true)
+	tw.tween_property(phone, "position:y", 760.0, 0.25).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN)
+	tw.tween_property(_note, "modulate:a", 0.0, 0.2)
+	tw.tween_property(_note_btn, "modulate:a", 0.0, 0.2)
+	_hint.visible = false
+	get_tree().root.add_child(_sell_phone)
+	await _sell_phone.closed
+	_sell_phone = null
+	_top.refresh()
+	if not is_inside_tree():
+		return
+	app.open_feed()
+	var tw2 := create_tween().set_parallel(true)
+	tw2.tween_property(phone, "position:y", 0.0, 0.35).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	tw2.tween_property(_note, "modulate:a", 1.0, 0.25)
+	tw2.tween_property(_note_btn, "modulate:a", 1.0, 0.25)
+	await tw2.finished
+	_busy = false
+	_check_time()
 
 func _on_back() -> void:
 	if _busy:

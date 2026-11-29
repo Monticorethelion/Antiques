@@ -81,7 +81,9 @@ func show_events(events: Array) -> void:
 			"rent_paid":
 				_slip = {"title": "RENT RECEIPT", "lines": ["Week %d  ·  The Magpie's Nest" % int(e.week), "Booth 14 & 14½", "Received with thanks, D.K." if debt <= 0 else "+ %s to Benny (teapot loan)" % Palette.money_str(debt)], "amount": Palette.money_str(int(e.amount)), "stamp": "PAID", "col": Palette.MONEY}
 			"rent_missed":
-				_slip = {"title": "RENT NOTICE", "lines": ["Week %d  ·  The Magpie's Nest" % int(e.week), "Amount due, unpaid.", "Dot wants a word. — D.K."], "amount": Palette.money_str(int(e.amount)), "stamp": "UNPAID", "col": Palette.DANGER}
+				var part := int(e.get("paid", 0))
+				var l2 := "Amount due, unpaid." if part <= 0 else "Paid %s of %s." % [Palette.money_str(part), Palette.money_str(int(e.amount))]
+				_slip = {"title": "RENT NOTICE", "lines": ["Week %d  ·  The Magpie's Nest" % int(e.week), l2, "Owed: %s in 3 days. — D.K." % Palette.money_str(int(e.get("owed", e.amount)))], "amount": Palette.money_str(int(e.get("owed", e.amount))), "stamp": "SHORT" if part > 0 else "UNPAID", "col": Palette.DANGER}
 			"game_over":
 				_slip = {"title": "FINAL NOTICE", "lines": ["Arrears outstanding", "Lease terminated.", "I'm sorry, kiddo. — D.K."], "amount": Palette.money_str(int(e.get("owed", 0))), "stamp": "CLOSED", "col": Palette.DANGER}
 			_:

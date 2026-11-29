@@ -227,6 +227,8 @@ func _refresh_info() -> void:
 		bits.append("Repaired")
 	if GameState.booth.has(sel_uid):
 		bits.append("On a booth shelf (comes down while it's on the bench)")
+	elif load("res://scenes/booth/booth_logic.gd").is_listed(sel_uid):
+		bits.append("Listed on Swapline (comes off while it's on the bench)")
 	if not bits.is_empty():
 		var bl := Palette.label("  ·  ".join(bits), Palette.font_ui_bold, 14, Palette.INK_SOFT)
 		bl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -471,7 +473,9 @@ func _on_game_done(result: Dictionary, kind: String) -> void:
 func _finish_appraise(inst: Dictionary, r: Dictionary) -> void:
 	var tl := WS.tools()
 	var books := int(tl.books) if r.get("used_books", false) else 0
-	var skill := clampf(0.1 + 0.09 * int(r.get("n_found", 0)) + 0.06 * books + 0.04 * int(tl.loupe) + (0.05 if r.get("used_uv", false) else 0.0) + (0.2 if GameState.has_perk("keen_eye") else 0.0), 0.0, 0.95)
+	# GameState.appraisal_skill() = reputation + keen_eye / Dot's protege perks + office decor (magnifier lamp);
+	# what you found at the bench (tells, books, loupe, UV) adds on top
+	var skill := clampf(GameState.appraisal_skill() + 0.09 * int(r.get("n_found", 0)) + 0.06 * books + 0.04 * int(tl.loupe) + (0.05 if r.get("used_uv", false) else 0.0), 0.0, 0.95)
 	var tools_n := mini(3, 1 + (1 if r.get("used_uv", false) else 0) + (1 if books > 0 else 0))
 	var fake := not bool(inst.get("authentic", true))
 	var res: Dictionary
@@ -569,6 +573,11 @@ func _pull_from_booth(uid: String) -> bool:
 	for i in GameState.booth.size():
 		if str(GameState.booth[i]) == uid:
 			GameState.booth[i] = ""
+			hit = true
+	# ...and off Swapline: a listing can't sell a piece that's curing on the bench
+	for l in GameState.listings:
+		if str(l.get("uid", "")) == uid and not bool(l.get("sold", false)) and not bool(l.get("closed", false)):
+			l["closed"] = true
 			hit = true
 	return hit
 

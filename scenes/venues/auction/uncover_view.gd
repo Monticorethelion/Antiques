@@ -22,6 +22,11 @@ const GUS_TREASURE := ["Well, butter my biscuit! Folks, come look at this!", "No
 	"Hoo! Somebody's gonna regret missin' those payments.", "Told ya. Every unit's somebody's secret."]
 const VIV_TREASURE := ["...That should have been mine.", "Hm. Beginner's luck has a very particular smell.",
 	"Don't get used to it, darling."]
+const GUS_STANDOUT := ["Folks, gather round! That one piece just paid the whole %s, and the rest of the unit's gravy!",
+	"Hoo-ee! You paid %s for the lot, and THAT alone covers it. Somebody write this down!",
+	"Stop the truck! That right there is worth more than the %s you bid. I love this job."]
+const VIV_STANDOUT := ["...I let that unit go. I will be thinking about that all week.", "Enjoy it, darling. Lightning rarely strikes twice.",
+	"Hm. I should have trusted the glint."]
 const GUS_DEEPER := ["Keep diggin'! The back half's where folks hide the good stuff.", "Don't stop now. Front's just the crust, friend.",
 	"More behind it! There always is."]
 
@@ -165,7 +170,8 @@ func _ready() -> void:
 
 func _process(delta: float) -> void:
 	_t += delta
-	_shown_found = move_toward(_shown_found, float(found_val), maxf(1.0, absf(found_val - _shown_found)) * delta * 4.0)
+	var kv := float(keeper_val())
+	_shown_found = move_toward(_shown_found, kv, maxf(1.0, absf(kv - _shown_found)) * delta * 4.0)
 	if _hint_warn_t > 0.0:
 		# a "can't reach it" warning is momentary: it fades right out instead of lingering
 		_hint_warn_t -= delta
@@ -312,7 +318,7 @@ func _reveal(inst: Dictionary, rr: Rect2, k: int, n: int) -> void:
 	var uid := str(inst.uid)
 	var g := int(gut.get(uid, 0))
 	var mv := ItemDB.market_value(inst)
-	var treasure := int(ItemDB.get_def(str(inst.id)).get("rarity", 1)) >= 4 or mv >= 250
+	var treasure := int(ItemDB.get_def(str(inst.id)).get("rarity", 1)) >= 4 or mv >= 250 or bool(inst.get("standout", false))
 	var art := ItemDB.make_art(inst, 256)
 	art.custom_minimum_size = Vector2.ZERO
 	art.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -345,7 +351,7 @@ func _reveal(inst: Dictionary, rr: Rect2, k: int, n: int) -> void:
 			"t": 0.0, "col": Color("#c9c2b4") if junk else (Palette.GLOW if good else Palette.MANILA), "life": 1.5})
 		await tw.finished
 		await get_tree().create_timer(0.35).timeout
-	if not is_instance_valid(self):
+	if not is_instance_valid(self) or not is_inside_tree():
 		return
 	# fly into the tray
 	await get_tree().process_frame
@@ -395,10 +401,23 @@ func _spotlight(inst: Dictionary, art: TextureRect) -> void:
 		await tw2.finished
 	_spot.shown = float(g)
 	PSfx.play("coin", 1.0, -2.0)
-	var who := "vivian" if vivian_here and (opened_n % 2 == 1) else "gus"
-	var lines: Array = VIV_TREASURE if who == "vivian" else GUS_TREASURE
-	_say(who, str(lines[opened_n % lines.size()]), 3.2, "annoyed" if who == "vivian" else "surprised")
-	await get_tree().create_timer(2.8).timeout
+	if bool(inst.get("standout", false)) and g > 0:
+		# the standout: one piece worth more than the whole unit went for. Gus makes a show of it,
+		# and whoever was bidding against you hears about it.
+		_say("gus", GUS_STANDOUT[opened_n % GUS_STANDOUT.size()] % Palette.money_str(price), 3.4, "surprised")
+		await get_tree().create_timer(3.2).timeout
+		if not is_instance_valid(self):
+			return
+		if vivian_here:
+			_say("vivian", VIV_STANDOUT[opened_n % VIV_STANDOUT.size()], 3.0, "annoyed")
+			await get_tree().create_timer(2.8).timeout
+	else:
+		var who := "vivian" if vivian_here and (opened_n % 2 == 1) else "gus"
+		var lines: Array = VIV_TREASURE if who == "vivian" else GUS_TREASURE
+		_say(who, str(lines[opened_n % lines.size()]), 3.2, "annoyed" if who == "vivian" else "surprised")
+		await get_tree().create_timer(2.8).timeout
+	if not is_instance_valid(self):
+		return
 	var tw3 := create_tween()
 	tw3.set_parallel(true)
 	tw3.tween_property(_dimmer, "color:a", 0.0, 0.4)
@@ -557,6 +576,7 @@ func _inspect(inst: Dictionary, cell: Control) -> void:
 	var uid := str(inst.uid)
 	var is_j := junked.has(uid)
 	var acts: Array = ["Keep it", "Un-junk"] if is_j else ["Keep it", "Junk it"]
+	GameState.specialist_peek(inst)
 	var act: String = await ItemCard.present(inst.duplicate(), {"title": "Unit %s · gut says ~%s" % [unit.label, Palette.money_str(int(gut.get(uid, 0)))],
 		"actions": acts, "show_price": false})
 	if act == "Junk it":
@@ -588,6 +608,22 @@ func finish_load(truck: Array, trailer: bool) -> void:
 	var cost := (TRAILER_FEE if trailer else 0) + (dump_fee(dumped.size()) if not dumped.is_empty() else 0)
 	var minutes := 15 + objs.size() * 2 + (15 if not dumped.is_empty() else 0) + (20 if trailer else 0)
 	finished.emit({"kept": kept, "dumped": dumped, "cost": cost, "minutes": minutes, "gut": gut})
+
+## Gut value of the finds so far that are going in the truck (junk-stamped ones are left out).
+func keeper_val() -> int:
+	var v := 0
+	for it in found:
+		if not junked.has(str(it.uid)):
+			v += int(gut.get(str(it.uid), 0))
+	return v
+
+## What dumping the junk found so far would cost.
+func dump_fee_so_far() -> int:
+	var n := 0
+	for it in found:
+		if junked.has(str(it.uid)):
+			n += 1
+	return dump_fee(n) if n > 0 else 0
 
 func dump_fee(n: int) -> int:
 	return maxi(5, n * 2)
@@ -667,20 +703,26 @@ func _draw_hud() -> void:
 	var rx := r.end.x - 16
 	var y := r.position.y + 26
 	_hud.draw_string(Palette.font_ui_black, Vector2(x, y), "UNIT %s · TALLY" % unit.label, HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Palette.ROSE.darkened(0.1))
-	y += 26
-	_hud.draw_string(Palette.font_ui_bold, Vector2(x, y), "You paid", HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Palette.INK_SOFT)
-	_rtext(Palette.money_str(price), rx, y, Palette.font_ui_black, 18, Palette.INK)
-	y += 24
-	_hud.draw_string(Palette.font_ui_bold, Vector2(x, y), "Found (gut)", HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Palette.INK_SOFT)
-	_rtext("~" + Palette.money_str(int(_shown_found)), rx, y, Palette.font_ui_black, 18, Palette.MONEY.darkened(0.1))
-	y += 12
+	# the same sums the haul summary uses: keepers only (junk goes to the dump), and the dump fee
+	# counts against you, so the NET here is the NET you'll see when you drive off
+	y += 22
+	_hud.draw_string(Palette.font_ui_bold, Vector2(x, y), "You paid", HORIZONTAL_ALIGNMENT_LEFT, -1, 15, Palette.INK_SOFT)
+	_rtext(Palette.money_str(price), rx, y, Palette.font_ui_black, 17, Palette.INK)
+	y += 21
+	_hud.draw_string(Palette.font_ui_bold, Vector2(x, y), "Keepers (gut)", HORIZONTAL_ALIGNMENT_LEFT, -1, 15, Palette.INK_SOFT)
+	_rtext("~" + Palette.money_str(int(_shown_found)), rx, y, Palette.font_ui_black, 17, Palette.MONEY.darkened(0.1))
+	var fee := dump_fee_so_far()
+	y += 21
+	_hud.draw_string(Palette.font_ui_bold, Vector2(x, y), "Dump fee", HORIZONTAL_ALIGNMENT_LEFT, -1, 15, Palette.INK_SOFT)
+	_rtext(("−" + Palette.money_str(fee)) if fee > 0 else "$0", rx, y, Palette.font_ui_black, 17, Palette.DANGER if fee > 0 else Palette.INK_SOFT)
+	y += 9
 	_hud.draw_line(Vector2(x, y), Vector2(rx, y), Color(Palette.BRASS_DARK, 0.6), 1.5)
-	y += 30
-	var net := int(_shown_found) - price
+	y += 25
+	var net := int(_shown_found) - price - fee
 	var net_s := ("+" if net >= 0 else "−") + Palette.money_str(absi(net))
 	_hud.draw_string(Palette.font_ui_black, Vector2(x, y), "NET", HORIZONTAL_ALIGNMENT_LEFT, -1, 15, Palette.INK_SOFT)
-	_rtext(net_s, rx, y + 2, Palette.font_title_bold, 28, Palette.MONEY.darkened(0.15) if net >= 0 else Palette.DANGER)
-	y += 26
+	_rtext(net_s, rx, y + 2, Palette.font_title_bold, 26, Palette.MONEY.darkened(0.15) if net >= 0 else Palette.DANGER)
+	y += 23
 	var load_n := 0
 	for it in found:
 		if not junked.has(str(it.uid)):

@@ -205,7 +205,7 @@ static func answer_ask(l: Dictionary, t: Dictionary) -> void:
 static func accept(l: Dictionary, t: Dictionary) -> Dictionary:
 	var at := GameState.abs_minute()
 	var inst: Dictionary = GameState.get_item(str(l.uid))
-	if inst.is_empty():
+	if inst.is_empty() or GameState.is_on_bench(str(l.uid)):
 		return {}
 	var amt := int(t.amount)
 	t.msgs.append({"from": "you", "text": "Deal — it's yours!", "at": at})

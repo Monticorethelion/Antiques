@@ -197,7 +197,7 @@ static func job_for(uid: String) -> Dictionary:
 	return {}
 
 static func on_bench(uid: String) -> bool:
-	return not job_for(uid).is_empty()
+	return GameState.is_on_bench(uid)
 
 static func jobs() -> Array:
 	var out: Array = []
@@ -223,10 +223,12 @@ static func bench_minutes(inst: Dictionary, kind: String) -> int:
 	var m := float(ItemDB.workshop_minutes(inst, kind))
 	if kind == "repair":
 		m *= 1.0 - 0.1 * tool_level("repair")
+		m *= clampf(1.0 - GameState.bonus("repair_ease"), 0.5, 1.0)
 	elif kind == "clean":
 		m *= 1.0 - 0.1 * tool_level("cleaning")
 		if GameState.has_perk("elbow_grease"):
 			m *= 0.75
+		m *= clampf(1.0 - GameState.bonus("clean_speed"), 0.5, 1.0)
 	# nothing cures or dries in a quarter hour: a floor per kind keeps the bench a real decision
 	var floor_m := {"clean": 30.0, "repair": 60.0, "restore": 120.0}.get(kind, 15.0) as float
 	if kind == "repair" and tool_level("repair") >= 2:
@@ -441,22 +443,31 @@ static func fit(txt: String, font: Font, fs: int, w: float) -> String:
 # stack three deep over the item panel).
 # --------------------------------------------------------------------------------------------
 static func clear_toasts() -> void:
-	var tree := Engine.get_main_loop() as SceneTree
-	for nm in ["PatinaToasts", "PatinaToastsLow", "WSToasts"]:
-		var stack := tree.root.get_node_or_null(nm + "/Stack")
-		if stack == null:
-			continue
-		for c in stack.get_children():
-			if c.has_meta("ws_toast"):
-				c.queue_free()
+	Toast.clear_key("ws", true)
 
 static func toast(msg: String, kind := "info", icon := "", secs := 2.8) -> void:
 	clear_toasts()
 	if not (Engine.get_main_loop() as SceneTree).get_nodes_in_group("patina_modal").is_empty():
-		var tm = Toast.show_toast(msg, kind, icon, secs)   # a modal is up: the shared low stack keeps clear of it
-		if tm:
-			tm.set_meta("ws_toast", true)
+		# a card or minigame is closing: wait for it, then show the news over the pegboard (the shared
+		# low stack would sit right on top of the tray's item cards)
+		_toast_after_modal(msg, kind, icon, secs)
 		return
+	_ws_toast(msg, kind, icon, secs)
+
+static func _toast_after_modal(msg: String, kind: String, icon: String, secs: float) -> void:
+	var tree := Engine.get_main_loop() as SceneTree
+	for i in 30:
+		await tree.create_timer(0.1).timeout
+		if tree.get_nodes_in_group("patina_modal").is_empty():
+			break
+	if not tree.get_nodes_in_group("patina_modal").is_empty():
+		Toast.show_toast(msg, kind, icon, secs, "ws")
+		return
+	if tree.current_scene == null or not str(tree.current_scene.scene_file_path).contains("workshop"):
+		return
+	_ws_toast(msg, kind, icon, secs)
+
+static func _ws_toast(msg: String, kind: String, icon: String, secs: float) -> void:
 	# Workshop toasts sit top-centre over the pegboard, between the bench column and the item panel,
 	# so they never cover the item's name or the panel's title (the shared stack is top-right).
 	var t := Toast.new()
@@ -464,7 +475,7 @@ static func toast(msg: String, kind := "info", icon := "", secs := 2.8) -> void:
 	t.kind = kind
 	t.icon = icon
 	t.duration = secs
-	t.set_meta("ws_toast", true)
+	t.key = "ws"
 	_ws_toast_host().add_child(t)
 	t.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	t.pivot_offset = Vector2(t.custom_minimum_size.x * 0.5, t.custom_minimum_size.y * 0.5)

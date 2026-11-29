@@ -42,6 +42,8 @@ var _clouds: Array = []
 func _ready() -> void:
 	set_anchors_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	# toasts land over the map, clear of the day planner column on the right
+	Toast.set_right_inset(262.0)
 	_build_desk()
 	_build_map()
 	_build_side()
@@ -192,11 +194,11 @@ func _draw_van() -> void:
 func _build_side() -> void:
 	planner = Planner.new()
 	planner.position = Vector2(1036, 104)
-	planner.size = Vector2(232, 300)
+	planner.size = Vector2(232, 316)
 	add_child(planner)
 	var grid := GridContainer.new()
 	grid.columns = 2
-	grid.position = Vector2(1036, 414)
+	grid.position = Vector2(1036, 428)
 	grid.size = Vector2(232, 200)
 	grid.add_theme_constant_override("h_separation", 4)
 	grid.add_theme_constant_override("v_separation", 0)
@@ -248,12 +250,10 @@ func _draw_phone() -> void:
 	sc.position.y += 6
 	sc.size.y -= 14
 	Palette.draw_round_rect(phone, sc, 8, Color("#f4ead7"))
-	phone.draw_rect(Rect2(sc.position, Vector2(sc.size.x, 26)), Palette.TEAL)
-	# Swapline logo: two arrows chasing
-	var lc := sc.position + Vector2(18, 13)
-	phone.draw_arc(lc, 7, PI * 1.1, PI * 2.0, 10, Palette.PAPER, 2.5, true)
-	phone.draw_arc(lc, 7, PI * 0.1, PI * 1.0, 10, Color("#f2b84a"), 2.5, true)
-	phone.draw_string(Palette.font_ui_black, sc.position + Vector2(30, 18), "swapline", HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Palette.PAPER)
+	phone.draw_rect(Rect2(sc.position, Vector2(sc.size.x, 26)), Color("#1f5f63"))
+	# the Swapline mark (same tile + arrows as the app itself)
+	load("res://scenes/venues/online/swap_app.gd")._logo(phone, sc.position + Vector2(4, 4), 0.56)
+	phone.draw_string(Palette.font_ui_black, sc.position + Vector2(25, 18), "Swapline", HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color.WHITE)
 	for i in 2:
 		for j in 2:
 			var cr := Rect2(sc.position + Vector2(5 + i * 37, 32 + j * 50), Vector2(33, 44))
@@ -279,6 +279,16 @@ func _draw_phone() -> void:
 
 func _on_time_changed(_d: int, _m: int) -> void:
 	_refresh_light()
+	# the caption, pins and dock follow the clock even while you stay on the map
+	if not _time_refresh_queued:
+		_time_refresh_queued = true
+		_time_refresh.call_deferred()
+
+var _time_refresh_queued := false
+func _time_refresh() -> void:
+	_time_refresh_queued = false
+	if is_inside_tree():
+		_refresh_all()
 
 # ------------------------------------------------------------------------------------------ state
 func _refresh_all() -> void:
@@ -288,7 +298,7 @@ func _refresh_all() -> void:
 		var st: Array = HV.status(k)
 		pin.status_text = st[0]
 		pin.status_col = st[1]
-		pin.open = k == "mall" or (GameState.venue_open(k) and GameState.minutes_left_today() > 0)
+		pin.open = k == "mall" or (GameState.venue_open(k) and GameState.minutes_left_today() > 0 and not HV.done_today(k))
 		pin.highlight = not GameState.venue_event(k).is_empty()
 		pin.teaser = HV.pin_teaser(k)
 		pin.refresh()
@@ -296,9 +306,9 @@ func _refresh_all() -> void:
 		var at := str(t.get("at", ""))
 		if pins.has(at):
 			pins[at].highlight = true
-	if GameState.venue_open("estate") and GameState.minutes_left_today() > 0:
+	if GameState.venue_open("estate") and GameState.minutes_left_today() > 0 and not HV.done_today("estate"):
 		pins["estate"].highlight = true
-	if GameState.venue_open("auction") and GameState.minutes_left_today() > 0:
+	if GameState.venue_open("auction") and GameState.minutes_left_today() > 0 and not HV.done_today("auction"):
 		pins["auction"].highlight = true
 	planner.rebuild()
 	dock["office"].badge = GameState.perk_points()
@@ -430,8 +440,13 @@ func _end_run(kind: String) -> void:
 		verdict = str(GameState.flag("ending_verdict") if GameState.flag("ending_verdict") != null else "")
 	var r := await EndCard.present(kind, verdict)
 	match r:
-		"load":
-			if GameState.load_game():
+		"load", "load_rent", "load_auto":
+			var slot := GameState.RENT_DAY_SLOT if r == "load_rent" else GameState.MORNING_SLOT
+			if r == "load_auto":
+				slot = 0
+			if not GameState.has_save(slot):
+				slot = 0
+			if GameState.load_game(slot):
 				GameState.flags.erase("game_over")
 				Router.goto("hub")
 			else:
@@ -533,8 +548,18 @@ func _on_end_day() -> void:
 	var left := GameState.minutes_left_today()
 	if left > 240:
 		var hrs := int(round(left / 60.0))
+		# say what's actually still open today (the map shows the estate / auction days)
+		var open_names: Array = []
+		for k in ["thrift", "antique", "estate", "auction"]:
+			if GameState.venue_open(k) and not HV.done_today(k) and pins.has(k) and bool(pins[k].open):
+				open_names.append(str(HV.VENUES[k].get("name", k)))
+		var open_txt := "the booth is waiting"
+		if open_names.size() == 1:
+			open_txt = "[b]%s[/b] is still open" % open_names[0]
+		elif open_names.size() > 1:
+			open_txt = "[b]%s[/b] and [b]%s[/b] are still open" % [", ".join(open_names.slice(0, open_names.size() - 1)), open_names[-1]]
 		var ok: bool = await ConfirmDialog.ask("Call it a day already?",
-			"It's only [b]%s[/b]. There are about [b]%d hours[/b] of daylight left, and every shop on the map is still open. Ending now skips the rest of today." % [Palette.time_str(GameState.minute), hrs],
+			"It's only [b]%s[/b]. There are about [b]%d hours[/b] of daylight left, and %s. Ending now skips the rest of today." % [Palette.time_str(GameState.minute), hrs, open_txt],
 			"Skip to evening", "Keep going", "rose")
 		if not ok:
 			busy = false
@@ -583,3 +608,6 @@ func _night() -> void:
 	_refresh_all()
 	await f.reveal()
 	await _enter_flow()
+
+func _exit_tree() -> void:
+	Toast.set_right_inset(24.0)

@@ -31,7 +31,7 @@ func _build() -> void:
 	for cid in BL.defs():
 		if bool(BL.cstate(str(cid)).regular):
 			regs += 1
-	var sub := Palette.label("%d regular%s · regulars ask you to find things — fill them for a reward and a friend" % [regs, "" if regs == 1 else "s"], Palette.font_ui_semibold, 16, Palette.INK_SOFT)
+	var sub := Palette.label("%d regular%s · regulars ask you to find things — fill them for a reward and a friend" % [regs, "" if regs == 1 else "s"], Palette.font_ui_semibold, 18, Palette.INK_SOFT)
 	sub.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	head.add_child(sub)
 	body.add_child(head)
@@ -119,7 +119,7 @@ func _card(cid: String, req: Dictionary, idx: int) -> Control:
 		var cond := "condition %d+" % int(req.get("min_condition", 0))
 		if int(req.get("max_dirt", 100)) <= 15:
 			cond += ", spotless"
-		c.draw_string(Palette.font_ui_semibold, Vector2(10, y + 1), cond, HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Palette.INK_SOFT)
+		c.draw_string(Palette.font_ui_semibold, Vector2(10, y + 1), cond, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Palette.INK_SOFT)
 		# reward + deadline
 		c.draw_string(Palette.font_hand, Vector2(10, c.size.y - 10), BL.deadline_text(req), HORIZONTAL_ALIGNMENT_LEFT, -1, 19, Palette.DANGER if urgent else Palette.INK_SOFT)
 		var rw := Palette.money_str(int(req.get("reward", 0)))

@@ -70,6 +70,9 @@ func _build() -> void:
 			var maxw := lines.size.x - aw_of(a) - 60.0
 			if reason.ends_with(" on Swapline") and Palette.font_ui_semibold.get_string_size(reason, HORIZONTAL_ALIGNMENT_LEFT, -1, 17).x > maxw:
 				reason = reason.trim_suffix(" on Swapline").trim_prefix("Sold ") + " (Swapline)"
+			if reason.find(": ") > 0 and Palette.font_ui_semibold.get_string_size(reason, HORIZONTAL_ALIGNMENT_LEFT, -1, 17).x > maxw:
+				# "Second Chances: Walnut Tambour Mantel Clock" -> the piece's name is the useful part
+				reason = reason.substr(reason.find(": ") + 2)
 			while reason.length() > 6 and Palette.font_ui_semibold.get_string_size(reason, HORIZONTAL_ALIGNMENT_LEFT, -1, 17).x > maxw:
 				reason = reason.substr(0, reason.length() - 2).strip_edges() + "…"
 			lines.draw_string(Palette.font_ui_semibold, Vector2(32, y + 20), reason, HORIZONTAL_ALIGNMENT_LEFT, -1, 17, Palette.INK)
@@ -200,9 +203,9 @@ func _thumb(id: String, paid: int, inst: Dictionary = {}) -> Control:
 		Palette.draw_round_rect(c, r, 8, Palette.PAPER_DARK, Color(Palette.INK, 0.4), 1)
 		if tex:
 			c.draw_texture_rect(tex, r.grow(-6), false)
-		var t := ("paid " + Palette.money_str(paid)) if paid > 0 else "a gift"
-		var tw := Palette.font_hand.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, 17).x
-		c.draw_string(Palette.font_hand, Vector2(36 - tw * 0.5, 88), t, HORIZONTAL_ALIGNMENT_LEFT, -1, 17, Palette.INK_SOFT)
+		var t := Palette.money_str(paid) if paid > 0 else "a gift"
+		var tw := Palette.font_hand.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, 21).x
+		c.draw_string(Palette.font_hand, Vector2(36 - tw * 0.5, 91), t, HORIZONTAL_ALIGNMENT_LEFT, -1, 21, Palette.INK)
 		if inst.has("spec_read"):
 			# the specialist's seal: READ (or FAKE) stamped on the corner
 			var fake := not bool(inst.get("authentic", true))

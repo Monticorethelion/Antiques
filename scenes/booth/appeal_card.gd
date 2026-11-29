@@ -70,13 +70,13 @@ func _draw() -> void:
 	var y := 200.0
 	for p in PARTS:
 		var v := float(parts.get(p[0], 0.0))
-		draw_string(Palette.font_ui_semibold, Vector2(14, y + 12), p[1], HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Palette.INK)
+		draw_string(Palette.font_ui_bold, Vector2(14, y + 12), p[1], HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Palette.INK)
 		var br := Rect2(14, y + 17, size.x - 28, 7)
 		Palette.draw_round_rect(self, br, 3.5, Color(Palette.INK, 0.12))
 		if v > 0.01:
 			Palette.draw_round_rect(self, Rect2(br.position, Vector2(br.size.x * v, br.size.y)), 3.5, _score_col(int(v * 100)))
 		y += 30.0
-	draw_string(Palette.font_hand, Vector2(0, size.y - 12), "tap for tips", HORIZONTAL_ALIGNMENT_CENTER, size.x, 18, Palette.INK_SOFT)
+	draw_string(Palette.font_hand, Vector2(0, size.y - 12), "tap for tips", HORIZONTAL_ALIGNMENT_CENTER, size.x, 20, Palette.INK_SOFT)
 
 static func _score_col(s: int) -> Color:
 	if s >= 70:

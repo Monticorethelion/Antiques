@@ -106,11 +106,19 @@ func _build() -> void:
 		row.add_child(_chip("van", "%d min drive" % travel if key != "online" else "Pickups: %d min" % travel, Palette.TEAL))
 		if key != "online":
 			row.add_child(_chip("clock", "Arrive %s" % Palette.time_str(arrive), Palette.DANGER if late else Palette.PLUM))
-	if open:
+	var done := HV.done_today(key)
+	if done:
+		row.add_child(_chip("check", "Done today", Palette.INK_SOFT))
+	elif open:
 		row.add_child(_chip("check", "Open today", Palette.MONEY))
 	else:
 		var n := GameState.days_until_open(key)
 		row.add_child(_chip("calendar", "Opens %s" % Palette.weekday(GameState.day + n), Palette.ROSE))
+	# a heads-up before a wasted drive: the till can't cover what's usually for sale there
+	var floor_cash := {"thrift": 6, "antique": 60, "estate": 30, "auction": 40}
+	if open and not done and floor_cash.has(key) and GameState.money < int(floor_cash[key]):
+		var warn := para("[color=#b84a3a]You've only got [b]%s[/b] in the till, hardly enough for anything there. The drive still costs time.[/color]" % Palette.money_str(GameState.money), 18, 600)
+		body.add_child(warn)
 	_add_odds()
 	# buttons
 	var btns := HBoxContainer.new()
@@ -121,13 +129,15 @@ func _build() -> void:
 	no.pressed.connect(func(): close(false))
 	btns.add_child(no)
 	var go_txt := "Open Swapline" if key == "online" else "Drive there"
-	if not open:
+	if done:
+		go_txt = "Done today"
+	elif not open:
 		go_txt = "Closed today"
 	elif late and key != "online":
 		go_txt = "Too late today"
 	var go := BrassButton.make(go_txt, "teal", 260)
 	go.icon_name = "play"
-	go.disabled = not open or (late and key != "online") or GameState.minutes_left_today() <= 0
+	go.disabled = done or not open or (late and key != "online") or GameState.minutes_left_today() <= 0
 	go.pressed.connect(func(): close(true))
 	btns.add_child(go)
 

@@ -108,6 +108,29 @@ func _load_cast() -> void:
 		var d = JSON.parse_string(FileAccess.get_file_as_string(p))
 		if typeof(d) == TYPE_DICTIONARY:
 			cast = d
+	_load_customers()
+
+## Booth customers (data/customers.json) join the cast at startup so they can speak in .vn
+## scripts, show up in the VN log and anywhere else, not only inside the booth. The story cast
+## wins on an id clash. Portraits: res://art/customers/<id>/<expr>.svg (same 600x900 rig).
+func _load_customers() -> void:
+	var p := "res://data/customers.json"
+	if not FileAccess.file_exists(p):
+		return
+	var d = JSON.parse_string(FileAccess.get_file_as_string(p))
+	if typeof(d) != TYPE_DICTIONARY:
+		return
+	var custs = d.get("customers", {})
+	if typeof(custs) != TYPE_DICTIONARY:
+		return
+	for cid in custs:
+		if cast.has(cid) or typeof(custs[cid]) != TYPE_DICTIONARY:
+			continue
+		var c: Dictionary = custs[cid]
+		cast[cid] = {"name": c.get("name", str(cid).capitalize()), "full_name": c.get("full_name", ""),
+			"color": c.get("color", "#6b5a50"), "head": c.get("head", [165, 150, 290, 290]),
+			"portrait_dir": "res://art/customers/%s/" % cid, "customer": true,
+			"expressions": ["neutral", "smile", "laugh", "worried", "annoyed", "surprised", "thinking"]}
 
 func cast_info(id: String) -> Dictionary:
 	return cast.get(id, {})
@@ -160,11 +183,11 @@ func time_str(minute: int) -> String:
 		h12 = 12
 	return "%d:%02d %s" % [h12, m, "AM" if h < 12 else "PM"]
 
-## Rent for a 1-based week: $350 rising to $600 by week 12 (DESIGN.md §5). Uses GameState if it knows better.
+## Rent for a 1-based week: $200, $275, then $350 rising to $600 by week 12 (DESIGN.md §5). Uses GameState if it knows better.
 func rent_for_week(w: int) -> int:
 	if GameState.has_method("rent_for_week"):
 		return int(GameState.call("rent_for_week", w))
-	return int(round((350.0 + 250.0 * clampf(float(w - 1) / 11.0, 0.0, 1.0)) / 25.0) * 25.0)
+	return [200, 275][w - 1] if w >= 1 and w <= 2 else int(round((350.0 + 250.0 * clampf(float(w - 3) / 9.0, 0.0, 1.0)) / 25.0) * 25.0)
 
 ## Days until rent is due (rent falls on every 7th day). 0 = due today.
 func days_until_rent(d: int) -> int:
@@ -220,6 +243,12 @@ func paper_polygon(r: Rect2, seed: int, amp: float = 4.0, step: float = 9.0) -> 
 	var rng := RandomNumberGenerator.new()
 	rng.seed = seed
 	var pts := PackedVector2Array()
+	# a zero-size or sliver rect (mid-tween, before layout) would give NaN / self-crossing edges and
+	# "triangulation failed" errors: keep the deckle inside a third of the short side
+	if r.size.x < 1.0 or r.size.y < 1.0:
+		return PackedVector2Array()
+	amp = minf(amp, minf(r.size.x, r.size.y) * 0.3)
+	step = maxf(step, 1.0)
 	var ph := rng.randf() * TAU
 	var corners := [r.position, Vector2(r.end.x, r.position.y), r.end, Vector2(r.position.x, r.end.y)]
 	var inward := [Vector2(0, 1), Vector2(-1, 0), Vector2(0, -1), Vector2(1, 0)]
@@ -236,6 +265,10 @@ func paper_polygon(r: Rect2, seed: int, amp: float = 4.0, step: float = 9.0) -> 
 			var p := a + dir * (c + (length - 2.0 * c) * t)
 			var low := 0.5 + 0.5 * sin(ph + (p.x + p.y) * 0.021)
 			var d := amp * (0.35 * low + 0.65 * rng.randf())
+			# taper the deckle into the corners so neighbouring edges can never cross (self-crossing
+			# outlines are what made the engine's triangulation fail on big sheets)
+			var s_along := c + (length - 2.0 * c) * t
+			d = minf(d, 0.8 * minf(s_along, length - s_along))
 			pts.append(p + inward[e] * d)
 	return pts
 
@@ -246,13 +279,30 @@ func draw_paper(ci: CanvasItem, r: Rect2, seed: int, col: Color = PAPER, opts: D
 	var alpha: float = opts.get("alpha", 1.0)
 	var sh: float = opts.get("shadow", 1.0)
 	var poly := paper_polygon(r, seed, amp, float(opts.get("step", 9.0)))
+	if poly.size() < 3:
+		return
+	# triangulate once ourselves: the engine's draw_polygon re-triangulates every call and, for a long
+	# deckled edge with near-collinear runs at some sub-pixel offsets, fails with "triangulation failed".
+	# Snapping the points to a quarter pixel fixes those; a plain rectangle is the last resort.
+	var tris := Geometry2D.triangulate_polygon(poly)
+	if tris.is_empty():
+		for i in poly.size():
+			poly[i] = poly[i].snapped(Vector2(0.25, 0.25))
+		tris = Geometry2D.triangulate_polygon(poly)
+	if tris.is_empty():
+		poly = PackedVector2Array([r.position, Vector2(r.end.x, r.position.y), r.end, Vector2(r.position.x, r.end.y)])
+		tris = PackedInt32Array([0, 1, 2, 0, 2, 3])
+	var rid := ci.get_canvas_item()
 	if sh > 0.0:
 		for k in 3:
 			var off := Vector2(1.5 + k * 1.5, 2.5 + k * 2.5) * float(opts.get("shadow_scale", 1.0))
 			var sp := PackedVector2Array()
 			for p in poly:
 				sp.append(p + off)
-			ci.draw_colored_polygon(sp, Color(INK, 0.11 * sh * alpha))
+			var sc := PackedColorArray()
+			sc.resize(sp.size())
+			sc.fill(Color(INK, 0.11 * sh * alpha))
+			RenderingServer.canvas_item_add_triangle_array(rid, tris, sp, sc)
 	var cols := PackedColorArray()
 	var top := col.lightened(0.06)
 	var bot := col.darkened(0.045)
@@ -261,7 +311,7 @@ func draw_paper(ci: CanvasItem, r: Rect2, seed: int, col: Color = PAPER, opts: D
 	for p in poly:
 		var t := clampf((p.y - r.position.y) / maxf(r.size.y, 1.0), 0.0, 1.0)
 		cols.append(top.lerp(bot, t))
-	ci.draw_polygon(poly, cols)
+	RenderingServer.canvas_item_add_triangle_array(rid, tris, poly, cols)
 	var edge: Color = opts.get("edge", col.darkened(0.16))
 	edge.a = 0.9 * alpha
 	var closed := poly.duplicate()

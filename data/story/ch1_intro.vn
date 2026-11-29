@@ -50,7 +50,7 @@ dot: Forty-two booths. Thirty-one tenants.
 dot: Two of those booths were Rosalind's: fourteen and the half-a-booth next to it she bullied out of me in 1994.
 dot[thinking]: She paid rent on time for forty years. The last two, not so much.
 dot: That's the debt. Back rent, mostly owed to me, and I'm not a charity, I'm a landlady with a leaky skylight.
-dot[neutral]: So. Rent's due every Sunday night. Three hundred and fifty to start.
+dot[neutral]: So. Rent's due every Sunday night. Two hundred this first week, while you find your feet. Three-fifty by the third, and it climbs from there.
 dot: It goes up as the season goes on, because the roof doesn't fix itself.
 # staged: keeps the face clear of the choice menu
 show dot farleft
@@ -210,6 +210,9 @@ show dot center
 dot[smile]: The right answer. Rosalind never once gave it.
 jump tour
 label tour
+dot[thinking]: Oh, and the boxes under her bench are yours too. Odds and ends she never got round to pricing.
+call starter_stock
+dot: Clean them up, put a fair tag on them, and that's this week's grocery money. Rent's another matter.
 bg town_map 0.9
 show dot neutral farright
 dot: Right. The lay of the land. Here's the county on one page.

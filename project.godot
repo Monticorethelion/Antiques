@@ -6,6 +6,7 @@ config/name="Patina: An Antique Mall Story"
 run/main_scene="res://scenes/title/title.tscn"
 config/features=PackedStringArray("4.3", "GL Compatibility")
 config/icon="res://icon.svg"
+config/quit_on_go_back=false
 
 [autoload]
 Palette="*res://autoload/palette.gd"

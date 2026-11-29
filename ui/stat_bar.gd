@@ -30,18 +30,12 @@ func _ready() -> void:
 	var tw := create_tween()
 	tw.tween_method(func(x): _shown = x; queue_redraw(), 0.0, 1.0, 0.55).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT).set_delay(0.12)
 
+## The same words (and thresholds) as ItemDB.condition_label / dirt_label, so a meter never
+## disagrees with a tray badge, a tag or a customer line.
 func word() -> String:
-	var v := value
 	if invert_good:
-		if v < 10: return "Spotless"
-		if v < 35: return "Dusty"
-		if v < 65: return "Grimy"
-		return "Filthy"
-	if v >= 90: return "Mint"
-	if v >= 70: return "Fine"
-	if v >= 45: return "Worn"
-	if v >= 20: return "Damaged"
-	return "Wrecked"
+		return ItemDB.dirt_label({"dirt": int(round(value))})
+	return ItemDB.condition_label({"condition": int(round(value))})
 
 func _draw() -> void:
 	var f: Font = Palette.font_ui_bold

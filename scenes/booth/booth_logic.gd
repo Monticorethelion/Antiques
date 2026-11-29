@@ -93,7 +93,7 @@ static func ccolor(cid: String) -> Color:
 	return Color(str(cdef(cid).get("color", "#6b5a50")))
 
 ## Makes customers usable as VN speakers / VNPortrait ids (portraits live in art/customers/).
-## TODO(integration): P1 could merge data/customers.json into Palette.cast at startup instead.
+## Palette now registers data/customers.json at startup; this stays as a harmless lazy fallback.
 static func register_cast() -> void:
 	for cid in defs():
 		if Palette.cast.has(cid):
@@ -334,10 +334,7 @@ static func is_listed(uid: String) -> bool:
 	return false
 
 static func on_bench(uid: String) -> bool:
-	for j in GameState.workshop_jobs:
-		if str(j.get("uid", "")) == uid:
-			return true
-	return false
+	return GameState.is_on_bench(uid)
 
 # =============================================================================================
 # Prices the PLAYER can see
@@ -376,8 +373,23 @@ static func step_for(v: int) -> int:
 static func ask_of(inst: Dictionary) -> int:
 	var a := int(inst.get("ask_price", 0))
 	if a <= 0:
-		a = int(known_value(inst).value)
+		a = default_ask(inst)
 	return a
+
+## Never tag a piece below cost by default: what you paid plus this margin. (You can still tag lower by hand.)
+const COST_MARGIN := 1.3
+
+## The lowest tag that still makes money on a piece (0 if you paid nothing for it).
+static func cost_floor(inst: Dictionary) -> int:
+	var paid := int(inst.get("paid", 0))
+	if paid <= 0:
+		return 0
+	return maxi(paid + 1, nice(float(paid) * COST_MARGIN))
+
+## The tag a piece gets when it's put out without one (Fill the shelves, drag from the stockroom):
+## what you think it's worth, but never less than cost plus a margin.
+static func default_ask(inst: Dictionary) -> int:
+	return maxi(int(known_value(inst).value), cost_floor(inst))
 
 ## Notebook hint for the price sheet: {low, high, n, last_booth}
 static func seen_hint(id: String) -> Dictionary:
@@ -466,6 +478,10 @@ static func appeal() -> Dictionary:
 		parts.sets = 0.4
 	var score: float = 100.0 * (0.17 * parts.stocked + 0.19 * parts.clean + 0.19 * parts.condition + 0.15 * parts.variety
 		+ 0.1 * parts.sets + 0.2 * parts.fairness)
+	# office decor / perks that dress the booth (travel poster, gramophone...): flat appeal points
+	var deco := GameState.bonus("booth_appeal")
+	if deco > 0.0:
+		score = minf(100.0, score + deco)
 	if parts.stocked < 0.6:
 		tips.append("Fill more of your shelves — a full booth draws people in.")
 	if parts.clean < 0.7 and worst_dirty != "":
@@ -534,11 +550,16 @@ static func valuation(cid: String, inst: Dictionary, appeal_score: int) -> Dicti
 	var interest := 0.35
 	var notes: Array = []
 	var favs: Array = d.get("favourites", [])
+	var traits: Array = d.get("traits", [])
 	if favs.has(str(def.get("category", ""))):
-		v *= 1.12
+		v *= 1.15
 		interest += 1.0
 		notes.append("fav")
-	var traits: Array = d.get("traits", [])
+		# collectors pay properly for the things they collect (with the set-piece premium below,
+		# a collector's own set can fetch close to double)
+		if traits.has("collector"):
+			v *= 1.3
+			notes.append("collector_fav")
 	if traits.has("the_one"):
 		if is_want(cid, inst):
 			if the_one_problem(cid, inst) == "":
@@ -553,7 +574,7 @@ static func valuation(cid: String, inst: Dictionary, appeal_score: int) -> Dicti
 			v *= 0.75
 			interest *= 0.5
 	if traits.has("collector") and collects_piece(cid, inst):
-		v *= 1.25
+		v *= 1.5
 		interest += 1.4
 		notes.append("set_piece")
 	if traits.has("nostalgic"):
@@ -580,7 +601,9 @@ static func valuation(cid: String, inst: Dictionary, appeal_score: int) -> Dicti
 		v *= 1.08
 	var st := cstate(cid)
 	if bool(st.get("regular", false)):
-		v *= 1.04
+		v *= 1.06
+	# a booth with a name: as your reputation grows, people trust your tags (up to +25% at 100)
+	v *= 1.0 + 0.25 * clampf(float(GameState.reputation) / 100.0, 0.0, 1.0)
 	var affinity := int(GameState.relationships.get(cid, 0))
 	v *= 1.0 + clampf(affinity * 0.01, -0.08, 0.08)
 	if traits.has("knows_worth"):
@@ -635,14 +658,19 @@ static func pick_item(cid: String, rng: RandomNumberGenerator, appeal_score: int
 # =============================================================================================
 static func shift_visitors(rng: RandomNumberGenerator, appeal_score: int) -> Array:
 	# a well-dressed, well-stocked booth with a good name draws a busy crowd (3..8 a shift)
-	var n := 3 + int(appeal_score / 25) + int(GameState.reputation / 35)
+	# word gets round: reputation brings more people in (3-4 visitors on day one, 8-9 for a known booth)
+	var n := 3 + int(appeal_score / 25) + int(GameState.reputation / 18)
 	n += rng.randi_range(-1, 1)
 	if booth_uids().size() >= 14:
 		n += 1
+	if GameState.bonus("booth_appeal") >= 6.0 and rng.randf() < 0.5:
+		n += 1
 	if Palette.weekday_short(GameState.day) in ["Sat", "Sun"]:
 		n += 1
-	n = clampi(n, 3, 8)
+	n = clampi(n, 3, 9)
 	var pool: Array = defs().keys()
+	# a complete set on show is talked about: the collectors who want it come running
+	var whole := whole_sets_shown()
 	var out: Array = []
 	var cats := {}
 	for u in booth_uids():
@@ -664,6 +692,9 @@ static func shift_visitors(rng: RandomNumberGenerator, appeal_score: int) -> Arr
 					w *= 2.5
 			for f in cdef(str(cid)).get("favourites", []):
 				w *= 1.0 + 0.25 * int(cats.get(str(f), 0))
+			for sid in whole:
+				if (cdef(str(cid)).get("collects", []) as Array).has(sid):
+					w *= 6.0
 			ws.append([cid, w])
 			tot += w
 		if ws.is_empty():
@@ -691,6 +722,7 @@ static func neg_start(cid: String, inst: Dictionary, appeal_score: int, rng: Ran
 	var pat := int(d.get("patience", 3))
 	if GameState.has_perk("silver_tongue"):
 		pat += 1
+	pat += int(GameState.bonus("haggle_patience"))
 	if (val.notes as Array).has("the_one"):
 		pat += 1
 	var open_frac := 0.75
@@ -767,7 +799,7 @@ static func neg_counter(neg: Dictionary, price: int, rng: RandomNumberGenerator)
 		neg.state = "done"
 		return {"result": "accept", "offer": price, "key": "accept", "expr": "laugh"}
 	# insulting: way past what they'd ever pay
-	var insult_line := float(mx) * (1.6 if traits.has("knows_worth") else 2.1)
+	var insult_line := float(mx) * (1.45 if traits.has("knows_worth") else 1.8)
 	if float(price) > insult_line and int(neg.rounds) >= 1:
 		neg.patience = int(neg.patience) - 2
 		neg.mood = maxf(0.0, float(neg.mood) - 0.35)
@@ -788,6 +820,20 @@ static func neg_counter(neg: Dictionary, price: int, rng: RandomNumberGenerator)
 			neg.state = "done"
 			neg.mood = minf(1.0, float(neg.mood) + 0.1)
 			return {"result": "accept", "offer": price, "key": "accept", "expr": "smile"}
+	# pushing past their limit sours them; a sour customer with nothing left to give just leaves
+	var over := float(price - mx) / float(maxi(1, mx))
+	if over > 0.0:
+		neg.mood = maxf(0.0, float(neg.mood) - (0.1 + 0.25 * minf(over, 1.0)))
+		var p_leave := 0.0
+		if float(neg.mood) < 0.2:
+			p_leave = 0.55
+		elif float(neg.mood) < 0.35 and over > 0.3:
+			p_leave = 0.3
+		if traits.has("haggler"):
+			p_leave *= 0.5
+		if rng.randf() < p_leave:
+			neg.state = "walked"
+			return {"result": "walk", "offer": offer, "key": "walk", "expr": "annoyed"}
 	# they move toward you, but never past their limit
 	neg.patience = int(neg.patience) - 1
 	var target := mini(price, mx)
@@ -800,6 +846,10 @@ static func neg_counter(neg: Dictionary, price: int, rng: RandomNumberGenerator)
 	var gap := float(price - nxt) / float(maxi(1, price))
 	neg.mood = clampf(float(neg.mood) - (0.12 if gap > 0.25 else 0.05), 0.0, 1.0)
 	if int(neg.patience) <= 0:
+		# out of patience. Still miles apart and fed up: they walk. Otherwise a final offer.
+		if gap > 0.2 and float(neg.mood) < 0.45 and not traits.has("haggler"):
+			neg.state = "walked"
+			return {"result": "walk", "offer": offer, "key": "walk", "expr": "annoyed"}
 		# last word: a final offer, take it or leave it
 		neg.state = "final"
 		neg.offer = mini(mx, round_offer(nxt + (mx - nxt) * 0.5))
@@ -809,7 +859,19 @@ static func neg_counter(neg: Dictionary, price: int, rng: RandomNumberGenerator)
 		expr = "worried"
 	elif gap < 0.12:
 		expr = "smile"
-	return {"result": "counter", "offer": nxt, "key": "counter", "expr": expr}
+	var res := {"result": "counter", "offer": nxt, "key": "counter", "expr": expr}
+	# the tell before they go: one more push past their limit and they're out the door
+	if int(neg.patience) == 1 and (price > mx or float(neg.mood) < 0.35):
+		var arr: Array = WALK_TELLS
+		res["tell"] = fill(str(arr[rng.randi() % arr.size()]), {"name": cname(cid)})
+	return res
+
+## Shown when a customer is one push from leaving (neg_counter's "tell").
+const WALK_TELLS := [
+	"{name} glances at the door. One more push and they're gone.",
+	"{name} sets it down and checks the time. Patience is nearly out.",
+	"{name}'s smile has gone thin. They're close to walking.",
+]
 
 ## Conversation moves. Returns {ok:bool, line:String (player), reply_key, expr, delta:int}
 const TACTICS := {
@@ -1011,8 +1073,13 @@ static func record_sale(cid: String, inst: Dictionary, price: int, where: String
 	if not bool(st.regular) and int(st.purchases) >= regular_threshold():
 		st.regular = true
 		newreg = true
-		GameState.reputation = mini(100, GameState.reputation + 1)
+		GameState.add_reputation(1)
 	var paid := int(inst.get("paid", 0))
+	# word of mouth: every second happy customer nudges the booth's name up (more visitors, better prices)
+	if where == "booth" and price >= paid:
+		GameState.stats["rep_sales"] = int(GameState.stats.get("rep_sales", 0)) + 1
+		if int(GameState.stats.rep_sales) % 2 == 0:
+			GameState.add_reputation(1)
 	return {"new_regular": newreg, "profit": price - paid}
 
 # =============================================================================================
@@ -1153,7 +1220,7 @@ static func fulfil_request(cid: String, uid: String) -> Dictionary:
 	st.request = null
 	st["requests_done"] = int(st.get("requests_done", 0)) + 1
 	GameState.add_rel(cid, int(req.get("rel", 2)))
-	GameState.reputation = mini(100, GameState.reputation + 2)
+	GameState.add_reputation(2)
 	r["reward"] = reward
 	return r
 
@@ -1162,11 +1229,42 @@ static func fulfil_request(cid: String, uid: String) -> Dictionary:
 # =============================================================================================
 ## A collector's whole-set bid if every piece of a set they collect is displayed in the booth:
 ## {set_id, uids:[...], price} or {}.
+## Sets complete on display right now (every piece shown, none a known fake). Larkspur is the story's.
+static func whole_sets_shown() -> Array:
+	var out: Array = []
+	var ids := {}
+	for u in booth_uids():
+		var it: Dictionary = GameState.get_item(u)
+		if not bool(it.get("repro_known", false)):
+			ids[str(it.get("id", ""))] = true
+	for sid in ItemDB.sets():
+		if str(sid) == "larkspur":
+			continue
+		var ok := true
+		for p in ItemDB.get_set(str(sid)).get("pieces", []):
+			if not ids.has(str(p)):
+				ok = false
+				break
+		if ok:
+			out.append(str(sid))
+	return out
+
+## Collectors bid on the sets they collect; anyone whose favourite category a complete set belongs to
+## will make a (slightly lower) whole-set offer too, so finishing any set is a payday.
 static func collector_set_offer(cid: String, rng: RandomNumberGenerator) -> Dictionary:
-	if not has_trait(cid, "collector"):
-		return {}
 	var shown := booth_uids()
-	for sid in cdef(cid).get("collects", []):
+	var sids: Array = []
+	if has_trait(cid, "collector"):
+		sids.append_array(cdef(cid).get("collects", []))
+	var favs: Array = cdef(cid).get("favourites", [])
+	for sid in whole_sets_shown():
+		if sids.has(sid):
+			continue
+		var first: String = str((ItemDB.get_set(sid).get("pieces", [""]) as Array)[0])
+		if favs.has(str(ItemDB.get_def(first).get("category", ""))):
+			sids.append(sid)
+	for sid in sids:
+		var collector := has_trait(cid, "collector") and (cdef(cid).get("collects", []) as Array).has(sid)
 		var sd: Dictionary = ItemDB.get_set(str(sid))
 		if sd.is_empty():
 			continue
@@ -1179,8 +1277,11 @@ static func collector_set_offer(cid: String, rng: RandomNumberGenerator) -> Dict
 					break
 		if uids.size() == (sd.pieces as Array).size():
 			var v := ItemDB.set_value(str(sid), uids)
-			var price := round_offer(v * rng.randf_range(0.92, 1.05))
-			price = mini(price, int(cdef(cid).get("budget_max", 9999)) * 2)
+			var price := round_offer(v * (rng.randf_range(0.95, 1.08) if collector else rng.randf_range(0.82, 0.92)))
+			# a whole set is the purchase people save up for: budgets stretch a long way for one
+			price = mini(price, int(cdef(cid).get("budget_max", 9999)) * 4)
+			if price <= _sum_market(uids):
+				continue
 			return {"set_id": str(sid), "uids": uids, "price": price, "single": _sum_market(uids)}
 	return {}
 

@@ -107,4 +107,9 @@ bg mall_interior # trailing
 	VN.say("dot", "Testing.")
 	await wait(0.3)
 	check(VN.active, "VN active during say")
+	# let the line finish so no coroutine is left waiting at exit (ObjectDB leak)
+	for i in 4:
+		VN._advance()
+		await wait(0.1)
+	await wait(0.8)
 	print("p1_vn_test done, failures=", failures)

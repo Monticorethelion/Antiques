@@ -8,6 +8,7 @@ extends Control
 ## Router params (optional): {"no_travel": true}.
 ## Dev hooks: stock, view, display, open_display(), haggle(), ask_june(), purchase().
 
+const VenueGate := preload("res://scenes/hub/venue_gate.gd")
 const Kit := preload("res://scenes/venues/thrift/p6_kit.gd")
 const AData := preload("res://scenes/venues/antique_store/antique_data.gd")
 const Display := preload("res://scenes/venues/antique_store/antique_display.gd")
@@ -43,6 +44,7 @@ func _ready() -> void:
 		_cy["cycle"] = AData.cycle(GameState.day)
 		_cy["bought"] = []
 		_cy["locked"] = {}
+	VenueGate.note_trip("antique")
 	stock = AData.stock(GameState.day)
 	for d in stock:
 		var keep: Array = []
@@ -69,9 +71,12 @@ func _ready() -> void:
 	if GameState.minutes_left_today() <= 0:
 		_closed()
 		return
+	if await VenueGate.gate(self, "antique", false):
+		return
 	if not Router.params.get("no_travel", false):
 		GameState.advance_time(TRAVEL_MIN)
 		_top.refresh()
+	_start_closing_watch()
 	_arrive()
 
 func rel() -> int:
@@ -95,6 +100,12 @@ func _arrive() -> void:
 	else:
 		var g: Array = AData.greet(rel(), rng)
 		await VN.say("june", g[0], g[1])
+	# June's finder service: a missing piece for a set you've started, kept back in the vitrine
+	for e in stock.get("vitrine", []):
+		if bool(e.get("find", false)) and int(_st.get("find_told", -1)) != AData.cycle(GameState.day):
+			_st["find_told"] = AData.cycle(GameState.day)
+			var nm := str(ItemDB.get_def(str(e.inst.id)).get("name", "piece"))
+			await VN.say("june", "Before you start poking about: I put something by for you. The %s, bottom of the vitrine. Nobody else in the county would have found it for your set." % nm, "smile")
 	await VN.finish()
 	busy = false
 	_check_time()
@@ -293,6 +304,7 @@ func _on_item(e: Dictionary, node: Control) -> void:
 		return
 	busy = true
 	ItemDB.record_price(str(e.inst.id), int(e.price), "antique")
+	GameState.specialist_peek(e.inst)
 	var asked := false
 	while true:
 		e.inst["ask_price"] = int(e.price)
@@ -518,6 +530,24 @@ func _check_time() -> void:
 		await VN.say("june", "That's the clock, dear. I lock up at nine sharp, and I mean sharp.", "neutral")
 		await VN.finish()
 		Router.goto("hub")
+
+## Closing time is enforced while you browse (not only after an action): a heads-up half an hour
+## before, then the owner calls time, rings up the basket and sends you home.
+var _closing_warned := false
+func _start_closing_watch() -> void:
+	var t := Timer.new()
+	t.wait_time = 0.5
+	t.autostart = true
+	t.timeout.connect(_closing_tick)
+	add_child(t)
+
+func _closing_tick() -> void:
+	var left := GameState.minutes_left_today()
+	if left <= 30 and left > 0 and not _closing_warned:
+		_closing_warned = true
+		Toast.show_toast("Albright's closes at 9 PM: %d minutes left." % left, "info", "clock", 3.5)
+	if left <= 0 and not VN.active and get_tree().get_nodes_in_group("patina_modal").is_empty():
+		_check_time()
 
 func _on_back() -> void:
 	if busy:

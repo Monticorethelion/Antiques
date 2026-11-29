@@ -117,6 +117,7 @@ static func buy(inst: Dictionary, price: int, source: String, reason: String) ->
 	inst["ask_price"] = 0
 	GameState.add_item(inst)
 	ItemDB.record_price(str(inst.id), price, source)
+	GameState.autosave(source + " checkout")
 	return true
 
 ## Draw a 5-point star.
@@ -180,12 +181,4 @@ static func rich(text: String, size := 20, width := 0.0, col := Palette.INK) -> 
 
 ## Dismiss every toast on screen (so a note doesn't follow you into another view or cover a face).
 static func clear_toasts() -> void:
-	var tree := Engine.get_main_loop() as SceneTree
-	for n in ["PatinaToasts", "PatinaToastsLow"]:
-		var layer = tree.root.get_node_or_null(n)
-		if layer == null:
-			continue
-		for box in layer.get_children():
-			for t in box.get_children():
-				if t.has_method("dismiss"):
-					t.dismiss()
+	Toast.clear_all()

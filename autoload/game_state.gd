@@ -36,6 +36,18 @@ extends Node
 ##   pending_events: Array                queued by end_day() for the hub to present (rent paid/missed,
 ##                                        grace expired, game over, season end)
 ##   autosave on day start (disabled under the screenshot/test harness)
+##
+## ---- Integration additions ------------------------------------------------------------------------
+##   autosave(why)                        mid-day save to slot 0 (app paused / Back-quit / venue checkout);
+##                                        no-op on the title screen, under the harness or after game over
+##   MORNING_SLOT (1) the latest morning, RENT_DAY_SLOT (2) the morning of the last rent day; both carry
+##                                        stats.run_id so the game-over card only offers this run's saves
+##   begin_trip(venue) ; jackpot_at(venue, d) -> bool   the jackpot curve: a guaranteed sleeper (5-20x its
+##                                        price) every 2-3 trips to the thrift / Swapline / estate sales,
+##                                        and on every thrift trip in week one
+##   book_worth() ; pace() -> {known, per_day, to_rent, cash_at_rent, rent, short}   hub "At this pace"
+##   give_starter_stock()                 Rosalind's six unpriced pieces (intro hook `starter_stock`)
+##   PARTIAL_RENT_FLOAT                   a short rent night takes the till down to $40, the rest is owed
 
 signal money_changed(v: int)
 signal time_changed(day: int, minute: int)
@@ -53,14 +65,18 @@ const SAVE_PATH := "user://save_%d.json"
 const SAVE_VERSION := 2
 const SEASON_DAYS := 84  # 12 weeks
 const GRACE_DAYS := 3
+const PARTIAL_RENT_FLOAT := 40   # a short rent night: Dot takes the till down to this and books the rest
 const STRIKE_CLEAR_WEEKS := 4   # weeks of on-time rent that wipe a late mark
 
 ## Reputation milestones and sales milestones that each award one perk point.
 ## Perk points: 1 to start + 4 reputation + 5 sales milestones + 2 story beats = 12 at most over the
 ## season, against a 61-point tree: choosing what you become is the point.
-const REP_MILESTONES := [30, 50, 70, 90]
-const SALES_MILESTONES := [1500, 4000, 8000, 14000, 22000]
+const REP_MILESTONES := [25, 50, 70, 90]
+const SALES_MILESTONES := [800, 3000, 7000, 14000, 22000]
 const START_PERK_POINTS := 1
+const MORNING_SLOT := 1
+const RENT_DAY_SLOT := 2
+const JACKPOT_VENUES := ["thrift", "online", "estate"]
 
 var player_name: String = "Sam"
 var money: int = 400
@@ -131,6 +147,7 @@ func new_game() -> void:
 	booth.resize(booth_size)
 	booth.fill("")
 	flags = {}
+	pad_booth()
 	relationships = {}
 	customers = {}
 	perks = []
@@ -141,6 +158,8 @@ func new_game() -> void:
 	listings = []
 	ledger = []
 	stats = _fresh_stats()
+	stats["run_id"] = "%d_%d" % [int(Time.get_unix_time_from_system()), randi() % 100000]
+	stats["worth_morning"] = money
 	rent_log = []
 	rent_owed = 0
 	rent_strikes = 0
@@ -282,6 +301,7 @@ func end_day() -> void:
 		if SM:
 			SM.catch_up()
 		_hustle_check()
+	_log_pace()
 	if rent_owed > 0 and ending_day >= rent_grace_until:
 		_grace_expired()
 	if ending_day % 7 == 0 and not bool(flags.get("game_over", false)):
@@ -297,10 +317,89 @@ func end_day() -> void:
 	if ending_day >= SEASON_DAYS and not bool(flags.get("season_over", false)) and not bool(flags.get("game_over", false)):
 		flags["season_over"] = true
 		pending_events.append({"type": "season_end"})
+	stats["worth_morning"] = book_worth()
 	day_started.emit(day)
 	time_changed.emit(day, minute)
 	if autosave_enabled and not bool(flags.get("game_over", false)):
 		save_game(0)
+		save_game(MORNING_SLOT)
+		if days_until_rent() == 0:
+			save_game(RENT_DAY_SLOT)
+
+## Mid-day autosave (slot 0, what Continue loads): the app going to the background, Back-to-quit, and
+## every venue checkout, so the OS killing the app never costs a day of buying and selling.
+func autosave(_why: String = "") -> void:
+	if not autosave_enabled or bool(flags.get("game_over", false)):
+		return
+	var rk := str(Router.current_key) if Router else ""
+	if rk == "" or rk == "title":
+		return
+	save_game(0)
+
+# --- pace (hub planner: "At this pace") ----------------------------------------
+## Cash plus what the stock in hand cost you: buying turns cash into stock without changing it, so a
+## day's change is what you actually made (sales over cost, minus fees and gas), before rent.
+func book_worth() -> int:
+	var w := money
+	for it in inventory:
+		w += maxi(0, int(it.get("paid", 0)))
+	return w
+
+func _log_pace() -> void:
+	var op := book_worth() - int(stats.get("worth_morning", 400))
+	var lg: Array = stats.get("pace_log", [])
+	lg.append(op)
+	if lg.size() > 7:
+		lg = lg.slice(lg.size() - 7)
+	stats["pace_log"] = lg
+
+## {known, per_day, to_rent (expected gain from now until rent night), cash_at_rent, rent, short}
+## The average of the last three days' operating result (rent left out), today counted as still to come
+## unless it's already done better than that.
+func pace() -> Dictionary:
+	var lg: Array = stats.get("pace_log", [])
+	var rent := next_rent()
+	if lg.is_empty():
+		return {"known": false, "per_day": 0, "to_rent": 0, "cash_at_rent": money, "rent": rent, "short": maxi(0, rent - money)}
+	var recent: Array = lg.slice(maxi(0, lg.size() - 3))
+	var tot := 0
+	for v in recent:
+		tot += int(v)
+	var per := int(round(float(tot) / float(recent.size())))
+	var today_so_far := book_worth() - int(stats.get("worth_morning", book_worth()))
+	var to_rent := per * days_until_rent() + maxi(0, per - today_so_far)
+	var cash := money + to_rent
+	return {"known": true, "per_day": per, "to_rent": to_rent, "cash_at_rent": cash, "rent": rent, "short": maxi(0, rent - cash)}
+
+# --- jackpot curve -----------------------------------------------------------
+## Called once when a sourcing visit actually starts (VenueGate.note_trip). Every 2-3 trips to the
+## thrift, Swapline or an estate sale, today's stock there hides one real sleeper (see jackpot_at).
+func begin_trip(venue: String) -> void:
+	var key := "%d:%s" % [day, venue]
+	var seen: Array = stats.get("trip_keys", [])
+	if seen.has(key):
+		return
+	seen.append(key)
+	if seen.size() > 16:
+		seen = seen.slice(seen.size() - 16)
+	stats["trip_keys"] = seen
+	stats["trips"] = int(stats.get("trips", 0)) + 1
+	if not JACKPOT_VENUES.has(venue) or int(stats.get("jackpot_day", -1)) == day:
+		return
+	var n := int(stats.get("trips_since_jackpot", 0)) + 1
+	stats["trips_since_jackpot"] = n
+	var coin := (day * 7 + venue.length() * 3 + n) % 2 == 0
+	# week one: every thrift trip hides a sleeper, so a beginner's first flips can actually pay
+	var first_week := venue == "thrift" and day <= 7
+	if first_week or n >= 3 or (n >= 2 and (coin or int(stats.get("jackpots", 0)) == 0)):
+		stats["jackpot_day"] = day
+		stats["jackpot_venue"] = venue
+		stats["trips_since_jackpot"] = 0
+		stats["jackpots"] = int(stats.get("jackpots", 0)) + 1
+
+## Does `venue`'s stock for day `d` carry today's guaranteed sleeper?
+func jackpot_at(venue: String, d: int) -> bool:
+	return int(stats.get("jackpot_day", -1)) == d and str(stats.get("jackpot_venue", "")) == venue
 
 func week() -> int:
 	return (day - 1) / 7 + 1
@@ -322,9 +421,13 @@ func _check_jobs() -> void:
 	workshop_jobs = still
 
 # --- rent --------------------------------------------------------------
-## $350 in week 1 rising to $600 by week 12 (rounded to $25); the good_tenant perk takes 10% off.
+## A soft ramp while you find your feet ($200, $275, then $350 in week 3), rising to $600 by week 12
+## (rounded to $25); the good_tenant perk takes 10% off.
+const RENT_RAMP := [200, 275]
 func rent_for_week(w: int) -> int:
-	var base := int(round((350.0 + 250.0 * clampf(float(w - 1) / 11.0, 0.0, 1.0)) / 25.0) * 25.0)
+	var base := int(round((350.0 + 250.0 * clampf(float(w - 3) / 9.0, 0.0, 1.0)) / 25.0) * 25.0)
+	if w >= 1 and w <= RENT_RAMP.size():
+		base = int(RENT_RAMP[w - 1])
 	if has_perk("good_tenant"):
 		base = int(round(base * 0.9 / 5.0) * 5.0)
 	return base
@@ -375,10 +478,16 @@ func _collect_rent(w: int) -> void:
 		rent_owed += amt
 		_game_over("rent")
 		return
-	rent_owed = amt
+	# Dot takes what's in the till toward it (leaving a little float for tomorrow's buying), so a
+	# near miss only leaves the shortfall owed.
+	var part := clampi(money - PARTIAL_RENT_FLOAT, 0, amt - 1)
+	if part > 0:
+		add_money(-part, "Rent: week %d (part)" % w)
+		stats["rent_paid"] = int(stats.get("rent_paid", 0)) + part
+	rent_owed = amt - part
 	rent_grace_until = day + GRACE_DAYS
 	flags["rent_missed_once"] = true
-	pending_events.append({"type": "rent_missed", "amount": amt, "week": w, "grace_until": rent_grace_until})
+	pending_events.append({"type": "rent_missed", "amount": amt, "paid": part, "owed": rent_owed, "week": w, "grace_until": rent_grace_until})
 
 func pay_rent_arrears() -> bool:
 	if rent_owed <= 0:
@@ -519,9 +628,37 @@ func add_item(inst: Dictionary) -> void:
 		acquired_log.append({"day": day, "id": str(inst.get("id", "")), "paid": int(inst.get("paid", 0)), "source": str(inst.get("source", "")), "uid": str(inst.uid)})
 		if acquired_log.size() > 400:
 			acquired_log = acquired_log.slice(acquired_log.size() - 400)
+	if inst.has("spec_read") and typeof(inst.spec_read) == TYPE_DICTIONARY and bool(inst.spec_read.get("preview", false)):
+		inst.erase("spec_read")   # a venue preview: the real read (tight appraisal, fake exposed) happens now
 	if not inst.has("spec_read") and not inst.has("hustle"):
 		_apply_read(inst)
 	inventory_changed.emit()
+
+## True while a piece sits on the workshop bench (cleaning / repair / restore job running). Pieces on the
+## bench can't be displayed, listed or sold anywhere until the job finishes.
+func is_on_bench(uid: String) -> bool:
+	if uid == "":
+		return false
+	for j in workshop_jobs:
+		if typeof(j) == TYPE_DICTIONARY and str(j.get("uid", "")) == uid:
+			return true
+	return false
+
+## Open display spots in the booth (booth_size + the booth's fixed extra spots, see booth_logic.gd).
+func booth_capacity() -> int:
+	var BL = load("res://scenes/booth/booth_logic.gd")
+	if BL:
+		return int(BL.capacity())
+	return booth_size
+
+## Pads `booth` with empty slots up to the booth's real capacity (so "x of N stocked" is right).
+func pad_booth() -> void:
+	var n := booth_capacity()
+	while booth.size() < n:
+		booth.append("")
+	for i in booth.size():
+		if booth[i] == null:
+			booth[i] = ""
 
 func remove_item(uid: String) -> void:
 	for i in inventory.size():
@@ -784,6 +921,26 @@ func specialist_preview(inst: Dictionary) -> Dictionary:
 		return {}
 	return {"perk": pk, "stamp": specialist_stamp(pk), "note": specialist_note(inst), "fake": not bool(inst.get("authentic", true))}
 
+## Venue inspect views call this before purchase: if an owned specialty covers the piece, it stamps
+## inst.spec_read = {perk, stamp, note, day, preview:true} (ItemCard shows it) and toasts the read once.
+## Returns specialist_preview(inst) ({} when no specialty covers it). add_item() replaces the preview
+## with the full read when the piece is bought.
+var _peeked: Dictionary = {}
+func specialist_peek(inst: Dictionary, toast := true) -> Dictionary:
+	if inst.is_empty():
+		return {}
+	var pv := specialist_preview(inst)
+	if pv.is_empty():
+		return {}
+	if not inst.has("spec_read"):
+		inst["spec_read"] = {"perk": pv.perk, "stamp": pv.stamp, "note": pv.note, "day": day, "preview": true}
+	var key := "%d:%s:%s" % [day, str(inst.get("uid", "")), str(inst.get("id", ""))]
+	if toast and not _peeked.has(key) and ResourceLoader.exists("res://ui/toast.gd"):
+		_peeked[key] = true
+		var T = load("res://ui/toast.gd")
+		T.show_toast("%s: %s" % [str(pv.stamp).capitalize(), str(pv.note)], "bad" if bool(pv.fake) else "story", "search", 5.0)
+	return pv
+
 func _apply_read(inst: Dictionary) -> void:
 	var pk := specialist_for(inst)
 	if pk == "":
@@ -915,7 +1072,7 @@ func _buyer_pick(cats: Array) -> Dictionary:
 		var def := ItemDB.get_def(str(it.get("id", "")))
 		if not cats.has(str(def.get("category", ""))) or bool(it.get("story", false)) or str(it.get("id", "")).begins_with("larkspur_"):
 			continue
-		if not bool(it.get("authentic", true)) or it.has("hustle"):
+		if not bool(it.get("authentic", true)) or it.has("hustle") or is_on_bench(str(it.get("uid", ""))):
 			continue
 		var v := ItemDB.market_value(it)
 		if v > bv:
@@ -985,6 +1142,8 @@ func accept_call() -> String:
 		if it.is_empty():
 			c["done"] = true
 			return "You no longer have it"
+		if is_on_bench(str(it.uid)):
+			return "It's on the workshop bench"
 		var nm := str(ItemDB.get_def(str(it.id)).get("name", "piece"))
 		ItemDB.record_price(str(it.id), int(c.price), "network")
 		remove_item(str(it.uid))
@@ -1118,6 +1277,7 @@ func _connect_vn() -> void:
 ##   force_open <venue> [day_offset]   opens a venue on a non-schedule day
 ##   lose_piece <id>                   removes one owned instance of id (story trade/sale)
 ##   sell_piece <id> <price>           removes one owned instance and pays
+##   starter_stock                     Rosalind's six unpriced pieces (give_starter_stock, once a run)
 func _on_vn_hook(name: String, args: Array) -> void:
 	match name:
 		"give_item":
@@ -1147,6 +1307,10 @@ func _on_vn_hook(name: String, args: Array) -> void:
 				if name == "sell_piece" and args.size() > 1:
 					add_money(int(args[1]), "Sold " + str(ItemDB.get_def(str(args[0])).get("name", args[0])))
 				refresh_story_flags()
+		"starter_stock":
+			var got := give_starter_stock()
+			if not got.is_empty():
+				Toast.show_toast("Rosalind's odds and ends: %d pieces in your stockroom" % got.size(), "good", "bag", 3.5)
 		"larkspur_count", "check_pieces":
 			refresh_story_flags()
 		"time":
@@ -1168,7 +1332,7 @@ func _on_vn_hook(name: String, args: Array) -> void:
 			load("res://scenes/hub/map_spotlight.gd").spotlight(str(args[0]) if args.size() > 0 else "off")
 		"show_piece":
 			if args.size() >= 1:
-				load("res://scenes/hub/piece_reveal.gd").present(str(args[0]))
+				_show_piece(str(args[0]))
 		"event":
 			# event <venue> <day> <event_id>: a story event on the map (forces the venue open that day)
 			if args.size() >= 3:
@@ -1181,6 +1345,19 @@ func _on_vn_hook(name: String, args: Array) -> void:
 				if not it.is_empty():
 					it["story"] = false
 					it["provenance"] = "Off the Kessler pallet at Second Chances. Karl Kessler's garage, Ridge Road."
+
+## A story close-up (piece_reveal.gd) over the VN. The VN carries on to the next line underneath, so hold
+## it as modal while the close-up is up: Auto / Skip (and stray taps) can't run lines past the player
+## while they're looking at the piece.
+func _show_piece(kind: String) -> void:
+	var vn := get_node_or_null("/root/VN")
+	var held := false
+	if vn and "_modal" in vn and not bool(vn._modal):
+		vn._modal = true
+		held = true
+	await load("res://scenes/hub/piece_reveal.gd").present(kind)
+	if held and is_instance_valid(vn):
+		vn._modal = false
 
 ## Benny's "barn find" signs: three repro enamel signs, listed on Swapline for real (P7's market).
 ## mode "joined": listed as barn finds at $45 (scam risk: a buyer may report it, see _hustle_check);
@@ -1230,6 +1407,40 @@ func _hustle_check() -> void:
 			pending_events.append({"type": "hustle_report", "amount": amt, "buyer": str(l.get("sold_to", "a buyer"))})
 	flags["hustle_reported"] = done
 
+## Rosalind's unpriced odds and ends (ch1 intro, `call starter_stock`): six modest, genuine pieces
+## worth ~$15-60 each, free stock so the first week has something to sell while you learn to buy.
+func give_starter_stock() -> Array:
+	if bool(flags.get("starter_stock", false)):
+		return []
+	flags["starter_stock"] = true
+	var r := RandomNumberGenerator.new()
+	r.seed = 4417
+	var used: Array = []
+	var out: Array = []
+	var cats := ["glass_ceramics", "kitchenware", "books_paper", "trinkets", "art", "toys", "clocks_tech", "tools_signs"]
+	var tries := 0
+	while out.size() < 6 and tries < 40:
+		tries += 1
+		var inst := ItemDB.roll_item("estate", r, {"min_value": 22, "max_value": 75, "no_story": true,
+			"exclude": used, "category": cats[tries % cats.size()], "size": ["s", "m"]})
+		if inst.is_empty():
+			continue
+		# roll_item falls back to the whole catalogue when a filter combination is empty: never hand
+		# out a story piece (the Larkspur Set) or something outside the modest range
+		var bv := int(ItemDB.get_def(str(inst.id)).get("base_value", 0))
+		if str(inst.id).begins_with("larkspur_") or bv < 22 or bv > 75 or used.has(str(inst.id)):
+			continue
+		used.append(str(inst.id))
+		inst["authentic"] = true
+		inst["condition"] = clampi(int(inst.condition), 55, 92)
+		inst["dirt"] = clampi(int(inst.dirt), 20, 60)
+		inst["paid"] = 0
+		inst["source"] = "estate"
+		inst["provenance"] = "From Rosalind's stockroom: one of the boxes under her bench, never priced."
+		add_item(inst)
+		out.append(inst)
+	return out
+
 func story_give(id: String, source: String = "estate", paid: int = 0) -> Dictionary:
 	var r := RandomNumberGenerator.new()
 	r.seed = hash(id) + day * 31
@@ -1277,7 +1488,9 @@ func save_info(slot: int = 0) -> Dictionary:
 	var d = JSON.parse_string(f.get_as_text())
 	if typeof(d) != TYPE_DICTIONARY:
 		return {}
-	return {"day": int(d.get("day", 1)), "money": int(d.get("money", 0)), "player_name": str(d.get("player_name", "")), "saved_at": str(d.get("saved_at", ""))}
+	return {"day": int(d.get("day", 1)), "money": int(d.get("money", 0)), "player_name": str(d.get("player_name", "")), "saved_at": str(d.get("saved_at", "")),
+		"run_id": str((d.get("stats", {}) as Dictionary).get("run_id", "")) if d.get("stats", {}) is Dictionary else "",
+		"rent_owed": int(d.get("rent_owed", 0))}
 
 ## JSON turns every number into a float; restore ints where other parts compare with ==.
 static func _intify(v: Variant) -> Variant:
@@ -1331,6 +1544,7 @@ func load_game(slot: int = 0) -> bool:
 			booth[i] = ""
 	flags = d.get("flags", {}); relationships = d.get("relationships", {}); customers = d.get("customers", {})
 	perks = d.get("perks", []); decor = d.get("decor", {}); decor_owned = d.get("decor_owned", [])
+	pad_booth()
 	notebook = d.get("notebook", {})
 	workshop_jobs = d.get("workshop_jobs", []); listings = d.get("listings", []); ledger = d.get("ledger", [])
 	stats = _fresh_stats()
@@ -1384,14 +1598,24 @@ func load_preset(name: String) -> void:
 			var r := RandomNumberGenerator.new()
 			r.seed = 42
 			var srcs := ["thrift", "antique", "estate", "online", "auction"]
-			for i in min(14, ids.size()):
+			var BL = load("res://scenes/booth/booth_logic.gd")
+			pad_booth()
+			var shown := 0
+			for i in min(20, ids.size()):
 				var inst: Dictionary = ItemDB.make_instance(ids[(i * 7) % ids.size()], srcs[i % 5], r)
 				if inst.is_empty():
 					continue
 				add_item(inst)
-				if i < 6:
-					booth[i] = inst.uid
-					inst.ask_price = max(5, ItemDB.market_value(inst))
+				# a stocked booth: most pieces out on display (best spot for each), a few left in the stockroom
+				# (never Rosalind's Larkspur pieces; the pegboard is left for hanging things placed by hand)
+				if i < 20 and shown < 13 and BL and not str(inst.id).begins_with("larkspur_"):
+					var slot := int(BL.best_free_slot(inst))
+					if slot >= 0 and str(BL.row_of(slot)) == "peg":
+						slot = -1
+					if slot >= 0:
+						booth[slot] = inst.uid
+						shown += 1
+						inst.ask_price = max(5, int(BL.nice(ItemDB.market_value(inst) * 1.08)))
 			# The opening scene hands over Rosalind's sugar bowl; the rich preset has found the creamer too.
 			var story_pieces := ["larkspur_sugar_bowl"] + (["larkspur_creamer"] if name == "rich" else [])
 			for pid in story_pieces:
@@ -1411,6 +1635,9 @@ func load_preset(name: String) -> void:
 				decor = {"floor_right": "fern", "desk_left": "radio"}
 		_:
 			push_warning("unknown preset " + name)
+	stats["worth_morning"] = book_worth()
+	if name != "new":
+		stats["pace_log"] = [60, 95, 80] if name == "midgame" else [240, 310, 280]
 	refresh_story_flags()
 	money_changed.emit(money)
 	inventory_changed.emit()

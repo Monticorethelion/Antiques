@@ -73,6 +73,11 @@ var _depth := 0                  # >0 while play() is running
 var _box_shown := false
 var _modal := false
 var _join := 0
+## true while choice cards are docked on the right: busts re-lay into the left half (see _relayout).
+var _aside := false
+## Bust x-fractions are squeezed into this range while choices are up, and scaled by ASIDE_SCALE.
+const ASIDE_RANGE := Vector2(0.02, 0.56)
+const ASIDE_SCALE := 0.92
 
 func _ready() -> void:
 	layer = 50
@@ -475,6 +480,7 @@ func close() -> void:
 	_floor.strength = 0.0
 	_box.modulate.a = 0.0
 	_choice.close()
+	_aside = false
 	set_skip(false)
 	set_auto(false)
 	if ui_hidden:
@@ -661,8 +667,18 @@ func _ask_internal(prompt: String, options: Array[String], speaker: String) -> i
 		history.append({"who": speaker, "name": meta.name, "color": meta.color, "text": _to_bb(prompt)})
 		line_shown.emit(speaker, _interp(prompt))
 	_box.show_continue = false
+	# with people on stage the cards dock on the right and the busts slide to the left half,
+	# so the choices never cover a face or torso
+	_choice.docked = not _stage_order().is_empty()
+	if _choice.docked:
+		_aside = true
+		_relayout()
 	_choice.open(options)
 	var idx: int = await _choice.chosen
+	if _aside:
+		_aside = false
+		if not _stage_order().is_empty():
+			_relayout()
 	history.append({"choice": true, "text": options[idx]})
 	choice_made.emit(idx, options[idx])
 	return idx
@@ -801,8 +817,14 @@ func _relayout(fresh: VNPortrait = null) -> Dictionary:
 	var vs := _root.size if _root.size.x > 0 else get_viewport().get_visible_rect().size
 	var ps := _stage_order()
 	var n := ps.size()
+	if n == 0:
+		return {}
 	var fr := _layout_fracs(n, ps[0].get_meta("pos", "center") if n == 1 else "center")
 	var sc: float = CROWD_SCALE[mini(n, CROWD_SCALE.size() - 1)]
+	if _aside:
+		for i in n:
+			fr[i] = lerpf(ASIDE_RANGE.x, ASIDE_RANGE.y, fr[i])
+		sc *= ASIDE_SCALE
 	var out := {}
 	var dur := 0.1 if skip_mode else 0.45
 	for i in n:

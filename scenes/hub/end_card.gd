@@ -1,6 +1,6 @@
 extends PModal
 ## End-of-run card (P8): "Closed for good" after a second missed rent, or the season-end report.
-## Closes with "title" | "load" | "continue".
+## Closes with "title" | "load" | "load_rent" | "load_auto" | "continue".
 
 var kind := "season"      # "season" | "game_over"
 var verdict := ""
@@ -68,10 +68,47 @@ func _build() -> void:
 	t.pressed.connect(func(): close("title"))
 	btns.add_child(t)
 	if over:
-		if GameState.has_save():
-			var l := BrassButton.make("Load last morning", "teal", 280)
+		# retry points from THIS run: the last morning, and the morning of the rent day you missed
+		# (the last morning alone can be a dead end if the arrears can't be earned in one day)
+		var rid := str(GameState.stats.get("run_id", ""))
+		var morning := GameState.save_info(GameState.MORNING_SLOT)
+		var rentday := GameState.save_info(GameState.RENT_DAY_SLOT)
+		var has_m := not morning.is_empty() and str(morning.get("run_id", "")) == rid
+		var has_r := not rentday.is_empty() and str(rentday.get("run_id", "")) == rid and int(rentday.get("day", 0)) < int(morning.get("day", 9999))
+		# no morning autosave (e.g. a run that never slept through a night): fall back to the last save
+		# of this run, the one Continue would load
+		var auto := GameState.save_info(0)
+		var has_a := not has_m and not auto.is_empty() and str(auto.get("run_id", "")) == rid
+		if has_m or has_r or has_a:
+			var hint := ""
+			if has_m:
+				hint = "Last morning (day %d): %s in hand, %s owed." % [int(morning.day), Palette.money_str(int(morning.money)), Palette.money_str(int(morning.get("rent_owed", 0)))]
+			elif has_a:
+				hint = "Last save (day %d): %s in hand, %s owed." % [int(auto.day), Palette.money_str(int(auto.money)), Palette.money_str(int(auto.get("rent_owed", 0)))]
+			if has_r:
+				hint += "  Rent day (day %d): %s in hand, before that rent fell due." % [int(rentday.day), Palette.money_str(int(rentday.money))]
+			hint += "\n[i]Continue on the title screen also picks up from your last save.[/i]"
+			var hl := para("[center]" + hint.strip_edges() + "[/center]", 18, 680)
+			body.add_child(hl)
+			body.move_child(hl, btns.get_index())
+		else:
+			var nl := para("[center][i]No save from this run to go back to. A new season starts from the title screen.[/i][/center]", 18, 680)
+			body.add_child(nl)
+			body.move_child(nl, btns.get_index())
+		if has_r:
+			btns.add_theme_constant_override("separation", 14)
+			t.custom_minimum_size.x = 190
+			var r := BrassButton.make("Back to rent day", "paper", 222)
+			r.pressed.connect(func(): close("load_rent"))
+			btns.add_child(r)
+		if has_m:
+			var l := BrassButton.make("Load last morning", "teal", 244)
 			l.pressed.connect(func(): close("load"))
 			btns.add_child(l)
+		elif has_a:
+			var la := BrassButton.make("Load last save", "teal", 236)
+			la.pressed.connect(func(): close("load_auto"))
+			btns.add_child(la)
 	else:
 		var k := BrassButton.make("Keep trading", "teal", 260)
 		k.pressed.connect(func(): close("continue"))

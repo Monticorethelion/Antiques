@@ -7,6 +7,7 @@ extends Control
 ## Router params (optional): {"no_travel": true} skips the 60-minute drive.
 ## Dev hooks for shot scripts: room_views, current_room, basket, snatch_speed, haggle, go_room(), checkout().
 
+const VenueGate := preload("res://scenes/hub/venue_gate.gd")
 const EData := preload("res://scenes/venues/estate/estate_data.gd")
 const RoomView := preload("res://scenes/venues/estate/room_view.gd")
 const HaggleView := preload("res://scenes/venues/estate/haggle_view.gd")
@@ -78,10 +79,11 @@ func _ready() -> void:
 	add_child(_top)
 	rng.seed = GameState.day * 977 + 5
 	fam = EData.family_for_day(GameState.day)
+	VenueGate.note_trip("estate")
 	stock = EData.stock(GameState.day, fam)
 	start_abs = GameState.abs_minute()
-	if GameState.flag("p5_estate_done_day") == GameState.day:
-		_closed_today()
+	# closed (no sale today / night / already done) or the story's Reyes sale takes over
+	if await VenueGate.gate(self, "estate"):
 		return
 	if not Router.params.get("no_travel", false):
 		GameState.advance_time(TRAVEL_MIN)
@@ -356,6 +358,7 @@ func story_button() -> String:
 	return "Ask Marisol"
 
 func _show_card(e: Dictionary) -> void:
+	GameState.specialist_peek(e.inst)
 	var inst: Dictionary = e.inst.duplicate()
 	var cap := "Marisol's tag · %s" % Palette.money_str(int(e.price))
 	if bool(e.attached):
@@ -585,6 +588,7 @@ func _pay(list: Array, price: int) -> void:
 	if saved > 0:
 		nt += " (tags said %s)" % Palette.money_str(tags)
 	notes.append(nt + ".")
+	GameState.autosave("estate checkout")
 	Toast.show_toast("Wrapped in newspaper and in the truck.", "good", "bag")
 
 # ------------------------------------------------------------------------------------------- leaving

@@ -172,6 +172,11 @@ func _build_menu() -> void:
 		add_child(note)
 		note.modulate.a = 0.0
 		create_tween().tween_property(note, "modulate:a", 1.0, 0.4).set_delay(1.2)
+	if not _continue_b.disabled:
+		# what Continue picks up: the day and the till, right on the button
+		var inf := GameState.save_info(0)
+		if not inf.is_empty():
+			_continue_b.text = "Continue · Day %d" % int(inf.day)
 	var foot := Palette.label("v0.1  ·  Larkspur Falls  ·  Season One", Palette.font_ui_bold, 15, Color(Palette.PAPER, 0.8) if _own_art else Palette.INK_SOFT)
 	foot.add_theme_color_override("font_shadow_color", Color(Palette.INK, 0.6 if _own_art else 0.0))
 	foot.add_theme_constant_override("shadow_offset_y", 1)

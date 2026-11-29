@@ -1,0 +1,311 @@
+extends "res://tools/test_base.gd"
+## Integration: a headless simulation of four in-game weeks of "typical" play, using the real venue
+## stock / pricing scripts, the real booth customer & valuation rules and GameState's day loop + rent.
+## Goal: rent should be challenging but achievable, and every source should have its own risk/reward
+## (thrift = cheap & noisy, antique = safe & thin, estate = good but not free, Swapline = risky bargains,
+## auction = blind, high variance). Prints a per-venue report.
+##
+## The simulated player is deliberately average: they judge value with noise (+-30%), can't see fakes
+## unless they're obvious, clean what they buy, tag at their estimate (+10%), run one booth shift a day
+## and keep a rent reserve.
+
+const TData := preload("res://scenes/venues/thrift/thrift_data.gd")
+const AntData := preload("res://scenes/venues/antique_store/antique_data.gd")
+const EData := preload("res://scenes/venues/estate/estate_data.gd")
+const SData := preload("res://scenes/venues/online/swap_data.gd")
+const AuData := preload("res://scenes/venues/auction/auction_data.gd")
+const BL := preload("res://scenes/booth/booth_logic.gd")
+
+var rng := RandomNumberGenerator.new()
+var report := {}   # venue -> {spent, value, n, fakes}
+var standouts := 0
+
+func _note(src: String, paid: int, inst: Dictionary) -> void:
+	if not report.has(src):
+		report[src] = {"spent": 0, "value": 0, "n": 0, "fakes": 0, "visits": 0}
+	var r: Dictionary = report[src]
+	r.spent += paid
+	r.value += ItemDB.market_value(inst)
+	r.n += 1
+	if not bool(inst.get("authentic", true)):
+		r.fakes += 1
+
+## What our average player thinks a piece is worth: a fake reads as genuine half the time.
+func perceived(inst: Dictionary) -> float:
+	var g := inst.duplicate()
+	if not bool(inst.get("authentic", true)) and rng.randf() < 0.5:
+		g["authentic"] = true
+	return float(ItemDB.market_value(g)) * rng.randf_range(0.7, 1.3)
+
+func reserve() -> int:
+	# keep enough for the coming rent, scaled by how close it is
+	var r := GameState.rent_for_week(GameState.week())
+	var d := GameState.days_until_rent()
+	return int(r * clampf(1.0 - d / 7.0, 0.25, 1.0))
+
+func budget() -> int:
+	return maxi(0, GameState.money - reserve())
+
+func acquire(inst: Dictionary, paid: int, src: String) -> void:
+	if not GameState.spend(paid, "Sim: " + src):
+		return
+	inst["paid"] = paid
+	inst["source"] = src
+	inst.erase("ask_price")
+	GameState.add_item(inst)
+	_note(src, paid, inst)
+
+func visit(src: String) -> void:
+	if not report.has(src):
+		report[src] = {"spent": 0, "value": 0, "n": 0, "fakes": 0, "visits": 0}
+	report[src].visits += 1
+	var d := GameState.day
+	GameState.begin_trip(src)   # the jackpot curve counts trips, exactly as VenueGate.note_trip does
+	match src:
+		"thrift":
+			GameState.advance_time(30 + 90)
+			var deal := TData.deal_for_day(d)
+			var stk: Dictionary = TData.stock(d)
+			var cands: Array = []
+			for st in ["shelves", "rack", "bin"]:
+				for e in stk[st]:
+					var p := TData.effective_price(e, deal)
+					var pv := perceived(e.inst)
+					if pv >= p * 2.2 and pv >= 8:
+						cands.append([pv / maxf(1.0, p), e, p])
+			cands.sort_custom(func(a, b): return a[0] > b[0])
+			for c in cands.slice(0, 5):
+				if int(c[2]) <= budget():
+					acquire(c[1].inst, int(c[2]), "thrift")
+		"antique":
+			GameState.advance_time(30 + 60)
+			var stk: Dictionary = AntData.stock(d)
+			var best: Array = []
+			for k in stk:
+				for e in stk[k]:
+					var pv := perceived(e.inst)
+					var pay := int(round(float(e.price) * lerpf(AntData.floor_frac(GameState.rel("june")), 1.0, 0.4)))
+					if pv >= pay * 1.15:
+						best.append([pv - pay, e, pay])
+			best.sort_custom(func(a, b): return a[0] > b[0])
+			for c in best.slice(0, 2):
+				if int(c[2]) <= budget():
+					acquire(c[1].inst, int(c[2]), "antique")
+		"estate":
+			GameState.advance_time(60 + 120)
+			var fam := EData.family_for_day(d)
+			var stk: Dictionary = EData.stock(d, fam)
+			var cands: Array = []
+			for e in stk.all:
+				var pv := perceived(e.inst)
+				if pv >= float(e.price) * 1.3:
+					cands.append([pv / float(e.price), e])
+			cands.sort_custom(func(a, b): return a[0] > b[0])
+			var basket: Array = []
+			for c in cands.slice(0, 5):
+				basket.append(c[1])
+			while not basket.is_empty():
+				# haggle lands a little above Marisol's floor
+				var pay := int(lerpf(EData.basket_floor(basket), EData.basket_ask(basket), 0.35))
+				if pay <= budget():
+					var tot_tag := 0
+					for e in basket:
+						tot_tag += int(e.price)
+					for e in basket:
+						acquire(e.inst, int(round(pay * float(e.price) / float(maxi(1, tot_tag)))), "estate")
+					break
+				basket.pop_back()
+		"online":
+			var ls: Array = SData.listings(d)
+			var bought := 0
+			for l in ls:
+				if bought >= 2:
+					break
+				var inst: Dictionary = l.inst
+				var pv := perceived(inst)
+				var pay := int(lerpf(SData.floor_price(l), int(l.price), 0.3))
+				if pv >= pay * 1.4 and pay <= budget():
+					GameState.advance_time(45 + 20)
+					if str(l.persona) == "flaky" and rng.randf() < 0.35:
+						continue   # ghosted / no-show
+					if str(l.persona) == "scammer" and rng.randf() < 0.5:
+						continue   # spotted the scam, walked away
+					acquire(inst, pay, "online")
+					bought += 1
+		"auction":
+			GameState.advance_time(60 + 120)
+			var day_d: Dictionary = AuData.make_day(d)
+			var bid_left := budget()
+			for u in day_d.units:
+				var tv := float(u.get("visible_value", u.true_value))
+				# the strongest rival's ceiling (as bid_view.gd works it out)
+				var top := 0.0
+				for id in day_d.rivals:
+					var rd: Dictionary = AuData.RIVALS[id]
+					var like := 1.15 if (rd.likes as Array).has(u.theme) else 0.85
+					top = maxf(top, minf(tv * rng.randf_range(0.38, 0.64) * like, float(rd.budget)))
+				var win := AuData.nice(top) + AuData.increment(AuData.nice(top))
+				# the player only sees the doorway: their read of the unit is very noisy
+				var guess := tv * rng.randf_range(0.5, 1.4)
+				tv = float(u.true_value)
+				if win <= guess * 0.6 and win <= bid_left:
+					GameState.spend(win, "Sim: auction unit")
+					var share := float(win) / maxf(1.0, tv)
+					for it in u.items:
+						if bool(it.get("standout", false)):
+							standouts += 1
+					for it in u.items:
+						var p := int(round(ItemDB.market_value(it) * share))
+						it["paid"] = p
+						it["source"] = "auction"
+						GameState.add_item(it)
+						_note("auction", p, it)
+					bid_left -= win
+					break
+
+## The workshop: clean everything grimy, repair the worst damage (time, not money).
+func workshop() -> void:
+	var n := 0
+	for it in GameState.inventory:
+		if n >= 4:
+			break
+		if int(it.get("dirt", 0)) > 25:
+			it["dirt"] = rng.randi_range(4, 12)
+			it["cleaned"] = true
+			n += 1
+		elif int(it.get("condition", 100)) < 60 and not bool(it.get("repaired", false)):
+			it["condition"] = mini(95, int(it.condition) + rng.randi_range(12, 25))
+			it["repaired"] = true
+			n += 1
+	GameState.advance_time(30 * n)
+
+## Stock the booth (best free slot for each piece), tag at the player's estimate +10%.
+func stock_booth() -> void:
+	BL.ensure_booth()
+	for it in GameState.inventory:
+		if BL.slot_of(str(it.uid)) >= 0 or GameState.is_on_bench(str(it.uid)):
+			continue
+		var s := BL.best_free_slot(it)
+		if s < 0:
+			continue
+		if not it.has("est"):
+			it["est"] = perceived(it)
+		it["ask_price"] = maxi(3, BL.nice(float(it.est) * 1.1))
+		GameState.booth[s] = str(it.uid)
+
+## One afternoon shift with the real customers: pick, valuation, haggle to their limit.
+func shift() -> Dictionary:
+	var ap := int(BL.appeal().score)
+	var visitors: Array = BL.shift_visitors(rng, ap)
+	var sold := 0
+	var take := 0
+	for cid in visitors:
+		var u := BL.pick_item(str(cid), rng, ap)
+		if u == "":
+			continue
+		var it := GameState.get_item(u)
+		var val := BL.valuation(str(cid), it, ap)
+		var ask := BL.ask_of(it)
+		var price := 0
+		if ask <= int(val.max):
+			price = ask
+		elif int(val.max) >= int(ask * 0.8):
+			price = BL.round_offer(float(val.max) * 0.97)
+		if price > 0:
+			BL.record_sale(str(cid), it, price)
+			sold += 1
+			take += price
+		else:
+			# a priced-out piece gets marked down a notch for tomorrow
+			it["ask_price"] = maxi(3, BL.nice(float(ask) * 0.92))
+	GameState.advance_time(240)
+	return {"sold": sold, "take": take, "visitors": visitors.size(), "appeal": ap}
+
+func run() -> void:
+	GameState.new_game()
+	rng.seed = 20261129
+	var log := []
+	var weekly_money := []
+	for day in range(1, 29):
+		var wd := GameState.weekday_index()
+		var src := ""
+		if wd in [4, 5] and (wd == 4 or rng.randf() < 0.5):
+			src = "estate"
+		elif wd in [2, 5]:
+			src = "auction"
+		else:
+			src = ["thrift", "online", "antique", "thrift", "online"][day % 5]
+		if budget() > 30:
+			visit(src)
+		workshop()
+		stock_booth()
+		var sh := shift()
+		log.append("day %2d %-8s money %5d  sold %d for %4d (%d visitors, appeal %d, %d items held)" % [day, src, GameState.money, sh.sold, sh.take, sh.visitors, sh.appeal, GameState.inventory.size()])
+		GameState.end_day()
+		if day % 7 == 0:
+			weekly_money.append(GameState.money)
+		if GameState.flag("game_over"):
+			break
+	for l in log:
+		print(l)
+	print("money at the end of each week: ", weekly_money)
+	for k in report:
+		var r: Dictionary = report[k]
+		print("%-8s visits %d  bought %2d  spent %5d  market value %5d  ratio %.2f  fakes %d" % [k, r.visits, r.n, r.spent, r.value, float(r.value) / maxf(1.0, r.spent), r.fakes])
+	var paid := 0
+	for r in GameState.rent_log:
+		if bool(r.get("paid", false)):
+			paid += 1
+	check(GameState.flag("game_over") != true, "the average player survives four weeks of rent")
+	check(paid >= 3, "rent paid on time most weeks (%d of 4)" % paid)
+	check(GameState.money < 12000, "but it's not a cakewalk: money stays modest after four weeks ($%d)" % GameState.money)
+	# takings grow with the booth's name: money keeps climbing past week 3 instead of levelling off
+	if weekly_money.size() >= 4:
+		check(int(weekly_money[3]) - int(weekly_money[2]) > 300, "week 4 still grows the bank ($%d -> $%d)" % [weekly_money[2], weekly_money[3]])
+	# the jackpot curve: a guaranteed sleeper every 2-3 trips to the thrift / Swapline / estates
+	var jtrips := 0
+	for k in ["thrift", "online", "estate"]:
+		if report.has(k):
+			jtrips += int(report[k].visits)
+	print("jackpots offered: %d over %d thrift/Swapline/estate trips; auction standouts won: %d" % [int(GameState.stats.get("jackpots", 0)), jtrips, standouts])
+	check(int(GameState.stats.get("jackpots", 0)) * 3 >= jtrips - 2, "a sleeper turns up at least every third trip")
+	# storage units pay on average (contents ~1.5-2x the hammer), most finds are keepers, and about one
+	# unit in four hides a standout
+	if report.has("auction") and int(report.auction.n) > 0:
+		var rau := float(report.auction.value) / float(maxi(1, report.auction.spent))
+		check(rau > 1.4 and rau < 2.9, "auction units pay ~1.5-2x what they hammer for (%.2f)" % rau)
+	var units := 0
+	var so_units := 0
+	var n_items := 0
+	var n_junk := 0
+	for d in range(3, 80, 7):
+		for u in AuData.make_day(d).units:
+			units += 1
+			if bool(u.get("jackpot", false)):
+				so_units += 1
+			for it in u.items:
+				n_items += 1
+				if AuData.is_junk(it):
+					n_junk += 1
+	print("auction units: %d, with a standout: %d, junk %d of %d finds" % [units, so_units, n_junk, n_items])
+	check(so_units * 6 >= units and so_units * 2 <= units, "about one unit in four hides a standout (%d of %d)" % [so_units, units])
+	check(n_junk * 2 < n_items, "most auction finds are worth carrying home (%d junk of %d)" % [n_junk, n_items])
+	# venue identities (value bought per dollar)
+	if report.has("antique") and int(report.antique.n) > 0:
+		var ra := float(report.antique.value) / float(report.antique.spent)
+		check(ra > 1.5 and ra < 2.3, "the antique store is the safe premium flip, ~1.6-2x (%.2f)" % ra)
+	if report.has("estate") and int(report.estate.n) > 0:
+		var re := float(report.estate.value) / float(report.estate.spent)
+		check(re > 1.1 and re < 2.6, "estate sales pay, but not absurdly (%.2f)" % re)
+	if report.has("thrift") and int(report.thrift.n) > 0:
+		check(float(report.thrift.spent) / float(report.thrift.n) < 40.0, "thrift buys are cheap")
+	# the estate tag is now well above ItemDB's old 0.6 markup
+	var fam := EData.family_for_day(5)
+	var stk: Dictionary = EData.stock(5, fam)
+	var tags := 0.0
+	var mvs := 0.0
+	for e in stk.all:
+		if not bool(e.attached):
+			tags += float(e.price)
+			mvs += float(ItemDB.market_value(e.inst))
+	check(tags / maxf(1.0, mvs) > 0.7, "Marisol tags near market (%.2f)" % (tags / maxf(1.0, mvs)))

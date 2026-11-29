@@ -11,7 +11,7 @@ label missed
 bg office 0.8
 show dot worried center
 "Dot is sitting at Rosalind's desk with the rent book open in front of her and her reading glasses pushed up into her hair."
-dot: You came up short last night.
+dot: You came up short last night. I took what was in the till and wrote the rest in the book.
 dot[thinking]: I'm not angry. I'm a landlady. Landladies don't get angry, they get *specific*.
 show dot neutral center close
 dot: Here's specific. You've got three days to make up what you owe. I'll carry it that long.

@@ -96,6 +96,29 @@ static func stock(day: int) -> Dictionary:
 		e2.inst = fake
 		e2.price = clampi(ItemDB.suggested_price(fake, "thrift"), 3, 40)
 		e2.sleeper = false
+	# the jackpot curve (GameState.begin_trip): every 2-3 trips one real sleeper hides in today's stock,
+	# stickered like the junk around it. Its marks, weight and wear read true for anyone who looks.
+	if GameState.jackpot_at("thrift", day):
+		var jr := RandomNumberGenerator.new()
+		jr.seed = day * 9157 + 5
+		var jst: String = "bin" if day % 3 != 1 else "shelves"
+		if (out[jst] as Array).is_empty():
+			jst = "shelves"
+		var cands: Array = []
+		for e in out[jst]:
+			if bool(e.inst.get("authentic", true)) and not bool(e.sleeper):
+				cands.append(e)
+		if not cands.is_empty():
+			var jf := {"exclude": used, "size": "s" if jst == "bin" else ["s", "m"]}
+			if jst == "shelves":
+				jf["category"] = ["glass_ceramics", "trinkets", "toys", "books_paper", "kitchenware", "tools_signs", "clocks_tech", "art", "jewelry"]
+			var jinst := ItemDB.roll_jackpot("thrift", jr, jf)
+			if not jinst.is_empty():
+				var je: Dictionary = cands[jr.randi() % cands.size()]
+				je.inst = jinst
+				je.price = ItemDB.jackpot_price(jinst, jr, 3, 40)
+				je.sleeper = true
+				je["jackpot"] = true
 	for st in out:
 		for e in out[st]:
 			# "lure": looks worth a second glance (keen_eye glints on these). Sleepers AND reproductions.

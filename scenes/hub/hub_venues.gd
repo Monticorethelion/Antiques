@@ -95,7 +95,7 @@ static func teaser(key: String, day: int = -1) -> String:
 			for u in GameState.booth:
 				if str(u) != "":
 					filled += 1
-			return "Booth: %d of %d slots stocked" % [filled, GameState.booth.size()]
+			return "Booth: %d of %d slots stocked" % [filled, GameState.booth_capacity()]
 	return ""
 
 ## A very short hook for the pin plate (fits ~26 characters of handwriting).
@@ -107,6 +107,11 @@ static func pin_teaser(key: String) -> String:
 		if str(t.get("at", "")) == key:
 			return str(t.text)
 	if GameState.minutes_left_today() <= 0:
+		return ""
+	if done_today(key):
+		for i in range(1, 8):
+			if GameState.weekday_index(GameState.day + i) in GameState.VENUE_SCHEDULE.get(key, []):
+				return "Next one %s" % Palette.weekday_short(GameState.day + i)
 		return ""
 	match key:
 		"estate":
@@ -134,11 +139,15 @@ static func pin_teaser(key: String) -> String:
 			for u in GameState.booth:
 				if str(u) != "":
 					filled += 1
-			return "Booth %d of %d stocked" % [filled, GameState.booth.size()]
+			return "Booth %d of %d stocked" % [filled, GameState.booth_capacity()]
 	return ""
 
 static func _sd() -> Script:
 	return load("res://scenes/hub/story_director.gd")
+
+## True once today's estate sale / auction has been visited (P5 sets p5_<key>_done_day at checkout).
+static func done_today(key: String) -> bool:
+	return key in ["estate", "auction"] and GameState.flag("p5_%s_done_day" % key) == GameState.day
 
 ## Short status for the map tag: [text, colour].
 static func status(key: String) -> Array:
@@ -146,6 +155,8 @@ static func status(key: String) -> Array:
 		return ["Home base", Palette.WOOD]
 	if GameState.minutes_left_today() <= 0:
 		return ["Closed for the night", Palette.DANGER]
+	if done_today(key):
+		return ["Done today", Palette.INK_SOFT]
 	if not GameState.venue_open(key):
 		var n := GameState.days_until_open(key)
 		return ["Opens %s" % Palette.weekday_short(GameState.day + n), Palette.ROSE.darkened(0.15)]

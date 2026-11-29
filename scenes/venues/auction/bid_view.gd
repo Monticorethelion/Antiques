@@ -287,7 +287,8 @@ func _build_controls() -> void:
 
 # ------------------------------------------------------------------------------------------- rivals
 func _init_rivals() -> void:
-	var tv := float(unit.get("true_value", 100))
+	# rivals bid on what they can see from the doorway (a standout boxed at the back is anyone's guess)
+	var tv := float(unit.get("visible_value", unit.get("true_value", 100)))
 	for id in rival_ids:
 		var d: Dictionary = AData.RIVALS[id]
 		var acc := float(d.acc)
@@ -295,10 +296,13 @@ func _init_rivals() -> void:
 		var like := 1.15 if d.likes.has(unit.theme) else 0.85
 		if d.style == "volume" and str(unit.size) in ["10x10", "10x15"]:
 			like *= 1.15
-		var app := rng.randf_range(0.42, 0.72)
+		# rivals leave room for their own margin: they stop around half of what they can see, so a won
+		# unit pays ~1.5-2x on average (the standout, when there is one, is on top)
+		var app := rng.randf_range(0.38, 0.64)
 		if id == "vivian" and bool(unit.get("jackpot", false)):
+			# Vivian has a nose for a standout: she pushes harder than what she can see justifies
 			app = 0.8
-			est = tv * rng.randf_range(0.92, 1.05)
+			est = tv * rng.randf_range(1.0, 1.15)
 		var budget := int(rival_state.get(id, {}).get("budget_left", int(d.budget)))
 		var mx := mini(int(est * like * app), budget)
 		R[id] = {"id": id, "d": d, "max": AData.nice(float(mx)), "out": false, "drop_at": -1.0, "bid_at": -1.0,
@@ -308,7 +312,7 @@ func _next_amount() -> int:
 	return ask if bid == 0 else bid + AData.increment(bid)
 
 func _open_bidding() -> void:
-	var tv := float(unit.get("true_value", 100))
+	var tv := float(unit.get("visible_value", unit.get("true_value", 100)))
 	ask = AData.nice(maxf(20.0, tv * rng.randf_range(0.12, 0.2)))
 	_gus_say(AData.gus_open(rng, ask), "smile")
 	_schedule_all()

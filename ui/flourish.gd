@@ -145,7 +145,10 @@ func _draw_calendar(p: Vector2) -> void:
 	# a second page peeking out behind
 	_canvas.draw_rect(Rect2(r.position + Vector2(7, 8), r.size), Color(Palette.INK, 0.18))
 	_canvas.draw_rect(Rect2(r.position + Vector2(4, 4), r.size), Palette.PAPER_DARK)
-	_draw_page(r, head, num, 1.0, false)
+	# today's number only shows once yesterday's page has peeled clear of it, so the two numbers
+	# never overlap (it used to read "2221" mid-tear)
+	var num_a := 1.0 if prev == "" else smoothstep(0.45, 0.95, _tear)
+	_draw_page(r, head, num, 1.0, false, num_a)
 	# binding rings
 	for bx in [-50.0, 0.0, 50.0]:
 		_canvas.draw_circle(Vector2(bx, r.position.y + 10), 6, Palette.INK)
@@ -155,12 +158,13 @@ func _draw_calendar(p: Vector2) -> void:
 		var t := _tear
 		var off := Vector2(t * 300.0, -t * 90.0 + t * t * 420.0)
 		var rot := deg_to_rad(-5.0 + t * 48.0)
-		var a := 1.0 - t * t
+		# the torn page stays opaque paper (it hides what's under it) and only fades at the end
+		var a := 1.0 - smoothstep(0.6, 1.0, t)
 		_canvas.draw_set_transform(p + off, rot, Vector2.ONE)
 		_draw_page(r, "", prev, a, true)
 		_canvas.draw_set_transform(Vector2.ZERO, 0, Vector2.ONE)
 
-func _draw_page(r: Rect2, head: String, num: String, a: float, torn: bool) -> void:
+func _draw_page(r: Rect2, head: String, num: String, a: float, torn: bool, num_a := 1.0) -> void:
 	if torn:
 		_canvas.draw_rect(Rect2(r.position + Vector2(5, 9), r.size), Color(Palette.INK, 0.16 * a))
 	_canvas.draw_rect(r, Color(Palette.PAPER_LIGHT, a))
@@ -184,7 +188,8 @@ func _draw_page(r: Rect2, head: String, num: String, a: float, torn: bool) -> vo
 	if num != "":
 		var nf: Font = Palette.font_title_black
 		var nw := nf.get_string_size(num, HORIZONTAL_ALIGNMENT_LEFT, -1, 104).x
-		_canvas.draw_string(nf, Vector2(-nw * 0.5, r.end.y - 44), num, HORIZONTAL_ALIGNMENT_LEFT, -1, 104, Color(Palette.INK, a))
+		if num_a > 0.0:
+			_canvas.draw_string(nf, Vector2(-nw * 0.5, r.end.y - 44), num, HORIZONTAL_ALIGNMENT_LEFT, -1, 104, Color(Palette.INK, a * num_a))
 	else:
 		PIcons.draw(_canvas, "calendar", Vector2(0, 20), 70, Color(Palette.INK, a))
 	if not torn:

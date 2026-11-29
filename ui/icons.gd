@@ -19,6 +19,8 @@ static func _pl(ci: CanvasItem, pts: Array, col: Color, w: float, s: float, c: V
 	ci.draw_polyline(p, col, w, true)
 
 static func _poly(ci: CanvasItem, pts: Array, col: Color, s: float, c: Vector2) -> void:
+	if s < 0.75 or pts.size() < 3 or col.a <= 0.0:
+		return
 	var p := PackedVector2Array()
 	for v in pts:
 		p.append(c + Vector2(v) * s)

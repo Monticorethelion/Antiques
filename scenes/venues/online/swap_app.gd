@@ -270,7 +270,8 @@ func _bottom_nav(active: String) -> void:
 			elif key == "inbox":
 				open_inbox()
 			else:
-				open_sell())
+				open_sell()
+				sell_pressed.emit())
 		_root.add_child(b)
 
 func chat_for(l: Dictionary) -> Dictionary:
@@ -404,6 +405,8 @@ func open_listing(l: Dictionary) -> void:
 	_clear()
 	_photo_variant = 0
 	ItemDB.record_price(str(l.shown_id), int(l.price), "online")
+	if not bool((l.inst as Dictionary).get("misdescribed", false)):
+		GameState.specialist_peek(l.inst)   # a specialty reads even a blurry photo
 	_status_bar(true)
 	_app_bar("Listing", true, "%.1f mi away" % float(l.dist))
 	var bar_h := 100.0
@@ -652,7 +655,7 @@ func open_sell() -> void:
 	t.size.x = W
 	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_root.add_child(t)
-	var d := _lbl("List pieces from your inventory and field offers. Listings are managed from your booth.", Palette.font_ui_semibold, 21, MUTED, W - 100)
+	var d := _lbl("List pieces from your inventory, answer buyers and take offers. Same app, same account.", Palette.font_ui_semibold, 21, MUTED, W - 100)
 	d.position = Vector2(50, STATUS_TOP + BAR_H + 210)
 	d.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_root.add_child(d)

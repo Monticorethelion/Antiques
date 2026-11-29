@@ -20,6 +20,10 @@ var fade_color := Color("#f6ecd6")
 var fade_px := 64.0
 ## Draw a small "more" chevron at the bottom edge while content continues below.
 var show_more_hint := true
+## Reserved strip at the page bottom: while content continues below it is solid paper (with a
+## feathered fade above it) and holds the "more" chevron, so the hint never sits on live text.
+## Overflowing lists get this much extra scroll room so their last row ends above the strip.
+var hint_h := 34.0
 var _fade: Control
 
 func _init() -> void:
@@ -53,21 +57,34 @@ func _draw_fade() -> void:
 		var a := clampf(scroll / 30.0, 0.0, 1.0)
 		_fade.draw_polygon(PackedVector2Array([Vector2(0, 0), Vector2(w, 0), Vector2(w, 22.0), Vector2(0, 22.0)]),
 			PackedColorArray([Color(solid, a), Color(solid, a), clear, clear]))
+	var band := _hint_band()
+	if band > 0.0:
+		# the reserved strip is opaque paper whenever the list overflows: rows scroll *under* the
+		# page edge (at the very end only the empty padding sits there), never under the hint
+		_fade.draw_rect(Rect2(0, size.y - band, w, band), solid)
 	if scroll < m - 1.0:
 		var b := clampf((m - scroll) / 30.0, 0.0, 1.0)
-		var y0 := size.y - fade_px
-		var ys := size.y - 26.0
+		var ys := size.y - maxf(band, 26.0)
+		var y0 := ys - (fade_px - 26.0 if band <= 0.0 else 40.0)
 		_fade.draw_polygon(PackedVector2Array([Vector2(0, y0), Vector2(w, y0), Vector2(w, ys), Vector2(0, ys)]),
 			PackedColorArray([clear, clear, Color(solid, b * 0.92), Color(solid, b * 0.92)]))
-		_fade.draw_rect(Rect2(0, ys, w, size.y - ys), Color(solid, b * 0.92))
+		if band <= 0.0:
+			_fade.draw_rect(Rect2(0, ys, w, size.y - ys), Color(solid, b * 0.92))
 		# "more below" affordance: a pencilled chevron + word, so overflow is obvious without a hover
-		if m > 8.0 and show_more_hint:
-			var cx := w * 0.5
+		if band > 0.0:
 			var col := Color(0.23, 0.16, 0.12, 0.7 * b)
-			var by := size.y - 12.0
+			_fade.draw_line(Vector2(14, ys + 0.5), Vector2(w - 14, ys + 0.5), Color(0.23, 0.16, 0.12, 0.12 * b), 1.0)
+			var cx := w * 0.5
+			var by := ys + band * 0.5 + 4.0
 			_fade.draw_polyline(PackedVector2Array([Vector2(cx - 60, by - 9), Vector2(cx - 50, by), Vector2(cx - 40, by - 9)]), col, 2.5, true)
 			_fade.draw_string(Palette.font_hand, Vector2(cx - 34, by + 2), "more", HORIZONTAL_ALIGNMENT_LEFT, -1, 22, col)
 			_fade.draw_polyline(PackedVector2Array([Vector2(cx + 30, by - 9), Vector2(cx + 40, by), Vector2(cx + 50, by - 9)]), col, 2.5, true)
+
+## Height of the reserved bottom strip (0 when the content fits or the hint is off).
+func _hint_band() -> float:
+	if not show_more_hint or content == null:
+		return 0.0
+	return hint_h if content.get_combined_minimum_size().y > size.y + 0.5 else 0.0
 
 func add_row(c: Control, cb: Callable = Callable()) -> void:
 	content.add_child(c)
@@ -95,7 +112,7 @@ func _ignore_mouse(n: Node) -> void:
 		_ignore_mouse(ch)
 
 func max_scroll() -> float:
-	return maxf(0.0, content.get_combined_minimum_size().y - size.y)
+	return maxf(0.0, content.get_combined_minimum_size().y + _hint_band() - size.y)
 
 func set_scroll(v: float) -> void:
 	scroll = clampf(v, 0.0, max_scroll())
@@ -112,8 +129,8 @@ func ensure_visible(c: Control) -> void:
 	var bot := top + c.size.y
 	if top < scroll:
 		set_scroll(top - 8)
-	elif bot > scroll + size.y:
-		set_scroll(bot - size.y + 8)
+	elif bot > scroll + size.y - _hint_band():
+		set_scroll(bot - size.y + _hint_band() + 8)
 
 func _gui_input(ev: InputEvent) -> void:
 	if ev is InputEventMouseButton:

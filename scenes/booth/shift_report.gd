@@ -50,7 +50,7 @@ func _build() -> void:
 			ledger.draw_string(Palette.font_hand, Vector2(30, 120), "No sales this time. Browsers aren't buyers —", HORIZONTAL_ALIGNMENT_LEFT, -1, 26, Palette.INK_SOFT)
 			ledger.draw_string(Palette.font_hand, Vector2(30, 156), "try fairer tags, cleaner pieces, or their favourites.", HORIZONTAL_ALIGNMENT_LEFT, -1, 26, Palette.INK_SOFT))
 	row.add_child(ledger)
-	var shown := mini(sales.size(), 6)
+	var shown := sales.size() if sales.size() <= 6 else 5   # the 6th row says "and N more"
 	for k in shown:
 		var s: Dictionary = sales[k]
 		var y := 44.0 + k * 56.0
@@ -77,13 +77,13 @@ func _build() -> void:
 		line.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		line.draw.connect(func():
 			line.draw_string(Palette.font_ui_bold, Vector2(70, 24), _fit_t(nm, 15, 316), HORIZONTAL_ALIGNMENT_LEFT, -1, 15, Palette.INK)
-			line.draw_string(Palette.font_hand, Vector2(70, 46), "to %s%s" % [BL.cname(str(s.cid)), tag], HORIZONTAL_ALIGNMENT_LEFT, -1, 20, Color("#2b4a7a"))
+			line.draw_string(Palette.font_hand, Vector2(70, 46), "to %s%s" % [BL.cname(str(s.cid)), tag], HORIZONTAL_ALIGNMENT_LEFT, -1, 22, Color("#2b4a7a"))
 			line.draw_string(Palette.font_hand, Vector2(438, 36), Palette.money_str(int(s.price)), HORIZONTAL_ALIGNMENT_CENTER, 78, 24, Palette.INK)
 			line.draw_string(Palette.font_hand, Vector2(516, 36), ("+" if pr >= 0 else "−") + Palette.money_str(absi(pr)), HORIZONTAL_ALIGNMENT_CENTER, 84, 24, Palette.MONEY if pr >= 0 else Palette.DANGER))
 		ledger.add_child(line)
 	if sales.size() > shown:
 		var more := Palette.label("… and %d more" % (sales.size() - shown), Palette.font_hand, 22, Palette.INK_SOFT)
-		more.position = Vector2(70, 380 - 34)
+		more.position = Vector2(70, 44 + 5 * 56 + 14)
 		ledger.add_child(more)
 	# --- totals -------------------------------------------------------------------------------------
 	var col := VBoxContainer.new()
@@ -114,9 +114,17 @@ func _build() -> void:
 	var buyers := {}
 	for s in sales:
 		buyers[str(s.cid)] = true
-	for cid in report.get("visitors", []):
-		faces.add_child(_face_chip(str(cid), buyers.has(str(cid)), (report.get("new_regulars", []) as Array).has(cid)))
+	var vis_list: Array = report.get("visitors", [])
+	var compact := vis_list.size() > 5
+	if compact:
+		faces.add_theme_constant_override("h_separation", 6)
+		faces.add_theme_constant_override("v_separation", 4)
+	for cid in vis_list:
+		faces.add_child(_face_chip(str(cid), buyers.has(str(cid)), (report.get("new_regulars", []) as Array).has(cid), compact))
 	col.add_child(faces)
+	var per_row := 6 if compact else 5
+	var rows := maxi(1, int(ceil(float(vis_list.size()) / float(per_row))))
+	var used := 150 + 10 + 18 + 10 + rows * (68 if compact else 84) + 10
 	var nr: Array = report.get("new_regulars", [])
 	var rq: Array = report.get("requests", [])
 	var news := ""
@@ -127,10 +135,15 @@ func _build() -> void:
 	for e in report.get("fulfilled", []):
 		news += "✓ Filled %s's request (+%s)\n" % [BL.cname(str(e.cid)), Palette.money_str(int(e.price))]
 	if news != "":
-		var nl := Palette.label(news.strip_edges(), Palette.font_hand, 22, Color("#2b4a7a"))
+		# the notes scroll inside what's left of the column, so the card never outgrows the screen
+		var nl := Palette.label(news.strip_edges(), Palette.font_hand, 20, Color("#2b4a7a"))
 		nl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		nl.custom_minimum_size.x = 330
-		col.add_child(nl)
+		nl.custom_minimum_size.x = 318
+		var sc := ScrollContainer.new()
+		sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+		sc.custom_minimum_size = Vector2(334, clampi(380 - used, 44, 200))
+		sc.add_child(nl)
+		col.add_child(sc)
 	# --- buttons -------------------------------------------------------------------------------------
 	var brow := HBoxContainer.new()
 	brow.alignment = BoxContainer.ALIGNMENT_CENTER
@@ -159,22 +172,24 @@ func _fit_t(t: String, fs: int, w: float) -> String:
 		t = t.substr(0, t.length() - 1)
 	return t + "…"
 
-func _face_chip(cid: String, bought: bool, newreg: bool) -> Control:
+func _face_chip(cid: String, bought: bool, newreg: bool, compact := false) -> Control:
 	var c := Control.new()
-	c.custom_minimum_size = Vector2(60, 76)
+	var w := 50.0 if compact else 60.0
+	var fs := 42.0 if compact else 52.0
+	c.custom_minimum_size = Vector2(w, 64 if compact else 76)
 	var face := TextureRect.new()
 	face.texture = RB.face_texture(cid)
 	face.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	face.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
-	face.size = Vector2(52, 52)
+	face.size = Vector2(fs, fs)
 	face.position = Vector2(4, 2)
 	if not bought:
 		face.modulate = Color(0.75, 0.72, 0.7)
 	c.add_child(face)
 	c.draw.connect(func():
-		c.draw_rect(Rect2(3, 1, 54, 54), Palette.MONEY if bought else Color(Palette.INK, 0.4), false, 2.5 if bought else 1.5)
-		c.draw_string(Palette.font_ui_bold, Vector2(0, 72), BL.cname(cid), HORIZONTAL_ALIGNMENT_CENTER, 60, 12, Palette.INK)
+		c.draw_rect(Rect2(3, 1, fs + 2, fs + 2), Palette.MONEY if bought else Color(Palette.INK, 0.4), false, 2.5 if bought else 1.5)
+		c.draw_string(Palette.font_ui_bold, Vector2(0, fs + 20), BL.cname(cid), HORIZONTAL_ALIGNMENT_CENTER, w, 12, Palette.INK)
 		if newreg:
-			c.draw_circle(Vector2(52, 6), 10, Palette.BRASS)
-			PIcons.draw(c, "star", Vector2(52, 6), 12, Palette.PAPER_LIGHT))
+			c.draw_circle(Vector2(fs, 6), 10, Palette.BRASS)
+			PIcons.draw(c, "star", Vector2(fs, 6), 12, Palette.PAPER_LIGHT))
 	return c

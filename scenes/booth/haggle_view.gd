@@ -42,6 +42,8 @@ var _finishing := false
 var _result: Dictionary = {}
 var _read_l: Label
 
+var _paid_l: Label
+
 func setup(c: String, it: Dictionary, n: Dictionary, seed_v: int = 0) -> void:
 	cid = c
 	inst = it
@@ -146,7 +148,8 @@ func _build_card() -> void:
 	ic.add_child(Palette.label("Your tag %s   ·   %s ≈ %s" % [Palette.money_str(int(neg.ask)), "Appraised" if str(kv.src) == "appraised" else "Guide", Palette.money_str(int(kv.value))], Palette.font_ui_semibold, 15, Palette.INK_SOFT))
 	var paid := int(inst.get("paid", 0))
 	if paid > 0:
-		ic.add_child(Palette.label("You paid %s" % Palette.money_str(paid), Palette.font_ui_semibold, 15, Palette.INK_SOFT))
+		_paid_l = Palette.label("You paid %s" % Palette.money_str(paid), Palette.font_ui_bold, 17, Palette.INK_SOFT)
+		ic.add_child(_paid_l)
 	_read_l = Palette.label("", Palette.font_hand, 19, BL.ccolor(cid).darkened(0.3))
 	_read_l.visible = false
 	ic.add_child(_read_l)
@@ -237,12 +240,12 @@ func _build_card() -> void:
 func _chip(t: String, icon: String) -> Control:
 	var c := Control.new()
 	var f: Font = Palette.font_ui_bold
-	var w := f.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x + 36
-	c.custom_minimum_size = Vector2(w, 26)
+	var w := f.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, 15).x + 38
+	c.custom_minimum_size = Vector2(w, 28)
 	c.draw.connect(func():
-		Palette.draw_round_rect(c, Rect2(Vector2.ZERO, c.custom_minimum_size), 13, Color(BL.ccolor(cid), 0.16), Color(BL.ccolor(cid), 0.7), 1.5)
-		PIcons.draw(c, icon, Vector2(14, 13), 14, BL.ccolor(cid).darkened(0.2))
-		c.draw_string(f, Vector2(26, 18), t, HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Palette.INK))
+		Palette.draw_round_rect(c, Rect2(Vector2.ZERO, c.custom_minimum_size), 14, Color(BL.ccolor(cid), 0.16), Color(BL.ccolor(cid), 0.7), 1.5)
+		PIcons.draw(c, icon, Vector2(15, 14), 15, BL.ccolor(cid).darkened(0.2))
+		c.draw_string(f, Vector2(28, 20), t, HORIZONTAL_ALIGNMENT_LEFT, -1, 15, Palette.INK))
 	return c
 
 # ---------------------------------------------------------------------------------------------
@@ -354,7 +357,22 @@ func _draw_pips() -> void:
 		if on:
 			_pips.draw_circle(c - Vector2(2.5, 2.5), 3, Palette.BRASS_LIGHT)
 
+## "You paid $25": the deal on the table against what the piece cost you, in red when it loses money.
+func _refresh_paid() -> void:
+	if _paid_l == null:
+		return
+	var paid := int(inst.get("paid", 0))
+	var on_table := int(neg.ask) if str(neg.state) == "instant" else int(neg.offer)
+	var d := on_table - paid
+	if d < 0:
+		_paid_l.text = "You paid %s  ·  %s would LOSE %s" % [Palette.money_str(paid), Palette.money_str(on_table), Palette.money_str(-d)]
+		_paid_l.add_theme_color_override("font_color", Palette.DANGER)
+	else:
+		_paid_l.text = "You paid %s  ·  %s clears +%s" % [Palette.money_str(paid), Palette.money_str(on_table), Palette.money_str(d)]
+		_paid_l.add_theme_color_override("font_color", Palette.MONEY.darkened(0.15))
+
 func _refresh() -> void:
+	_refresh_paid()
 	_counter_l.text = Palette.money_str(counter)
 	_mood_l.text = BL.mood_word(float(neg.mood))
 	var m := float(neg.mood)
@@ -460,7 +478,8 @@ func _on_counter() -> void:
 			return
 		"walk":
 			_portrait.shake(0.8)
-			await _say(cid, BL.line(cid, "insult", rng, _subs(counter)), "annoyed")
+			var key := "insult" if str(res.get("key", "insult")) == "insult" else "walk"
+			await _say(cid, BL.line(cid, key, rng, _subs(counter)), "annoyed")
 			_end({"outcome": "walked", "price": 0})
 			return
 		"final":
@@ -469,6 +488,8 @@ func _on_counter() -> void:
 		_:
 			history.append({"who": "them", "p": int(res.offer)})
 			await _say(cid, BL.line(cid, "counter", rng, _subs(int(res.offer))), str(res.expr))
+			if str(res.get("tell", "")) != "":
+				await _say("narr", str(res.tell))
 			if counter <= int(neg.offer):
 				_set_counter(int(neg.offer) + BL.step_for(int(neg.offer)))
 	busy = false

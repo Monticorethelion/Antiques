@@ -91,7 +91,7 @@ func _after_art() -> void:
 func _build() -> void:
 	var lvl := WS.tool_level("cleaning")
 	brush_r = 32.0 + 5.0 * lvl + (10.0 if GameState.has_perk("elbow_grease") else 0.0)
-	strength = 0.075 * (1.0 + 0.15 * lvl) * (1.3 if GameState.has_perk("elbow_grease") else 1.0)
+	strength = 0.075 * (1.0 + 0.15 * lvl) * (1.3 if GameState.has_perk("elbow_grease") else 1.0) * (1.0 + GameState.bonus("clean_speed"))
 	_known = GameState.flags.get("ws_cleaner_known", {})
 	rub_col = Color(ItemDB.art_layers(inst).chip)
 	cleaners = WS.cleaners_available()

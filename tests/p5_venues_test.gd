@@ -19,7 +19,7 @@ func run() -> void:
 			for it in u.items:
 				check(ItemDB.get_def(str(it.id)).size() > 0, "auction item %s exists" % it.id)
 			# the pile: dense, layered, everything of value hidden
-			var mins := {"5x5": 8, "5x10": 12, "10x10": 16, "10x15": 21}
+			var mins := {"5x5": 6, "5x10": 9, "10x10": 12, "10x15": 15}   # DESIGN §5: 6-14 finds, bigger for 10x15
 			check(u.items.size() >= int(mins[u.size]), "unit %s (%s) is crammed: %d items" % [u.label, u.size, u.items.size()])
 			check(u.objects.size() > u.items.size() / 3, "unit %s has plenty of containers (%d)" % [u.label, u.objects.size()])
 			var placed := {}
@@ -72,7 +72,7 @@ func run() -> void:
 	GameState.perks.append("silver_tongue")
 	check(EData.item_floor(e0) < f0, "silver_tongue gives more room")
 	GameState.perks.erase("silver_tongue")
-	check(EData.bundle_factor(5) < EData.bundle_factor(3) and EData.bundle_factor(3) < EData.bundle_factor(1), "bundle discounts")
+	check(EData.bundle_factor(8) < EData.bundle_factor(4) and EData.bundle_factor(4) < EData.bundle_factor(1), "bundle discounts")
 	# lines format with amounts
 	var rng := RandomNumberGenerator.new()
 	check(EData.line(rng, "final", 120).find("$120") >= 0, "final line names the price")

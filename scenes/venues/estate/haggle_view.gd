@@ -53,7 +53,7 @@ func setup(list: Array) -> void:
 func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_STOP
-	max_patience = 4 + (1 if GameState.has_perk("silver_tongue") else 0) + (1 if int(GameState.relationships.get("marisol", 0)) >= 5 else 0)
+	max_patience = 4 + (1 if GameState.has_perk("silver_tongue") else 0) + (1 if int(GameState.relationships.get("marisol", 0)) >= 5 else 0) + int(GameState.bonus("haggle_patience"))
 	patience = max_patience
 	var bg := TextureRect.new()
 	bg.texture = load("res://art/backgrounds/estate_house.svg")
@@ -573,7 +573,7 @@ func _draw_patience() -> void:
 	c.draw_string(Palette.font_hand, Vector2(16 + max_patience * 40, 56), w, HORIZONTAL_ALIGNMENT_LEFT, -1, 24, col.darkened(0.2))
 	c.draw_set_transform(Vector2.ZERO, 0, Vector2.ONE)
 
-## The bundle ladder: how much comes off for 2/3/4/5+ pieces (family pieces stay at their tag).
+## The bundle ladder: how much comes off for 2/4/6/8+ pieces (family pieces stay at their tag).
 func _draw_ladder() -> void:
 	var c := _ladder
 	var n := _non_attached().size()

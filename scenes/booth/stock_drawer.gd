@@ -93,8 +93,8 @@ func _make_tile(it: Dictionary) -> Control:
 		badge = "ON BENCH"
 		badge_col = Palette.WOOD
 	var faded := badge != ""
-	var art := BL.art(it, 88)
-	art.position = Vector2((TILE.x - 88) * 0.5, 14)
+	var art := BL.art(it, 76)
+	art.position = Vector2((TILE.x - 76) * 0.5, 14)
 	if faded:
 		art.modulate = Color(1, 1, 1, 0.55)
 	c.add_child(art)
@@ -117,7 +117,12 @@ func _make_tile(it: Dictionary) -> Control:
 		c.draw_arc(Vector2(30, 14), 6, 0, TAU, 14, Palette.INK, 1.4, true)
 		var nm := str(def.get("name", "?"))
 		var f: Font = Palette.font_ui_bold
-		c.draw_string(f, Vector2(8, 118), fit(f, nm, 13, TILE.x - 14), HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Palette.INK)
+		# the full name on up to two lines (phone-readable 15 px), only the second line ever trimmed
+		var nl := wrap2(f, nm, 15, TILE.x - 14)
+		var ny := 120.0 if nl.size() == 1 else 104.0
+		for ln in nl:
+			c.draw_string(f, Vector2(8, ny), ln, HORIZONTAL_ALIGNMENT_LEFT, -1, 15, Palette.INK)
+			ny += 16.0
 		# price line
 		var pt := ("Tag %s" % Palette.money_str(ask)) if ask > 0 else ("≈ %s" % Palette.money_str(int(kv.value)))
 		c.draw_string(Palette.font_hand, Vector2(8, 138), pt, HORIZONTAL_ALIGNMENT_LEFT, TILE.x - 14, 19, Palette.MONEY.darkened(0.2) if ask > 0 else Palette.INK_SOFT)
@@ -128,6 +133,22 @@ func _make_tile(it: Dictionary) -> Control:
 			c.draw_string(Palette.font_ui_black, br.position + Vector2(7, 13), badge, HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Palette.PAPER_LIGHT)
 		)
 	return c
+
+static func wrap2(f: Font, t: String, fs: int, w: float) -> Array:
+	if f.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x <= w:
+		return [t]
+	var words := t.split(" ")
+	var first := ""
+	var i := 0
+	while i < words.size():
+		var cand := (first + " " + words[i]).strip_edges()
+		if first != "" and f.get_string_size(cand, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x > w:
+			break
+		first = cand
+		i += 1
+	if i >= words.size():
+		return [fit(f, first, fs, w)]
+	return [fit(f, first, fs, w), fit(f, " ".join(words.slice(i)), fs, w)]
 
 static func fit(f: Font, t: String, fs: int, w: float) -> String:
 	if f.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x <= w:

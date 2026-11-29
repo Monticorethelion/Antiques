@@ -14,8 +14,8 @@ show dot center
 dot[laugh]: For some. For you it's the collection plate, and I'm the plate.
 jump rent
 label rent
-dot: Tonight, when you lock up, the week's rent comes out of your till. This week it's three hundred and fifty.
-if money>=350 -> covered
+dot: Tonight, when you lock up, the week's rent comes out of your till. This week it's two hundred. I went easy on you. It won't last.
+if money>=200 -> covered
 dot[worried]: And you're short. I can see it in your face and I can see it in your till.
 dot: You've got today. Sell something. Anything. Put a fair price on the shelf and talk to people like they're people.
 dot[thinking]: If you can't make it, we'll talk. I don't like those talks. Neither will you.

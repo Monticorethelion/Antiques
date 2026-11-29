@@ -276,7 +276,7 @@ func _draw_dress_front() -> void:
 
 func _add_item_node(i: int, it: Dictionary) -> BoothItem:
 	if int(it.get("ask_price", 0)) <= 0:
-		it.ask_price = int(BL.known_value(it).value)
+		it.ask_price = BL.default_ask(it)
 	var n := BoothItem.new()
 	n.setup(i, it)
 	item_layer.add_child(n)
@@ -304,6 +304,10 @@ func fill_shelves() -> void:
 		var u := str(it.get("uid", ""))
 		if BL.slot_of(u) >= 0 or BL.is_listed(u) or BL.on_bench(u):
 			continue
+		# the one-tap fill never puts Rosalind's Larkspur pieces (or other story keepsakes) up for sale;
+		# you can still shelve one by hand if you really mean to
+		if bool(it.get("story", false)) or str(it.get("id", "")).begins_with("larkspur_"):
+			continue
 		cand.append(it)
 	cand.sort_custom(func(a, b):
 		var sa := 0 if ["", "null"].has(str(ItemDB.get_def(str(a.id)).get("set_id", ""))) else 1
@@ -318,7 +322,7 @@ func fill_shelves() -> void:
 			continue
 		GameState.booth[i] = str(it.uid)
 		if int(it.get("ask_price", 0)) <= 0:
-			it.ask_price = int(BL.known_value(it).value)
+			it.ask_price = BL.default_ask(it)
 		n += 1
 	if n == 0:
 		BL.note("Nothing in the stockroom fits the open spots.", "info")
@@ -618,6 +622,10 @@ func place(uid: String, s: int) -> bool:
 	var it: Dictionary = GameState.get_item(uid)
 	if it.is_empty():
 		return false
+	if GameState.is_on_bench(uid):
+		BL.note("%s is still on the workshop bench." % ItemDB.display_name(it), "bad")
+		PSfx.play("error")
+		return false
 	if s >= GameState.booth.size():
 		_tap_empty_slot(s)
 		return false
@@ -640,7 +648,7 @@ func place(uid: String, s: int) -> bool:
 		GameState.booth[from] = ""
 	GameState.booth[s] = uid
 	if int(it.get("ask_price", 0)) <= 0:
-		it.ask_price = int(BL.known_value(it).value)
+		it.ask_price = BL.default_ask(it)
 	_refresh_all()
 	if items.has(s):
 		items[s].pop()
@@ -686,7 +694,7 @@ func _tap_empty_slot(s: int) -> void:
 			set_selected("")
 
 func expand_cost() -> int:
-	return 120 + 60 * maxi(0, GameState.booth_size - 8)
+	return 120 + 60 * maxi(0, GameState.booth_size - 8 - int(GameState.flags.get("bonus_booth_applied", 0)))
 
 func _offer_expand(s: int) -> void:
 	if s != GameState.booth.size() or s >= BL.MAX_SLOTS:
@@ -755,8 +763,12 @@ func open_swapline(uid: String = "") -> void:
 	_phone.compose_uid = uid
 	get_tree().root.add_child(_phone)
 	await _phone.closed
+	var browse: bool = is_instance_valid(_phone) and _phone.wants_browse
 	_phone = null
 	_refresh_all()
+	if browse:
+		# the app's Browse tab: the buying side of Swapline
+		Router.goto("venue_online")
 
 # =============================================================================================
 # SHIFT
@@ -871,6 +883,7 @@ func _end_shift() -> void:
 	PModal.root_add(m)
 	var res = await m.closed
 	mode = "curate"
+	GameState.autosave("shift")
 	shift_bar.visible = false
 	bottom_bar.visible = true
 	bottom_bar.modulate.a = 1.0

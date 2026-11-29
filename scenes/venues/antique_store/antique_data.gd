@@ -33,6 +33,7 @@ static func stock(day: int) -> Dictionary:
 	rng.seed = cyc * 4421 + 7
 	var out := {}
 	var used: Array = []
+	var find_id := june_find(cyc) if cycle(GameState.day) == cyc else ""
 	for d in DISPLAYS:
 		out[d] = []
 		var n: int = PLAN[d][0]
@@ -49,6 +50,10 @@ static func stock(day: int) -> Dictionary:
 				f.erase("category")
 				f.erase("size")
 				f["ids"] = WALL_HANG if i < 3 else WALL_CONSOLE
+			f["quality_bias"] = 0.08
+			# June's finder service: one showcase compartment holds a piece missing from a set you've started
+			if d == "vitrine" and i == 4 and find_id != "" and not used.has(find_id):
+				f = {"ids": [find_id], "allow_story": true, "quality_bias": 0.15}
 			var inst := ItemDB.roll_item("antique", rng, f)
 			if inst.is_empty() and f.has("set_id"):
 				f.erase("set_id")
@@ -56,7 +61,12 @@ static func stock(day: int) -> Dictionary:
 			if inst.is_empty():
 				continue
 			used.append(inst.id)
-			out[d].append({"key": "%s_%d_%d" % [d, cyc, i], "display": d, "inst": inst, "price": price_for(inst)})
+			var is_find: bool = d == "vitrine" and i == 4 and str(inst.id) == find_id
+			_certify(inst, rng, is_find)
+			var e := {"key": "%s_%d_%d" % [d, cyc, i], "display": d, "inst": inst, "price": price_for(inst)}
+			if is_find:
+				e["find"] = true
+			out[d].append(e)
 	# the back room: set pieces and the good stuff June keeps for friends
 	out["back"] = []
 	# (the good stuff: scarce-or-better, at least $90 of catalogue value, in fine condition; never the dull filler
@@ -74,16 +84,71 @@ static func stock(day: int) -> Dictionary:
 		inst["authentic"] = true
 		inst["condition"] = maxi(int(inst.condition), 84)
 		inst["dirt"] = mini(int(inst.dirt), 12)
+		_certify(inst, rng, false)
 		used.append(inst.id)
 		out.back.append({"key": "back_%d_%d" % [cyc, i], "display": "back", "inst": inst, "price": price_for(inst)})
 	return out
 
+## Integration economy pass 2: June is the premium source. Her tickets sit near 0.65 of market (ItemDB's
+## antique markup 1.15 x 0.56): she prices to move and to keep dealers coming back. Every piece is genuine,
+## in good order and comes appraised with her provenance ticket, and a good haggle takes another 15-25%
+## off, so a careful buyer lands about 1.6-2x on what they spend: the safe, big-ticket flip.
+const TICKET_K := 0.56
+
+## June's appraisal and provenance ticket: every piece leaves her shop certified genuine, with a tight
+## estimate (she knows her stock) and a line of where it came from.
+static func _certify(inst: Dictionary, rng: RandomNumberGenerator, is_find: bool) -> void:
+	inst["authentic"] = true
+	inst["repro_known"] = false
+	inst["condition"] = maxi(int(inst.get("condition", 100)), 70)
+	var mv := float(ItemDB.market_value(inst))
+	inst["est_low"] = maxi(1, Kit.nice(mv * 0.9))
+	inst["est_high"] = maxi(int(inst.est_low) + 1, Kit.nice(mv * 1.12))
+	inst["appraised"] = true
+	inst["appraised_by"] = "june"
+	if is_find:
+		inst["provenance"] = "June kept it back for you: 'For your %s. I remembered you were collecting.'" % str(ItemDB.get_set(str(ItemDB.get_def(str(inst.id)).get("set_id", ""))).get("name", "set"))
+	elif str(inst.get("provenance", "")) == "" or not str(inst.provenance).begins_with("June"):
+		inst["provenance"] = str(PROVENANCE[rng.randi() % PROVENANCE.size()])
+
+const PROVENANCE := [
+	"June's ticket: 'Ex-Calloway collection. Appraised and guaranteed.'",
+	"June's ticket: 'From the Whitcombe house sale, 1987. Genuine, signed for.'",
+	"June's ticket: 'Bought from a dealer in the city, with a typed receipt. Guaranteed period.'",
+	"June's ticket: 'From the old Main Street draper's, closed 1974. Appraised by me.'",
+	"June's ticket: 'Consigned by a retired schoolteacher in Ashby. Authentic. — J.A.'",
+	"June's ticket: 'Out of a Millbrook estate. I'd stake the shop on it.'",
+]
+
+## June's finder service, the store's exclusive: when you've started a set (own at least one genuine
+## piece but not all), she sets aside a piece you're missing for the next restock. Larkspur stays the
+## story's. Chosen once per 3-day cycle so the vitrine doesn't change under you. "" = nothing to find.
+static func june_find(cyc: int) -> String:
+	var key := "june_find_%d" % cyc
+	if GameState.stats.has(key):
+		return str(GameState.stats[key])
+	var pick := ""
+	var started: Array = []
+	for it in GameState.inventory:
+		var sid := str(ItemDB.get_def(str(it.get("id", ""))).get("set_id", ""))
+		if sid != "" and sid != "larkspur" and bool(it.get("authentic", true)) and not started.has(sid):
+			started.append(sid)
+	started.sort()
+	for sid in started:
+		var prog := ItemDB.set_progress(sid)
+		var miss: Array = prog.get("missing", [])
+		if not bool(prog.get("complete", false)) and not miss.is_empty():
+			pick = str(miss[cyc % miss.size()])
+			break
+	GameState.stats[key] = pick
+	return pick
 static func price_for(inst: Dictionary) -> int:
-	return maxi(20, Kit.nice(float(ItemDB.suggested_price(inst, "antique"))))
+	return maxi(20, Kit.nice(float(ItemDB.suggested_price(inst, "antique")) * TICKET_K))
 
 ## June's flexibility. Returns the lowest she'll go as a fraction of her ticket.
 static func floor_frac(rel: int) -> float:
-	var f := 0.84 - minf(float(maxi(rel, 0)), 8.0) * 0.012
+	# a fresh face can talk June down ~18%, an old friend ~25%
+	var f := 0.82 - minf(float(maxi(rel, 0)), 8.0) * 0.009
 	if GameState.has_perk("silver_tongue"):
 		f -= 0.05
 	return f
@@ -94,6 +159,7 @@ static func patience() -> int:
 		p += 1
 	if int(GameState.relationships.get("june", 0)) >= 5:
 		p += 1
+	p += int(GameState.bonus("haggle_patience"))
 	return p
 
 # ------------------------------------------------------------------------------------------ lines

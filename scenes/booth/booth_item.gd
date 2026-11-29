@@ -85,7 +85,9 @@ func setup(slot_i: int, it: Dictionary) -> void:
 	frac = content_frac(str(it.get("id", "")))
 	# CONTAIN: the visible piece fits inside its footprint, leaving the tag's lane on one side
 	var top_pad := 8.0 if hanging else 2.0
-	var avail := Vector2(size.x - TAG_INSET - 4.0, size.y - top_pad)
+	# a hanging piece stops a little short of its footprint's foot: the peg footprints dip into the top
+	# shelf's headroom, and a tall piece up there (a robot, a lamp) must not end up behind it
+	var avail := Vector2(size.x - TAG_INSET - 4.0, size.y - top_pad - (12.0 if hanging else 0.0))
 	var cap: float = SIZE_CAP.get(str(def.get("size", "m")), 140.0)
 	art_size = minf(cap, minf(avail.x / frac.size.x, avail.y / frac.size.y))
 	var cs := frac.size * art_size
@@ -113,6 +115,10 @@ func setup(slot_i: int, it: Dictionary) -> void:
 	tag.position = Vector2(px - TAG_PAPER.position.x, py)
 	tag.rotation = -0.04 if tag_side == "r" else 0.04
 	add_child(tag)
+	_pill = Control.new()
+	_pill.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_pill.draw.connect(_draw_margin)
+	add_child(_pill)
 
 func _art_pos() -> Vector2:
 	return content.position - frac.position * art_size
@@ -175,6 +181,8 @@ func _draw() -> void:
 		var sh := Color(0.16, 0.09, 0.05, 0.28 * (1.0 - 0.5 * lifted))
 		_ellipse(Vector2(cx + 4, size.y - 2), Vector2(w * 0.5, 6.0), sh)
 		_ellipse(Vector2(cx + 2, size.y - 1), Vector2(w * 0.34, 3.5), Color(sh, sh.a * 1.3))
+	if _pill:
+		_pill.queue_redraw()
 	if gaze > 0.01:
 		var c := content.get_center() - Vector2(0, lift)
 		var r := maxf(content.size.x, content.size.y) * 0.56 + sin(_t * 5.0) * 3.0
@@ -183,6 +191,31 @@ func _draw() -> void:
 		for i in 4:
 			var a := _t * 1.6 + i * TAU / 4.0
 			draw_circle(c + Vector2(cos(a), sin(a)) * (r + 1), 3.2, Color(Palette.PAPER_LIGHT, gaze))
+
+## A little pill under the tag: what this tag makes over what you paid (+$9 green, -$7 red).
+## Only you see it; it vanishes once the piece is sold.
+var show_margin := true
+var _pill: Control
+func _draw_margin() -> void:
+	if not show_margin or sold or tag == null:
+		return
+	var paid := int(inst.get("paid", 0))
+	if paid <= 0:
+		return
+	var d := BL.ask_of(inst) - paid
+	var txt := ("+" if d >= 0 else "-") + Palette.money_str(absi(d))
+	var f: Font = Palette.font_ui_black
+	var fs := 15
+	var w := f.get_string_size(txt, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x + 12.0
+	var tr := tag_rect()
+	# just above the tag's paper (over its string): shelf banners and set ribbons sit below tags
+	var c := Vector2(tr.get_center().x - position.x, tr.position.y - position.y - 21.0)
+	var r := Rect2(c.x - w * 0.5, c.y, w, 20.0)
+	r.position.x = clampf(r.position.x, 0.0, maxf(0.0, size.x - w))
+	var col := Palette.MONEY.darkened(0.1) if d >= 0 else Palette.DANGER
+	_pill.draw_rect(r, Color(col, 0.95))
+	_pill.draw_rect(r, Color(Palette.PAPER_LIGHT, 0.85), false, 1.5)
+	_pill.draw_string(f, Vector2(r.position.x + 6, r.position.y + 15.5), txt, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Palette.PAPER_LIGHT)
 
 func _ellipse(c: Vector2, r: Vector2, col: Color) -> void:
 	var pts := PackedVector2Array()

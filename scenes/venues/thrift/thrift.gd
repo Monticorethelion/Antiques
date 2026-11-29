@@ -7,6 +7,7 @@ extends Control
 ## Router params (optional): {"no_travel": true} skips the 30-minute drive.
 ## Dev hooks for shot scripts: stock, basket, view, views, open_station(), add_to_basket(), checkout().
 
+const VenueGate := preload("res://scenes/hub/venue_gate.gd")
 const Kit := preload("res://scenes/venues/thrift/p6_kit.gd")
 const TData := preload("res://scenes/venues/thrift/thrift_data.gd")
 const ShelfView := preload("res://scenes/venues/thrift/thrift_shelf_view.gd")
@@ -52,6 +53,7 @@ func _ready() -> void:
 		_st["day"] = GameState.day
 		_st["bought"] = []
 	deal = TData.deal_for_day(GameState.day)
+	VenueGate.note_trip("thrift")
 	stock = TData.stock(GameState.day)
 	for st in TData.STATIONS:
 		var keep: Array = []
@@ -80,9 +82,12 @@ func _ready() -> void:
 	if GameState.minutes_left_today() <= 0:
 		_closed()
 		return
+	if await VenueGate.gate(self, "thrift", false):
+		return
 	if not Router.params.get("no_travel", false):
 		GameState.advance_time(TRAVEL_MIN)
 		_top.refresh()
+	_start_closing_watch()
 	_arrive()
 
 # ------------------------------------------------------------------------------------------ arrival
@@ -212,6 +217,7 @@ func _on_item_tapped(e: Dictionary, _node: Control) -> void:
 		return
 	busy = true
 	Kit.clear_toasts()
+	GameState.specialist_peek(e.inst)   # an owned specialty reads the piece in your hands
 	var act: String = await Inspect.present(e, deal)
 	if act == "Into basket":
 		add_to_basket(e)
@@ -432,6 +438,7 @@ func checkout() -> void:
 			_st["rel_day"] = GameState.day
 			GameState.add_rel("ike", 1)
 		GameState.advance_time(5)
+		GameState.autosave("thrift checkout")
 		break
 	await VN.finish()
 	if not bought_now.is_empty():
@@ -487,6 +494,24 @@ func _check_time() -> void:
 		if not basket.is_empty():
 			await checkout()
 		Router.goto("hub")
+
+## Closing time is enforced while you browse (not only after an action): a heads-up half an hour
+## before, then the owner calls time, rings up the basket and sends you home.
+var _closing_warned := false
+func _start_closing_watch() -> void:
+	var t := Timer.new()
+	t.wait_time = 0.5
+	t.autostart = true
+	t.timeout.connect(_closing_tick)
+	add_child(t)
+
+func _closing_tick() -> void:
+	var left := GameState.minutes_left_today()
+	if left <= 30 and left > 0 and not _closing_warned:
+		_closing_warned = true
+		Toast.show_toast("Second Chances closes at 9 PM: %d minutes left." % left, "info", "clock", 3.5)
+	if left <= 0 and not VN.active and get_tree().get_nodes_in_group("patina_modal").is_empty():
+		_check_time()
 
 func _on_back() -> void:
 	if busy:

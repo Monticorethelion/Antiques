@@ -145,6 +145,22 @@ func _build() -> void:
 	if not bool(inst.get("authentic", true)) and inst.get("appraised", false):
 		var fk := Palette.label("Reproduction", Palette.font_ui_black, 15, Palette.DANGER)
 		est.add_child(fk)
+	# a specialist's read (GameState perks): small plum stamp by the estimate + their note in hand
+	var rd = inst.get("spec_read", null)
+	if rd is Dictionary and not rd.is_empty():
+		var stamp_txt := str(rd.get("stamp", "")).strip_edges().to_upper()
+		if stamp_txt != "":
+			est.add_child(_stamp(stamp_txt))
+		var note := str(rd.get("note", "")).strip_edges()
+		if note != "":
+			var nl := Label.new()
+			nl.text = note
+			nl.add_theme_font_override("font", Palette.font_hand)
+			nl.add_theme_font_size_override("font_size", 21)
+			nl.add_theme_color_override("font_color", Palette.PLUM)
+			nl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			nl.custom_minimum_size.x = 470
+			col.add_child(nl)
 	var prov := str(inst.get("provenance", ""))
 	if prov != "":
 		var pl := Label.new()
@@ -179,6 +195,31 @@ func _build() -> void:
 	panel.add_child(close_b)
 	close_b.set_anchors_preset(Control.PRESET_TOP_RIGHT)
 	_place_overlays.call_deferred(close_b)
+
+## Rubber-stamp look: plum double border, tilted, uppercase UI font that shrinks to fit.
+func _stamp(txt: String) -> Control:
+	var st := Control.new()
+	st.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var f: Font = Palette.font_ui_black
+	var fs := 13
+	while fs > 10 and f.get_string_size(txt, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x > 150:
+		fs -= 1
+	var tw := minf(f.get_string_size(txt, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x, 150.0)
+	st.custom_minimum_size = Vector2(tw + 22, 34)
+	st.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	st.draw.connect(func():
+		var r := Rect2(Vector2(4, 5), st.size - Vector2(8, 10))
+		st.draw_set_transform(st.size * 0.5, -0.06, Vector2.ONE)
+		r.position -= st.size * 0.5
+		var c := Color(Palette.PLUM, 0.88)
+		st.draw_rect(r, Color(Palette.PLUM, 0.07))
+		st.draw_rect(r, c, false, 2.0)
+		st.draw_rect(r.grow(-3), Color(c, 0.55), false, 1.0)
+		var asc := f.get_ascent(fs)
+		st.draw_string(f, Vector2(r.position.x + 7, r.get_center().y + asc * 0.5 - 2), txt,
+			HORIZONTAL_ALIGNMENT_LEFT, r.size.x - 12, fs, c)
+		st.draw_set_transform(Vector2.ZERO, 0, Vector2.ONE))
+	return st
 
 func _place_overlays(close_b: Control) -> void:
 	# MarginContainer would stretch these, so re-parent them onto the wrapper.

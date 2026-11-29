@@ -5,7 +5,9 @@ extends Control
 ##   var bar := TopBar.new(); bar.title = "Workshop"; bar.show_back = true
 ##   bar.back_pressed.connect(func(): Router.goto("hub")); add_child(bar)
 ## It anchors itself to the top of its parent (height 88). Call refresh() after editing GameState
-## fields directly (signals cover money/time).
+## fields directly (signals cover money/time). Chip widths are reserved from sample strings so the
+## row never jitters; with a title, the title takes all the free room. The bar is in the group
+## "vn_hide_under", so it fades out while a VN overlay is up.
 
 signal back_pressed()
 
@@ -17,6 +19,9 @@ const H := 88.0
 		if _title_l:
 			_title_l.text = v
 			_title_l.visible = v != ""
+			_fit_title.call_deferred()
+		if _spacer:
+			_spacer.visible = v == ""
 @export var show_back := false:
 	set(v):
 		show_back = v
@@ -24,6 +29,7 @@ const H := 88.0
 			_back.visible = v
 
 var _title_l: Label
+var _spacer: Control
 var _back: BrassButton
 var _money_chip: _Chip
 var _day_chip: _Chip
@@ -45,6 +51,19 @@ class _Chip extends Control:
 	var flash := 0.0
 	var flash_col := Palette.MONEY
 	var urgent := false
+	## Fixed width reserved from sample strings, so a ticking clock / counting cash never makes
+	## the row jitter. The chip only grows past it for unusually long text.
+	var reserve_w := 0.0
+
+	func reserve(samples_main: Array, samples_sub: Array) -> void:
+		var f: Font = Palette.font_ui_black
+		var w := 0.0
+		for m in samples_main:
+			w = maxf(w, f.get_string_size(str(m), HORIZONTAL_ALIGNMENT_LEFT, -1, 22).x)
+		for t in samples_sub:
+			w = maxf(w, Palette.font_ui_bold.get_string_size(str(t).to_upper(), HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x)
+		reserve_w = ceilf(w + 74)
+		custom_minimum_size.x = maxf(custom_minimum_size.x, reserve_w)
 
 	func _init() -> void:
 		mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -56,7 +75,9 @@ class _Chip extends Control:
 		var f: Font = Palette.font_ui_black
 		var w := f.get_string_size(m, HORIZONTAL_ALIGNMENT_LEFT, -1, 22).x
 		var w2 := Palette.font_ui_bold.get_string_size(s.to_upper(), HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x
-		custom_minimum_size.x = maxf(w, w2) + 74
+		var need := ceilf(maxf(w, w2) + 74)
+		if need > custom_minimum_size.x or custom_minimum_size.x > maxf(need, reserve_w):
+			custom_minimum_size.x = maxf(need, reserve_w)
 		queue_redraw()
 
 	func _process(delta: float) -> void:
@@ -90,6 +111,8 @@ class _Chip extends Control:
 
 func _init() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	# fades out while a VN overlay is up, so the HUD never ghosts through the blurred stage scrim
+	add_to_group("vn_hide_under")
 
 func _ready() -> void:
 	set_anchors_preset(Control.PRESET_TOP_WIDE)
@@ -119,11 +142,16 @@ func _ready() -> void:
 	_title_l.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	_title_l.custom_minimum_size.x = 80
 	_title_l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_title_l.resized.connect(_fit_title)
 	row.add_child(_title_l)
-	var spacer := Control.new()
-	spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	spacer.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	row.add_child(spacer)
+	_fit_title()
+	# the spacer only pushes the chips right when there's no title; with a title, the title label
+	# takes all the free room (two EXPAND_FILL siblings would split it and cut the title short)
+	_spacer = Control.new()
+	_spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_spacer.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_spacer.visible = title == ""
+	row.add_child(_spacer)
 	_money_chip = _mk_chip("coin", Palette.MONEY, 11)
 	_day_chip = _mk_chip("calendar", Palette.PLUM, 12)
 	_clock_chip = _mk_chip("clock", Palette.TEAL, 13)
@@ -131,6 +159,11 @@ func _ready() -> void:
 	_rent_chip = _mk_chip("rent", Palette.ROSE.darkened(0.15), 15)
 	for ch in [_money_chip, _day_chip, _clock_chip, _rep_chip, _rent_chip]:
 		row.add_child(ch)
+	_money_chip.reserve(["$8,888"], ["Cash"])
+	_day_chip.reserve(["Day 88"], ["Wed · Week 12"])
+	_clock_chip.reserve(["12:00 PM", "10:00 AM"], ["Closes 9 PM"])
+	_rep_chip.reserve(["100"], ["Reputation"])
+	_rent_chip.reserve(["$888"], ["Rent in 6 days"])
 	GameState.money_changed.connect(_on_money)
 	GameState.time_changed.connect(func(_d, _m): refresh())
 	if GameState.has_signal("day_started"):
@@ -139,6 +172,23 @@ func _ready() -> void:
 		GameState.connect("reputation_changed", func(_v): refresh())
 	_shown_money = GameState.money
 	refresh()
+
+## Shrink the title type (30 -> 22 px) before it would need an ellipsis.
+func _fit_title() -> void:
+	if _title_l == null or _title_l.text == "":
+		return
+	# never squeeze the title below what it needs at the smallest size (capped, so a long title
+	# still ellipsises instead of pushing the chips off screen)
+	var need := ceilf(Palette.font_title_bold.get_string_size(_title_l.text, HORIZONTAL_ALIGNMENT_LEFT, -1, 22).x) + 4.0
+	var mw := clampf(need, 80.0, 220.0)
+	if not is_equal_approx(_title_l.custom_minimum_size.x, mw):
+		_title_l.custom_minimum_size.x = mw
+	var avail := _title_l.size.x
+	var fs := 30
+	while fs > 22 and Palette.font_title_bold.get_string_size(_title_l.text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x > avail:
+		fs -= 2
+	if _title_l.get_theme_font_size("font_size") != fs:
+		_title_l.add_theme_font_size_override("font_size", fs)
 
 func _mk_chip(icon: String, col: Color, s: int) -> _Chip:
 	var c := _Chip.new()
@@ -149,16 +199,16 @@ func _mk_chip(icon: String, col: Color, s: int) -> _Chip:
 
 func refresh() -> void:
 	_money_chip.set_text(Palette.money_str(int(round(_shown_money))), "Cash")
-	_day_chip.set_text("Day %d" % GameState.day, "%s · Week %d" % [Palette.weekday(GameState.day), (GameState.day - 1) / 7 + 1])
+	_day_chip.set_text("Day %d" % GameState.day, "%s · Week %d" % [Palette.weekday_short(GameState.day), (GameState.day - 1) / 7 + 1])
 	_clock_chip.set_text(Palette.time_str(GameState.minute), "Closes 9 PM")
 	_last_rep = GameState.reputation
 	_rep_chip.meter = clampf(GameState.reputation / 100.0, 0, 1)
 	_rep_chip.set_text(str(GameState.reputation), "Reputation")
 	var dl := Palette.days_until_rent(GameState.day)
 	var amt := Palette.rent_for_week((GameState.day - 1) / 7 + 1)
-	var when := "due today" if dl == 0 else ("due tomorrow" if dl == 1 else "in %d days" % dl)
+	var when := "Rent due today" if dl == 0 else ("Rent tomorrow" if dl == 1 else "Rent in %d days" % dl)
 	_rent_chip.urgent = dl <= 1
-	_rent_chip.set_text(Palette.money_str(amt), "Rent " + when)
+	_rent_chip.set_text(Palette.money_str(amt), when)
 
 func _process(delta: float) -> void:
 	_poll += delta
@@ -166,6 +216,14 @@ func _process(delta: float) -> void:
 		_poll = 0.0
 		if GameState.reputation != _last_rep:
 			refresh()
+		# belt and braces: if anything wrote money / the clock without the signal, catch up
+		if (_money_tw == null or not _money_tw.is_running()) and int(round(_shown_money)) != GameState.money:
+			_on_money(GameState.money)
+		if _clock_chip and _seen_minute != GameState.minute + GameState.day * 1440:
+			_seen_minute = GameState.minute + GameState.day * 1440
+			refresh()
+
+var _seen_minute := -1
 
 func _on_money(v: int) -> void:
 	var diff := v - int(round(_shown_money))

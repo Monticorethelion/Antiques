@@ -1,8 +1,10 @@
 class_name VNChoiceMenu
 extends Control
-## Choice options as tappable paper cards. The stage gets a soft radial vignette plus a feathered
-## gradient that only starts below the characters' chins, and the cards stack just above the
-## dialogue box (chest height, clear of the faces), staggering in one by one.
+## Choice options as tappable paper cards, staggering in one by one just above the dialogue box.
+## With characters on stage (`docked` = true, set by VN) the cards dock in a column on the right
+## while VN slides the busts to the left half, so no face or torso is ever covered; a feathered
+## gradient darkens only the card column. With nobody on stage the cards stack centred, with a
+## soft radial vignette and a feathered gradient that starts above the first card.
 ## The picked card lights up brass and pops; the others drop away.
 ## Emits `chosen(index)` with the index into the list passed to open().
 
@@ -54,6 +56,9 @@ class ChoiceCard extends FaceButton:
 		f.draw_polyline(PackedVector2Array([Vector2(cx - 5, cy - 8), Vector2(cx + 3, cy), Vector2(cx - 5, cy + 8)]), Color(Palette.BRASS_DARK, 0.85), 3.0, true)
 
 const CARD_W := 600.0
+## Width of the cards when docked on the right, and their margin from the screen edge.
+const DOCK_W := 520.0
+const DOCK_MARGIN := 36.0
 const CARD_H := 70.0
 const GAP := 10.0
 ## Bottom of the card stack, measured up from the bottom of the screen (just above the box ribbon).
@@ -64,6 +69,9 @@ const FEATHER := 100.0
 
 var _dim := 0.0
 var _strip := Rect2()
+## true: dock the cards on the right (VN sets this when characters are on stage).
+var docked := false
+var _dock_x := 0.0
 
 func _init() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -93,6 +101,20 @@ static func _vignette() -> GradientTexture2D:
 func _draw() -> void:
 	if _dim <= 0.0:
 		return
+	if docked:
+		# faces stay lit on the left; only the card column on the right falls into soft shadow
+		draw_texture_rect(_vignette(), Rect2(Vector2.ZERO, size), false, Color(Palette.NIGHT, 0.3 * _dim))
+		var left := _dock_x - FEATHER * 1.4
+		var full := _dock_x - 12.0
+		var n := 12
+		for i in n:
+			var x0 := lerpf(left, full, float(i) / n)
+			var x1 := lerpf(left, full, float(i + 1) / n)
+			var c0 := Color(Palette.NIGHT, smoothstep(0.0, 1.0, float(i) / n) * 0.42 * _dim)
+			var c1 := Color(Palette.NIGHT, smoothstep(0.0, 1.0, float(i + 1) / n) * 0.42 * _dim)
+			draw_polygon(PackedVector2Array([Vector2(x0, 0), Vector2(x1, 0), Vector2(x1, size.y), Vector2(x0, size.y)]), PackedColorArray([c0, c1, c1, c0]))
+		draw_rect(Rect2(full, 0, size.x - full, size.y), Color(Palette.NIGHT, 0.42 * _dim))
+		return
 	# 1) full-screen radial vignette: edges and corners fall into warm shadow, faces stay lit
 	draw_texture_rect(_vignette(), Rect2(Vector2.ZERO, size), false, Color(Palette.NIGHT, 0.55 * _dim))
 	# 2) feathered gradient from just below the chins down to the box (no hard edges)
@@ -119,6 +141,7 @@ func open(options: Array) -> void:
 	PSfx.play("page", 1.1, -8.0)
 	create_tween().tween_method(_set_dim, 0.0, 1.0, 0.25)
 	var vs := size
+	var cw := DOCK_W if docked else CARD_W
 	var heights: Array = []
 	var total := 0.0
 	for i in options.size():
@@ -126,9 +149,10 @@ func open(options: Array) -> void:
 		card.text = str(options[i])
 		card.idx = i
 		card.seed = 300 + i * 17
+		card.custom_minimum_size = Vector2(cw, CARD_H)
 		card.pressed.connect(_on_pick.bind(i))
 		add_child(card)
-		card.size = Vector2(CARD_W, CARD_H)
+		card.size = Vector2(cw, CARD_H)
 		card.reset_size()
 		_cards.append(card)
 		var h := maxf(card.get_combined_minimum_size().y, CARD_H)
@@ -138,21 +162,25 @@ func open(options: Array) -> void:
 	# stack upward from just above the dialogue box, so the cards sit at chest height
 	var y := maxf(16.0, vs.y - STACK_BOTTOM - total)
 	_strip = Rect2(0, y - 24.0, vs.x, total)
+	_dock_x = vs.x - DOCK_MARGIN - cw
 	for i in _cards.size():
 		var card: ChoiceCard = _cards[i]
 		var h: float = heights[i]
-		card.custom_minimum_size = Vector2(CARD_W, h)
-		card.size = Vector2(CARD_W, h)
-		card.position = Vector2(roundf((vs.x - CARD_W) * 0.5), y)
+		card.custom_minimum_size = Vector2(cw, h)
+		card.size = Vector2(cw, h)
+		card.position = Vector2(roundf(_dock_x if docked else (vs.x - cw) * 0.5), y)
 		card.pivot_offset = card.size * 0.5
 		card.modulate.a = 0.0
-		var final_y := card.position.y
-		card.position.y += 26
+		var final_pos := card.position
+		if docked:
+			card.position.x += 40   # docked cards slide in from the right edge
+		else:
+			card.position.y += 26
 		card.scale = Vector2(0.96, 0.96)
 		var d := 0.08 + i * 0.09
 		var tw := card.create_tween().set_parallel(true)
 		tw.tween_property(card, "modulate:a", 1.0, 0.18).set_delay(d)
-		tw.tween_property(card, "position:y", final_y, 0.34).set_delay(d).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+		tw.tween_property(card, "position", final_pos, 0.34).set_delay(d).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 		tw.tween_property(card, "scale", Vector2.ONE, 0.3).set_delay(d).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 		y += h + GAP
 

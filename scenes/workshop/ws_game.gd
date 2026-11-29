@@ -302,6 +302,9 @@ func capture_after() -> void:
 func _snap() -> Texture2D:
 	if _closing or not is_inside_tree():
 		return null
+	# no frames are drawn headless (tests): don't leave a coroutine waiting on frame_post_draw forever
+	if DisplayServer.get_name() == "headless":
+		return null
 	# frame the piece itself (its visible bounds plus a little air), not the empty canvas around it
 	var side := clampf(maxf(item_bounds.size.x, item_bounds.size.y) * 1.16, 0.3, 1.0)
 	var uv0 := item_bounds.get_center() - Vector2(side, side) * 0.5

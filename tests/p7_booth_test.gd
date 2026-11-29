@@ -71,7 +71,7 @@ func run() -> void:
 	for k in 40:
 		var rr := RandomNumberGenerator.new()
 		rr.seed = k
-		var neg := BL.neg_start("mabel", cup, 60, rr)
+		var neg := BL.neg_start(["mabel", "priya", "walt", "celeste"][k % 4], cup, 60, rr)
 		check(int(neg.offer) <= int(neg.max), "opening offer under max")
 		var guard := 0
 		var price := int(cup.ask_price)
@@ -88,6 +88,7 @@ func run() -> void:
 				check(int(res.offer) <= int(neg.max), "final offer under max")
 		check(guard < 12, "negotiation terminates")
 	print("haggles won: ", won, " walked: ", walked)
+	check(walked >= 4 and won >= 10, "pushing a hard tag down slowly wins some, loses some to walk-outs (%d won, %d walked)" % [won, walked])
 	# insult ends it for a Knows-Their-Worth buyer
 	var rr2 := RandomNumberGenerator.new()
 	rr2.seed = 3

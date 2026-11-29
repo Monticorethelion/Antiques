@@ -19,7 +19,8 @@ uniform vec4 top_col : source_color = vec4(0.17, 0.19, 0.26, 1.0);
 uniform vec4 bot_col : source_color = vec4(0.12, 0.08, 0.06, 1.0);
 void fragment() {
 	// sample a blurred mip level, then smooth it with a small tent of taps (no ghost copies)
-	float lod = (1.6 + 1.6 * heavy) * amount;
+	// a lighter blur than before: busy HUD shapes melt into soft colour instead of ghosting
+	float lod = (1.3 + 1.2 * heavy) * amount;
 	vec2 px = SCREEN_PIXEL_SIZE * exp2(lod) * 0.75;
 	vec3 acc = vec3(0.0);
 	float ws = 0.0;

@@ -161,7 +161,10 @@ static func stock(day: int, fam: Dictionary) -> Dictionary:
 			inst["provenance"] = story + " (from %s)" % str(fam.short)
 			k += 1
 			var attached := rng.randf() < 0.22 or story.find("wouldn't sell") >= 0 or story.find("not for sale") >= 0
-			var price := ItemDB.suggested_price(inst, "estate")
+			# Integration economy pass: ItemDB's estate markup (0.6 of market) made estates a sure thing next to
+			# the other venues. Marisol tags near 0.85 of market; her floor, the bundle discount and haggling
+			# still bring a good basket to ~0.6 of market, so estates pay well but aren't free money.
+			var price := tag_price(ItemDB.suggested_price(inst, "estate"))
 			if attached:
 				# the family priced the pieces they love: the tag already leans high
 				price = int(round(price * 1.25 / 5.0)) * 5
@@ -171,7 +174,32 @@ static func stock(day: int, fam: Dictionary) -> Dictionary:
 			list.append(e)
 			all.append(e)
 		rooms[rid] = list
+	# the jackpot curve (GameState.begin_trip): the family priced one real treasure as a knick-knack
+	if GameState.jackpot_at("estate", day):
+		var jr := RandomNumberGenerator.new()
+		jr.seed = day * 5303 + 9
+		var cands: Array = []
+		for e in all:
+			if not bool(e.attached):
+				cands.append(e)
+		if not cands.is_empty():
+			var je: Dictionary = cands[jr.randi() % cands.size()]
+			var ji := ItemDB.roll_jackpot("estate", jr, {"size": _sizes_up_to(str(je.spot.max)), "exclude": used_ids.duplicate()})
+			if not ji.is_empty():
+				ji["provenance"] = "The family thought it was a reproduction and priced it with the knick-knacks. (from %s)" % str(fam.short)
+				je.inst = ji
+				je.price = ItemDB.jackpot_price(ji, jr, 5, 60)
+				ji["ask_price"] = je.price
+				je["jackpot"] = true
 	return {"rooms": rooms, "all": all}
+
+## Marisol's tag from ItemDB's estate suggestion (see stock()).
+const TAG_MARKUP := 1.3
+static func tag_price(suggested: int) -> int:
+	var v := float(suggested) * TAG_MARKUP
+	if v < 20.0:
+		return maxi(1, int(round(v)))
+	return int(round(v / 5.0)) * 5
 
 static func _sizes_up_to(m: String) -> Array:
 	match m:
@@ -192,7 +220,9 @@ static func item_floor(e: Dictionary) -> int:
 	return int(round(float(e.price) * k))
 
 ## Bundle discount by number of (non-family) pieces: big enough to see and to plan a basket around.
-const BUNDLE_STEPS := [[2, 0.05], [3, 0.10], [4, 0.14], [5, 0.18]]
+## Integration economy pass 3: the ladder runs to 8+ pieces so clearing a room is the deal (Marisol
+## wants the house empty by Sunday), not two careful picks.
+const BUNDLE_STEPS := [[2, 0.06], [4, 0.14], [6, 0.22], [8, 0.30]]
 
 static func bundle_off(n: int) -> float:
 	var off := 0.0

@@ -55,6 +55,7 @@ func run() -> void:
 	check(int(it.est_low) >= 80, "estimate rises after cleaning")
 	# scene loads directly and its buttons are wired
 	var sc: PackedScene = load("res://scenes/workshop/workshop.tscn")
+	GameState.set_flag("ws_intro_done")   # no first-visit scene: nothing left awaiting at exit
 	var ws = sc.instantiate()
 	tree.root.add_child(ws)
 	await frames(3)
@@ -62,5 +63,12 @@ func run() -> void:
 	check(ws.blocked_reason("appraise") == "", "can appraise at 10am")
 	GameState.minute = GameState.DAY_END
 	check(ws.blocked_reason("clean") != "", "lamp off after 9pm")
+	# click through any first-visit lines so no coroutine is left waiting at exit (ObjectDB leak)
+	for i in 60:
+		if not VN.active:
+			break
+		VN._advance()
+		await wait(0.1)
 	ws.queue_free()
 	await frames(2)
+	await wait(1.5)   # let the VN fade and the page sound finish before the test quits

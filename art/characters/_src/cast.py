@@ -358,7 +358,23 @@ def gus_mustache(d, C, ex):
         d.line(s, 1.6, op=0.4)
 
 
-def gus_hat(d, C):
+# The hat rides with the head, but on a big head-back tilt (laugh) it would swing up and over into
+# a tall, narrow silhouette that read as a different (top) hat. Counter-rotate it about the band so
+# every expression shows the same wide-brim hat at a near-level angle.
+# (deg, dx): dx nudges the brim back inside the canvas where the leaning pose pushes it off the left edge.
+GUS_HAT_LEVEL = {"laugh": (7, 14)}
+
+
+def gus_hat(d, C, expr="neutral"):
+    lv = GUS_HAT_LEVEL.get(expr)
+    if lv:
+        d.begin(transform="translate(%s 0) rotate(%s 310 236)" % (lv[1], lv[0]))
+    _gus_hat(d, C)
+    if lv:
+        d.end()
+
+
+def _gus_hat(d, C):
     hw = ("#8a5a3b", "#6a4229", "#4e2f1d", "#ad7b55")
     crown = smooth([(226, 236, 'c'), (222, 170), (234, 124), (268, 104), (298, 116), (330, 104), (372, 116),
                     (394, 160), (396, 230, 'c'), (310, 244)])
@@ -447,7 +463,7 @@ GUS = dict(
     brow="#d6d0c6", brow_w=13, jaw=1.0, chin=3, age=2, blush="#d06650", blush_k=1.3, neck_w=6, rim="#ffd29c",
     hairshadow=smooth([(200, 250), (300, 262), (420, 250), (420, 300), (380, 310), (300, 300), (220, 300)]),
     hair_back=gus_hair_back, body=gus_body, mustache=gus_mustache,
-    extras=lambda d, C, e: (gus_sideburn(d, C), gus_hat(d, C)),
+    extras=lambda d, C, e: (gus_sideburn(d, C), gus_hat(d, C, e)),
 )
 
 

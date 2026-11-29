@@ -70,12 +70,24 @@ static func listings(day: int) -> Array:
 		var t = deck[i]
 		deck[i] = deck[j]
 		deck[j] = t
+	var jack_left := true
 	for i in PER_DAY:
 		var persona: String = bag[i]
 		var f := {"exclude": used.duplicate(), "no_story": true}
 		if persona == "scammer":
 			f["min_rarity"] = 3
 		var inst := ItemDB.roll_item("online", rng, f)
+		# the jackpot curve: today one clueless seller has no idea what they've got
+		var jack := persona == "clueless" and jack_left and GameState.jackpot_at("online", day)
+		if jack:
+			var jr := RandomNumberGenerator.new()
+			jr.seed = day * 6151 + i
+			var ji := ItemDB.roll_jackpot("online", jr, {"exclude": used.duplicate()})
+			if not ji.is_empty():
+				inst = ji
+				jack_left = false
+			else:
+				jack = false
 		if inst.is_empty():
 			continue
 		used.append(inst.id)
@@ -102,6 +114,10 @@ static func listings(day: int) -> Array:
 				price = Kit.nice(shown_mv * rng.randf_range(0.3, 0.42))
 			"sentimental":
 				price = Kit.nice(mv * rng.randf_range(0.8, 1.0))
+		if jack:
+			var jr2 := RandomNumberGenerator.new()
+			jr2.seed = day * 6151 + i + 77
+			price = ItemDB.jackpot_price(inst, jr2, 5, 90)
 		price = maxi(5, price)
 		var names: Array = FIRST[persona]
 		var first: String = names[rng.randi() % names.size()]
@@ -235,7 +251,8 @@ static func new_chat(l: Dictionary) -> Dictionary:
 	return {"msgs": [], "ask": int(l.price), "agreed": 0, "status": "new", "mood": _mood0(str(l.persona)), "asked": {}, "offers": 0, "deposit": 0}
 
 static func _mood0(p: String) -> int:
-	return {"clueless": 4, "savvy": 3, "flaky": 3, "scammer": 6, "sentimental": 3}.get(p, 3)
+	# haggle_patience (office decor / perks) buys an extra round with every seller
+	return int({"clueless": 4, "savvy": 3, "flaky": 3, "scammer": 6, "sentimental": 3}.get(p, 3)) + int(GameState.bonus("haggle_patience"))
 
 ## Lowest price the seller will accept.
 static func floor_price(l: Dictionary) -> int:

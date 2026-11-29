@@ -7,6 +7,7 @@ extends Control
 ## Router params (optional): {"no_travel": true} skips the 60-minute drive (e.g. when the hub already charged it).
 ## Dev hooks for shot scripts: bid_speed, peek_seconds, current_view, units, results.
 
+const VenueGate := preload("res://scenes/hub/venue_gate.gd")
 const AData := preload("res://scenes/venues/auction/auction_data.gd")
 const PeekView := preload("res://scenes/venues/auction/peek_view.gd")
 const BidView := preload("res://scenes/venues/auction/bid_view.gd")
@@ -59,6 +60,7 @@ func _ready() -> void:
 		peek_seconds += 1.0
 	if GameState.has_perk("early_bird"):
 		peek_seconds += 1.0
+	VenueGate.note_trip("auction")
 	day_data = AData.make_day(GameState.day)
 	units = day_data.units
 	rivals = day_data.rivals
@@ -67,8 +69,8 @@ func _ready() -> void:
 	for u in units:
 		results.append({"status": "pending", "winner": "", "price": 0, "note": ""})
 	start_abs = GameState.abs_minute()
-	if GameState.flag("p5_auction_done_day") == GameState.day:
-		_closed_today()
+	# closed (not an auction day / night / today's sheet is done) or the story's Unit 31C takes over
+	if await VenueGate.gate(self, "auction"):
 		return
 	if not Router.params.get("no_travel", false):
 		GameState.advance_time(TRAVEL_MIN)
@@ -197,6 +199,7 @@ func _uncover_current(price: int) -> void:
 			haul_paid += cost
 	_add_items(r.kept, price, r.gut)
 	GameState.advance_time(int(r.minutes))
+	GameState.autosave("auction haul")
 	_top.refresh()
 	var dumped: Array = r.dumped
 	var kept: Array = r.kept

@@ -28,14 +28,36 @@ func rebuild() -> void:
 	if str(c.get("kind", "")) != "" and bool(c.get("accepted", false)):
 		notes.append({"text": "Took %s's call" % str(GameState.contact_def(str(c.branch)).get("name", "a contact")).get_slice(" ", 0), "col": Palette.PLUM, "icon": "speech"})
 	if GameState.venue_open("estate"):
-		notes.append({"text": "Estate sale today", "col": Color("#4f7a56"), "icon": "home"})
+		if HV.done_today("estate"):
+			notes.append({"text": "Estate sale: been and gone", "col": Palette.INK_SOFT, "icon": "home"})
+		else:
+			notes.append({"text": "Estate sale today", "col": Color("#4f7a56"), "icon": "home"})
 	if GameState.venue_open("auction"):
-		notes.append({"text": "Storage auction, 10 AM", "col": Palette.TEAL, "icon": "tag"})
+		if HV.done_today("auction"):
+			notes.append({"text": "Auction's over for today", "col": Palette.INK_SOFT, "icon": "tag"})
+		else:
+			notes.append({"text": "Storage auction, 10 AM", "col": Palette.TEAL, "icon": "tag"})
 	if GameState.decor_bonus("radio_tips") > 0:
 		notes.append({"text": HV.radio_tip(), "col": Palette.WOOD, "icon": "sound"})
 	var jobs := GameState.workshop_jobs.size()
 	if jobs > 0:
 		notes.append({"text": "%d job%s on the workbench" % [jobs, "" if jobs == 1 else "s"], "col": Palette.WOOD_DARK, "icon": "clock"})
+	# open requests and half-finished sets: the reasons to go out hunting today
+	if notes.size() < 4:
+		var BLg = load("res://scenes/booth/booth_logic.gd")
+		var reqs: Array = BLg.active_requests() if BLg else []
+		if not reqs.is_empty():
+			var r0: Dictionary = reqs[0]
+			var nm := str(ItemDB.get_def(str(r0.req.get("id", ""))).get("name", "something"))
+			notes.append({"text": "%s wants: %s (%s)" % [BLg.cname(str(r0.cid)), nm, BLg.deadline_text(r0.req)], "col": Palette.ROSE.darkened(0.2), "icon": "note"})
+	if notes.size() < 4:
+		for sid in ItemDB.sets():
+			if str(sid) == "larkspur":
+				continue
+			var prog := ItemDB.set_progress(str(sid))
+			if int(prog.count) > 0 and not bool(prog.complete):
+				notes.append({"text": "%s: %d of %d. June hunts the rest" % [str(ItemDB.get_set(str(sid)).get("name", "Set")).trim_prefix("The "), int(prog.count), int(prog.total)], "col": Palette.TEAL.darkened(0.1), "icon": "star"})
+				break
 	if notes.is_empty():
 		notes.append({"text": "A quiet day. Good for digging.", "col": Palette.INK_SOFT, "icon": "note"})
 	queue_redraw()
@@ -53,8 +75,8 @@ func _draw() -> void:
 	draw_string(Palette.font_title_bold, Vector2(18, 48), wd, HORIZONTAL_ALIGNMENT_LEFT, -1, 30, ink)
 	draw_string(Palette.font_ui_bold, Vector2(19, 72), ("DAY %d  ·  WEEK %d of 12" % [GameState.day, GameState.week()]), HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Palette.INK_SOFT)
 	# sun dial
-	var dial_c := Vector2(size.x * 0.5, 150)
-	var rad := 64.0
+	var dial_c := Vector2(size.x * 0.5, 142)
+	var rad := 60.0
 	var t := clampf(float(GameState.minute - GameState.DAY_START) / float(GameState.DAY_END - GameState.DAY_START), 0.0, 1.0)
 	var arc_pts := PackedVector2Array()
 	for i in 33:
@@ -85,34 +107,67 @@ func _draw() -> void:
 		draw_circle(sp, 9.5, Color("#f2b84a"))
 		draw_circle(sp + Vector2(-3, -3), 3.5, Color(1, 1, 1, 0.6))
 	var ts := Palette.time_str(GameState.minute)
-	var fw := Palette.font_ui_black.get_string_size(ts, HORIZONTAL_ALIGNMENT_LEFT, -1, 22).x
-	draw_string(Palette.font_ui_black, dial_c + Vector2(-fw * 0.5, -10), ts, HORIZONTAL_ALIGNMENT_LEFT, -1, 22, ink)
+	var fw := Palette.font_ui_black.get_string_size(ts, HORIZONTAL_ALIGNMENT_LEFT, -1, 20).x
+	draw_string(Palette.font_ui_black, dial_c + Vector2(-fw * 0.5, -8), ts, HORIZONTAL_ALIGNMENT_LEFT, -1, 20, ink)
 	var left := GameState.minutes_left_today()
 	var lt := ("%dh %02dm of daylight left" % [left / 60, left % 60]) if left > 0 else "Day's over: head home"
 	var lw := Palette.font_hand.get_string_size(lt, HORIZONTAL_ALIGNMENT_LEFT, -1, 19).x
-	draw_string(Palette.font_hand, dial_c + Vector2(-lw * 0.5, 22), lt, HORIZONTAL_ALIGNMENT_LEFT, -1, 19, Palette.ROSE.darkened(0.2) if left < 120 else Palette.INK_SOFT)
+	draw_string(Palette.font_hand, dial_c + Vector2(-lw * 0.5, 20), lt, HORIZONTAL_ALIGNMENT_LEFT, -1, 19, Palette.ROSE.darkened(0.2) if left < 120 else Palette.INK_SOFT)
 	# rent line
-	var y := 200.0
+	var y := 174.0
 	draw_line(Vector2(14, y), Vector2(size.x - 14, y), Color(Palette.TEAL, 0.2), 1.0)
 	var dl := GameState.days_until_rent()
 	var rent_txt := "Rent %s %s" % [Palette.money_str(GameState.next_rent()), "due TONIGHT" if dl == 0 else ("due tomorrow" if dl == 1 else "in %d days" % dl)]
 	PIcons.draw(self, "rent", Vector2(28, y + 21), 20, Palette.DANGER if dl <= 1 else Palette.ROSE)
 	draw_string(Palette.font_ui_bold, Vector2(44, y + 27), rent_txt, HORIZONTAL_ALIGNMENT_LEFT, size.x - 52, 15, Palette.DANGER if dl <= 1 else ink)
-	# notes
-	y += 44
-	draw_line(Vector2(14, y - 6), Vector2(size.x - 14, y - 6), Color(Palette.TEAL, 0.2), 1.0)
+	# the pace line: where this week is heading, so falling behind shows before rent night
 	var fnt: Font = Palette.font_hand
+	var pc := pace_text()
+	y += 34
+	var pcol: Color = pc[1]
+	for ln in _wrap(str(pc[0]), fnt, 18, size.x - 54):
+		draw_string(fnt, Vector2(44, y + 12), ln, HORIZONTAL_ALIGNMENT_LEFT, -1, 18, pcol)
+		y += 20
+	# notes: only whole notes are drawn (a note that won't fit is left for the notebook, never cut mid-word)
+	y += 6
+	draw_line(Vector2(14, y - 6), Vector2(size.x - 14, y - 6), Color(Palette.TEAL, 0.2), 1.0)
+	var bottom := size.y - 8
 	for n in notes:
-		if y > size.y - 26:
-			break
 		var lines := _wrap(str(n.text), fnt, 19, size.x - 54)
+		if y + lines.size() * 23 > bottom:
+			if n == notes[0]:
+				# the most urgent note always shows: squeeze it into what's left, ending on a whole word
+				var room := maxi(1, int((bottom - y) / 23.0))
+				if lines.size() > room:
+					lines = lines.slice(0, room)
+					lines[-1] = str(lines[-1]) + "…"
+			else:
+				continue
 		PIcons.draw(self, str(n.icon), Vector2(28, y + 12), 16, n.col)
 		for ln in lines:
-			if y > size.y - 26:
-				break
 			draw_string(fnt, Vector2(44, y + 19), ln, HORIZONTAL_ALIGNMENT_LEFT, -1, 19, n.col.darkened(0.1))
 			y += 23
 		y += 6
+
+## ["At this pace: +$X by Sunday, rent covered", colour]
+func pace_text() -> Array:
+	var p := GameState.pace()
+	var rent := int(p.rent)
+	if GameState.rent_owed > 0:
+		if GameState.money >= GameState.rent_owed:
+			return ["Cash covers the back rent: keep it till %s" % Palette.weekday_short(GameState.rent_grace_until), Palette.WOOD_DARK]
+		return ["Back rent first: %s short" % Palette.money_str(GameState.rent_owed - GameState.money), Palette.DANGER]
+	if not bool(p.known):
+		if GameState.money >= rent:
+			return ["Cash covers rent, %s to spare" % Palette.money_str(GameState.money - rent), Color("#4f7a56")]
+		return ["Rent needs %s more by Sunday" % Palette.money_str(rent - GameState.money), Palette.ROSE.darkened(0.2)]
+	var gain := int(p.to_rent)
+	var sign := "+" if gain >= 0 else "-"
+	var head := "At this pace: %s%s by Sunday" % [sign, Palette.money_str(absi(gain))]
+	if int(p.short) > 0:
+		return [head + ", %s short" % Palette.money_str(int(p.short)), Palette.DANGER]
+	var spare := int(p.cash_at_rent) - rent
+	return [head + ", %s spare" % Palette.money_str(spare), Color("#4f7a56") if spare >= rent * 0.25 else Palette.WOOD_DARK]
 
 func _wrap(text: String, fnt: Font, fs: int, width: float) -> Array:
 	var out: Array = []

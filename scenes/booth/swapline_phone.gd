@@ -10,19 +10,25 @@ signal closed()
 const BL := preload("res://scenes/booth/booth_logic.gd")
 const SW := preload("res://scenes/booth/swapline_market.gd")
 
-const CORAL := Color("#e2704f")
-const CORAL_D := Color("#b9543a")
-const DEEP := Color("#23303d")
-const CREAM := Color("#fff8ef")
+const SwapApp := preload("res://scenes/venues/online/swap_app.gd")
+
+## Brand colours: the same Swapline app as the buying side (scenes/venues/online/swap_app.gd).
+const CORAL := SwapApp.CORAL
+const CORAL_D := SwapApp.CORAL_D
+const DEEP := SwapApp.DEEP          # Swapline teal: status + app bar, dark buttons
+const TXT := SwapApp.TXT
+const CREAM := SwapApp.CREAM
 const MINT := Color("#5fae8c")
-const GREY := Color("#8b8f96")
-const LINE := Color("#eadfd2")
+const GREY := SwapApp.MUTED
+const LINE := SwapApp.LINE
 const BUBBLE := Color("#efe9e2")
 
 const PHONE := Rect2(452, 14, 392, 694)
 const SCREEN := Rect2(468, 52, 360, 620)
 
 var compose_uid := ""
+var from_buy := false          # opened from the Swapline buying screen (venue_online): Browse just closes
+var wants_browse := false      # the Browse tab was pressed: the opener should show the buying feed
 var page := "selling"          # selling | inbox | list | compose | listing | chat
 var cur_listing: Dictionary = {}
 var cur_thread: Dictionary = {}
@@ -103,7 +109,7 @@ func _build_side_notes() -> void:
 		for k in lines.size():
 			note.draw_string(Palette.font_hand, Vector2(18, 92 + k * 30), lines[k], HORIZONTAL_ALIGNMENT_LEFT, -1, 22, Color("#2b4a7a")))
 	_root.add_child(note)
-	var close_b := BrassButton.make("Put phone away", "wood", 250, 68)
+	var close_b := BrassButton.make("Back to browsing" if from_buy else "Put phone away", "wood", 250, 68)
 	close_b.icon_name = "close"
 	close_b.position = Vector2(920, 620)
 	close_b.pressed.connect(close)
@@ -151,31 +157,26 @@ func _draw_phone() -> void:
 func _draw_screen_chrome() -> void:
 	var s := _screen
 	Palette.draw_round_rect(s, Rect2(Vector2.ZERO, SCREEN.size), 24, CREAM)
-	# status bar
-	s.draw_string(Palette.font_ui_bold, Vector2(18, 20), Palette.time_str(GameState.minute), HORIZONTAL_ALIGNMENT_LEFT, -1, 14, DEEP)
+	# status bar + app bar in Swapline teal, exactly like the buying side of the app
+	Palette.draw_round_rect(s, Rect2(0, 0, SCREEN.size.x, 40), 24, DEEP)
+	s.draw_rect(Rect2(0, 20, SCREEN.size.x, 54), DEEP)
+	s.draw_string(Palette.font_ui_black, Vector2(22, 21), Palette.time_str(GameState.minute), HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Color.WHITE)
 	for k in 4:
-		s.draw_rect(Rect2(SCREEN.size.x - 78 + k * 6, 16 - k * 3, 4, 4 + k * 3), DEEP)
-	Palette.draw_round_rect(s, Rect2(SCREEN.size.x - 46, 8, 28, 13), 3, Color(0, 0, 0, 0), DEEP, 1.5)
-	s.draw_rect(Rect2(SCREEN.size.x - 43, 11, 17, 7), DEEP)
-	# app bar
-	s.draw_rect(Rect2(0, 28, SCREEN.size.x, 46), CORAL)
-	_draw_logo(s, Vector2(30, 51), 15)
-	s.draw_string(Palette.font_ui_black, Vector2(52, 60), "swapline", HORIZONTAL_ALIGNMENT_LEFT, -1, 24, CREAM)
-	var sub: String = {"selling": "Selling", "inbox": "Inbox", "list": "New listing", "compose": "New listing", "listing": "Listing", "chat": "Messages"}.get(page, "")
-	s.draw_string(Palette.font_ui_bold, Vector2(0, 58), sub, HORIZONTAL_ALIGNMENT_RIGHT, SCREEN.size.x - 16, 14, Color(CREAM, 0.85))
+		s.draw_rect(Rect2(SCREEN.size.x - 78 + k * 6, 16 - k * 3, 4, 4 + k * 3), Color.WHITE)
+	Palette.draw_round_rect(s, Rect2(SCREEN.size.x - 46, 8, 28, 13), 3, Color(0, 0, 0, 0), Color.WHITE, 1.5)
+	s.draw_rect(Rect2(SCREEN.size.x - 43, 11, 17, 7), Color.WHITE)
+	SwapApp._logo(s, Vector2(14, 33), 1.0)
+	s.draw_string(Palette.font_ui_black, Vector2(54, 61), "Swapline", HORIZONTAL_ALIGNMENT_LEFT, -1, 24, Color.WHITE)
+	var sub: String = {"selling": "Selling", "inbox": "Messages", "list": "New listing", "compose": "New listing", "listing": "Listing", "chat": "Messages"}.get(page, "")
+	s.draw_string(Palette.font_ui_bold, Vector2(0, 58), sub, HORIZONTAL_ALIGNMENT_RIGHT, SCREEN.size.x - 16, 15, Color(1, 1, 1, 0.8))
 	# tab bar background
 	s.draw_rect(Rect2(0, SCREEN.size.y - 66, SCREEN.size.x, 66), Color.WHITE)
 	s.draw_line(Vector2(0, SCREEN.size.y - 66), Vector2(SCREEN.size.x, SCREEN.size.y - 66), LINE, 1.5)
 
 static func _draw_logo(ci: CanvasItem, c: Vector2, r: float) -> void:
-	ci.draw_circle(c, r, CREAM)
-	# two swooping arrows chasing each other round the circle (a swap)
-	ci.draw_arc(c, r * 0.58, PI * 0.15, PI * 0.95, 14, CORAL, r * 0.22, true)
-	ci.draw_arc(c, r * 0.58, PI * 1.15, PI * 1.95, 14, DEEP, r * 0.22, true)
-	var a1 := c + Vector2(cos(PI * 0.95), sin(PI * 0.95)) * r * 0.58
-	ci.draw_colored_polygon(PackedVector2Array([a1 + Vector2(-r * 0.3, 0), a1 + Vector2(r * 0.3, 0), a1 + Vector2(0, -r * 0.38)]), CORAL)
-	var a2 := c + Vector2(cos(PI * 1.95), sin(PI * 1.95)) * r * 0.58
-	ci.draw_colored_polygon(PackedVector2Array([a2 + Vector2(-r * 0.3, 0), a2 + Vector2(r * 0.3, 0), a2 + Vector2(0, r * 0.38)]), DEEP)
+	# the one Swapline mark (coral tile, two chasing arrows), shared with the buying screens
+	var k := r / 16.0
+	SwapApp._logo(ci, c - Vector2(16, 16) * k, k)
 
 # =============================================================================================
 # widgets
@@ -284,42 +285,54 @@ func show_page(p: String) -> void:
 
 func _build_tabs() -> void:
 	var un := SW.unread_count()
-	var defs := [["selling", "Selling", "tag"], ["inbox", "Inbox" + (" (%d)" % un if un > 0 else ""), "speech"], ["list", "List item", "plus"]]
+	# one app: Browse (the buying feed) next to the selling tabs, same nav style as the buying screens
+	var defs := [["browse", "Browse", "search"], ["selling", "Selling", "tag"], ["inbox", "Messages", "speech"], ["list", "List item", "plus"]]
+	var tw := SCREEN.size.x / float(defs.size())
 	for d in defs:
 		var key: String = d[0]
 		var b := Button.new()
 		b.flat = true
 		b.focus_mode = Control.FOCUS_NONE
 		b.text = d[1]
-		b.custom_minimum_size = Vector2(SCREEN.size.x / 3.0, 66)
-		b.add_theme_font_override("font", Palette.font_ui_black)
-		b.add_theme_font_size_override("font_size", 14)
+		b.custom_minimum_size = Vector2(tw, 66)
+		b.add_theme_font_override("font", Palette.font_ui_bold)
+		b.add_theme_font_size_override("font_size", 13)
 		var on := page == key or (key == "selling" and page == "listing") or (key == "inbox" and page == "chat") or (key == "list" and page == "compose")
 		for k in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color"]:
 			b.add_theme_color_override(k, CORAL if on else GREY)
 		b.alignment = HORIZONTAL_ALIGNMENT_CENTER
-		b.vertical_icon_alignment = VERTICAL_ALIGNMENT_TOP
 		var ic := Control.new()
 		ic.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		ic.position = Vector2(SCREEN.size.x / 6.0 - 12, 4)
-		ic.size = Vector2(24, 24)
+		ic.position = Vector2(tw * 0.5 - 30, 5)
+		ic.size = Vector2(60, 26)
 		var icon: String = d[2]
-		ic.draw.connect(func(): PIcons.draw(ic, icon, Vector2(12, 12), 20, CORAL if on else GREY))
+		ic.draw.connect(func():
+			if on:
+				Palette.draw_round_rect(ic, Rect2(Vector2.ZERO, ic.size), 13, Color(CORAL, 0.14))
+			PIcons.draw(ic, icon, Vector2(30, 13), 20, CORAL if on else GREY))
 		b.add_child(ic)
 		b.add_theme_constant_override("h_separation", 0)
 		var sb := StyleBoxEmpty.new()
-		sb.content_margin_top = 26
+		sb.content_margin_top = 28
 		for st in ["normal", "hover", "pressed", "focus"]:
 			b.add_theme_stylebox_override(st, sb)
 		b.pressed.connect(func():
 			PSfx.play("blip", 1.3, -10)
+			if key == "browse":
+				wants_browse = true
+				close()
+				return
 			show_page(key))
 		_tabs.add_child(b)
 		if key == "inbox" and un > 0:
 			var dot := Control.new()
 			dot.mouse_filter = Control.MOUSE_FILTER_IGNORE
-			dot.position = Vector2(SCREEN.size.x / 6.0 + 10, 2)
-			dot.draw.connect(func(): dot.draw_circle(Vector2(6, 6), 6, CORAL))
+			dot.position = Vector2(tw * 0.5 + 8, 0)
+			var us := str(un)
+			dot.draw.connect(func():
+				dot.draw_circle(Vector2(9, 9), 9, CORAL)
+				var w := Palette.font_ui_black.get_string_size(us, HORIZONTAL_ALIGNMENT_LEFT, -1, 12).x
+				dot.draw_string(Palette.font_ui_black, Vector2(9 - w * 0.5, 13.5), us, HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color.WHITE))
 			b.add_child(dot)
 
 func _empty_note(v: VBoxContainer, title: String, txt: String) -> void:
@@ -327,7 +340,7 @@ func _empty_note(v: VBoxContainer, title: String, txt: String) -> void:
 	c.custom_minimum_size = Vector2(SCREEN.size.x, 260)
 	c.draw.connect(func():
 		_draw_logo(c, Vector2(SCREEN.size.x * 0.5, 80), 38)
-		c.draw_string(Palette.font_ui_black, Vector2(0, 160), title, HORIZONTAL_ALIGNMENT_CENTER, SCREEN.size.x, 19, DEEP)
+		c.draw_string(Palette.font_ui_black, Vector2(0, 160), title, HORIZONTAL_ALIGNMENT_CENTER, SCREEN.size.x, 19, TXT)
 		c.draw_multiline_string(Palette.font_ui_semibold, Vector2(30, 188), txt, HORIZONTAL_ALIGNMENT_CENTER, SCREEN.size.x - 60, 14, -1, GREY))
 	v.add_child(c)
 
@@ -380,7 +393,7 @@ func _listing_row(l: Dictionary) -> Button:
 	info.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	info.size = Vector2(SCREEN.size.x, 92)
 	info.draw.connect(func():
-		info.draw_string(Palette.font_ui_black, Vector2(96, 30), _fit(nm, 15, 220), HORIZONTAL_ALIGNMENT_LEFT, -1, 15, DEEP)
+		info.draw_string(Palette.font_ui_black, Vector2(96, 30), _fit(nm, 15, 220), HORIZONTAL_ALIGNMENT_LEFT, -1, 15, TXT)
 		if is_sold:
 			info.draw_string(Palette.font_ui_black, Vector2(96, 54), "SOLD · %s" % Palette.money_str(int(l.get("sold_price", 0))), HORIZONTAL_ALIGNMENT_LEFT, -1, 15, MINT)
 			info.draw_string(Palette.font_ui_semibold, Vector2(96, 76), "to @%s" % str(l.get("sold_to", "")), HORIZONTAL_ALIGNMENT_LEFT, -1, 15, GREY)
@@ -417,7 +430,7 @@ func _page_listing() -> void:
 	top.add_child(ph)
 	var nm := str(ItemDB.get_def(str(l.id)).get("name", l.id))
 	top.draw.connect(func():
-		top.draw_multiline_string(Palette.font_ui_black, Vector2(198, 34), nm, HORIZONTAL_ALIGNMENT_LEFT, 150, 16, 3, DEEP)
+		top.draw_multiline_string(Palette.font_ui_black, Vector2(198, 34), nm, HORIZONTAL_ALIGNMENT_LEFT, 150, 16, 3, TXT)
 		top.draw_string(Palette.font_ui_black, Vector2(198, 112), Palette.money_str(int(l.price)), HORIZONTAL_ALIGNMENT_LEFT, -1, 28, CORAL)
 		top.draw_string(Palette.font_ui_semibold, Vector2(198, 136), "%d views · %d watching" % [int(l.views), int(l.watchers)], HORIZONTAL_ALIGNMENT_LEFT, -1, 14, GREY)
 		top.draw_string(Palette.font_ui_semibold, Vector2(198, 156), "Listed %s ago · fee %s" % [SW.time_ago(int(l.listed_at)), Palette.money_str(int(l.fee))], HORIZONTAL_ALIGNMENT_LEFT, -1, 14, GREY))
@@ -479,11 +492,11 @@ func _thread_row(l: Dictionary, t: Dictionary) -> Button:
 	info.draw.connect(func():
 		_avatar(info, Vector2(36, 39), 22, t)
 		var unread := bool(t.get("unread", false))
-		info.draw_string(Palette.font_ui_black if unread else Palette.font_ui_bold, Vector2(70, 28), "@" + str(t.handle), HORIZONTAL_ALIGNMENT_LEFT, -1, 15, DEEP)
+		info.draw_string(Palette.font_ui_black if unread else Palette.font_ui_bold, Vector2(70, 28), "@" + str(t.handle), HORIZONTAL_ALIGNMENT_LEFT, -1, 15, TXT)
 		var prev := str(last.text)
 		if str(last.from) == "you":
 			prev = "You: " + prev
-		info.draw_string(Palette.font_ui_semibold, Vector2(70, 50), _fit(prev, 15, 210), HORIZONTAL_ALIGNMENT_LEFT, -1, 15, DEEP if unread else GREY)
+		info.draw_string(Palette.font_ui_semibold, Vector2(70, 50), _fit(prev, 15, 210), HORIZONTAL_ALIGNMENT_LEFT, -1, 15, TXT if unread else GREY)
 		var badge := ""
 		var bc := GREY
 		match st:
@@ -532,7 +545,7 @@ func _page_chat() -> void:
 	head.draw.connect(func():
 		head.draw_rect(Rect2(0, 0, SCREEN.size.x, 58), Color.WHITE)
 		_avatar(head, Vector2(88, 29), 18, t)
-		head.draw_string(Palette.font_ui_black, Vector2(114, 26), "@" + str(t.handle), HORIZONTAL_ALIGNMENT_LEFT, -1, 15, DEEP)
+		head.draw_string(Palette.font_ui_black, Vector2(114, 26), "@" + str(t.handle), HORIZONTAL_ALIGNMENT_LEFT, -1, 15, TXT)
 		head.draw_string(Palette.font_ui_semibold, Vector2(114, 45), _fit("%s · listed %s" % [str(ItemDB.get_def(str(l.id)).get("name", "")), Palette.money_str(int(l.price))], 14, 176), HORIZONTAL_ALIGNMENT_LEFT, -1, 14, GREY)
 		head.draw_line(Vector2(0, 57), Vector2(SCREEN.size.x, 57), LINE, 1))
 	var back := _back_button()
@@ -607,7 +620,7 @@ func _bubble(m: Dictionary, t: Dictionary) -> Control:
 		var x := 14.0 if from == "them" else SCREEN.size.x - bw - 14.0
 		var r := Rect2(x, 0, bw, bh)
 		Palette.draw_round_rect(c, r, 16, BUBBLE if from == "them" else CORAL)
-		c.draw_multiline_string(f, Vector2(x + 12, 22), txt, HORIZONTAL_ALIGNMENT_LEFT, maxw, 14, -1, DEEP if from == "them" else CREAM)
+		c.draw_multiline_string(f, Vector2(x + 12, 22), txt, HORIZONTAL_ALIGNMENT_LEFT, maxw, 14, -1, TXT if from == "them" else CREAM)
 		if has_amt:
 			var ar := Rect2(x + 8, sz.y + 14, bw - 16, 38)
 			Palette.draw_round_rect(c, ar, 10, Color.WHITE, Color(CORAL, 0.6), 1.5)
@@ -707,7 +720,7 @@ func _page_list() -> void:
 		lab.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		lab.size = Vector2(108, 136)
 		lab.draw.connect(func():
-			lab.draw_string(Palette.font_ui_bold, Vector2(2, 120), _fit(nm, 14, 104), HORIZONTAL_ALIGNMENT_LEFT, -1, 14, DEEP)
+			lab.draw_string(Palette.font_ui_bold, Vector2(2, 120), _fit(nm, 14, 104), HORIZONTAL_ALIGNMENT_LEFT, -1, 14, TXT)
 			lab.draw_string(Palette.font_ui_black, Vector2(2, 134), "≈ " + Palette.money_str(est), HORIZONTAL_ALIGNMENT_LEFT, -1, 14, CORAL))
 		b.add_child(lab)
 		var uid := str(it.uid)
@@ -748,7 +761,7 @@ func _page_compose() -> void:
 	var info := Control.new()
 	info.custom_minimum_size = Vector2(SCREEN.size.x, 58)
 	info.draw.connect(func():
-		info.draw_string(Palette.font_ui_black, Vector2(16, 22), _fit(nm, 17, SCREEN.size.x - 32), HORIZONTAL_ALIGNMENT_LEFT, -1, 17, DEEP)
+		info.draw_string(Palette.font_ui_black, Vector2(16, 22), _fit(nm, 17, SCREEN.size.x - 32), HORIZONTAL_ALIGNMENT_LEFT, -1, 17, TXT)
 		info.draw_string(Palette.font_ui_semibold, Vector2(16, 44), "%s · %s · %s" % [ItemDB.condition_label(it), ItemDB.dirt_label(it), str(ItemDB.get_def(str(it.id)).get("era", ""))], HORIZONTAL_ALIGNMENT_LEFT, -1, 15, GREY))
 	v.add_child(info)
 	# price stepper
@@ -783,7 +796,7 @@ func _page_compose() -> void:
 	fee_c.draw.connect(func():
 		var fee := SW.fee_for(compose_price)
 		fee_c.draw_string(Palette.font_ui_semibold, Vector2(0, 18), "Suggested %s · you'd net %s" % [Palette.money_str(sug), Palette.money_str(compose_price - fee)], HORIZONTAL_ALIGNMENT_CENTER, SCREEN.size.x, 15, GREY)
-		fee_c.draw_string(Palette.font_ui_bold, Vector2(0, 42), "Listing fee %d%% · %s, paid now" % [int(round(SW.fee_rate() * 100)), Palette.money_str(fee)], HORIZONTAL_ALIGNMENT_CENTER, SCREEN.size.x, 14, DEEP))
+		fee_c.draw_string(Palette.font_ui_bold, Vector2(0, 42), "Listing fee %d%% · %s, paid now" % [int(round(SW.fee_rate() * 100)), Palette.money_str(fee)], HORIZONTAL_ALIGNMENT_CENTER, SCREEN.size.x, 14, TXT))
 	v.add_child(fee_c)
 	var post := _app_button("Post listing", CORAL, 260, 60)
 	var cc := CenterContainer.new()

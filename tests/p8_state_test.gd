@@ -9,7 +9,8 @@ func _sleep_to(d: int) -> void:
 func run() -> void:
 	var GS = GameState
 	# rent schedule
-	eq(GS.rent_for_week(1), 350, "week 1 rent")
+	eq(GS.rent_for_week(1), 200, "week 1 rent (the soft ramp)")
+	eq(GS.rent_for_week(3), 350, "week 3 rent")
 	eq(GS.rent_for_week(12), 600, "week 12 rent")
 	check(GS.rent_for_week(6) > 350 and GS.rent_for_week(6) < 600, "rent rises")
 	GS.new_game()
@@ -20,7 +21,7 @@ func run() -> void:
 	# paid rent
 	GS.money = 1000
 	_sleep_to(8)
-	eq(GS.money, 650, "week 1 rent paid")
+	eq(GS.money, 800, "week 1 rent paid")
 	eq(GS.rent_log.size(), 1, "rent logged")
 	check(bool(GS.rent_log[0].paid), "marked paid")
 
@@ -46,6 +47,16 @@ func run() -> void:
 	eq(GS.rent_strikes, 1, "first miss")
 	_sleep_to(GS.rent_grace_until + 1)
 	check(bool(GS.flags.get("game_over", false)), "game over when grace runs out unpaid")
+
+	# a short rent night is a partial payment: the till goes down to the float, the rest is owed
+	GS.new_game()
+	GS.money = 150
+	_sleep_to(8)
+	eq(GS.money, GS.PARTIAL_RENT_FLOAT, "Dot leaves the float in the till")
+	eq(GS.rent_owed, 200 - (150 - GS.PARTIAL_RENT_FLOAT), "only the shortfall is owed")
+	eq(GS.rent_strikes, 1, "a short week is still a late mark")
+	# the pace line has something to say once a day has passed
+	check(bool(GS.pace().known), "pace known after a day")
 
 	# venues
 	GS.new_game()
@@ -126,6 +137,12 @@ func run() -> void:
 	GS.workshop_jobs.append({"uid": clock.uid, "kind": "repair", "done_at_abs_minute": now + 240, "started_at": now, "minutes": 240})
 	GS._adjust_jobs()
 	eq(int(GS.workshop_jobs[0].done_at_abs_minute) - now, 120, "clocks bench time halved")
+	check(GS.is_on_bench(str(clock.uid)), "the clock is on the bench")
+	GS.flags["call"] = {}
+	GS.flags["network_first"] = true
+	eq(str(GS.todays_call().kind) == "buyer" and str(GS.todays_call().get("uid", "")) == str(clock.uid), false, "a piece on the bench isn't offered to a buyer")
+	GS.flags.erase("call")
+	GS.workshop_jobs.clear()   # off the bench: now it can be sold
 	GS.flags["network_first"] = true
 	var c: Dictionary = GS.todays_call()
 	eq(str(c.kind), "buyer", "network: first call is a buyer for the clock")
