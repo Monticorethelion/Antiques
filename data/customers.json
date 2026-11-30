@@ -1065,6 +1065,99 @@
      "Birdie is checking her bank app with one eye closed."
     ]
    }
+  },
+  "ambrose": {
+   "name": "Ambrose",
+   "full_name": "Mr. Ambrose Pell",
+   "age": 67,
+   "color": "#3a3e4a",
+   "who": "envoy of the Order of the Quiet Lantern",
+   "favourites": [
+    "books_paper",
+    "trinkets"
+   ],
+   "traits": [
+    "collector",
+    "knows_worth"
+   ],
+   "want": {
+    "ids": [
+     "lantern_gavel",
+     "lantern_apron",
+     "lantern_ring",
+     "lantern_cipher",
+     "lantern_lamp",
+     "lantern_minutes"
+    ],
+    "label": "anything bearing the lantern"
+   },
+   "collects": [
+    "quiet_lantern"
+   ],
+   "budget": 3,
+   "budget_max": 1400,
+   "patience": 6,
+   "requires_flag": "lantern_met",
+   "bio": "Says he is 'retired from a small fraternal society'. Pays in crisp old bills, never haggles rudely, and somehow always knows when a lantern piece has turned up.",
+   "note": "Collects anything with the lantern on it. Knows exactly what it's worth, and pays it.",
+   "look": {
+    "skin": 1,
+    "hair": 4,
+    "style": "short",
+    "top": "#3a3e4a",
+    "collar": "shirt",
+    "bg": "#d6d2c8"
+   },
+   "lines": {
+    "request": [
+     "If {an_item} should ever cross your path... {cond_s} The Order would offer {reward}, by {day}."
+    ],
+    "request_done": [
+     "Home at last. Thank you. The Order does not forget a kindness."
+    ],
+    "greet": [
+     "Good morning. I happened to be passing.",
+     "Ah. You've rearranged. It suits you."
+    ],
+    "pick": [
+     "{The_item}. May I?",
+     "Hm. {The_item}. Not ours, but handsome."
+    ],
+    "open": [
+     "I would offer {price}. A fair figure, I think you'll agree.",
+     "{price}, and my sincere thanks."
+    ],
+    "counter": [
+     "{price}. I can go no further with a clear conscience.",
+     "Very well: {price}."
+    ],
+    "accept": [
+     "Splendid. It's in safe hands.",
+     "Thank you. Truly."
+    ],
+    "insult": [
+     "Oh, I don't think so.",
+     "That's a number for a less patient man."
+    ],
+    "walk": [
+     "Another time, then. Do keep a light on.",
+     "Good day."
+    ],
+    "nothing": [
+     "Nothing for me today. But I do enjoy looking."
+    ]
+   },
+   "tells": {
+    "high": [
+     "Ambrose has gone very still, the way people do in church."
+    ],
+    "room": [
+     "Ambrose turns {the_item} over and nods, as if it has answered a question."
+    ],
+    "tight": [
+     "Ambrose checks his pocket watch. Politely final."
+    ]
+   }
   }
  }
 }

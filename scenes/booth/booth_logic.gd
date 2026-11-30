@@ -84,7 +84,97 @@ static func defs() -> Dictionary:
 	return _defs
 
 static func cdef(cid: String) -> Dictionary:
+	if is_walkin(cid):
+		return walkin_def(cid)
 	return defs().get(cid, {})
+
+# =============================================================================================
+# Walk-ins (tracker #29): one-off shoppers with a fresh name and personality each day. They browse,
+# buy and haggle like anyone else, but never make requests, never become regulars and aren't
+# remembered in the notebook. Each portrait slot (art/customers/walkin_*) has a matching name pool.
+# =============================================================================================
+const WALKIN_SLOTS := {
+	"walkin_a": {"names": [["Jada", "Jada Brooks"], ["Imani", "Imani Cole"], ["Tasha", "Tasha Reid"]], "age": [20, 26]},
+	"walkin_b": {"names": [["Gerald", "Gerald Pike"], ["Sal", "Sal Moretti"], ["Howard", "Howard Lund"]], "age": [68, 78]},
+	"walkin_c": {"names": [["Rosa", "Rosa Delgado"], ["Leila", "Leila Haddad"], ["Carmen", "Carmen Ruiz"]], "age": [48, 56]},
+	"walkin_d": {"names": [["Cody", "Cody Brandt"], ["Sam", "Sam Whitlock"], ["Jesse", "Jesse Olsen"]], "age": [26, 34]},
+	"walkin_e": {"names": [["Malik", "Malik Johnson"], ["Andre", "Andre Wells"], ["Curtis", "Curtis Hale"]], "age": [40, 50]},
+	"walkin_f": {"names": [["Agnes", "Agnes Holm"], ["Ruth", "Ruth Winter"], ["Ida", "Ida Fairley"]], "age": [60, 68]},
+	"walkin_g": {"names": [["Ravi", "Ravi Menon"], ["Luis", "Luis Romero"], ["Marcus", "Marcus Bell"]], "age": [22, 30]},
+	"walkin_h": {"names": [["Nia", "Nia Carter"], ["Yolanda", "Yolanda Price"], ["Simone", "Simone Grant"]], "age": [36, 44]},
+}
+const WALKIN_WHO := ["just passing through", "here for the flea market", "redoing a spare room", "killing time before a movie",
+	"looking for a birthday present", "new in town", "visiting family for the week", "on a road trip",
+	"furnishing a first apartment", "waiting on a car repair next door", "a friend of a friend of Benny's", "stopped in out of the rain"]
+const WALKIN_TRAITS := ["haggler", "impulse", "decorator", "bargain_hunter", "knows_worth"]
+const WALKIN_COLORS := ["#7a6a8a", "#5a7a6a", "#8a6a50", "#4f6a8a", "#8a5a6a", "#6a7a4a", "#5a6a7a", "#8a7a4a"]
+static var _walkin_cache: Dictionary = {}
+static var _walkin_state: Dictionary = {}
+
+static func is_walkin(cid: String) -> bool:
+	return cid.begins_with("walkin_")
+
+static func walkin_ids() -> Array:
+	return WALKIN_SLOTS.keys()
+
+## Today's persona for a walk-in portrait slot (stable for the whole day).
+static func walkin_def(cid: String) -> Dictionary:
+	var key := "%s@%d" % [cid, GameState.day]
+	if _walkin_cache.has(key):
+		return _walkin_cache[key]
+	if _walkin_cache.size() > 64:
+		_walkin_cache.clear()
+		_walkin_state.clear()
+	var slot: Dictionary = WALKIN_SLOTS.get(cid, WALKIN_SLOTS.walkin_a)
+	var r := RandomNumberGenerator.new()
+	r.seed = hash(key)
+	var nm: Array = slot.names[r.randi() % slot.names.size()]
+	var cats: Array = ItemDB.categories()
+	var favs: Array = []
+	for k in r.randi_range(1, 3):
+		var c = cats[r.randi() % cats.size()]
+		if not favs.has(c):
+			favs.append(c)
+	var traits: Array = []
+	for k in r.randi_range(1, 2):
+		var t = WALKIN_TRAITS[r.randi() % WALKIN_TRAITS.size()]
+		if not traits.has(t):
+			traits.append(t)
+	var styl: Array = []
+	var labels: Array = (ItemDB._styles.get("labels", {}) as Dictionary).keys()
+	for k in r.randi_range(1, 2):
+		if not labels.is_empty():
+			var st = labels[r.randi() % labels.size()]
+			if not styl.has(st):
+				styl.append(st)
+	var budget_max := int([90, 140, 220, 320, 480][r.randi() % 5])
+	var d := {"name": nm[0], "full_name": nm[1], "age": r.randi_range(int(slot.age[0]), int(slot.age[1])),
+		"color": WALKIN_COLORS[r.randi() % WALKIN_COLORS.size()], "who": WALKIN_WHO[r.randi() % WALKIN_WHO.size()],
+		"favourites": favs, "traits": traits, "styles": styl, "budget": 1 if budget_max < 200 else 2,
+		"budget_max": budget_max, "patience": r.randi_range(3, 6), "walkin": true,
+		"note": "A walk-in. Never seen them before."}
+	_walkin_cache[key] = d
+	if Palette.cast.has(cid):
+		Palette.cast[cid].name = nm[0]
+		Palette.cast[cid].full_name = nm[1]
+		Palette.cast[cid].color = d.color
+	else:
+		Palette.cast[cid] = {"name": nm[0], "full_name": nm[1], "color": d.color, "head": [165, 150, 290, 290],
+			"portrait_dir": "res://art/customers/%s/" % cid, "customer": true,
+			"expressions": ["neutral", "smile", "laugh", "worried", "annoyed", "surprised", "thinking"]}
+	return d
+
+## A customer's style taste: walk-ins roll their own, the regular cast's live in data/styles.json.
+static func styles_for(cid: String) -> Array:
+	var d := cdef(cid)
+	if d.has("styles"):
+		return d.styles
+	return ItemDB.customer_styles(cid)
+
+## Is this regular customer in town yet? (Some only appear after a story beat: requires_flag.)
+static func available(cid: String) -> bool:
+	var f := str(cdef(cid).get("requires_flag", ""))
+	return f == "" or VNParser._truthy(GameState.flag(f))
 
 static func cname(cid: String) -> String:
 	return str(cdef(cid).get("name", cid.capitalize()))
@@ -186,6 +276,11 @@ const GENERIC_LINES := {
 
 ## Ensures and returns GameState.customers[cid] with the shared shape.
 static func cstate(cid: String) -> Dictionary:
+	if is_walkin(cid):
+		var k := "%s@%d" % [cid, GameState.day]
+		if not _walkin_state.has(k):
+			_walkin_state[k] = {"purchases": 0, "visits": 0, "regular": false, "request": null, "bought": []}
+		return _walkin_state[k]
 	var st = GameState.customers.get(cid, null)
 	if typeof(st) != TYPE_DICTIONARY:
 		st = {}
@@ -542,7 +637,7 @@ static func collects_piece(cid: String, inst: Dictionary) -> bool:
 	return sid != "" and (cdef(cid).get("collects", []) as Array).has(sid)
 
 static func style_matches(cid: String, inst: Dictionary) -> int:
-	var likes: Array = ItemDB.customer_styles(cid)
+	var likes: Array = styles_for(cid)
 	var n := 0
 	for s in ItemDB.styles_of(str(inst.get("id", ""))):
 		if likes.has(s):
@@ -682,7 +777,13 @@ static func shift_visitors(rng: RandomNumberGenerator, appeal_score: int) -> Arr
 	if Palette.weekday_short(GameState.day) in ["Sat", "Sun"]:
 		n += 1
 	n = clampi(n, 3, 9)
-	var pool: Array = defs().keys()
+	var pool: Array = []
+	for cid in defs():
+		if available(str(cid)):
+			pool.append(cid)
+	# walk-ins (#29): a few strangers drift in each shift; more on weekends
+	var walk_w := 0.35 if not (Palette.weekday_short(GameState.day) in ["Sat", "Sun"]) else 0.5
+	pool.append_array(walkin_ids())
 	# a complete set on show is talked about: the collectors who want it come running
 	var whole := whole_sets_shown()
 	var out: Array = []
@@ -697,6 +798,8 @@ static func shift_visitors(rng: RandomNumberGenerator, appeal_score: int) -> Arr
 				continue
 			var st := cstate(str(cid))
 			var w := 1.0
+			if is_walkin(str(cid)):
+				w = walk_w
 			if bool(st.regular):
 				w *= 1.7
 			var req = st.get("request", null)
@@ -1082,9 +1185,10 @@ static func record_sale(cid: String, inst: Dictionary, price: int, where: String
 	var st := cstate(cid)
 	st.purchases = int(st.purchases) + 1
 	(st.bought as Array).append({"id": id, "price": price, "day": GameState.day})
-	GameState.add_rel(cid, 1)
+	if not is_walkin(cid):
+		GameState.add_rel(cid, 1)
 	var newreg := false
-	if not bool(st.regular) and int(st.purchases) >= regular_threshold():
+	if not bool(st.regular) and int(st.purchases) >= regular_threshold() and not is_walkin(cid):
 		st.regular = true
 		newreg = true
 		GameState.add_reputation(1)

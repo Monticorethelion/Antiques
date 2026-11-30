@@ -65,7 +65,7 @@ const CATEGORIES := ["furniture", "art", "glass_ceramics", "trinkets", "jewelry"
 	"books_paper", "clocks_tech", "kitchenware", "tools_signs"]
 const CATEGORY_LABELS := {
 	"furniture": "Furniture", "art": "Art", "glass_ceramics": "Glass & Ceramics", "trinkets": "Trinkets",
-	"jewelry": "Jewelry", "clothing": "Clothing", "toys": "Toys", "books_paper": "Books & Paper",
+	"jewelry": "Jewelry", "clothing": "Clothing & Linens", "toys": "Toys & Games", "books_paper": "Books & Paper",
 	"clocks_tech": "Clocks & Tech", "kitchenware": "Kitchenware", "tools_signs": "Tools & Signs",
 }
 const RARITY_LABELS := ["", "Common", "Uncommon", "Scarce", "Rare", "Legendary"]

@@ -1,105 +1,508 @@
 {
  "_note": "Tracker #33: style tags customers can prefer. Each item has 1-3 styles; each customer likes 1-3 styles.",
  "labels": {
-  "childlike": "Childlike", "floral": "Floral", "regal": "Regal", "geometric": "Geometric", "basic": "Basic",
-  "pop_art": "Pop art", "beachy": "Beachy", "hip": "Hip", "elegant": "Elegant", "rustic": "Rustic",
-  "artisan": "Artisan", "folk_art": "Folk art", "cat": "Cat", "dog": "Dog", "fish": "Fish", "dragon": "Dragon",
-  "bug": "Bug", "bird": "Bird", "winter": "Winter", "spring": "Spring", "summer": "Summer", "fall": "Fall",
-  "eclectic": "Eclectic", "celestial": "Celestial", "punk": "Punk"
+  "childlike": "Childlike",
+  "floral": "Floral",
+  "regal": "Regal",
+  "geometric": "Geometric",
+  "basic": "Basic",
+  "pop_art": "Pop art",
+  "beachy": "Beachy",
+  "hip": "Hip",
+  "elegant": "Elegant",
+  "rustic": "Rustic",
+  "artisan": "Artisan",
+  "folk_art": "Folk art",
+  "cat": "Cat",
+  "dog": "Dog",
+  "fish": "Fish",
+  "dragon": "Dragon",
+  "bug": "Bug",
+  "bird": "Bird",
+  "winter": "Winter",
+  "spring": "Spring",
+  "summer": "Summer",
+  "fall": "Fall",
+  "eclectic": "Eclectic",
+  "celestial": "Celestial",
+  "punk": "Punk"
  },
  "items": {
-  "hollis_bluebird_teacup": ["bird", "spring"],
-  "hollis_bluebird_saucer": ["bird", "spring"],
-  "hollis_bluebird_teapot": ["bird", "spring"],
-  "hollis_bluebird_creamer": ["bird", "spring"],
-  "larkspur_teapot": ["floral", "artisan"],
-  "larkspur_creamer": ["floral", "artisan"],
-  "larkspur_sugar_bowl": ["floral", "artisan"],
-  "larkspur_cake_stand": ["floral", "artisan", "elegant"],
-  "larkspur_vase": ["floral", "artisan", "elegant"],
-  "uranium_candy_dish": ["geometric", "eclectic"],
-  "souvenir_mug": ["basic", "summer"],
-  "tin_robot": ["childlike", "pop_art"],
-  "tin_rocket": ["childlike", "celestial", "pop_art"],
-  "tin_mouse": ["childlike"],
-  "tin_carousel": ["childlike", "eclectic"],
-  "teddy_bear": ["childlike", "winter"],
-  "whirligig_spinning_top": ["childlike", "geometric"],
-  "odette_hand_mirror": ["elegant", "floral"],
-  "odette_hairbrush": ["elegant"],
-  "odette_powder_jar": ["elegant", "floral"],
-  "odette_atomiser": ["elegant"],
-  "music_box": ["childlike", "elegant"],
-  "ceramic_poodle": ["dog", "pop_art"],
-  "postcard_falls": ["summer", "rustic"],
-  "postcard_hotel": ["elegant", "regal"],
-  "postcard_riverboat": ["beachy", "summer"],
-  "postcard_mainstreet": ["basic"],
-  "postcard_mill": ["rustic"],
-  "merriweather_vol1": ["celestial", "eclectic"],
-  "merriweather_vol2": ["eclectic"],
-  "merriweather_vol3": ["eclectic", "fall"],
-  "paperback_bundle": ["basic", "summer"],
-  "meadowlark_flour": ["bird", "rustic"],
-  "meadowlark_sugar": ["bird", "rustic"],
-  "meadowlark_coffee": ["bird", "rustic"],
-  "meadowlark_tea": ["bird", "rustic"],
-  "cast_iron_skillet": ["rustic", "basic"],
-  "marguerite_brooch": ["floral", "elegant", "spring"],
-  "marguerite_earrings": ["elegant", "floral"],
-  "marguerite_necklace": ["floral", "elegant", "spring"],
-  "signet_ring": ["regal"],
-  "charm_bracelet": ["eclectic", "childlike"],
-  "ridgeway_hand_drill": ["rustic", "artisan"],
-  "ridgeway_spirit_level": ["artisan", "basic"],
-  "ridgeway_jack_plane": ["artisan", "rustic"],
-  "crestline_oil_sign": ["pop_art", "hip"],
-  "rooster_weathervane": ["bird", "rustic", "folk_art"],
-  "rocking_chair": ["rustic", "folk_art"],
-  "piecrust_table": ["elegant", "regal"],
-  "steamer_trunk": ["eclectic", "rustic"],
-  "club_armchair": ["regal", "hip", "fall"],
-  "mahogany_secretary": ["regal", "elegant"],
-  "milking_stool": ["folk_art", "rustic", "floral"],
-  "river_landscape": ["fall", "rustic"],
-  "oval_portrait": ["regal", "elegant"],
-  "bronze_heron": ["bird", "elegant"],
-  "needlework_sampler": ["folk_art", "childlike"],
-  "paint_by_number": ["bird", "basic", "pop_art"],
-  "felt_fedora": ["hip", "winter"],
-  "beaded_evening_bag": ["elegant", "geometric"],
-  "western_boots": ["rustic", "punk"],
-  "cloche_hat": ["floral", "elegant", "spring"],
-  "mantel_clock": ["elegant", "basic"],
-  "pocket_watch": ["regal", "elegant"],
-  "tube_radio": ["geometric", "hip"],
-  "rotary_phone": ["basic", "pop_art"],
-  "silk_scarf": ["eclectic", "hip", "summer"],
-  "leather_satchel": ["hip", "artisan", "fall"],
-  "chore_jacket": ["rustic", "punk", "fall"],
-  "schoolhouse_clock": ["basic", "geometric"],
-  "box_camera": ["hip", "geometric"],
-  "typewriter": ["hip", "basic"],
-  "duck_decoy": ["bird", "folk_art", "fall"],
-  "stained_glass_panel": ["floral", "geometric", "spring"],
-  "cameo_pendant": ["elegant", "regal"],
-  "bakelite_bangles": ["pop_art", "summer", "punk"],
-  "enamel_coffee_pot": ["rustic", "winter"],
-  "copper_jelly_mould": ["elegant", "fish"],
-  "cobbler_boot_sign": ["folk_art", "artisan"],
-  "railway_lantern": ["rustic", "winter"],
-  "dairy_enamel_sign": ["pop_art", "floral"]
+  "hollis_bluebird_teacup": [
+   "bird",
+   "spring"
+  ],
+  "hollis_bluebird_saucer": [
+   "bird",
+   "spring"
+  ],
+  "hollis_bluebird_teapot": [
+   "bird",
+   "spring"
+  ],
+  "hollis_bluebird_creamer": [
+   "bird",
+   "spring"
+  ],
+  "larkspur_teapot": [
+   "floral",
+   "artisan"
+  ],
+  "larkspur_creamer": [
+   "floral",
+   "artisan"
+  ],
+  "larkspur_sugar_bowl": [
+   "floral",
+   "artisan"
+  ],
+  "larkspur_cake_stand": [
+   "floral",
+   "artisan",
+   "elegant"
+  ],
+  "larkspur_vase": [
+   "floral",
+   "artisan",
+   "elegant"
+  ],
+  "uranium_candy_dish": [
+   "geometric",
+   "eclectic"
+  ],
+  "souvenir_mug": [
+   "basic",
+   "summer"
+  ],
+  "tin_robot": [
+   "childlike",
+   "pop_art"
+  ],
+  "tin_rocket": [
+   "childlike",
+   "celestial",
+   "pop_art"
+  ],
+  "tin_mouse": [
+   "childlike"
+  ],
+  "tin_carousel": [
+   "childlike",
+   "eclectic"
+  ],
+  "teddy_bear": [
+   "childlike",
+   "winter"
+  ],
+  "whirligig_spinning_top": [
+   "childlike",
+   "geometric"
+  ],
+  "odette_hand_mirror": [
+   "elegant",
+   "floral"
+  ],
+  "odette_hairbrush": [
+   "elegant"
+  ],
+  "odette_powder_jar": [
+   "elegant",
+   "floral"
+  ],
+  "odette_atomiser": [
+   "elegant"
+  ],
+  "music_box": [
+   "childlike",
+   "elegant"
+  ],
+  "ceramic_poodle": [
+   "dog",
+   "pop_art"
+  ],
+  "postcard_falls": [
+   "summer",
+   "rustic"
+  ],
+  "postcard_hotel": [
+   "elegant",
+   "regal"
+  ],
+  "postcard_riverboat": [
+   "beachy",
+   "summer"
+  ],
+  "postcard_mainstreet": [
+   "basic"
+  ],
+  "postcard_mill": [
+   "rustic"
+  ],
+  "merriweather_vol1": [
+   "celestial",
+   "eclectic"
+  ],
+  "merriweather_vol2": [
+   "eclectic"
+  ],
+  "merriweather_vol3": [
+   "eclectic",
+   "fall"
+  ],
+  "paperback_bundle": [
+   "basic",
+   "summer"
+  ],
+  "meadowlark_flour": [
+   "bird",
+   "rustic"
+  ],
+  "meadowlark_sugar": [
+   "bird",
+   "rustic"
+  ],
+  "meadowlark_coffee": [
+   "bird",
+   "rustic"
+  ],
+  "meadowlark_tea": [
+   "bird",
+   "rustic"
+  ],
+  "cast_iron_skillet": [
+   "rustic",
+   "basic"
+  ],
+  "marguerite_brooch": [
+   "floral",
+   "elegant",
+   "spring"
+  ],
+  "marguerite_earrings": [
+   "elegant",
+   "floral"
+  ],
+  "marguerite_necklace": [
+   "floral",
+   "elegant",
+   "spring"
+  ],
+  "signet_ring": [
+   "regal"
+  ],
+  "charm_bracelet": [
+   "eclectic",
+   "childlike"
+  ],
+  "ridgeway_hand_drill": [
+   "rustic",
+   "artisan"
+  ],
+  "ridgeway_spirit_level": [
+   "artisan",
+   "basic"
+  ],
+  "ridgeway_jack_plane": [
+   "artisan",
+   "rustic"
+  ],
+  "crestline_oil_sign": [
+   "pop_art",
+   "hip"
+  ],
+  "rooster_weathervane": [
+   "bird",
+   "rustic",
+   "folk_art"
+  ],
+  "rocking_chair": [
+   "rustic",
+   "folk_art"
+  ],
+  "piecrust_table": [
+   "elegant",
+   "regal"
+  ],
+  "steamer_trunk": [
+   "eclectic",
+   "rustic"
+  ],
+  "club_armchair": [
+   "regal",
+   "hip",
+   "fall"
+  ],
+  "mahogany_secretary": [
+   "regal",
+   "elegant"
+  ],
+  "milking_stool": [
+   "folk_art",
+   "rustic",
+   "floral"
+  ],
+  "river_landscape": [
+   "fall",
+   "rustic"
+  ],
+  "oval_portrait": [
+   "regal",
+   "elegant"
+  ],
+  "bronze_heron": [
+   "bird",
+   "elegant"
+  ],
+  "needlework_sampler": [
+   "folk_art",
+   "childlike"
+  ],
+  "paint_by_number": [
+   "bird",
+   "basic",
+   "pop_art"
+  ],
+  "felt_fedora": [
+   "hip",
+   "winter"
+  ],
+  "beaded_evening_bag": [
+   "elegant",
+   "geometric"
+  ],
+  "western_boots": [
+   "rustic",
+   "punk"
+  ],
+  "cloche_hat": [
+   "floral",
+   "elegant",
+   "spring"
+  ],
+  "mantel_clock": [
+   "elegant",
+   "basic"
+  ],
+  "pocket_watch": [
+   "regal",
+   "elegant"
+  ],
+  "tube_radio": [
+   "geometric",
+   "hip"
+  ],
+  "rotary_phone": [
+   "basic",
+   "pop_art"
+  ],
+  "silk_scarf": [
+   "eclectic",
+   "hip",
+   "summer"
+  ],
+  "leather_satchel": [
+   "hip",
+   "artisan",
+   "fall"
+  ],
+  "chore_jacket": [
+   "rustic",
+   "punk",
+   "fall"
+  ],
+  "schoolhouse_clock": [
+   "basic",
+   "geometric"
+  ],
+  "box_camera": [
+   "hip",
+   "geometric"
+  ],
+  "typewriter": [
+   "hip",
+   "basic"
+  ],
+  "duck_decoy": [
+   "bird",
+   "folk_art",
+   "fall"
+  ],
+  "stained_glass_panel": [
+   "floral",
+   "geometric",
+   "spring"
+  ],
+  "cameo_pendant": [
+   "elegant",
+   "regal"
+  ],
+  "bakelite_bangles": [
+   "pop_art",
+   "summer",
+   "punk"
+  ],
+  "enamel_coffee_pot": [
+   "rustic",
+   "winter"
+  ],
+  "copper_jelly_mould": [
+   "elegant",
+   "fish"
+  ],
+  "cobbler_boot_sign": [
+   "folk_art",
+   "artisan"
+  ],
+  "railway_lantern": [
+   "rustic",
+   "winter"
+  ],
+  "dairy_enamel_sign": [
+   "pop_art",
+   "floral"
+  ],
+  "stand_mixer": [
+   "pop_art",
+   "basic"
+  ],
+  "chrome_toaster": [
+   "geometric",
+   "hip"
+  ],
+  "desk_fan": [
+   "artisan",
+   "summer"
+  ],
+  "transistor_radio": [
+   "pop_art",
+   "summer"
+  ],
+  "record_player": [
+   "hip",
+   "pop_art"
+  ],
+  "jazz_records": [
+   "hip",
+   "eclectic"
+  ],
+  "parlor_violin": [
+   "elegant",
+   "artisan"
+  ],
+  "bankers_lamp": [
+   "elegant",
+   "regal"
+  ],
+  "hurricane_lamp": [
+   "floral",
+   "rustic"
+  ],
+  "patchwork_quilt": [
+   "folk_art",
+   "rustic",
+   "winter"
+  ],
+  "lace_tablecloth": [
+   "floral",
+   "elegant",
+   "spring"
+  ],
+  "baseball_glove": [
+   "summer",
+   "basic"
+  ],
+  "tennis_racket": [
+   "summer",
+   "hip"
+  ],
+  "board_game": [
+   "childlike",
+   "geometric"
+  ],
+  "stamp_album": [
+   "eclectic",
+   "artisan"
+  ],
+  "silver_dollar_set": [
+   "regal",
+   "eclectic"
+  ],
+  "pocket_knife": [
+   "rustic",
+   "artisan"
+  ],
+  "lantern_gavel": [
+   "regal",
+   "artisan"
+  ],
+  "lantern_apron": [
+   "regal",
+   "elegant"
+  ],
+  "lantern_ring": [
+   "regal",
+   "celestial"
+  ],
+  "lantern_cipher": [
+   "celestial",
+   "geometric"
+  ],
+  "lantern_lamp": [
+   "celestial",
+   "folk_art"
+  ],
+  "lantern_minutes": [
+   "celestial",
+   "eclectic"
+  ]
  },
  "customers": {
-  "mabel": ["floral", "bird"],
-  "priya": ["elegant", "geometric"],
-  "theo": ["childlike", "pop_art", "celestial"],
-  "hank": ["rustic", "artisan"],
-  "celeste": ["elegant", "floral", "hip"],
-  "walt": ["folk_art", "fall"],
-  "dez": ["eclectic", "celestial"],
-  "lou": ["rustic", "pop_art"],
-  "kenji": ["regal", "elegant"],
-  "birdie": ["bird", "punk", "eclectic"]
+  "mabel": [
+   "floral",
+   "bird"
+  ],
+  "priya": [
+   "elegant",
+   "geometric"
+  ],
+  "theo": [
+   "childlike",
+   "pop_art",
+   "celestial"
+  ],
+  "hank": [
+   "rustic",
+   "artisan"
+  ],
+  "celeste": [
+   "elegant",
+   "floral",
+   "hip"
+  ],
+  "walt": [
+   "folk_art",
+   "fall"
+  ],
+  "dez": [
+   "eclectic",
+   "celestial"
+  ],
+  "lou": [
+   "rustic",
+   "pop_art"
+  ],
+  "kenji": [
+   "regal",
+   "elegant"
+  ],
+  "birdie": [
+   "bird",
+   "punk",
+   "eclectic"
+  ],
+  "ambrose": [
+   "celestial",
+   "regal"
+  ]
  }
 }

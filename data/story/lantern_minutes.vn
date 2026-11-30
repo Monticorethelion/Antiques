@@ -1,0 +1,32 @@
+# When you hold the cipher wheel and the minute book: reading the Order's minutes (tracker #36).
+label start
+bg office 0.6
+show dot thinking left
+show benny surprised right
+"The cipher wheel turns with a sound like a tiny lock. Set the lantern to the star, and the minute book's code falls open."
+benny: Okay. Okay okay okay. "Minutes of the Order of the Quiet Lantern, eighteen eighty-six." This is the best day of my life.
+dot: Skip to the end, Benjamin.
+benny[thinking]: Last entry. First Tuesday of March, nineteen sixty-one. "Initiated: Miss Rosalind Hale. The first sister of the Order."
+show dot surprised left
+dot: She never said a word. Sixty years and never a word.
+benny[worried]: There's more. "With the new sister sworn, the Order resolves to close its lantern. Its fund is to be spent in secret on the families of the valley."
+benny: "Mortgages, doctors, the school roof. No name to be given. Let them think it luck."
+dot[worried]: The school roof. That was sixty-two. We all thought the county paid for it.
+show dot smile left
+dot: Half the town, and the other half didn't know it. My father had it the wrong way round.
+choice "Ambrose said some of the Order's promises were made to Rosalind."
+  "Give the minute book back to Ambrose." -> give
+  "Keep it. Rosalind would want it read." -> keep
+label give
+benny[worried]: Aw. I mean, yes. Correct. Good. Aw.
+"You wrap the book in its black silk and leave word with Ambrose. He arrives within the hour, and leaves an envelope on the desk."
+call sell_piece lantern_minutes 900
+call rep 3
+set lantern_returned=1
+dot[smile]: She'd be pleased. Polite, and she made him earn it.
+end
+label keep
+dot[thinking]: Then it stays where she can see it. In this office.
+"When Ambrose hears, he only says: *Then the lantern is in good hands. Keep the shutter closed.*"
+set lantern_kept=1
+end

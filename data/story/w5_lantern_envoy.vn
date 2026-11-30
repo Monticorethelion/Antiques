@@ -1,0 +1,37 @@
+# Week 5+: Mr. Ambrose Pell, envoy of the Order, comes to the booth (tracker #36).
+label start
+bg booth 0.8
+show ambrose neutral center
+"A man in a charcoal three-piece suit is reading your price tags as if they were poetry. There's a tiny lantern pin on his lapel."
+ambrose[smile]: Good morning. Ambrose Pell. Forgive me, I've been admiring your arrangement.
+ambrose: I believe you have something of ours. A gavel. Walnut, brass lantern, a number seven on the handle.
+ambrose[thinking]: The Order of the Quiet Lantern is not what it was. But we like our things to come home.
+if flag:lantern_count>=2 -> several
+jump offer
+label several
+ambrose[surprised]: More than one piece, I hear. How very industrious of you.
+label offer
+ambrose: I'll pay a fair price for any lantern piece you find. More, for the whole regalia: six pieces in all.
+# staged: keeps the face clear of the choice menu
+show ambrose farleft
+choice "He waits, smoothing his mustache with one finger."
+  "Why does a dead society want its things back?" -> why
+  "Rosalind said to make you earn it." -> earn  [rel ambrose+1]
+  "I'll keep an eye out." -> plain
+label why
+show ambrose thinking center
+ambrose: Dead is a strong word. Dormant. A lantern with the shutter closed.
+ambrose[smile]: There are a few of us left, and we keep our promises. Some of them were made to your great-aunt.
+jump plain
+label earn
+show ambrose laugh center
+ambrose[laugh]: Did she! Oh, that's Rosalind. Then I shall earn it, a piece at a time, at your booth, like anyone else.
+label plain
+show ambrose neutral center
+ambrose: One more thing. If you should ever find our minute book, locked, brass clasp, please don't force the lock.
+ambrose[worried]: The key is the cipher wheel. And some pages are better read by candlelight, with a friend.
+ambrose: Good day. Do keep a light on.
+hide ambrose
+"You'll see him at the booth from now on. He collects anything with the lantern on it."
+set lantern_met=1
+end

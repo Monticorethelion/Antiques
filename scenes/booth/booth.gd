@@ -979,7 +979,7 @@ func _make_cust_card(cid: String) -> Control:
 		y += 28.0
 		var ft := "Likes: " + ", ".join(favs.map(func(f): return ItemDB.category_label(str(f))))
 		c.draw_string(Palette.font_hand, Vector2(16, y), StockDrawer.fit(Palette.font_hand, ft, 18, c.size.x - 26), HORIZONTAL_ALIGNMENT_LEFT, -1, 18, Palette.TEAL.darkened(0.2))
-		var sty: Array = ItemDB.customer_styles(cid)
+		var sty: Array = BL.styles_for(cid)
 		if known and not sty.is_empty():
 			var stt := "Taste: " + ", ".join(sty.map(func(f): return ItemDB.style_label(str(f))))
 			c.draw_string(Palette.font_hand, Vector2(16, minf(y + 22.0, c.size.y - 8.0)), StockDrawer.fit(Palette.font_hand, stt, 18, c.size.x - 26), HORIZONTAL_ALIGNMENT_LEFT, -1, 18, Palette.ROSE.darkened(0.2))

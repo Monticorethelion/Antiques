@@ -114,6 +114,8 @@ static func material(inst: Dictionary) -> String:
 	var def := ItemDB.get_def(id)
 	var cat := str(def.get("category", ""))
 	var sub := str(def.get("subcategory", ""))
+	if str(def.get("material", "")) != "":
+		return str(def.material)
 	match id:
 		"bronze_heron", "rooster_weathervane", "pocket_watch", "brass_compass":
 			return "metal"

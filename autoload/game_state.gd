@@ -693,6 +693,15 @@ func refresh_story_flags() -> void:
 				break
 		flags["has_" + p] = owned
 	flags["larkspur_count"] = larkspur_count()
+	# the Order of the Quiet Lantern regalia (#36)
+	var lan := {}
+	for it in inventory:
+		var lid := str(it.get("id", ""))
+		if lid.begins_with("lantern_") and bool(it.get("authentic", true)):
+			lan[lid] = true
+	for lp in ["gavel", "apron", "ring", "cipher", "lamp", "minutes"]:
+		flags["has_lantern_" + lp] = 1 if lan.has("lantern_" + lp) else 0
+	flags["lantern_count"] = lan.size()
 	for pk in perks:
 		flags["perk_" + str(pk)] = 1
 
@@ -1593,8 +1602,9 @@ func load_preset(name: String) -> void:
 			for b in MIDGAME_SEEN:
 				set_flag("beat_" + b)
 			relationships = {"dot": 6, "benny": 4, "vivian": -2, "gus": 2, "marisol": 3, "ike": 3, "june": 1}
-			# Give a spread of items if ItemDB has data.
-			var ids: Array = ItemDB.all_ids()
+			# Give a spread of items if ItemDB has data. (Only the original catalogue, so the preset's
+			# stock stays the same as items are added: later items carry "added": 2.)
+			var ids: Array = ItemDB.all_ids().filter(func(x): return int(ItemDB.get_def(str(x)).get("added", 1)) == 1)
 			var r := RandomNumberGenerator.new()
 			r.seed = 42
 			var srcs := ["thrift", "antique", "estate", "online", "auction"]
