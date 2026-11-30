@@ -48,6 +48,8 @@ func _build() -> void:
 	col.add_child(nm)
 	var sub := "%s · %s · %s" % [ItemDB.category_label(str(def.get("category", ""))), str(def.get("era", "")), str(def.get("maker", ""))]
 	col.add_child(Palette.label(sub, Palette.font_ui_semibold, 17, Palette.INK_SOFT))
+	if ItemDB.styles_text(str(inst.id)) != "":
+		col.add_child(Palette.label("Style: " + ItemDB.styles_text(str(inst.id)), Palette.font_ui_semibold, 15, Palette.TEAL.darkened(0.2)))
 	var bars := HBoxContainer.new()
 	bars.add_theme_constant_override("separation", 18)
 	var cb := StatBar.make("Condition", float(inst.get("condition", 100)), Palette.SAGE)

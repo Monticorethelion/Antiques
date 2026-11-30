@@ -160,6 +160,11 @@ func _load() -> void:
 		def["base_value"] = int(def.get("base_value", 10))
 		def["rarity"] = int(def.get("rarity", 1))
 		def["workshop_minutes"] = int(def.get("workshop_minutes", 30))
+	_styles = {}
+	if FileAccess.file_exists("res://data/styles.json"):
+		var st = JSON.parse_string(FileAccess.get_file_as_string("res://data/styles.json"))
+		if typeof(st) == TYPE_DICTIONARY:
+			_styles = st
 	_by_set = {}
 	for sid in set_defs:
 		_by_set[sid] = set_defs[sid].get("pieces", [])
@@ -167,6 +172,21 @@ func _load() -> void:
 # =============================================================================================
 # Catalogue
 # =============================================================================================
+## Style tags (tracker #33): data/styles.json. Items carry 1-3 styles; customers prefer 1-3.
+var _styles: Dictionary = {}
+
+func styles_of(id: String) -> Array:
+	return (_styles.get("items", {}) as Dictionary).get(id, [])
+
+func style_label(s: String) -> String:
+	return str((_styles.get("labels", {}) as Dictionary).get(s, s.capitalize()))
+
+func styles_text(id: String) -> String:
+	return ", ".join(styles_of(id).map(func(x): return style_label(str(x))))
+
+func customer_styles(cid: String) -> Array:
+	return (_styles.get("customers", {}) as Dictionary).get(cid, [])
+
 func get_def(id: String) -> Dictionary:
 	return defs.get(id, {})
 

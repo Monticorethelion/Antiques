@@ -541,6 +541,14 @@ static func collects_piece(cid: String, inst: Dictionary) -> bool:
 	var sid := str(ItemDB.get_def(str(inst.get("id", ""))).get("set_id", ""))
 	return sid != "" and (cdef(cid).get("collects", []) as Array).has(sid)
 
+static func style_matches(cid: String, inst: Dictionary) -> int:
+	var likes: Array = ItemDB.customer_styles(cid)
+	var n := 0
+	for s in ItemDB.styles_of(str(inst.get("id", ""))):
+		if likes.has(s):
+			n += 1
+	return n
+
 ## Hidden reservation price + how interested they are. {max:int, interest:float, notes:[String]}
 static func valuation(cid: String, inst: Dictionary, appeal_score: int) -> Dictionary:
 	var d := cdef(cid)
@@ -560,6 +568,12 @@ static func valuation(cid: String, inst: Dictionary, appeal_score: int) -> Dicti
 		if traits.has("collector"):
 			v *= 1.3
 			notes.append("collector_fav")
+	# style taste (#33): each matching style nudges the price up and draws the eye
+	var liked := style_matches(cid, inst)
+	if liked > 0:
+		v *= 1.0 + 0.06 * float(mini(liked, 2))
+		interest += 0.55 * float(mini(liked, 2))
+		notes.append("style")
 	if traits.has("the_one"):
 		if is_want(cid, inst):
 			if the_one_problem(cid, inst) == "":
@@ -1300,6 +1314,43 @@ static func collector_set_offer(cid: String, rng: RandomNumberGenerator) -> Dict
 			if price <= _sum_market(uids):
 				continue
 			return {"set_id": str(sid), "uids": uids, "price": price, "single": _sum_market(uids)}
+	return partial_set_offer(cid, rng)
+
+## Tracker #26: two or more pieces of a set on show can sell together. The premium grows with how
+## much of the set is there (a full set still pays best). Collectors of that set always ask; anyone
+## who likes its category asks about half the time.
+static func partial_set_offer(cid: String, rng: RandomNumberGenerator) -> Dictionary:
+	var shown := booth_uids()
+	var collects: Array = cdef(cid).get("collects", []) if has_trait(cid, "collector") else []
+	var favs: Array = cdef(cid).get("favourites", [])
+	for sid in ItemDB.sets():
+		if str(sid) == "larkspur":
+			continue
+		var sd: Dictionary = ItemDB.get_set(str(sid))
+		var pieces: Array = sd.get("pieces", [])
+		if pieces.size() < 3:
+			continue
+		var collector := collects.has(str(sid))
+		var fav := favs.has(str(ItemDB.get_def(str(pieces[0])).get("category", "")))
+		if not collector and not (fav and rng.randf() < 0.5):
+			continue
+		var uids: Array = []
+		for pc in pieces:
+			for u in shown:
+				var it: Dictionary = GameState.get_item(u)
+				if str(it.id) == str(pc) and not bool(it.get("repro_known", false)) and not uids.has(u):
+					uids.append(u)
+					break
+		var n := uids.size()
+		if n < 2 or n >= pieces.size():
+			continue
+		var single := _sum_market(uids)
+		var bonus := (float(sd.get("multiplier", 1.5)) - 1.0) * 0.35 * float(n - 1) / float(pieces.size() - 1)
+		var price := round_offer(single * (1.0 + bonus) * rng.randf_range(0.96, 1.04 if collector else 1.0))
+		price = mini(price, int(cdef(cid).get("budget_max", 9999)) * 3)
+		if price <= single:
+			continue
+		return {"set_id": str(sid), "uids": uids, "price": price, "single": single, "partial": true}
 	return {}
 
 static func _sum_market(uids: Array) -> int:
