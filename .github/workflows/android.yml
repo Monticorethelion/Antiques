@@ -32,8 +32,11 @@ jobs:
 
       - name: Configure Android SDK and debug keystore
         run: |
-          keytool -genkeypair -v -keystore ~/debug.keystore -storepass android -alias androiddebugkey \
-            -keypass android -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug,O=Android,C=US"
+          # one fixed debug key for every build, so a new APK installs as an update (tools/android/README.md)
+          cp tools/android/patina-debug.keystore ~/debug.keystore
+          # every build gets a higher version code, so Android treats it as newer
+          sed -i "s/^version\/code=.*/version\/code=${{ github.run_number }}/" export_presets.cfg
+          grep -n "^version/" export_presets.cfg
           mkdir -p ~/.config/godot
           cat > ~/.config/godot/editor_settings-${GODOT_VERSION}.tres <<CFG
           [gd_resource type="EditorSettings" format=3]
