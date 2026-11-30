@@ -33,6 +33,11 @@ var _root: Control
 var _fx: Control
 var _arts: Array = []
 var closing := false
+var _back: ColorRect
+
+func _center_stage() -> void:
+	var vp := get_viewport().get_visible_rect().size
+	offset = ((vp - Vector2(1280, 720)) * 0.5).round()
 
 static func present(k: String) -> void:
 	if not KINDS.has(k):
@@ -50,8 +55,21 @@ func _init() -> void:
 
 func _ready() -> void:
 	var d: Dictionary = KINDS[kind]
+	# Tracker #7: the close-up is composed on a 1280x720 stage. On wider (or taller) phone screens it
+	# used to sit left-aligned with the scene behind it peeking out. Centre the stage and fill the
+	# whole screen behind it with the same dark velvet.
+	var back := ColorRect.new()
+	back.color = Color("#120e15")
+	back.position = Vector2(-2000, -2000)
+	back.size = Vector2(5280, 4720)
+	back.mouse_filter = Control.MOUSE_FILTER_STOP
+	back.gui_input.connect(_on_input)
+	back.modulate.a = 0.0
+	add_child(back)
+	_back = back
 	_root = Control.new()
-	_root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_root.position = Vector2.ZERO
+	_root.size = Vector2(1280, 720)
 	_root.mouse_filter = Control.MOUSE_FILTER_STOP
 	_root.gui_input.connect(_on_input)
 	_root.modulate.a = 0.0
@@ -110,8 +128,11 @@ func _ready() -> void:
 	pill.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_root.add_child(pill)
 	PSfx.play("chime", 0.9, -4.0)
+	_center_stage()
+	get_viewport().size_changed.connect(_center_stage)
 	var tw := create_tween()
 	tw.tween_property(_root, "modulate:a", 1.0, 0.45)
+	tw.parallel().tween_property(_back, "modulate:a", 1.0, 0.45)
 	for i in _arts.size():
 		var a: TextureRect = _arts[i]
 		var t2 := create_tween()
@@ -246,6 +267,7 @@ func _close() -> void:
 	_a = 1.0
 	var tw := create_tween()
 	tw.tween_property(_root, "modulate:a", 0.0, 0.3)
+	tw.parallel().tween_property(_back, "modulate:a", 0.0, 0.3)
 	await tw.finished
 	closed.emit()
 	queue_free()
