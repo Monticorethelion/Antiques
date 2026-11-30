@@ -35,7 +35,19 @@ func _build() -> void:
 	body.add_child(ornament())
 	var cols := HBoxContainer.new()
 	cols.add_theme_constant_override("separation", 26)
-	body.add_child(cols)
+	# A busy day can hold more than fits on screen: the ledger scrolls, the buttons below never move.
+	var scroll := ScrollContainer.new()
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
+	scroll.follow_focus = false
+	scroll.add_child(cols)
+	body.add_child(scroll)
+	var refit := func():
+		var max_h := maxf(220.0, get_viewport().get_visible_rect().size.y - 300.0)
+		var want := cols.get_combined_minimum_size()
+		scroll.custom_minimum_size = Vector2(want.x + (14.0 if want.y > max_h else 0.0), minf(want.y, max_h))
+	cols.minimum_size_changed.connect(refit)
+	get_viewport().size_changed.connect(refit)
 	# --- left: money -------------------------------------------------------------------------
 	var left := VBoxContainer.new()
 	left.custom_minimum_size = Vector2(440, 0)
@@ -158,6 +170,7 @@ func _build() -> void:
 	if wd in GameState.VENUE_SCHEDULE.auction:
 		bits.append("a storage auction")
 	right.add_child(_hand("Tomorrow is %s%s." % [Palette.weekday(tm), (": " + " and ".join(bits)) if not bits.is_empty() else ""], Palette.PLUM))
+	refit.call()
 	# buttons
 	var btns := HBoxContainer.new()
 	btns.alignment = BoxContainer.ALIGNMENT_CENTER

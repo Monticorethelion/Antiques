@@ -16,6 +16,9 @@ var dismissable := true
 var dismiss_result: Variant = null
 var _wrap: Control
 var _closing := false
+var _opened := false
+## Shrinks a panel that would not fit the screen, so its buttons can never be pushed off the edge.
+var _fit_scale := 1.0
 
 func _init() -> void:
 	layer = 70
@@ -51,16 +54,27 @@ func _ready() -> void:
 	await get_tree().process_frame
 	_fit()
 	_wrap.pivot_offset = _wrap.size * 0.5
-	_wrap.scale = Vector2(0.92, 0.92)
+	_wrap.scale = Vector2.ONE * 0.92 * _fit_scale
 	var tw := create_tween().set_parallel(true)
 	tw.tween_property(dimmer, "color:a", 0.55, 0.22)
 	tw.tween_property(_wrap, "modulate:a", 1.0, 0.18)
-	tw.tween_property(_wrap, "scale", Vector2.ONE, 0.32).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	tw.tween_property(_wrap, "scale", Vector2.ONE * _fit_scale, 0.32).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	tw.finished.connect(func(): _opened = true)
+	get_viewport().size_changed.connect(_fit)
 
 func _fit() -> void:
+	if not is_instance_valid(_wrap):
+		return
 	_wrap.custom_minimum_size = panel.get_combined_minimum_size()
 	panel.size = _wrap.custom_minimum_size
 	_wrap.pivot_offset = _wrap.custom_minimum_size * 0.5
+	var vp := get_viewport().get_visible_rect().size
+	var need := _wrap.custom_minimum_size
+	_fit_scale = 1.0
+	if need.x > 0 and need.y > 0:
+		_fit_scale = minf(1.0, minf((vp.x - 24.0) / need.x, (vp.y - 24.0) / need.y))
+	if _opened and not _closing:
+		_wrap.scale = Vector2.ONE * _fit_scale
 
 ## Override to add content to `body`.
 func _build() -> void:
@@ -77,7 +91,7 @@ func close(result: Variant = null) -> void:
 	var tw := create_tween().set_parallel(true)
 	tw.tween_property(dimmer, "color:a", 0.0, 0.18)
 	tw.tween_property(_wrap, "modulate:a", 0.0, 0.16)
-	tw.tween_property(_wrap, "scale", Vector2(0.95, 0.95), 0.16)
+	tw.tween_property(_wrap, "scale", Vector2.ONE * 0.95 * _fit_scale, 0.16)
 	await tw.finished
 	closed.emit(result)
 	queue_free()
