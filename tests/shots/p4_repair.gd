@@ -38,7 +38,10 @@ func glue_place(g, i: int, off := Vector2.ZERO, wobble := 2.0, hold_shot := "") 
 
 func cure_and_result(name: String, mid := false) -> void:
 	await wait(0.8)
-	await press_button("Set it to cure")
+	if find_button("Set it to cure") != null:
+		await press_button("Set it to cure")
+	else:
+		await press_button("Finish")   # sewing / restringing: no cure time (#30)
 	if mid:
 		await wait(1.05)
 		await shot(name + "_wipe")
@@ -46,7 +49,10 @@ func cure_and_result(name: String, mid := false) -> void:
 	else:
 		await wait(2.7)
 	await shot(name)
-	await press_button("Put it on the bench")
+	if find_button("Put it on the bench") != null:
+		await press_button("Put it on the bench")
+	else:
+		await press_button("Done")
 	await wait(0.8)
 
 func run() -> void:
@@ -137,6 +143,7 @@ func run() -> void:
 	g = await open_repair(find_uid("needlework_sampler"))
 	await wait(0.3)
 	await shot("stitch_start")
+	await tap(Vector2(640, 300))   # #20: the needle waits for a ready tap
 	for i in g.stitch_pts.size():
 		var target: Vector2 = g.stitch_pts[i]
 		if i == 2:

@@ -147,6 +147,7 @@ func _build() -> void:
 	drawer.size = DRAWER_RECT.size
 	add_child(drawer)
 	drawer.fill_pressed.connect(fill_shelves)
+	drawer.fill_pressed_filter_changed.connect(func(): drawer.fill_btn.disabled = _fillable().is_empty())
 	# bottom bar
 	bottom_bar = HBoxContainer.new()
 	bottom_bar.position = Vector2(210, 634)
@@ -286,9 +287,12 @@ func _add_item_node(i: int, it: Dictionary) -> BoothItem:
 ## Stock that could go on show right now (not displayed, listed or on the bench, and a spot fits it).
 func _fillable() -> Array:
 	var out: Array = []
+	var held := BL.reserved_for_requests()
 	for it in GameState.inventory:
 		var u := str(it.get("uid", ""))
-		if BL.slot_of(u) >= 0 or BL.is_listed(u) or BL.on_bench(u):
+		if BL.slot_of(u) >= 0 or BL.is_listed(u) or BL.on_bench(u) or held.has(u):
+			continue
+		if int(it.get("condition", 100)) < StockDrawer.fill_min_condition():
 			continue
 		if BL.best_free_slot(it) >= 0:
 			out.append(u)
@@ -300,9 +304,16 @@ func fill_shelves() -> void:
 	if _blocked():
 		return
 	var cand: Array = []
+	var held := BL.reserved_for_requests()
+	var n_held := 0
 	for it in GameState.inventory:
 		var u := str(it.get("uid", ""))
 		if BL.slot_of(u) >= 0 or BL.is_listed(u) or BL.on_bench(u):
+			continue
+		if held.has(u):
+			n_held += 1
+			continue
+		if int(it.get("condition", 100)) < StockDrawer.fill_min_condition():
 			continue
 		# the one-tap fill never puts Rosalind's Larkspur pieces (or other story keepsakes) up for sale;
 		# you can still shelve one by hand if you really mean to
@@ -325,7 +336,7 @@ func fill_shelves() -> void:
 			it.ask_price = BL.default_ask(it)
 		n += 1
 	if n == 0:
-		BL.note("Nothing in the stockroom fits the open spots.", "info")
+		BL.note("Nothing in the stockroom fits the open spots." + (" (Pieces kept for requests stay put.)" if n_held > 0 else ""), "info")
 		return
 	set_selected("")
 	_refresh_all()
@@ -333,6 +344,8 @@ func fill_shelves() -> void:
 		items[k].pop()
 	PSfx.play("chime", 1.0, -6)
 	BL.note("Put out %d piece%s — tap any of them to adjust its tag." % [n, "" if n == 1 else "s"], "good", "sparkle")
+	if n_held > 0:
+		BL.note("Kept %d piece%s back for your regulars' requests." % [n_held, "" if n_held == 1 else "s"], "story", "note")
 
 func _free_slot_for(it: Dictionary) -> int:
 	return BL.best_free_slot(it)

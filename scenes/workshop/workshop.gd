@@ -234,6 +234,13 @@ func _refresh_info() -> void:
 		bl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		bl.custom_minimum_size.x = 270
 		info_box.add_child(bl)
+	if WS.job_for(sel_uid).is_empty():
+		var th := WS.time_hint(inst)
+		if th != "":
+			var tl0 := Palette.label(th, Palette.font_ui_bold, 14, Palette.TEAL.darkened(0.15))
+			tl0.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			tl0.custom_minimum_size.x = 270
+			info_box.add_child(tl0)
 	var tf: Array = inst.get("tells_found", [])
 	if not tf.is_empty():
 		var lines := PackedStringArray()
@@ -490,6 +497,13 @@ func _finish_appraise(inst: Dictionary, r: Dictionary) -> void:
 		res["repro_detected"] = false
 	else:
 		res = ItemDB.appraise(inst, skill, tools_n)
+	if WS.job_for(sel_uid).is_empty():
+		var th := WS.time_hint(inst)
+		if th != "":
+			var tl0 := Palette.label(th, Palette.font_ui_bold, 14, Palette.TEAL.darkened(0.15))
+			tl0.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			tl0.custom_minimum_size.x = 270
+			info_box.add_child(tl0)
 	var tf: Array = inst.get("tells_found", [])
 	for s in r.get("found", []):
 		if not tf.has(s):
@@ -550,6 +564,10 @@ func _finish_repair(inst: Dictionary, r: Dictionary) -> void:
 	var before := inst.duplicate(true)
 	var mv0 := ItemDB.market_value(inst)
 	var mins := WS.bench_minutes(inst, "repair") if not r.get("pro", false) else int(r.get("minutes", 2880))
+	# tracker #30: thread and silk need no cure time, so sewing and restringing are ready at once
+	var instant := WS.repair_is_instant(r)
+	if instant:
+		mins = 0
 	inst["condition"] = clampi(int(r.get("cond_new", inst.condition)), 1, 100)
 	inst["repaired"] = true
 	inst["repair_quality"] = snappedf(float(r.get("quality", 0.0)), 0.01)
@@ -557,13 +575,16 @@ func _finish_repair(inst: Dictionary, r: Dictionary) -> void:
 	var mv1 := ItemDB.market_value(inst)
 	GameState.advance_time(20)
 	r["off_booth"] = _pull_from_booth(str(inst.uid))
-	WS.add_job(inst, "repair", mins)
+	if not instant:
+		WS.add_job(inst, "repair", mins)
 	GameState.inventory_changed.emit()
 	_refresh_info()
 	await ResultCard.show_result(before, inst.duplicate(true), r, mins, mv0, mv1)
 	_tween_look(before, inst)
 	if r.get("botched", false):
 		WS.toast("That repair will show. Lesson learned.", "bad")
+	elif instant:
+		WS.toast("%s is mended and ready to sell." % ItemDB.display_name(inst), "good", "check")
 	else:
 		WS.toast("%s is curing on the bench (%s)." % [ItemDB.display_name(inst), ItemDB.duration_label(mins)], "info", "clock")
 

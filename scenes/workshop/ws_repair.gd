@@ -83,6 +83,7 @@ var stitch_pts: Array = []
 var seam_pts: PackedVector2Array
 var stitch_idx := 0
 var ring_t := 0.0
+var stitch_armed := false   # tracker #20: the needle waits for the player's go
 var ring_period := 1.4
 var stitch_res: Array = []
 var beads_loose: Array = []   # {p, home, col, placed}
@@ -161,7 +162,7 @@ func _build() -> void:
 	info_lbl.add_theme_font_size_override("normal_font_size", 19)
 	info_lbl.add_theme_color_override("default_color", Palette.INK_SOFT)
 	note_extra.add_child(info_lbl)
-	btn_primary.text = "Set it to cure"
+	btn_primary.text = "Finish" if WS.INSTANT_METHODS.has(method) else "Set it to cure"
 	btn_primary.icon_name = "clock"
 	btn_primary.disabled = true
 	match method:
@@ -1217,10 +1218,11 @@ func _setup_stitch() -> void:
 					fibres.append([q + Vector2(rng.randf_range(-2, 2), sgn * 3.0), Vector2(rng.randf_range(-0.7, 0.7), sgn).normalized(), rng.randf_range(2.5, 6.0)])
 	ring_period = 1.5 * (1.0 + 0.3 * (ez - 1.0))
 	ring_t = -0.6
-	_set_info("Tap each point as the ring closes on it.")
+	stitch_armed = false
+	_set_info("Tap anywhere when you're ready. Then tap each point as the ring closes on it.")
 
 func _stitch_tick(d: float) -> void:
-	if complete or stitch_idx >= stitch_pts.size():
+	if complete or stitch_idx >= stitch_pts.size() or not stitch_armed:
 		return
 	ring_t += d / ring_period
 	if ring_t > 1.15:
@@ -1229,6 +1231,12 @@ func _stitch_tick(d: float) -> void:
 		_stitch_next()
 
 func _stitch_press(p: Vector2) -> void:
+	if not stitch_armed and not complete:
+		stitch_armed = true
+		ring_t = -0.9
+		PSfx.play("blip", 1.0, -8.0)
+		_set_info("Here comes the first stitch. Tap it as the ring closes.")
+		return
 	if complete or stitch_idx >= stitch_pts.size() or ring_t < 0.0:
 		return
 	var target: Vector2 = stitch_pts[stitch_idx]
@@ -1276,7 +1284,7 @@ func _stitch_next() -> void:
 	stitch_idx += 1
 	ring_t = -0.15
 	if stitch_idx >= stitch_pts.size():
-		_complete("All stitched. Knot it off and let it rest on the bench." if not WS.is_beads(inst) else "Re-strung and knotted. The silk needs to relax on the bench.")
+		_complete("All stitched. Knot it off and it's ready." if not WS.is_beads(inst) else "Re-strung and knotted. Ready to wear.")
 	else:
 		_set_info("Stitch %d of %d" % [stitch_idx + 1, stitch_pts.size()])
 

@@ -38,13 +38,13 @@ func run() -> void:
 			await back_to_hub()
 		await dock("booth")
 		await pump(func(): return not VN.active, 10.0)
-		await btn("Fill the shelves", 2.0)
+		await btn("Fill shelves", 2.0)
 		await wait(0.5)
 		if d % 4 == 0:
 			await shot("w_booth_d%02d" % day0)
 		await _shift("w_shift_d%02d" % day0, false)
 		if at("booth"):
-			await btn("Fill the shelves", 2.0)
+			await btn("Fill shelves", 2.0)
 			await _shift("w_shift2_d%02d" % day0, false)
 		await back_to_hub()
 		var rent := GameState.rent_due_today()

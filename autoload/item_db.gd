@@ -667,6 +667,18 @@ func dirt_label(inst: Dictionary) -> String:
 	if dv <= 75: return "Grimy"
 	return "Filthy"
 
+## Tracker #35: one colour per condition / grime word, used everywhere those words appear, so
+## green always means "ready to sell" and red always means "needs real work".
+const TIER_COLORS := [Color("#3e8a57"), Color("#6f9a3e"), Color("#a08a24"), Color("#c47f26"), Color("#c25a2a"), Color("#b0352c")]
+
+func condition_color(inst: Dictionary) -> Color:
+	var i: int = ["Mint", "Excellent", "Good", "Fair", "Worn", "Broken"].find(condition_label(inst))
+	return TIER_COLORS[maxi(i, 0)]
+
+func dirt_color(inst: Dictionary) -> Color:
+	var i: int = ["Spotless", "Dusty", "Grubby", "Grimy", "Filthy"].find(dirt_label(inst))
+	return TIER_COLORS[[0, 1, 3, 4, 5][maxi(i, 0)]]
+
 ## Bench time in game minutes. clean: grime-driven; repair: damage-driven; restore: both, plus finish.
 ## Scales with size and rarity: ~15 min for a small common trinket, days for big rare furniture.
 func workshop_minutes(inst: Dictionary, kind: String) -> int:

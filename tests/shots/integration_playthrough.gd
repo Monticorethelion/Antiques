@@ -210,6 +210,8 @@ func title_and_intro() -> void:
 	await wait(0.3)
 	await shot("name_entry_signed")
 	await btn("Sign & Begin")
+	await wait(0.6)
+	await btn("That's me")   # #1: the bequest asks you to confirm your name
 	await Router.scene_changed
 	check(GameState.player_name == "Harper", "player name set from the bequest")
 	await wait(1.6)
@@ -454,7 +456,7 @@ func day1() -> void:
 		await btn("Put phone away")
 		await wait(0.8)
 		check(not SW.active().is_empty(), "a Swapline listing is live")
-	await btn("Fill the shelves")
+	await btn("Fill shelves")
 	await wait(0.8)
 	await shot("booth_stocked")
 	# Fill the shelves never books a loss for you: every tag covers what you paid, plus a margin
@@ -660,7 +662,7 @@ func day3() -> void:
 	# a quick afternoon shift
 	await dock("booth")
 	await pump(func(): return not VN.active, 10.0)
-	await btn("Fill the shelves", 2.0)
+	await btn("Fill shelves", 2.0)
 	await wait(0.5)
 	await _shift("booth_wednesday_shift", false)
 	await back_to_hub()
@@ -692,7 +694,7 @@ func quiet_day() -> void:
 		plog("quiet day thrift: %d" % got)
 	await dock("booth")
 	await pump(func(): return not VN.active, 10.0)
-	await btn("Fill the shelves", 2.0)
+	await btn("Fill shelves", 2.0)
 	await wait(0.5)
 	await _shift("quiet", false)
 	await back_to_hub()
@@ -765,7 +767,7 @@ func day7() -> void:
 	await pump(func(): return hub_ready(), 30.0)
 	await dock("booth")
 	await pump(func(): return not VN.active, 10.0)
-	await btn("Fill the shelves", 2.0)
+	await btn("Fill shelves", 2.0)
 	await wait(0.5)
 	await _shift("booth_rent_day_shift", false)
 	await back_to_hub()

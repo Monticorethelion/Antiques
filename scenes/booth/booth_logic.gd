@@ -1189,6 +1189,23 @@ static func deadline_text(req: Dictionary) -> String:
 		return "by tomorrow"
 	return "by %s · %d days" % [Palette.weekday_short(int(req.deadline)), n]
 
+## uids held back for regulars' requests (tracker #19): per open request, the best piece of the
+## wanted kind. "Fill the shelves" leaves these in the stockroom so a walk-in can't buy them first.
+static func reserved_for_requests() -> Dictionary:
+	var out := {}
+	for e in active_requests():
+		var want := str(e.req.get("id", ""))
+		var u := request_match_uid(e.req)
+		if u == "":
+			var bc := -1
+			for it in GameState.inventory:
+				if str(it.get("id", "")) == want and not out.has(str(it.uid)) and int(it.get("condition", 0)) > bc:
+					u = str(it.uid)
+					bc = int(it.get("condition", 0))
+		if u != "":
+			out[u] = str(e.cid)
+	return out
+
 static func active_requests() -> Array:
 	var out: Array = []
 	for cid in GameState.customers:

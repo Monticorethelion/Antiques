@@ -157,7 +157,8 @@ static func repair_kind(inst: Dictionary) -> String:
 	return str(MATERIALS.get(material(inst), {}).get("repair", "glue"))
 
 static func is_beads(inst: Dictionary) -> bool:
-	return str(inst.get("id", "")) in ["marguerite_necklace", "beaded_evening_bag", "charm_bracelet"]
+	# the charm bracelet is a silver chain, not a strand of beads (tracker #22): it polishes like metal
+	return str(inst.get("id", "")) in ["marguerite_necklace", "beaded_evening_bag"]
 
 static func cleaners_available() -> Array:
 	var lvl := tool_level("cleaning")
@@ -217,6 +218,26 @@ static func progress(job: Dictionary) -> float:
 	if total <= 0.0:
 		return 1.0
 	return clampf(1.0 - float(remaining(job)) / total, 0.0, 1.0)
+
+## Repairs with nothing to dry or cure (sewing, restringing) skip the bench entirely.
+const INSTANT_METHODS := ["stitch", "restring"]
+
+static func repair_is_instant(r: Dictionary) -> bool:
+	return not bool(r.get("pro", false)) and INSTANT_METHODS.has(str(r.get("method", "")))
+
+## One line for the item panel: how long cleaning / repairing this piece will sit on the bench (#31).
+static func time_hint(inst: Dictionary) -> String:
+	var bits := PackedStringArray()
+	if int(inst.get("dirt", 0)) > 3:
+		bits.append("clean %s" % ItemDB.duration_label(bench_minutes(inst, "clean")))
+	if int(inst.get("condition", 100)) < 95:
+		if INSTANT_METHODS.has(repair_kind(inst)):
+			bits.append("repair: no wait")
+		else:
+			bits.append("repair %s" % ItemDB.duration_label(bench_minutes(inst, "repair")))
+	if bits.is_empty():
+		return ""
+	return "Bench time: " + " · ".join(bits)
 
 ## Bench time for a job, after repair-kit & perk modifiers.
 static func bench_minutes(inst: Dictionary, kind: String) -> int:

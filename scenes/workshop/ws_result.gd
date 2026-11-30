@@ -98,7 +98,7 @@ func _build() -> void:
 	var br := HBoxContainer.new()
 	br.alignment = BoxContainer.ALIGNMENT_CENTER
 	body.add_child(br)
-	var b := BrassButton.make("Put it on the bench" if not res.get("pro", false) else "Send it off", "money", 340)
+	var b := BrassButton.make("Send it off" if res.get("pro", false) else ("Put it on the bench" if minutes > 0 else "Done"), "money", 340)
 	b.icon_name = "clock"
 	b.pressed.connect(func(): close(true))
 	br.add_child(b)
@@ -570,6 +570,8 @@ func _build_slip() -> Control:
 	if res.get("off_booth", false):
 		booth = " It came off your booth shelf for this: put it back once it's done."
 	sl.text = "On the bench for [b]%s[/b] while waiting for %s. Ready %s.%s" % [ItemDB.duration_label(minutes), why, when, booth]
+	if minutes <= 0:
+		sl.text = "Nothing to dry or cure: it's ready to go back on a shelf now.%s" % booth
 	if res.get("pro", false):
 		sl.text = "Away at the restorer for [b]%s[/b] (paid %s). It takes a bench slot until it's back, %s.%s" % [ItemDB.duration_label(minutes), Palette.money_str(int(res.get("cost", 0))), when, booth]
 	slip.add_child(sl)

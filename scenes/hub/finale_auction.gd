@@ -47,7 +47,7 @@ var caps: Dictionary = {}
 var unit: Dictionary = {}
 var chest: Array = []          # [{who, label, amount}]
 var start_cash := 0
-var bid_speed := 1.0           # shot scripts may speed things up
+var bid_speed := 0.75          # tracker #17: slower than the old 1.0; shot scripts may speed things up
 var peek_seconds := 8.0
 var result: Dictionary = {}
 var current_view: Control
@@ -65,7 +65,7 @@ static func run(host: Node, travel := 60, opts := {}) -> Dictionary:
 	layer.layer = 30
 	host.add_child(layer)
 	var fa = load("res://scenes/hub/finale_auction.gd").new()
-	fa.bid_speed = float(opts.get("bid_speed", 1.0))
+	fa.bid_speed = float(opts.get("bid_speed", 0.75))
 	fa.auto_play = bool(opts.get("auto_play", false))
 	fa.auto_cap = int(opts.get("auto_cap", 0))
 	layer.add_child(fa)
