@@ -8,6 +8,9 @@ const MAX_LEN := 14
 var edit: LineEdit
 var _sig: Control
 var _x_mark: Label
+var _shift := 0.0          # how far the card is lifted to clear the on-screen keyboard (tracker #1)
+var _kb_seen := false
+var debug_kb_height := -1.0  # shot scripts: pretend a keyboard this tall (viewport px) is open
 
 func _build() -> void:
 	panel_size = Vector2(900, 0)
@@ -52,6 +55,7 @@ func _build() -> void:
 	edit.add_theme_color_override("font_placeholder_color", Color(Palette.INK, 0.28))
 	edit.add_theme_color_override("font_color", Palette.INK)
 	edit.text_submitted.connect(func(_t): _begin())
+	edit.text_changed.connect(func(_t): _refresh_echo())
 	sig_row.add_child(edit)
 	# the signature "x" sits on the line itself, like a real form
 	var x := Palette.label("✕", Palette.font_title_bold, 30, Palette.INK_SOFT)
@@ -90,6 +94,41 @@ func _build() -> void:
 	go.pressed.connect(_begin)
 	row.add_child(go)
 
+## Lift the card so the signature line sits above the phone's keyboard while you type.
+func _process(_d: float) -> void:
+	if not is_instance_valid(edit) or panel == null:
+		return
+	var vp := get_viewport().get_visible_rect().size
+	var kh := debug_kb_height
+	if kh < 0.0:
+		var raw := 0.0
+		if DisplayServer.has_feature(DisplayServer.FEATURE_VIRTUAL_KEYBOARD):
+			raw = float(DisplayServer.virtual_keyboard_get_height())
+		var win := DisplayServer.window_get_size()
+		kh = raw * vp.y / maxf(1.0, float(win.y)) if raw > 0.0 else 0.0
+		if kh > 0.0:
+			_kb_seen = true
+		elif _kb_seen and edit.has_focus():
+			# keyboard dismissed (e.g. Android back): let go of the field so the card settles
+			edit.release_focus()
+			_kb_seen = false
+		if kh == 0.0 and not _kb_seen and edit.has_focus() and OS.has_feature("mobile"):
+			kh = vp.y * 0.5   # keyboard height not reported yet: assume it covers the lower half
+	var want := 0.0
+	if kh > 0.0 and (edit.has_focus() or debug_kb_height >= 0.0):
+		var xf := edit.get_global_transform_with_canvas()
+		var bottom := xf.origin.y + edit.size.y * xf.get_scale().y + _shift * _fit_scale
+		want = maxf(0.0, bottom - (vp.y - kh) + 28.0) / maxf(0.01, _fit_scale)
+	if absf(want - _shift) > 0.5:
+		_shift = lerpf(_shift, want, 0.35)
+	else:
+		_shift = want
+	panel.position.y = -_shift
+
+## Typing clears the rose "sign here" nudge.
+func _refresh_echo() -> void:
+	_x_mark.add_theme_color_override("font_color", Palette.INK_SOFT)
+
 func _begin() -> void:
 	var n := edit.text.strip_edges()
 	if n == "":
@@ -100,8 +139,15 @@ func _begin() -> void:
 		_x_mark.add_theme_color_override("font_color", Palette.ROSE)
 		edit.grab_focus()
 		return
+	n = n.substr(0, MAX_LEN)
+	edit.release_focus()
+	var ok: bool = await ConfirmDialog.ask("Sign as %s?" % n, "That's the name everyone in Larkspur Falls will know you by.", "That's me", "Change it")
+	if not ok:
+		edit.grab_focus()
+		edit.caret_column = edit.text.length()
+		return
 	GameState.new_game()
-	GameState.player_name = n.substr(0, MAX_LEN)
+	GameState.player_name = n
 	close(n)
 	Router.goto("hub")
 

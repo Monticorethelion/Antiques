@@ -5,7 +5,7 @@ label start
 bg night_street 1.0
 wait 0.4
 "The lawyer's envelope has been in your coat pocket for three weeks. You know the letter inside by heart."
-"*To my great-niece or -nephew, whichever of you is reading this and hasn't lost it yet:*"
+"*To whichever of my sister's grandchildren is reading this and hasn't lost it yet:*"
 "*I leave you my booth at The Magpie's Nest, the contents of my workshop, my notebook, and my debts, which are considerable.*"
 "*Don't sell the booth to the first person who asks. She'll ask. Dot will explain. Love, R.*"
 bg mall_exterior 1.2
