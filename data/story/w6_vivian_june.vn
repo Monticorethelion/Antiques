@@ -1,0 +1,85 @@
+# Week 6 (arrival at Albright's, days 38-41): Vivian and the Larkspur cake stand. (P8)
+# Played around scenes/hub/enc_stand.gd: June's real counter haggle, with Vivian bidding live beside you.
+#   start -> [haggle] -> won | won_asking | let | cant_match ;  last_call / fallback on the last morning
+label start
+bg antique_store 0.9
+show june annoyed left
+show vivian smile right
+"The back room of Albright's is open. It is never open."
+"June stands at the curtain like a border guard, and Vivian Thorne is already inside."
+vivian: Ah. The heir. You have *impeccable* timing. Truly a gift.
+june[thinking]: Miss Thorne was about to buy a cake stand. From an estate on the hill. It came in on Tuesday.
+"On a velvet riser: a footed cake stand, river-green, a ring of larkspur spikes around the rim. The fourth piece."
+june: My ticket is eight hundred. Miss Thorne has offered six-eighty, in the tone of someone doing me a favour.
+vivian[smile]: And June, being a woman of principle, said she'd think about it. For a week.
+june[annoyed]: I *was* thinking. I like to see who else turns up.
+show june smile left
+june: And now somebody has. So. We'll do this properly, at the counter.
+june[thinking]: I don't sell to the loudest by a hair, young person. If you want it, *outbid her like you mean it.*
+vivian[laugh]: Oh, this is delicious. Do keep up, darling. I raise when I'm bored.
+end
+
+label won
+show june smile left
+show vivian annoyed right
+june[laugh]: Sold. And I'll wrap it in tissue, and Miss Thorne will watch me do it.
+vivian: Well. Well, well, well.
+vivian[thinking]: You've got two. Maybe three. You're actually doing it.
+vivian[smile]: Enjoy the cake stand, darling. Cake stands are for celebrations. Don't throw one too early.
+rel vivian-1
+call rep 1
+end
+
+label won_asking
+show june laugh left
+show vivian annoyed right
+vivian: You're paying *asking*? At Albright's? Does nobody respect the ritual any more?
+june[laugh]: Sold. Asking price. Do you know how long it's been since anyone paid asking in this shop?
+june[smile]: Rosalind once carried a chifforobe up those stairs for me. On her own. You have her stubbornness and none of her arm.
+vivian[thinking]: You've got two. Maybe three. You're actually doing it.
+vivian[smile]: Enjoy the cake stand, darling. Cake stands are for celebrations. Don't throw one too early.
+rel vivian-1
+rel june+1
+end
+
+label let
+show vivian laugh right
+show june annoyed left
+vivian: As we discussed, June. Cash.
+june[annoyed]: ...Done. You'll forgive me, young person. A shop is not a charity, and neither am I.
+show vivian smile right close
+vivian: Don't look so tragic. It's going somewhere it will be very well looked after.
+vivian[thinking]: My grandmother would have liked it in my window.
+show vivian neutral right normal
+show june thinking left
+june: Her grandmother. Hm.
+june[smile]: Now *that* is a thread worth pulling, young person. Good day.
+set vivian_grandmother_hint=1
+end
+
+label cant_match
+show vivian smile right
+show june worried left
+"You count your cash twice. It doesn't get bigger."
+june[worried]: Six-eighty is on the table, dear, and you can't beat it today. I won't hold it on a promise.
+vivian[smile]: No hard feelings. It's simply arithmetic.
+jump let
+
+# ------------------------------------------------------------------ the last morning of the window
+label last_call
+show june thinking center
+"A note under the mall door, in fountain pen: *Miss Thorne returns at four o'clock with an envelope. The stand is still in the back. — J.A.*"
+choice "Albright's is half an hour across town."
+  "Go to Albright's now." -> go_now  [set flag:enc_go_stand=1]
+  "Let it go." -> no_go
+label go_now
+end
+label no_go
+end
+label fallback
+show june neutral center
+"June telephones at five past four."
+june: Miss Thorne has paid. The stand goes to her window on Monday. I thought you'd rather hear it from me.
+set vivian_has_stand=1
+set vivian_grandmother_hint=1
+end

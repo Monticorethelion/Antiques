@@ -1,0 +1,63 @@
+# Week 8, day 52: Dot's confession about the vase. End of Chapter Two. (P8)
+label start
+bg night_street 1.0
+"The mall closed at four today. The sign on the door said *FAMILY MATTER*."
+"Dot doesn't have any family in town, as far as anyone knows."
+bg office 0.8
+show dot worried center
+dot: Sit down, kiddo. I'm going to tell this once, and then I'm going to have a very large glass of sherry.
+if flag:crate_lid -> lid
+dot[thinking]: You've seen the postcard. K-E-S-S. Karl's grandfather drove the Larkspur cart. That much is just history.
+jump story
+label lid
+dot[thinking]: Ike called me. About the crate lid. I suppose it was always going to come out of a box somewhere.
+label story
+dot: Nineteen eighty-nine. Rosalind found the vase. The keystone.
+dot: At a farm auction in the next county, under a tarp, with a dead mouse in it.
+dot[smile]: She paid eleven dollars. She cried in the truck all the way home.
+dot[worried]: Then her mother got sick. Rosalind was back and forth to the city every week.
+dot: The booth was a mess, and she asked me to keep the vase safe. At my house.
+dot[annoyed]: My house, which was also Karl's house. Karl, who could smell money through a wall.
+# staged: keeps the face clear of the choice menu
+show dot farleft
+choice "Her hands are very still on the desk."
+  "He took it." -> took
+  "You don't have to tell me." -> gentle  [rel dot+2]
+label gentle
+# staged: keeps the face clear of the choice menu
+show dot center
+dot[worried]: Yes, I do. I've not told anybody in thirty-five years, and look where that got me.
+label took
+# staged: keeps the face clear of the choice menu
+show dot center
+dot: When he left me, he took the car, the good chairs, and a box from the hall closet. I didn't notice the box for a week.
+dot[worried]: I told Rosalind I'd lost it. I couldn't tell her he took it. That I'd let him. That I'd married a man who'd do that.
+dot: She didn't speak to me for two years.
+dot: Then one day she brought pie and sat down right where you're sitting, and we never talked about it again.
+dot[thinking]: I asked Karl, once. He laughed and said it was "somewhere safe."
+dot: Thirty years, he paid rent on that unit just so I'd never have it.
+show dot neutral center close
+dot: He died in April. The unit's in default. Gus will auction 31C in the last week of the season.
+dot[annoyed]: And Vivian Thorne knows. I'd bet my skylight on it.
+dot: She bought Karl's car from his estate last month. Who buys a dead man's Buick?
+# staged: keeps the face clear of the choice menu
+show dot farleft
+choice "Dot looks older than she did this morning. And somehow lighter."
+  "Then we go to that auction and we bring it home." -> resolve  [set flag:finale_vow=1]  [rel dot+2]
+  "It wasn't your fault, Dot." -> fault  [rel dot+3]
+label fault
+# staged: keeps the face clear of the choice menu
+show dot center
+dot[surprised]: ...
+dot[smile]: Rosalind said that too. Took me thirty years to hear it.
+dot: All right. Then let's go and get it.
+set finale_vow=1
+label resolve
+# staged: keeps the face clear of the choice menu
+show dot center
+dot[smile]: Rent first. Then money for the auction. Then the vase. In that order, kiddo.
+dot: Unit 31C. Saturday of the last week. We've got a month.
+set knows_unit_31c=1
+set dot_confessed=1
+call perk_point 1
+end

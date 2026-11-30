@@ -1,0 +1,246 @@
+# Chapter One: The Bequest. Day 1, morning. (P8)
+# Rosalind's letter, arriving at The Magpie's Nest, Dot, Benny, a frosty Vivian, the notebook and the
+# Larkspur Set, and a light tour of the map.
+label start
+bg night_street 1.0
+wait 0.4
+"The lawyer's envelope has been in your coat pocket for three weeks. You know the letter inside by heart."
+"*To my great-niece or -nephew, whichever of you is reading this and hasn't lost it yet:*"
+"*I leave you my booth at The Magpie's Nest, the contents of my workshop, my notebook, and my debts, which are considerable.*"
+"*Don't sell the booth to the first person who asks. She'll ask. Dot will explain. Love, R.*"
+bg mall_exterior 1.2
+sfx whoosh
+wait 0.3
+"Larkspur Falls. A river, a waterfall, two traffic lights, and a brick building with a magpie painted on the sign."
+"The *N* in *Nest* hangs at a slant, like it's been listening to something."
+show dot neutral center
+dot: You'll be {name}, then.
+dot[thinking]: Rosalind said you'd have her eyebrows. She undersold it.
+# staged: keeps the face clear of the choice menu
+show dot farleft
+choice "The woman has a loupe on a chain and the look of someone who has priced a thousand strangers."
+  "Hi. You must be Dot." -> polite  [rel dot+1]
+  "I was told you'd explain. So... explain?" -> blunt
+  "Is it always this quiet?" -> quiet
+label polite
+# staged: keeps the face clear of the choice menu
+show dot center
+dot[smile]: Dorothea Kessler. Dot to people I like, Mrs. Kessler to people I haven't decided about.
+dot: You're on Dot. Provisionally.
+jump inside
+label blunt
+# staged: keeps the face clear of the choice menu
+show dot center
+dot[laugh]: Oh, you are related. She'd skip the hello and go straight to the invoice too.
+dot: Fine. Explanations are better with coffee and worse on a sidewalk. In.
+jump inside
+label quiet
+# staged: keeps the face clear of the choice menu
+show dot center
+dot[annoyed]: It's eight in the morning on a Monday. The only things moving in this town are the river and gossip.
+dot[smile]: Give it a minute. You'll have both.
+jump inside
+label inside
+sfx door_bell
+bg mall_interior 0.9
+show dot neutral left
+"Inside, the mall smells of lemon oil, old paper and somebody's burnt toast."
+"Booths run down both sides of the aisle like a street of tiny shops."
+dot: Forty-two booths. Thirty-one tenants.
+dot: Two of those booths were Rosalind's: fourteen and the half-a-booth next to it she bullied out of me in 1994.
+dot[thinking]: She paid rent on time for forty years. The last two, not so much.
+dot: That's the debt. Back rent, mostly owed to me, and I'm not a charity, I'm a landlady with a leaky skylight.
+dot[neutral]: So. Rent's due every Sunday night. Two hundred this first week, while you find your feet. Three-fifty by the third, and it climbs from there.
+dot: It goes up as the season goes on, because the roof doesn't fix itself.
+# staged: keeps the face clear of the choice menu
+show dot farleft
+choice "She lets that sit for a moment."
+  "I'm not going anywhere. I'll make it work." -> vow  [set flag:vow_stay=1]  [rel dot+1]
+  "I honestly don't know if I can do this." -> doubt  [set flag:vow_unsure=1]
+label vow
+# staged: keeps the face clear of the choice menu
+show dot left
+dot[smile]: Good. Rosalind said that once too. Took her eleven years to be right about it.
+jump benny
+label doubt
+# staged: keeps the face clear of the choice menu
+show dot left
+dot[thinking]: Nobody does on day one. You find out on day forty.
+dot[smile]: You've got twelve weeks before the season turns. Let's see what you find out.
+jump benny
+label benny
+sfx door_bell
+show benny laugh right
+hop benny
+benny: DOT. Is that them? Is that the heir? Tell me that's the heir.
+dot[annoyed]: Benedict. Indoor voice. This is a place of commerce.
+benny[smile]: Benny Okafor. Booth thirty.
+benny: I flip things on Swapline, I take very good photos, and I loved your aunt like she was my own slightly terrifying grandma.
+benny[thinking]: She once made me return a lamp because I described it as "mid-century-ish."
+benny: She was right. It was a 1998 lamp from a furniture outlet.
+choice "He's already holding his phone up, as if you might want a photo."
+  "Nice to meet you, Benny. Rosalind mentioned you." -> b_warm  [rel benny+2]
+  "Are you going to try to sell me something?" -> b_tease  [rel benny+1]
+  "Please don't post me on Swapline." -> b_photo
+label b_warm
+benny[surprised]: She did? Good things? Don't answer that. Let me have this.
+benny[laugh]: Okay. Okay! We're going to be friends. I've decided.
+jump vivian
+label b_tease
+benny[laugh]: Not *yet*. I respect a person's first hour in a new town.
+benny[smile]: Second hour, though. All bets are off.
+jump vivian
+label b_photo
+benny[annoyed]: I would *never*. You'd need better lighting.
+benny[smile]: Kidding. Mostly. Welcome to the Nest.
+jump vivian
+label vivian
+sfx door_bell
+show dot worried left
+show benny worried right
+show vivian neutral center
+wait 0.2
+"The bell over the door gives a small, unhappy ring."
+"The woman who comes through it is wearing a camel coat that costs more than your car."
+vivian: Dorothea. And this must be the heir.
+vivian[smile]: Vivian Thorne. Thorne Fine Antiques, on Market Street. I knew your great-aunt. We had... overlapping interests.
+dot[annoyed]: Vivian. We open at ten.
+vivian: I'm not here to shop. I'm here to be neighbourly.
+show vivian smile center close
+vivian: When you've had a look at the books, darling, and you realise what you've inherited, come and see me.
+vivian: I'll make a fair offer for the booth. Fixtures, stock, the lot.
+lean vivian 1 1.5
+vivian: Even the little notebook.
+choice "She says “little notebook” the way other people say “loaded gun”."
+  "Thanks, but the booth isn't for sale." -> v_cold  [set flag:vivian_first=cold]  [rel vivian-1]  [rel dot+1]
+  "I'll keep it in mind." -> v_polite  [set flag:vivian_first=polite]  [rel vivian+1]
+  "What's so special about the notebook?" -> v_curious  [set flag:vivian_first=curious]
+label v_cold
+show vivian annoyed center
+vivian: How sentimental. Sentiment's lovely. It doesn't pay rent.
+show vivian smile
+vivian: You'll come round. People always do.
+jump v_exit
+label v_polite
+vivian[smile]: Sensible. Rosalind was never sensible. It was her most expensive quality.
+jump v_exit
+label v_curious
+vivian[thinking]: Nothing at all. An old woman's shopping list.
+show dot thinking left
+vivian[smile]: But I'm sentimental about shopping lists. Good morning.
+jump v_exit
+label v_exit
+hide vivian
+sfx door_bell
+show benny annoyed right
+benny: "Overlapping interests."
+benny: She bid against Rosalind at every auction for ten years and once sent her a sympathy card when her *car* died.
+dot[thinking]: She's not wrong about the notebook, mind you. Come on. Office.
+set met_dot=1
+set met_benny=1
+set met_vivian=1
+bg office 0.9
+hide benny
+show dot neutral center
+"Rosalind's office is a narrow room behind the booths: a desk, a bookcase,"
+"A corkboard of pinned notes joined by red string, and a window full of afternoon even in the morning."
+dot: Her things. I didn't touch them. Well. I dusted. Don't tell her.
+"On the desk: a leather notebook, soft as a glove, and a battered hatbox tied with kitchen string."
+dot[thinking]: The notebook first. Prices she saw, people she sold to, which fakes fooled her and which didn't. Forty years of it.
+dot: And the last twenty pages are all about one thing.
+# staged: keeps the face clear of the choice menu
+show dot farleft
+choice "She taps the cover with one finger."
+  "Open the notebook." -> nb
+  "What's in the hatbox?" -> hat
+label hat
+# staged: keeps the face clear of the choice menu
+show dot center
+dot[smile]: Patience. That's the punchline. Notebook first.
+jump nb
+label nb
+sfx page
+"The handwriting gets smaller and more excited as the pages go on. One word keeps coming back, underlined twice: *LARKSPUR*."
+dot: The Larkspur Set. Five pieces from the old pottery works by the falls, painted the week before the flood of '27.
+dot: Teapot, creamer, sugar bowl, cake stand, and a tall vase with an iris neck.
+dot[thinking]: Old Mr Ashby gave them away when the works closed.
+dot: One to this family, one to that. Scattered all over the county like seeds.
+dot: Rosalind spent the last ten years of her life trying to bring them home.
+dot[worried]: Vivian Thorne has spent the same ten years trying to beat her to it.
+# staged: keeps the face clear of the choice menu
+show dot farleft
+choice "The red strings on the corkboard suddenly make a lot more sense."
+  "Why does Vivian want it so badly?" -> why_viv
+  "Is it valuable?" -> valuable
+label why_viv
+# staged: keeps the face clear of the choice menu
+show dot center
+dot[annoyed]: Ask her. I've asked for fifteen years and got nothing but lipstick and weather.
+jump hatbox
+label valuable
+# staged: keeps the face clear of the choice menu
+show dot center
+dot: Singly, a few hundred apiece. Together? A complete Larkspur Set would make the papers in three counties.
+dot[smile]: And it would make your rent problem look very small indeed.
+jump hatbox
+label hatbox
+dot: Now the hatbox.
+sfx pop
+call show_piece sugar_bowl
+"Inside, in tissue that smells of cedar drawers: a sugar bowl, glazed the green of river water."
+dot[smile]: The sugar bowl. She found it in a box of kitchen junk at an estate sale on Orchard Lane. Paid eighteen dollars.
+dot[laugh]: She danced. In public. She will deny it from beyond the grave.
+call give_item larkspur_sugar_bowl estate 0
+set rosalind_sugar_bowl=1
+dot: One down. Four to go. That's yours now, kiddo. I'd not sell it to the first person who asks.
+# staged: keeps the face clear of the choice menu
+show dot farleft
+choice "The bowl is lighter than you expected. It hums faintly when you set the lid down."
+  "I'm going to finish what she started." -> promise  [set flag:larkspur_promise=1]  [rel dot+1]
+  "Let's start with the rent and see." -> practical
+label promise
+# staged: keeps the face clear of the choice menu
+show dot center
+dot[surprised]: Well.
+dot[smile]: Well, well. Don't tell Vivian you said that. She'll start charging you interest on principle.
+jump tour
+label practical
+# staged: keeps the face clear of the choice menu
+show dot center
+dot[smile]: The right answer. Rosalind never once gave it.
+jump tour
+label tour
+dot[thinking]: Oh, and the boxes under her bench are yours too. Odds and ends she never got round to pricing.
+call starter_stock
+dot: Clean them up, put a fair tag on them, and that's this week's grocery money. Rent's another matter.
+bg town_map 0.9
+show dot neutral farright
+dot: Right. The lay of the land. Here's the county on one page.
+call spotlight mall
+dot: The *mall* is home. Your booth's there.
+dot: Stock it, price it, and the customers will come, or they won't, depending on what you put out.
+call spotlight thrift
+dot[thinking]: *Second Chances* is Ike's thrift store, west of the river. Cheap and chaotic. Mostly junk. Not always.
+show dot neutral farleft
+call spotlight antique
+dot: *Albright's*, up the hill. June Albright's the best stock in the county and the hardest haggle.
+dot: Bring money and a thick skin.
+show dot neutral farright
+call spotlight estate
+dot: Estate sales pop up on *Fridays and Saturdays*. Marisol Reyes runs them. Get there early. Everybody does.
+show dot smile farleft
+call spotlight auction
+dot[smile]: And Gus Pellerin auctions off abandoned storage units on *Wednesdays and Saturdays*, past the river bend.
+dot: Vivian never misses one.
+call spotlight off
+show dot neutral center
+dot: Swapline's on your phone. Benny will tell you all about it whether you ask or not.
+dot[thinking]: Everything costs time. Driving, digging, haggling.
+dot: The day runs eight to nine, and then you're done whether you like it or not.
+dot: Anything you buy dirty or broken goes to the *workshop* out back.
+dot: Clean it, fix it, appraise it. Then it goes on a shelf with a price you can defend.
+dot[smile]: Last thing. The *notebook*. When you've seen a price, write it down.
+dot: When you don't know a price, look it up before you open your mouth.
+dot: Now go. First day's the cheapest day you'll ever have. Spend it learning.
+set intro_done=1
+end

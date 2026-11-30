@@ -1,0 +1,74 @@
+extends "res://tools/test_base.gd"
+## P4 Workshop: rules & bookkeeping (materials, cleaners, bench jobs, estimates, scene smoke test).
+
+const WS := preload("res://scenes/workshop/ws_common.gd")
+
+func run() -> void:
+	GameState.load_preset("midgame")
+	# every catalogue item maps to a material with a repair interaction
+	var kinds := {}
+	for id in ItemDB.all_ids():
+		var inst := {"id": id, "uid": "t_" + id, "condition": 50, "dirt": 50}
+		var m := WS.material(inst)
+		check(WS.MATERIALS.has(m), "material for " + id)
+		kinds[WS.repair_kind(inst)] = true
+		# at least one cleaner can get this piece fully clean with the full kit
+		var best := 0.0
+		for c in WS.CLEANERS:
+			best = maxf(best, WS.cleaner_eff(c, inst))
+		check(best >= 0.99, "a perfect cleaner exists for " + id)
+	check(kinds.size() >= 5, "five repair interactions in use: %s" % str(kinds.keys()))
+	# gilt + polish is harmful
+	var creamer := {"id": "larkspur_creamer", "uid": "x1", "condition": 80, "dirt": 60}
+	check(WS.is_gilt(creamer), "creamer is gilt")
+	check(WS.cleaner_fit(WS.CLEANERS[2], creamer) == "harmful", "polish on gilt is harmful")
+	check(WS.cleaner_fit(WS.CLEANERS[1], creamer) == "best", "soap on ceramic is best")
+	# tools default and upgrades
+	GameState.flags.erase("ws_tools")
+	var t := WS.tools()
+	eq(int(t.loupe), 0, "loupe default")
+	eq(WS.bench_slots(), 2, "two bench slots")
+	eq(WS.cleaners_available().size(), 3, "starter kit has three cleaners")
+	WS.set_tool_level("cleaning", 2)
+	eq(WS.cleaners_available().size(), 6, "kit 2 has all cleaners")
+	# bench jobs
+	var inst: Dictionary = GameState.inventory[0]
+	var mins := WS.bench_minutes(inst, "repair")
+	check(mins >= 15, "bench time at least 15 min")
+	var job := WS.add_job(inst, "repair", mins)
+	check(WS.on_bench(inst.uid), "on bench after add_job")
+	eq(WS.free_slots(), 1, "one free slot left")
+	eq(WS.remaining(job), mins, "remaining == minutes at start")
+	GameState.advance_time(mins)
+	check(not WS.on_bench(inst.uid), "job done after advance_time")
+	var fin := WS.pop_finished_log()
+	eq(fin.size(), 1, "finished job reported once")
+	eq(WS.pop_finished_log().size(), 0, "log cleared")
+	# estimate rescales with value
+	var it: Dictionary = GameState.inventory[1]
+	it["appraised"] = true
+	it["est_low"] = 80
+	it["est_high"] = 120
+	var mv0 := ItemDB.market_value(it)
+	it["dirt"] = 0
+	WS.rescale_estimate(it, mv0)
+	check(int(it.est_low) >= 80, "estimate rises after cleaning")
+	# scene loads directly and its buttons are wired
+	var sc: PackedScene = load("res://scenes/workshop/workshop.tscn")
+	GameState.set_flag("ws_intro_done")   # no first-visit scene: nothing left awaiting at exit
+	var ws = sc.instantiate()
+	tree.root.add_child(ws)
+	await frames(3)
+	check(ws.sel_uid != "", "workshop picked an item")
+	check(ws.blocked_reason("appraise") == "", "can appraise at 10am")
+	GameState.minute = GameState.DAY_END
+	check(ws.blocked_reason("clean") != "", "lamp off after 9pm")
+	# click through any first-visit lines so no coroutine is left waiting at exit (ObjectDB leak)
+	for i in 60:
+		if not VN.active:
+			break
+		VN._advance()
+		await wait(0.1)
+	ws.queue_free()
+	await frames(2)
+	await wait(1.5)   # let the VN fade and the page sound finish before the test quits

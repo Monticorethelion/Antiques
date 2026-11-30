@@ -1,0 +1,1354 @@
+extends RefCounted
+## Booth rules (P7): slots, booth appeal, customers & their traits, negotiation maths, requests,
+## sales bookkeeping. Pure static helpers so they can be unit-tested headless (tests/p7_booth_test.gd).
+##   const BL := preload("res://scenes/booth/booth_logic.gd")
+
+# =============================================================================================
+# Slots (art/backgrounds/README.md booth placement rects). Every slot is a FOOTPRINT, not a point:
+# x = centre, y = bottom of the footprint (the surface line items stand on; for pegs the lowest a
+# hanging piece may reach), w/h = footprint size. Footprints never overlap within a row, every row
+# keeps clear of the Stockroom drawer (x >= 1010) and of the set-card lanes under each shelf lip
+# (264..288, 420..444, 608..632). booth_item.gd scales each piece to FIT its footprint (contain) and
+# ties its price tag inside the same footprint ("tag": "r"/"l"; shelves and table keep one steady
+# rhythm, the hooks alternate).
+# Order = unlock order: the first `capacity()` slots are open. A starting booth (booth_size 8 -> 15
+# open spots) dresses every zone: the middle shelf, the table, three spots on the top shelf and two
+# of the five peg hooks. Each expansion opens the next one in this list.
+#   peg        hangs from the background's brass hooks (x 368/488/628/768/908, hook y 118)
+#   shelf_top  stands on the top board (surface 262), six even spots; the footprint stops at y 174
+#              so hanging pieces above can only graze a tall piece's top corner
+#   shelf_mid  stands on the middle board (surface 418), headroom up to the top lip's card lane
+#   table      the display table (surface 606), clear of the drawer
+# =============================================================================================
+const HOOK_Y := 118.0
+const SLOTS := [
+	{"kind": "shelf_mid", "x": 358, "y": 418, "w": 132, "h": 126, "tag": "r", "layer": 2},
+	{"kind": "shelf_mid", "x": 499, "y": 418, "w": 132, "h": 126, "tag": "r", "layer": 2},
+	{"kind": "shelf_mid", "x": 640, "y": 418, "w": 132, "h": 126, "tag": "r", "layer": 2},
+	{"kind": "shelf_mid", "x": 781, "y": 418, "w": 132, "h": 126, "tag": "r", "layer": 2},
+	{"kind": "shelf_mid", "x": 922, "y": 418, "w": 132, "h": 126, "tag": "r", "layer": 2},
+	{"kind": "table", "x": 305, "y": 606, "w": 146, "h": 158, "tag": "r", "layer": 3},
+	{"kind": "table", "x": 461, "y": 606, "w": 146, "h": 158, "tag": "r", "layer": 3},
+	{"kind": "table", "x": 617, "y": 606, "w": 146, "h": 158, "tag": "r", "layer": 3},
+	{"kind": "table", "x": 773, "y": 606, "w": 146, "h": 158, "tag": "r", "layer": 3},
+	{"kind": "table", "x": 929, "y": 606, "w": 146, "h": 158, "tag": "r", "layer": 3},
+	{"kind": "shelf_top", "x": 465, "y": 262, "w": 110, "h": 88, "tag": "r", "layer": 1},
+	{"kind": "shelf_top", "x": 701, "y": 262, "w": 110, "h": 88, "tag": "r", "layer": 1},
+	{"kind": "shelf_top", "x": 583, "y": 262, "w": 110, "h": 88, "tag": "r", "layer": 1},
+	{"kind": "peg", "x": 488, "y": 190, "w": 92, "h": 72, "tag": "r", "layer": 0},
+	{"kind": "peg", "x": 768, "y": 190, "w": 92, "h": 72, "tag": "r", "layer": 0},
+	# --- expansions ---
+	{"kind": "peg", "x": 628, "y": 190, "w": 92, "h": 72, "tag": "l", "layer": 0},
+	{"kind": "shelf_top", "x": 819, "y": 262, "w": 110, "h": 88, "tag": "r", "layer": 1},
+	{"kind": "peg", "x": 368, "y": 190, "w": 92, "h": 72, "tag": "l", "layer": 0},
+	{"kind": "shelf_top", "x": 347, "y": 262, "w": 110, "h": 88, "tag": "r", "layer": 1},
+	{"kind": "peg", "x": 908, "y": 190, "w": 92, "h": 72, "tag": "r", "layer": 0},
+	{"kind": "shelf_top", "x": 937, "y": 262, "w": 110, "h": 88, "tag": "r", "layer": 1},
+]
+const MAX_SLOTS := 21
+## Open display spots = GameState.booth_size (starts at 8, +1 per expansion) + this.
+const CAPACITY_BONUS := 7
+## Set-card lanes under each shelf lip (one card per set group, never over stock).
+const CARD_LANE_Y := {"shelf_top": 264.0, "shelf_mid": 420.0, "table": 608.0}
+const CARD_LANE_X := Vector2(292.0, 1002.0)
+## Left edge of the Stockroom drawer: nothing on display may reach past it.
+const DISPLAY_RIGHT := 1008.0
+const HANG_CATS := ["clothing", "jewelry", "art", "tools_signs", "books_paper"]
+const SHIFT_MINUTES := 120
+
+const TRAITS := {
+	"knows_worth": {"name": "Knows Their Worth", "icon": "search", "desc": "Won't pay more than about 10% over what a piece is really worth."},
+	"the_one": {"name": "Looking for The One", "icon": "eye", "desc": "Only buys one particular kind of piece, in top condition and spotless — then pays a premium."},
+	"bargain_hunter": {"name": "Bargain Hunter", "icon": "tag", "desc": "Values everything low, but snaps up anything priced under market."},
+	"impulse": {"name": "Impulse Buyer", "icon": "sparkle", "desc": "Decides fast and may pay the tag without haggling. Little patience."},
+	"collector": {"name": "Collector", "icon": "star", "desc": "Pays a premium for set pieces they collect — and big money for a complete set."},
+	"decorator": {"name": "Decorator", "icon": "home", "desc": "Cares how the booth looks: a beautiful display makes them generous."},
+	"haggler": {"name": "Haggler", "icon": "speech", "desc": "Always haggles, opens low, but has patience for a long back-and-forth."},
+	"nostalgic": {"name": "Nostalgic", "icon": "history", "desc": "Buys things that remind them of someone. Let them tell the story."},
+}
+
+const WEEKDAYS := ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"]
+
+static var _defs: Dictionary = {}
+
+# =============================================================================================
+# Customer data
+# =============================================================================================
+static func defs() -> Dictionary:
+	if _defs.is_empty():
+		var p := "res://data/customers.json"
+		if FileAccess.file_exists(p):
+			var d = JSON.parse_string(FileAccess.get_file_as_string(p))
+			if typeof(d) == TYPE_DICTIONARY:
+				_defs = d.get("customers", {})
+	return _defs
+
+static func cdef(cid: String) -> Dictionary:
+	return defs().get(cid, {})
+
+static func cname(cid: String) -> String:
+	return str(cdef(cid).get("name", cid.capitalize()))
+
+static func ccolor(cid: String) -> Color:
+	return Color(str(cdef(cid).get("color", "#6b5a50")))
+
+## Makes customers usable as VN speakers / VNPortrait ids (portraits live in art/customers/).
+## Palette now registers data/customers.json at startup; this stays as a harmless lazy fallback.
+static func register_cast() -> void:
+	for cid in defs():
+		if Palette.cast.has(cid):
+			continue
+		var d: Dictionary = defs()[cid]
+		Palette.cast[cid] = {"name": d.get("name", cid), "full_name": d.get("full_name", ""), "color": d.get("color", "#6b5a50"),
+			"head": [165, 150, 290, 290], "portrait_dir": "res://art/customers/%s/" % cid,
+			"expressions": ["neutral", "smile", "laugh", "worried", "annoyed", "surprised", "thinking"]}
+
+## A customer's line for `key`, with substitutions filled in and *emphasis* turned into BBCode italics.
+## Item lines should use {the_item} / {The_item} / {an_item} (see item_words) — never "this {item}".
+static func line(cid: String, key: String, rng: RandomNumberGenerator, subs: Dictionary = {}) -> String:
+	var arr: Array = cdef(cid).get("lines", {}).get(key, [])
+	if arr.is_empty():
+		arr = GENERIC_LINES.get(key, [""])
+	return fill(str(arr[rng.randi() % arr.size()]), subs)
+
+## Every line variant for `key` (per-customer or generic) — used by the proofreading test.
+static func lines_for(cid: String, key: String) -> Array:
+	var arr: Array = cdef(cid).get("lines", {}).get(key, [])
+	return arr if not arr.is_empty() else GENERIC_LINES.get(key, [])
+
+static func fill(t: String, subs: Dictionary = {}) -> String:
+	# longest keys first so {the_item} isn't clobbered by {item}
+	var keys := subs.keys()
+	keys.sort_custom(func(a, b): return str(a).length() > str(b).length())
+	for k in keys:
+		t = t.replace("{%s}" % k, str(subs[k]))
+	return emph(t)
+
+## *word* -> [i]word[/i] (the VN box renders BBCode); stray asterisks are dropped.
+static func emph(t: String) -> String:
+	var re := RegEx.create_from_string("\\*([^*\n]+)\\*")
+	t = re.sub(t, "[i]$1[/i]", true)
+	return t.replace("*", "")
+
+## How a customer *says* an item's name, ready for any sentence position:
+## {item} bare noun phrase, {the_item} / {The_item} with the article, {an_item} with a/an.
+## Book titles become italic titles (no extra article); "Postcard: The Falls" becomes "the Falls postcard".
+static func item_words(id: String) -> Dictionary:
+	var def: Dictionary = ItemDB.get_def(id)
+	var name := str(def.get("name", "piece"))
+	var sub := str(def.get("subcategory", ""))
+	if sub == "first edition" or (str(def.get("category", "")) == "books_paper" and (name.begins_with("The ") or name.begins_with("A "))):
+		var title := "[i]%s[/i]" % name
+		return {"item": title, "the_item": title, "The_item": title, "an_item": "a copy of " + title, "An_item": "A copy of " + title}
+	var bare := name
+	if name.begins_with("Postcard: "):
+		bare = name.substr(10)
+		if bare.begins_with("The "):
+			bare = bare.substr(4)
+		bare += " postcard"
+	elif name.begins_with("Bundle of "):
+		bare = "bundle of " + name.substr(10).to_lower()
+	var a := an(bare)
+	return {"item": bare, "the_item": "the " + bare, "The_item": "The " + bare,
+		"an_item": a.substr(0, 1).to_lower() + a.substr(1), "An_item": a}
+
+## {set} / {the_set} / {The_set} for a set's display name ("The Larkspur Set" -> "the Larkspur Set").
+static func set_words(sid: String) -> Dictionary:
+	var name := str(ItemDB.get_set(sid).get("name", "set"))
+	var bare := name.substr(4) if name.begins_with("The ") else name
+	return {"set": bare, "the_set": "the " + bare, "The_set": "The " + bare}
+
+## Substitutions for a request line: item words + {reward} {day} {cond_s}.
+static func request_subs(req: Dictionary) -> Dictionary:
+	var s := item_words(str(req.get("id", "")))
+	s["reward"] = Palette.money_str(int(req.get("reward", 0)))
+	s["day"] = Palette.weekday(int(req.get("deadline", GameState.day)))
+	var minc := int(req.get("min_condition", 70))
+	s["cond_s"] = "Nothing chipped or cracked, mind." if minc < 80 else ("It ought to be in really good condition." if minc < 88 else "It has to be near-perfect, I'm afraid.")
+	return s
+
+const GENERIC_LINES := {
+	"greet": ["Hello! Just browsing."], "pick": ["Ooh, {the_item}..."], "open": ["Would you take {price}?"],
+	"counter": ["How about {price}?"], "accept": ["Deal!"], "insult": ["No, thank you."], "walk": ["Maybe another time."],
+	"nothing": ["Nothing for me today."], "not_the_one": ["Not quite right — {why}."],
+	"set_offer": ["{The_set}, complete? I'll give you {price} for the lot."],
+	"request": ["Could you keep an eye out for {an_item} for me? {cond_s} I'd pay {reward} if it turns up by {day}."],
+	"request_yes": ["Wonderful. I knew I could count on you."],
+	"request_no": ["Fair enough. If you come across one, though..."],
+	"request_check": ["So... any luck finding {the_item}?"],
+	"request_done": ["You found it! Oh, that's wonderful. Here — every penny, and then some."],
+	"request_wait": ["Well, there's still time. I don't need it till {day}."],
+	"request_remind": ["Still hoping you'll turn up {the_item} for me."],
+	"set_done": ["Together at last. You've no idea how long I've looked."],
+	"set_wait": ["I understand. Do think about it."],
+	"new_regular": ["You know, I think this is my new favourite booth. I'll be back."],
+}
+
+## Ensures and returns GameState.customers[cid] with the shared shape.
+static func cstate(cid: String) -> Dictionary:
+	var st = GameState.customers.get(cid, null)
+	if typeof(st) != TYPE_DICTIONARY:
+		st = {}
+		GameState.customers[cid] = st
+	for k in ["purchases", "visits"]:
+		if not st.has(k):
+			st[k] = 0
+	if not st.has("regular"):
+		st["regular"] = false
+	if not st.has("request"):
+		st["request"] = null
+	if not st.has("bought"):
+		st["bought"] = []
+	return st
+
+static func has_trait(cid: String, t: String) -> bool:
+	return (cdef(cid).get("traits", []) as Array).has(t)
+
+static func regular_threshold() -> int:
+	return 2 if GameState.has_perk("people_person") else 3
+
+## Traits are revealed after the first visit (immediately with the people_person perk).
+static func traits_known(cid: String) -> bool:
+	return GameState.has_perk("people_person") or int(cstate(cid).visits) >= 2 or int(cstate(cid).purchases) >= 1
+
+# =============================================================================================
+# Slots
+# =============================================================================================
+static func capacity() -> int:
+	return clampi(int(GameState.booth_size) + CAPACITY_BONUS, 1, MAX_SLOTS)
+
+static func row_of(i: int) -> String:
+	if i < 0 or i >= SLOTS.size():
+		return "?"
+	return str(SLOTS[i].kind)
+
+## A slot's footprint in booth (screen) coordinates.
+static func slot_rect(i: int) -> Rect2:
+	var s: Dictionary = SLOTS[i]
+	return Rect2(float(s.x) - float(s.w) * 0.5, float(s.y) - float(s.h), float(s.w), float(s.h))
+
+static func ensure_booth() -> void:
+	var n := capacity()
+	if GameState.booth.size() < n:
+		var old := GameState.booth.size()
+		GameState.booth.resize(n)
+		for i in range(old, n):
+			GameState.booth[i] = ""
+	# an older, longer slot list (saves from before the footprint layout): re-home the overflow
+	var spill: Array = []
+	if GameState.booth.size() > SLOTS.size():
+		for i in range(SLOTS.size(), GameState.booth.size()):
+			if GameState.booth[i] != null and str(GameState.booth[i]) != "":
+				spill.append(str(GameState.booth[i]))
+		GameState.booth.resize(SLOTS.size())
+	for u in spill:
+		var it: Dictionary = GameState.get_item(u)
+		if it.is_empty():
+			continue
+		var j := best_free_slot(it)
+		if j >= 0:
+			GameState.booth[j] = u
+	for i in GameState.booth.size():
+		if GameState.booth[i] == null:
+			GameState.booth[i] = ""
+		elif str(GameState.booth[i]) != "" and GameState.get_item(str(GameState.booth[i])).is_empty():
+			GameState.booth[i] = ""
+
+static func slot_accepts(i: int, inst: Dictionary) -> bool:
+	if i < 0 or i >= SLOTS.size() or inst.is_empty():
+		return false
+	var def: Dictionary = ItemDB.get_def(str(inst.get("id", "")))
+	var size := str(def.get("size", "m"))
+	match str(SLOTS[i].kind):
+		"table":
+			return true
+		"shelf_mid", "shelf_top":
+			return size != "l"
+		"peg":
+			return size != "l" and HANG_CATS.has(str(def.get("category", "")))
+	return false
+
+static func slot_reason(i: int, inst: Dictionary) -> String:
+	var def: Dictionary = ItemDB.get_def(str(inst.get("id", "")))
+	if str(def.get("size", "m")) == "l":
+		return "Too big for a shelf — put it on the display table."
+	if str(SLOTS[i].kind) == "peg":
+		return "Only things that hang go on the pegboard (clothing, jewelry, art, signs, paper)."
+	return ""
+
+## The free, open spot that suits a piece best: things that hang go on the peg hooks, big pieces on
+## the table's front row, set pieces next to their siblings on the same row. -1 if nothing fits.
+static func best_free_slot(inst: Dictionary) -> int:
+	var def: Dictionary = ItemDB.get_def(str(inst.get("id", "")))
+	var size := str(def.get("size", "m"))
+	var hang := HANG_CATS.has(str(def.get("category", ""))) and size != "l"
+	var sid := str(def.get("set_id", ""))
+	var best := -1
+	var bs := -1e9
+	for i in mini(GameState.booth.size(), SLOTS.size()):
+		if str(GameState.booth[i]) != "" or not slot_accepts(i, inst):
+			continue
+		var k := str(SLOTS[i].kind)
+		var sc := -float(i) * 0.01
+		if hang and k == "peg":
+			sc += 5.0
+		if size == "l":
+			sc += 5.0 if k == "table" else 2.0
+		elif size == "m" and k == "shelf_mid":
+			sc += 1.0
+		elif size == "s" and (k == "shelf_top" or k == "shelf_mid"):
+			sc += 1.0
+		if sid != "" and sid != "null":
+			for j in mini(GameState.booth.size(), SLOTS.size()):
+				var u := str(GameState.booth[j])
+				if u == "" or row_of(j) != row_of(i):
+					continue
+				var o: Dictionary = GameState.get_item(u)
+				if o.is_empty() or str(ItemDB.get_def(str(o.id)).get("set_id", "")) != sid:
+					continue
+				sc += 2.0
+				if absf(float(SLOTS[j].x) - float(SLOTS[i].x)) < 180.0:
+					sc += 2.0
+		if sc > bs:
+			bs = sc
+			best = i
+	return best
+
+static func booth_uids() -> Array:
+	var out: Array = []
+	for u in GameState.booth:
+		if u != null and str(u) != "" and not GameState.get_item(str(u)).is_empty():
+			out.append(str(u))
+	return out
+
+static func slot_of(uid: String) -> int:
+	for i in GameState.booth.size():
+		if str(GameState.booth[i]) == uid:
+			return i
+	return -1
+
+static func is_listed(uid: String) -> bool:
+	for l in GameState.listings:
+		if str(l.get("uid", "")) == uid and not bool(l.get("sold", false)) and not bool(l.get("closed", false)):
+			return true
+	return false
+
+static func on_bench(uid: String) -> bool:
+	return GameState.is_on_bench(uid)
+
+# =============================================================================================
+# Prices the PLAYER can see
+# =============================================================================================
+## What you believe a piece is worth: the appraisal midpoint, otherwise the notebook guide range
+## adjusted for visible condition & grime. {value, src:"appraised"|"guide", low, high}
+static func known_value(inst: Dictionary) -> Dictionary:
+	var id := str(inst.get("id", ""))
+	if bool(inst.get("appraised", false)) and int(inst.get("est_high", 0)) > 0:
+		var lo := int(inst.get("est_low", 0))
+		var hi := int(inst.get("est_high", 0))
+		return {"value": nice((lo + hi) * 0.5), "src": "appraised", "low": lo, "high": hi}
+	var g: Vector2i = ItemDB.guide_range(id)
+	var mid := (g.x + g.y) * 0.5 / 0.925
+	mid *= ItemDB.condition_factor(float(inst.get("condition", 100))) / ItemDB.condition_factor(80.0)
+	mid *= ItemDB.dirt_factor(float(inst.get("dirt", 0)))
+	var v := nice(mid * 0.9)
+	return {"value": maxi(1, v), "src": "guide", "low": nice(v * 0.6), "high": nice(v * 1.45)}
+
+static func nice(v: float) -> int:
+	if v < 20.0:
+		return maxi(1, int(round(v)))
+	if v < 200.0:
+		return int(round(v / 5.0) * 5.0)
+	return int(round(v / 10.0) * 10.0)
+
+static func step_for(v: int) -> int:
+	if v < 40:
+		return 1
+	if v < 200:
+		return 5
+	if v < 1000:
+		return 10
+	return 25
+
+static func ask_of(inst: Dictionary) -> int:
+	var a := int(inst.get("ask_price", 0))
+	if a <= 0:
+		a = default_ask(inst)
+	return a
+
+## Never tag a piece below cost by default: what you paid plus this margin. (You can still tag lower by hand.)
+const COST_MARGIN := 1.3
+
+## The lowest tag that still makes money on a piece (0 if you paid nothing for it).
+static func cost_floor(inst: Dictionary) -> int:
+	var paid := int(inst.get("paid", 0))
+	if paid <= 0:
+		return 0
+	return maxi(paid + 1, nice(float(paid) * COST_MARGIN))
+
+## The tag a piece gets when it's put out without one (Fill the shelves, drag from the stockroom):
+## what you think it's worth, but never less than cost plus a margin.
+static func default_ask(inst: Dictionary) -> int:
+	return maxi(int(known_value(inst).value), cost_floor(inst))
+
+## Notebook hint for the price sheet: {low, high, n, last_booth}
+static func seen_hint(id: String) -> Dictionary:
+	var r: Vector2i = ItemDB.price_range(id)
+	var n: int = (GameState.notebook.get(id, {}).get("seen_prices", []) as Array).size()
+	var last := 0
+	for o in ItemDB.price_log(id):
+		if str(o.get("where", "")) == "booth":
+			last = int(o.p)
+	return {"low": r.x, "high": r.y, "n": n, "last_booth": last}
+
+# =============================================================================================
+# Booth appeal
+# =============================================================================================
+## {score 0..100, parts:{stocked, clean, condition, variety, sets, fairness} each 0..1, tips:[String]}
+static func appeal() -> Dictionary:
+	var uids := booth_uids()
+	var n := uids.size()
+	var parts := {"stocked": 0.0, "clean": 0.0, "condition": 0.0, "variety": 0.0, "sets": 0.0, "fairness": 0.0}
+	var tips: Array = []
+	var slots := maxi(1, capacity())
+	parts.stocked = clampf(float(n) / float(slots), 0.0, 1.0)
+	if n == 0:
+		return {"score": 0, "parts": parts, "tips": ["Your shelves are empty — drag pieces from the stockroom onto them."], "n": 0}
+	var cats := {}
+	var clean := 0.0
+	var cond := 0.0
+	var fair := 0.0
+	var worst_dirty := ""
+	var worst_price := ""
+	var wd := -1.0
+	var wp := 0.0
+	for u in uids:
+		var it: Dictionary = GameState.get_item(u)
+		var def: Dictionary = ItemDB.get_def(str(it.id))
+		cats[str(def.get("category", ""))] = true
+		var dv := float(it.get("dirt", 0))
+		clean += 1.0 - dv / 100.0
+		cond += float(it.get("condition", 100)) / 100.0
+		if dv > wd:
+			wd = dv
+			worst_dirty = str(def.get("name", ""))
+		var mv := float(maxi(1, ItemDB.market_value(it)))
+		var r := float(ask_of(it)) / mv
+		var f := 1.0 if r <= 1.12 else clampf(1.0 - (r - 1.12) / 0.9, 0.0, 1.0)
+		fair += f
+		if r > wp:
+			wp = r
+			worst_price = str(def.get("name", ""))
+	parts.clean = clean / n
+	parts.condition = cond / n
+	parts.fairness = fair / n
+	parts.variety = clampf(float(cats.size()) / float(mini(n, 5)), 0.0, 1.0) if n > 1 else 0.5
+	# sets: pieces of the same set displayed side by side on the same shelf row
+	var by_set := {}
+	for i in GameState.booth.size():
+		var u := str(GameState.booth[i])
+		if u == "":
+			continue
+		var it: Dictionary = GameState.get_item(u)
+		if it.is_empty():
+			continue
+		var sid := str(ItemDB.get_def(str(it.id)).get("set_id", ""))
+		if sid == "" or sid == "null":
+			continue
+		if not by_set.has(sid):
+			by_set[sid] = []
+		by_set[sid].append(i)
+	var set_pieces := 0
+	var grouped := 0
+	for sid in by_set:
+		var idx: Array = by_set[sid]
+		if idx.size() < 2:
+			continue
+		set_pieces += idx.size()
+		var rows := {}
+		for i in idx:
+			rows[row_of(i)] = int(rows.get(row_of(i), 0)) + 1
+		var best := 0
+		for k in rows:
+			best = maxi(best, int(rows[k]))
+		grouped += best
+	if set_pieces > 0:
+		parts.sets = float(grouped) / float(set_pieces)
+	else:
+		parts.sets = 0.4
+	var score: float = 100.0 * (0.17 * parts.stocked + 0.19 * parts.clean + 0.19 * parts.condition + 0.15 * parts.variety
+		+ 0.1 * parts.sets + 0.2 * parts.fairness)
+	# office decor / perks that dress the booth (travel poster, gramophone...): flat appeal points
+	var deco := GameState.bonus("booth_appeal")
+	if deco > 0.0:
+		score = minf(100.0, score + deco)
+	if parts.stocked < 0.6:
+		tips.append("Fill more of your shelves — a full booth draws people in.")
+	if parts.clean < 0.7 and worst_dirty != "":
+		tips.append("The %s could use a clean in the workshop." % worst_dirty)
+	if parts.fairness < 0.8 and worst_price != "":
+		tips.append("The %s looks overpriced — folks notice." % worst_price)
+	if parts.variety < 0.6:
+		tips.append("Mix in a few different kinds of things.")
+	if set_pieces > 0 and parts.sets < 0.99:
+		tips.append("Put matching set pieces side by side on one shelf.")
+	if parts.condition < 0.6:
+		tips.append("Damaged pieces drag the display down — repair the worst.")
+	return {"score": int(round(score)), "parts": parts, "tips": tips, "n": n}
+
+static func appeal_word(score: int) -> String:
+	if score >= 85:
+		return "Stunning"
+	if score >= 70:
+		return "Inviting"
+	if score >= 55:
+		return "Pleasant"
+	if score >= 35:
+		return "Plain"
+	if score > 0:
+		return "Sparse"
+	return "Empty"
+
+# =============================================================================================
+# What a customer thinks of a piece
+# =============================================================================================
+## The One check: "" if it's right, else the reason it isn't.
+static func the_one_problem(cid: String, inst: Dictionary) -> String:
+	var want: Dictionary = cdef(cid).get("want", {})
+	if want.is_empty():
+		return ""
+	if not (want.get("ids", []) as Array).has(str(inst.get("id", ""))):
+		return "not what I collect"
+	if int(inst.get("condition", 100)) < int(want.get("min_condition", 85)):
+		return "it's been knocked about"
+	if int(inst.get("dirt", 0)) > int(want.get("max_dirt", 12)):
+		return "it needs a proper clean"
+	return ""
+
+static func is_want(cid: String, inst: Dictionary) -> bool:
+	return (cdef(cid).get("want", {}).get("ids", []) as Array).has(str(inst.get("id", "")))
+
+static func remembers(cid: String, inst: Dictionary) -> bool:
+	var mem: Dictionary = cdef(cid).get("memories", {})
+	if mem.is_empty():
+		return false
+	if (mem.get("ids", []) as Array).has(str(inst.get("id", ""))):
+		return true
+	var cat := str(ItemDB.get_def(str(inst.get("id", ""))).get("category", ""))
+	return (mem.get("categories", []) as Array).has(cat) and int(abs(str(inst.get("uid", "")).hash())) % 3 == 0
+
+static func collects_piece(cid: String, inst: Dictionary) -> bool:
+	var sid := str(ItemDB.get_def(str(inst.get("id", ""))).get("set_id", ""))
+	return sid != "" and (cdef(cid).get("collects", []) as Array).has(sid)
+
+## Hidden reservation price + how interested they are. {max:int, interest:float, notes:[String]}
+static func valuation(cid: String, inst: Dictionary, appeal_score: int) -> Dictionary:
+	var d := cdef(cid)
+	var def: Dictionary = ItemDB.get_def(str(inst.get("id", "")))
+	var mv := float(maxi(1, ItemDB.market_value(inst)))
+	var v := mv
+	var interest := 0.35
+	var notes: Array = []
+	var favs: Array = d.get("favourites", [])
+	var traits: Array = d.get("traits", [])
+	if favs.has(str(def.get("category", ""))):
+		v *= 1.15
+		interest += 1.0
+		notes.append("fav")
+		# collectors pay properly for the things they collect (with the set-piece premium below,
+		# a collector's own set can fetch close to double)
+		if traits.has("collector"):
+			v *= 1.3
+			notes.append("collector_fav")
+	if traits.has("the_one"):
+		if is_want(cid, inst):
+			if the_one_problem(cid, inst) == "":
+				v *= 1.35
+				interest += 2.5
+				notes.append("the_one")
+			else:
+				v *= 0.3
+				interest += 0.6
+				notes.append("not_the_one")
+		else:
+			v *= 0.75
+			interest *= 0.5
+	if traits.has("collector") and collects_piece(cid, inst):
+		v *= 1.5
+		interest += 1.4
+		notes.append("set_piece")
+	if traits.has("nostalgic"):
+		if remembers(cid, inst):
+			v *= 1.3
+			interest += 1.6
+			notes.append("memory")
+		else:
+			v *= 0.85
+	if traits.has("bargain_hunter"):
+		v *= 0.82
+		if float(ask_of(inst)) <= mv * 0.8:
+			interest += 1.5
+			notes.append("bargain")
+	if traits.has("impulse"):
+		v *= 1.08
+		interest += 0.4
+	if traits.has("decorator"):
+		v *= 0.8 + 0.45 * float(appeal_score) / 100.0
+		interest += 0.6 * float(appeal_score) / 100.0
+	if traits.has("haggler"):
+		v *= 0.97
+	if GameState.has_perk("silver_tongue"):
+		v *= 1.08
+	var st := cstate(cid)
+	if bool(st.get("regular", false)):
+		v *= 1.06
+	# a booth with a name: as your reputation grows, people trust your tags (up to +25% at 100)
+	v *= 1.0 + 0.25 * clampf(float(GameState.reputation) / 100.0, 0.0, 1.0)
+	var affinity := int(GameState.relationships.get(cid, 0))
+	v *= 1.0 + clampf(affinity * 0.01, -0.08, 0.08)
+	if traits.has("knows_worth"):
+		v = minf(v, mv * 1.10)
+	# grime & damage put people off a little beyond the value maths
+	interest *= 1.0 - 0.3 * float(inst.get("dirt", 0)) / 100.0
+	var budget := float(d.get("budget_max", 200))
+	v = minf(v, budget)
+	return {"max": maxi(1, int(round(v))), "interest": interest, "notes": notes, "market": int(mv)}
+
+## Which booth piece a customer picks up (uid) or "" if nothing appeals. Weighted by interest
+## and by how the tag compares to what they'd pay.
+static func pick_item(cid: String, rng: RandomNumberGenerator, appeal_score: int, exclude: Array = []) -> String:
+	var best: Array = []
+	var total := 0.0
+	for u in booth_uids():
+		if exclude.has(u):
+			continue
+		var it: Dictionary = GameState.get_item(u)
+		var val := valuation(cid, it, appeal_score)
+		var ask := float(ask_of(it))
+		var w: float = val.interest
+		var ratio := ask / float(maxi(1, val.max))
+		if ratio > 1.9:
+			w *= 0.15
+		elif ratio > 1.3:
+			w *= 0.5
+		elif ratio < 0.9:
+			w *= 1.3
+		if ask > float(cdef(cid).get("budget_max", 200)) * 1.6:
+			w *= 0.05
+		if w <= 0.05:
+			continue
+		best.append([u, w])
+		total += w
+	if best.is_empty():
+		return ""
+	# a low-appeal booth sometimes loses people before they pick anything up
+	var keep := 0.55 + 0.45 * clampf(total / 2.0, 0.0, 1.0)
+	keep *= 0.75 + 0.25 * float(appeal_score) / 100.0
+	if rng.randf() > keep:
+		return ""
+	var r := rng.randf() * total
+	for b in best:
+		r -= float(b[1])
+		if r <= 0.0:
+			return str(b[0])
+	return str(best[-1][0])
+
+# =============================================================================================
+# Shift: who comes in
+# =============================================================================================
+static func shift_visitors(rng: RandomNumberGenerator, appeal_score: int) -> Array:
+	# a well-dressed, well-stocked booth with a good name draws a busy crowd (3..8 a shift)
+	# word gets round: reputation brings more people in (3-4 visitors on day one, 8-9 for a known booth)
+	var n := 3 + int(appeal_score / 25) + int(GameState.reputation / 18)
+	n += rng.randi_range(-1, 1)
+	if booth_uids().size() >= 14:
+		n += 1
+	if GameState.bonus("booth_appeal") >= 6.0 and rng.randf() < 0.5:
+		n += 1
+	if Palette.weekday_short(GameState.day) in ["Sat", "Sun"]:
+		n += 1
+	n = clampi(n, 3, 9)
+	var pool: Array = defs().keys()
+	# a complete set on show is talked about: the collectors who want it come running
+	var whole := whole_sets_shown()
+	var out: Array = []
+	var cats := {}
+	for u in booth_uids():
+		cats[str(ItemDB.get_def(str(GameState.get_item(u).id)).get("category", ""))] = int(cats.get(str(ItemDB.get_def(str(GameState.get_item(u).id)).get("category", "")), 0)) + 1
+	for k in n:
+		var tot := 0.0
+		var ws: Array = []
+		for cid in pool:
+			if out.has(cid):
+				continue
+			var st := cstate(str(cid))
+			var w := 1.0
+			if bool(st.regular):
+				w *= 1.7
+			var req = st.get("request", null)
+			if typeof(req) == TYPE_DICTIONARY and not req.is_empty():
+				w *= 1.5
+				if not request_match_uid(req).is_empty():
+					w *= 2.5
+			for f in cdef(str(cid)).get("favourites", []):
+				w *= 1.0 + 0.25 * int(cats.get(str(f), 0))
+			for sid in whole:
+				if (cdef(str(cid)).get("collects", []) as Array).has(sid):
+					w *= 6.0
+			ws.append([cid, w])
+			tot += w
+		if ws.is_empty():
+			break
+		var r := rng.randf() * tot
+		for e in ws:
+			r -= float(e[1])
+			if r <= 0.0:
+				out.append(e[0])
+				break
+		if out.size() <= k:
+			out.append(ws[-1][0])
+	return out
+
+# =============================================================================================
+# Negotiation
+# =============================================================================================
+## Starts a haggle over `inst` (on the booth with tag `ask`). Returns the negotiation state.
+static func neg_start(cid: String, inst: Dictionary, appeal_score: int, rng: RandomNumberGenerator) -> Dictionary:
+	var val := valuation(cid, inst, appeal_score)
+	var d := cdef(cid)
+	var traits: Array = d.get("traits", [])
+	var ask := ask_of(inst)
+	var mx: int = val.max
+	var pat := int(d.get("patience", 3))
+	if GameState.has_perk("silver_tongue"):
+		pat += 1
+	pat += int(GameState.bonus("haggle_patience"))
+	if (val.notes as Array).has("the_one"):
+		pat += 1
+	var open_frac := 0.75
+	if traits.has("haggler"):
+		open_frac = 0.58
+	elif traits.has("bargain_hunter"):
+		open_frac = 0.64
+	elif traits.has("knows_worth"):
+		open_frac = 0.86
+	elif traits.has("impulse"):
+		open_frac = 0.82
+	open_frac += rng.randf_range(-0.04, 0.04)
+	var conc := 0.45
+	if traits.has("haggler"):
+		conc = 0.3
+	if traits.has("impulse"):
+		conc = 0.6
+	if traits.has("knows_worth"):
+		conc = 0.55
+	if GameState.has_perk("silver_tongue"):
+		conc += 0.08
+	var neg := {"cid": cid, "uid": str(inst.get("uid", "")), "ask": ask, "max": mx, "market": int(val.market),
+		"offer": 0, "patience": pat, "max_patience": pat, "rounds": 0, "concession": conc, "tactics": [],
+		"notes": val.notes, "mood": 0.6, "state": "open", "min_rounds": 2 if traits.has("haggler") else 0,
+		"last_counter": ask}
+	# instant yes at the tag?
+	var instant := false
+	if ask <= mx:
+		if traits.has("impulse") and rng.randf() < 0.75:
+			instant = true
+		elif not traits.has("haggler") and float(ask) <= float(mx) * 0.85 and rng.randf() < 0.6:
+			instant = true
+		elif (val.notes as Array).has("bargain") and rng.randf() < 0.8:
+			instant = true
+	if instant:
+		neg.offer = ask
+		neg.state = "instant"
+		neg.mood = 0.9
+		return neg
+	var first := mini(int(round(mx * open_frac)), ask)
+	if traits.has("knows_worth") and ask > int(val.market * 1.1):
+		first = mini(first, int(round(val.market * rng.randf_range(0.86, 0.95))))
+	neg.offer = mini(maxi(1, round_offer(first)), ask)
+	if int(neg.offer) >= ask:
+		# their opening offer already meets your tag: that's a sale, not a haggle
+		neg.offer = ask
+		neg.state = "instant"
+		neg.mood = 0.85
+		return neg
+	if ask > mx * 2.2:
+		neg.mood = 0.25
+		neg.patience = maxi(1, pat - 1)
+	return neg
+
+static func round_offer(v: float) -> int:
+	if v < 20:
+		return maxi(1, int(round(v)))
+	if v < 100:
+		return int(round(v / 5.0) * 5)
+	if v < 1000:
+		return int(round(v / 10.0) * 10)
+	return int(round(v / 25.0) * 25)
+
+## The player counters with `price`. Returns {result:"accept"|"counter"|"final"|"walk", offer, key, expr}.
+static func neg_counter(neg: Dictionary, price: int, rng: RandomNumberGenerator) -> Dictionary:
+	var cid := str(neg.cid)
+	var mx := int(neg.max)
+	var traits: Array = cdef(cid).get("traits", [])
+	neg.rounds = int(neg.rounds) + 1
+	neg.last_counter = price
+	var offer := int(neg.offer)
+	if price <= offer:
+		neg.offer = price
+		neg.state = "done"
+		return {"result": "accept", "offer": price, "key": "accept", "expr": "laugh"}
+	# insulting: way past what they'd ever pay
+	var insult_line := float(mx) * (1.45 if traits.has("knows_worth") else 1.8)
+	if float(price) > insult_line and int(neg.rounds) >= 1:
+		neg.patience = int(neg.patience) - 2
+		neg.mood = maxf(0.0, float(neg.mood) - 0.35)
+		if int(neg.patience) <= 0 or traits.has("knows_worth") or traits.has("impulse"):
+			neg.state = "walked"
+			return {"result": "walk", "offer": offer, "key": "insult", "expr": "annoyed"}
+	if price <= mx and int(neg.rounds) > int(neg.min_rounds):
+		# within reach: the closer to their limit the less likely they say yes straight away
+		var room := float(mx - price) / float(maxi(1, mx - offer))
+		var p_yes := 0.55 + 0.45 * room
+		if traits.has("impulse"):
+			p_yes += 0.2
+		if traits.has("haggler"):
+			p_yes -= 0.15
+		p_yes += 0.1 * float(neg.mood - 0.5)
+		if rng.randf() < p_yes or int(neg.patience) <= 1:
+			neg.offer = price
+			neg.state = "done"
+			neg.mood = minf(1.0, float(neg.mood) + 0.1)
+			return {"result": "accept", "offer": price, "key": "accept", "expr": "smile"}
+	# pushing past their limit sours them; a sour customer with nothing left to give just leaves
+	var over := float(price - mx) / float(maxi(1, mx))
+	if over > 0.0:
+		neg.mood = maxf(0.0, float(neg.mood) - (0.1 + 0.25 * minf(over, 1.0)))
+		var p_leave := 0.0
+		if float(neg.mood) < 0.2:
+			p_leave = 0.55
+		elif float(neg.mood) < 0.35 and over > 0.3:
+			p_leave = 0.3
+		if traits.has("haggler"):
+			p_leave *= 0.5
+		if rng.randf() < p_leave:
+			neg.state = "walked"
+			return {"result": "walk", "offer": offer, "key": "walk", "expr": "annoyed"}
+	# they move toward you, but never past their limit
+	neg.patience = int(neg.patience) - 1
+	var target := mini(price, mx)
+	var step := float(target - offer) * float(neg.concession) * rng.randf_range(0.8, 1.15)
+	var nxt := round_offer(offer + maxf(step, 1.0))
+	nxt = clampi(nxt, offer + 1, maxi(offer + 1, mini(mx, price - 1)))
+	if nxt >= price:
+		nxt = price
+	neg.offer = nxt
+	var gap := float(price - nxt) / float(maxi(1, price))
+	neg.mood = clampf(float(neg.mood) - (0.12 if gap > 0.25 else 0.05), 0.0, 1.0)
+	if int(neg.patience) <= 0:
+		# out of patience. Still miles apart and fed up: they walk. Otherwise a final offer.
+		if gap > 0.2 and float(neg.mood) < 0.45 and not traits.has("haggler"):
+			neg.state = "walked"
+			return {"result": "walk", "offer": offer, "key": "walk", "expr": "annoyed"}
+		# last word: a final offer, take it or leave it
+		neg.state = "final"
+		neg.offer = mini(mx, round_offer(nxt + (mx - nxt) * 0.5))
+		return {"result": "final", "offer": int(neg.offer), "key": "final", "expr": "annoyed" if gap > 0.3 else "thinking"}
+	var expr := "thinking"
+	if gap > 0.4:
+		expr = "worried"
+	elif gap < 0.12:
+		expr = "smile"
+	var res := {"result": "counter", "offer": nxt, "key": "counter", "expr": expr}
+	# the tell before they go: one more push past their limit and they're out the door
+	if int(neg.patience) == 1 and (price > mx or float(neg.mood) < 0.35):
+		var arr: Array = WALK_TELLS
+		res["tell"] = fill(str(arr[rng.randi() % arr.size()]), {"name": cname(cid)})
+	return res
+
+## Shown when a customer is one push from leaving (neg_counter's "tell").
+const WALK_TELLS := [
+	"{name} glances at the door. One more push and they're gone.",
+	"{name} sets it down and checks the time. Patience is nearly out.",
+	"{name}'s smile has gone thin. They're close to walking.",
+]
+
+## Conversation moves. Returns {ok:bool, line:String (player), reply_key, expr, delta:int}
+const TACTICS := {
+	"story": {"label": "Tell its story", "short": "Its story", "icon": "note"},
+	"condition": {"label": "Point out the condition", "short": "Condition", "icon": "search"},
+	"rival": {"label": "\"Someone else asked\"", "short": "Rival", "icon": "speech"},
+	"read": {"label": "Read them", "short": "Read", "icon": "eye"},
+}
+
+static func tactic_available(neg: Dictionary, t: String, inst: Dictionary) -> String:
+	if (neg.tactics as Array).has(t):
+		return "used"
+	match t:
+		"story":
+			if story_pitch(inst).begins_with("It's got a history") and not (neg.notes as Array).has("memory"):
+				return "no story"
+	return ""
+
+static func neg_tactic(neg: Dictionary, t: String, inst: Dictionary, rng: RandomNumberGenerator) -> Dictionary:
+	var cid := str(neg.cid)
+	var traits: Array = cdef(cid).get("traits", [])
+	(neg.tactics as Array).append(t)
+	var mx := int(neg.max)
+	var res := {"ok": true, "expr": "neutral", "reply": "", "player": "", "moved": false, "first": ""}
+	var def: Dictionary = ItemDB.get_def(str(inst.get("id", "")))
+	var subs := item_words(str(inst.get("id", "")))
+	match t:
+		"story":
+			res.player = story_pitch(inst)
+			if traits.has("nostalgic") or traits.has("collector") or traits.has("decorator"):
+				neg.max = int(mx * 1.1)
+				neg.mood = minf(1.0, float(neg.mood) + 0.2)
+				res.expr = "smile"
+				res.reply = line(cid, "story_yes", rng, subs)
+				if traits.has("nostalgic"):
+					# it reminds them of someone: they tell you who, and they're a little teary
+					var st: Dictionary = cdef(cid).get("stories", {})
+					res.moved = true
+					res.expr = "worried"
+					if (neg.notes as Array).has("memory"):
+						res.reply = line(cid, "story_yes", rng, subs)   # they already told you who
+					else:
+						res.first = line(cid, "story_yes", rng, subs)
+						res.reply = str(st.get(str(inst.get("id", "")), st.get("_default", res.reply)))
+					neg.max = int(mx * 1.16)
+			elif traits.has("bargain_hunter") or traits.has("knows_worth"):
+				res.ok = false
+				res.expr = "neutral"
+				res.reply = line(cid, "story_no", rng, subs)
+			else:
+				neg.max = int(mx * 1.04)
+				res.expr = "smile"
+				res.reply = line(cid, "story_yes", rng, subs)
+		"condition":
+			var c := int(inst.get("condition", 100))
+			var dv := int(inst.get("dirt", 0))
+			if c >= 80 and dv <= 20:
+				res.player = "Look it over — no chips, no cracks, and it's clean as a whistle." if c >= 92 else "Have a proper look. It's sound, and it's clean."
+				var k := 1.1 if (traits.has("knows_worth") or traits.has("the_one")) else 1.05
+				neg.max = int(mx * k)
+				neg.mood = minf(1.0, float(neg.mood) + 0.1)
+				res.expr = "thinking"
+				res.reply = line(cid, "cond_yes", rng, subs)
+			else:
+				res.ok = false
+				res.player = "It's in... honest condition. Lots of character."
+				neg.max = int(mx * 0.95)
+				neg.mood = maxf(0.0, float(neg.mood) - 0.15)
+				res.expr = "annoyed"
+				res.reply = line(cid, "cond_no", rng, subs)
+		"rival":
+			res.player = "Someone was asking about this one earlier, just so you know."
+			var p := 0.65 if traits.has("impulse") else (0.25 if traits.has("haggler") or traits.has("knows_worth") else 0.45)
+			if rng.randf() < p:
+				neg.max = int(mx * 1.12)
+				neg.concession = float(neg.concession) + 0.15
+				res.expr = "surprised"
+				res.reply = line(cid, "rival_yes", rng, subs)
+			else:
+				res.ok = false
+				neg.patience = int(neg.patience) - 1
+				neg.mood = maxf(0.0, float(neg.mood) - 0.2)
+				res.expr = "annoyed"
+				res.reply = line(cid, "rival_no", rng, subs)
+	neg.max = mini(int(neg.max), int(cdef(cid).get("budget_max", 9999)))
+	if traits.has("knows_worth"):
+		neg.max = mini(int(neg.max), int(int(neg.market) * 1.1 * (1.06 if t == "condition" and res.ok else 1.0)))
+	return res
+
+## What you actually say about the piece's past: its provenance if it came with one, otherwise
+## its maker, era and the catalogue's little line about it, so every pitch is about *this* item.
+static func story_pitch(inst: Dictionary) -> String:
+	var def: Dictionary = ItemDB.get_def(str(inst.get("id", "")))
+	var prov := str(inst.get("provenance", "")).strip_edges()
+	if prov != "":
+		return "This one came with a story. %s" % prov
+	var bits: Array = []
+	var maker := str(def.get("maker", "")).strip_edges()
+	var era := str(def.get("era", "")).strip_edges()
+	if maker != "" and maker != "null" and not ["unknown", "assorted", "various"].has(maker.to_lower()):
+		bits.append("%s made it%s." % [maker, (", back in the %s" % era) if era != "" else ""])
+	elif era != "":
+		bits.append("It goes back to the %s." % era)
+	var sid := str(def.get("set_id", ""))
+	if sid != "" and sid != "null":
+		bits.append("It's part of %s." % str(set_words(sid).the_set))
+	var fl := str(def.get("flavour", "")).strip_edges()
+	if fl != "":
+		bits.append(fl)
+	if bits.is_empty():
+		return "It's got a history, this one. You can feel it when you pick it up."
+	return " ".join(bits)
+
+## "Read them": watch the customer for a moment. Returns their tell (in their own habits) and a
+## band where their real limit probably sits; keen_eye, people_person and knowing them narrow it.
+##   {tell: String, lo: int, hi: int, kind: "high"|"room"|"tight"}
+static func neg_read(neg: Dictionary, inst: Dictionary, rng: RandomNumberGenerator) -> Dictionary:
+	var cid := str(neg.cid)
+	(neg.tactics as Array).append("read")
+	var mx := float(neg.max)
+	var spread := 0.24
+	if GameState.has_perk("keen_eye"):
+		spread -= 0.07
+	if GameState.has_perk("people_person"):
+		spread -= 0.07
+	if traits_known(cid):
+		spread -= 0.05
+	spread = maxf(0.05, spread)
+	var lo := round_offer(mx * (1.0 - spread * rng.randf_range(0.35, 1.0)))
+	var hi := round_offer(mx * (1.0 + spread * rng.randf_range(0.35, 1.0)))
+	lo = maxi(lo, int(neg.offer))
+	hi = maxi(hi, lo + 1)
+	var kind := "tight"
+	if mx >= float(neg.ask):
+		kind = "high"
+	elif mx >= float(neg.offer) * 1.15:
+		kind = "room"
+	var tl: Dictionary = cdef(cid).get("tells", {})
+	var arr: Array = tl.get(kind, [])
+	if arr.is_empty():
+		arr = GENERIC_TELLS[kind]
+	var subs := item_words(str(inst.get("id", "")))
+	subs["name"] = cname(cid)
+	var res := {"tell": fill(str(arr[rng.randi() % arr.size()]), subs), "lo": lo, "hi": hi, "kind": kind}
+	neg["read"] = res
+	return res
+
+const GENERIC_TELLS := {
+	"high": ["{name} hasn't let go of {the_item} since picking it up. They'd pay your tag."],
+	"room": ["{name} keeps glancing back at {the_item}. There's room above that offer."],
+	"tight": ["{name} is counting under their breath. They're close to their limit."],
+}
+
+## "3 visitors · 2 sales (set of 4)": a whole-set sale counts once, its pieces noted in brackets.
+static func visit_summary(report: Dictionary) -> String:
+	var nv: int = (report.get("visitors", []) as Array).size()
+	var ns := 0
+	var sets_seen := {}
+	var set_n := 0
+	for sl in report.get("sales", []):
+		var sk := str(sl.get("set", ""))
+		if sk != "":
+			set_n += 1
+			if sets_seen.has(sk + str(sl.get("cid", ""))):
+				continue
+			sets_seen[sk + str(sl.get("cid", ""))] = true
+		ns += 1
+	var txt := "%d visitor%s · %d sale%s" % [nv, "" if nv == 1 else "s", ns, "" if ns == 1 else "s"]
+	if set_n > 0:
+		txt += (" (set of %d)" % set_n) if sets_seen.size() == 1 else (" (%d sets)" % sets_seen.size())
+	return txt
+
+static func mood_word(m: float) -> String:
+	if m >= 0.8:
+		return "Delighted"
+	if m >= 0.6:
+		return "Keen"
+	if m >= 0.42:
+		return "Weighing it up"
+	if m >= 0.25:
+		return "Wary"
+	return "Losing patience"
+
+# =============================================================================================
+# Sales bookkeeping
+# =============================================================================================
+## Sells `inst` to customer `cid` for `price` at the booth. Returns {new_regular:bool}
+static func record_sale(cid: String, inst: Dictionary, price: int, where: String = "booth") -> Dictionary:
+	var uid := str(inst.get("uid", ""))
+	var id := str(inst.get("id", ""))
+	GameState.remove_item(uid)
+	GameState.add_money(price, "Sold %s" % str(ItemDB.get_def(id).get("name", id)))
+	ItemDB.record_price(id, price, where)
+	var st := cstate(cid)
+	st.purchases = int(st.purchases) + 1
+	(st.bought as Array).append({"id": id, "price": price, "day": GameState.day})
+	GameState.add_rel(cid, 1)
+	var newreg := false
+	if not bool(st.regular) and int(st.purchases) >= regular_threshold():
+		st.regular = true
+		newreg = true
+		GameState.add_reputation(1)
+	var paid := int(inst.get("paid", 0))
+	# word of mouth: every second happy customer nudges the booth's name up (more visitors, better prices)
+	if where == "booth" and price >= paid:
+		GameState.stats["rep_sales"] = int(GameState.stats.get("rep_sales", 0)) + 1
+		if int(GameState.stats.rep_sales) % 2 == 0:
+			GameState.add_reputation(1)
+	return {"new_regular": newreg, "profit": price - paid}
+
+# =============================================================================================
+# Requests
+# =============================================================================================
+static func request_matches(req: Dictionary, inst: Dictionary) -> bool:
+	if req.is_empty() or inst.is_empty():
+		return false
+	if str(inst.get("id", "")) != str(req.get("id", "")):
+		return false
+	if bool(inst.get("repro_known", false)):
+		return false
+	return int(inst.get("condition", 100)) >= int(req.get("min_condition", 0)) and int(inst.get("dirt", 0)) <= int(req.get("max_dirt", 100))
+
+## A uid in your stock that satisfies the request (best condition first), or "".
+static func request_match_uid(req) -> String:
+	if typeof(req) != TYPE_DICTIONARY or req.is_empty():
+		return ""
+	var best := ""
+	var bc := -1
+	for it in GameState.inventory:
+		if request_matches(req, it) and not on_bench(str(it.uid)) and int(it.get("condition", 0)) > bc:
+			best = str(it.uid)
+			bc = int(it.get("condition", 0))
+	return best
+
+static func make_request(cid: String, rng: RandomNumberGenerator) -> Dictionary:
+	var d := cdef(cid)
+	var cands: Array = []
+	var want: Dictionary = d.get("want", {})
+	# what they already own (everything they've bought from you) is never asked for again
+	var owned: Array = []
+	for b in cstate(cid).get("bought", []):
+		if b is Dictionary:
+			owned.append(str(b.get("id", "")))
+	for id in want.get("ids", []):
+		cands.append(str(id))
+	for sid in d.get("collects", []):
+		var prog: Dictionary = ItemDB.set_progress(str(sid), owned)
+		for p in prog.get("missing", []):
+			if str(sid) != "larkspur":
+				cands.append(str(p))
+	if d.get("memories", {}).has("ids"):
+		for id in d.memories.ids:
+			cands.append(str(id))
+	for f in d.get("favourites", []):
+		for id in ItemDB.ids_in_category(str(f)):
+			var def: Dictionary = ItemDB.get_def(id)
+			if int(def.get("rarity", 1)) <= 4 and str(def.get("set_id", "")) != "larkspur" and float(def.get("base_value", 0)) <= float(d.get("budget_max", 200)) * 0.9:
+				cands.append(id)
+	# ...nor anything another regular is already waiting on, nor (if there's any choice) something
+	# already sitting in your stockroom — a request should send you hunting, not be free money
+	var taken: Array = owned.duplicate()
+	for r in active_requests():
+		taken.append(str(r.req.get("id", "")))
+	var in_stock := {}
+	for it in GameState.inventory:
+		in_stock[str(it.get("id", ""))] = true
+	var fresh: Array = []
+	var fallback: Array = []
+	for c in cands:
+		if taken.has(c):
+			continue
+		fallback.append(c)
+		if not in_stock.has(c):
+			fresh.append(c)
+	cands = fresh if not fresh.is_empty() else fallback
+	if cands.is_empty():
+		return {}
+	var id: String = cands[rng.randi() % cands.size()]
+	var def: Dictionary = ItemDB.get_def(id)
+	var minc := 70
+	var maxd := 30
+	if has_trait(cid, "the_one"):
+		minc = int(want.get("min_condition", 85))
+		maxd = int(want.get("max_dirt", 12))
+	elif rng.randf() < 0.4:
+		minc = 80
+		maxd = 20
+	var days := rng.randi_range(3, 6)
+	var deadline := int(GameState.day) + days
+	var g: Vector2i = ItemDB.guide_range(id)
+	# a fair premium for the hunt (finder's fee + the relationship bonus), not a jackpot
+	var reward := nice((g.x + g.y) * 0.5 * rng.randf_range(1.3, 1.5) + 10.0)
+	var cond_txt := "in good condition" if minc < 80 else ("in excellent condition" if minc < 88 else "in near-perfect condition")
+	var name := str(def.get("name", id))
+	var txt := "%s, %s, by %s." % [an(name), cond_txt, Palette.weekday(deadline)]
+	return {"id": id, "min_condition": minc, "max_dirt": maxd, "deadline": deadline, "made_day": GameState.day,
+		"reward": reward, "rel": 2, "text": txt, "category": str(def.get("category", ""))}
+
+static func an(name: String) -> String:
+	if name.begins_with("The ") or name.begins_with("A "):
+		return name
+	var v := ["A", "E", "I", "O", "U"]
+	return ("An " if v.has(name.substr(0, 1).to_upper()) else "A ") + name
+
+static func days_left(req: Dictionary) -> int:
+	return int(req.get("deadline", 0)) - int(GameState.day)
+
+static func deadline_text(req: Dictionary) -> String:
+	var n := days_left(req)
+	if n < 0:
+		return "expired"
+	if n == 0:
+		return "due today"
+	if n == 1:
+		return "by tomorrow"
+	return "by %s · %d days" % [Palette.weekday_short(int(req.deadline)), n]
+
+static func active_requests() -> Array:
+	var out: Array = []
+	for cid in GameState.customers:
+		var st = GameState.customers[cid]
+		if typeof(st) != TYPE_DICTIONARY:
+			continue
+		var req = st.get("request", null)
+		if typeof(req) == TYPE_DICTIONARY and not req.is_empty():
+			out.append({"cid": str(cid), "req": req})
+	out.sort_custom(func(a, b): return int(a.req.get("deadline", 0)) < int(b.req.get("deadline", 0)))
+	return out
+
+## Clears requests past their deadline (the customer is a little disappointed). Returns [{cid, req}].
+static func expire_requests() -> Array:
+	var gone: Array = []
+	for e in active_requests():
+		if days_left(e.req) < 0:
+			gone.append(e)
+			cstate(e.cid).request = null
+			GameState.add_rel(e.cid, -1)
+	return gone
+
+static func fulfil_request(cid: String, uid: String) -> Dictionary:
+	var st := cstate(cid)
+	var req: Dictionary = st.request
+	var inst: Dictionary = GameState.get_item(uid)
+	var reward := int(req.get("reward", 0))
+	var r := record_sale(cid, inst, reward, "booth")
+	st.request = null
+	st["requests_done"] = int(st.get("requests_done", 0)) + 1
+	GameState.add_rel(cid, int(req.get("rel", 2)))
+	GameState.add_reputation(2)
+	r["reward"] = reward
+	return r
+
+# =============================================================================================
+# Complete sets for collectors
+# =============================================================================================
+## A collector's whole-set bid if every piece of a set they collect is displayed in the booth:
+## {set_id, uids:[...], price} or {}.
+## Sets complete on display right now (every piece shown, none a known fake). Larkspur is the story's.
+static func whole_sets_shown() -> Array:
+	var out: Array = []
+	var ids := {}
+	for u in booth_uids():
+		var it: Dictionary = GameState.get_item(u)
+		if not bool(it.get("repro_known", false)):
+			ids[str(it.get("id", ""))] = true
+	for sid in ItemDB.sets():
+		if str(sid) == "larkspur":
+			continue
+		var ok := true
+		for p in ItemDB.get_set(str(sid)).get("pieces", []):
+			if not ids.has(str(p)):
+				ok = false
+				break
+		if ok:
+			out.append(str(sid))
+	return out
+
+## Collectors bid on the sets they collect; anyone whose favourite category a complete set belongs to
+## will make a (slightly lower) whole-set offer too, so finishing any set is a payday.
+static func collector_set_offer(cid: String, rng: RandomNumberGenerator) -> Dictionary:
+	var shown := booth_uids()
+	var sids: Array = []
+	if has_trait(cid, "collector"):
+		sids.append_array(cdef(cid).get("collects", []))
+	var favs: Array = cdef(cid).get("favourites", [])
+	for sid in whole_sets_shown():
+		if sids.has(sid):
+			continue
+		var first: String = str((ItemDB.get_set(sid).get("pieces", [""]) as Array)[0])
+		if favs.has(str(ItemDB.get_def(first).get("category", ""))):
+			sids.append(sid)
+	for sid in sids:
+		var collector := has_trait(cid, "collector") and (cdef(cid).get("collects", []) as Array).has(sid)
+		var sd: Dictionary = ItemDB.get_set(str(sid))
+		if sd.is_empty():
+			continue
+		var uids: Array = []
+		for p in sd.get("pieces", []):
+			for u in shown:
+				var it: Dictionary = GameState.get_item(u)
+				if str(it.id) == str(p) and not bool(it.get("repro_known", false)) and not uids.has(u):
+					uids.append(u)
+					break
+		if uids.size() == (sd.pieces as Array).size():
+			var v := ItemDB.set_value(str(sid), uids)
+			var price := round_offer(v * (rng.randf_range(0.95, 1.08) if collector else rng.randf_range(0.82, 0.92)))
+			# a whole set is the purchase people save up for: budgets stretch a long way for one
+			price = mini(price, int(cdef(cid).get("budget_max", 9999)) * 4)
+			if price <= _sum_market(uids):
+				continue
+			return {"set_id": str(sid), "uids": uids, "price": price, "single": _sum_market(uids)}
+	return {}
+
+static func _sum_market(uids: Array) -> int:
+	var t := 0
+	for u in uids:
+		t += ItemDB.market_value(GameState.get_item(str(u)))
+	return t
+
+## Item art (with its condition look) at an exact display size. (ItemDB.make_art pins a minimum size.)
+static func art(inst: Dictionary, sz: float, px: int = 128) -> TextureRect:
+	var tr := TextureRect.new()
+	tr.texture = ItemDB.thumb(str(inst.get("id", "")), px)
+	tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	tr.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	tr.size = Vector2(sz, sz)
+	tr.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	ItemDB.apply_look(tr, inst)
+	return tr
+
+## A Toast slip in the booth's own top-centre stack (between the appeal card and the customer card),
+## so notes never land on the bottom buttons, the customer card or an open sheet's Close button.
+static func note(msg: String, k: String = "info", icon_name: String = "", secs: float = 2.8) -> Toast:
+	var tree := Engine.get_main_loop() as SceneTree
+	var layer: CanvasLayer = tree.root.get_node_or_null("BoothNotes")
+	if layer == null:
+		layer = CanvasLayer.new()
+		layer.name = "BoothNotes"
+		layer.layer = 85
+		layer.process_mode = Node.PROCESS_MODE_ALWAYS
+		var box := VBoxContainer.new()
+		box.name = "Stack"
+		box.set_anchors_preset(Control.PRESET_CENTER_TOP)
+		box.offset_top = 92
+		box.offset_left = -50
+		box.offset_right = -10
+		box.grow_horizontal = Control.GROW_DIRECTION_BOTH
+		box.alignment = BoxContainer.ALIGNMENT_BEGIN
+		box.add_theme_constant_override("separation", 8)
+		box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		layer.add_child(box)
+		tree.root.add_child(layer)
+	# while a customer is on the VN stage (centre), notes move to the free top-left corner
+	var box: VBoxContainer = layer.get_node("Stack")
+	if VN.active or not tree.get_nodes_in_group("patina_modal").is_empty() or not tree.get_nodes_in_group("swapline_phone").is_empty():
+		box.set_anchors_preset(Control.PRESET_TOP_LEFT)
+		box.grow_horizontal = Control.GROW_DIRECTION_END
+		box.offset_left = 24
+		box.offset_right = 24
+	else:
+		box.set_anchors_preset(Control.PRESET_CENTER_TOP)
+		box.grow_horizontal = Control.GROW_DIRECTION_BOTH
+		box.offset_left = -50
+		box.offset_right = -10
+	box.offset_top = 92
+	var t := Toast.new()
+	t.message = msg
+	t.kind = k
+	t.icon = icon_name
+	t.duration = secs
+	box.add_child(t)
+	return t
+
+## Clears any booth notes still showing (e.g. before a sheet opens over the booth).
+static func clear_notes() -> void:
+	var tree := Engine.get_main_loop() as SceneTree
+	var layer: CanvasLayer = tree.root.get_node_or_null("BoothNotes")
+	if layer:
+		for t in layer.get_node("Stack").get_children():
+			t.dismiss()

@@ -1,0 +1,15 @@
+# Week 10, day 68 (only if you left the creamer with the Reyes family): a parcel from Marisol. (P8)
+label start
+bg booth 0.8
+"There's a parcel on your stool, wrapped in brown paper and string, and covered in so much tape it might be load-bearing."
+"Inside, packed in a nest of Abuela's peppermints: the Larkspur creamer. And a letter in Marisol's round, looping hand."
+show marisol smile center
+marisol: *Hon. My brothers and I talked. Well, I talked. They nodded.*
+marisol[thinking]: *Abuela kept this "for when it's needed." I think it's needed now. You knew to leave it, so you're the one to have it.*
+marisol[laugh]: *The roof will be fine. It's held up for ninety years out of spite.*
+marisol[smile]: *Bring the whole set to the house when it's done. Abuela would want to see it. So would I. — M.*
+call give_item larkspur_creamer estate 0
+set creamer_gift=1
+rel marisol+2
+call rep 2
+end

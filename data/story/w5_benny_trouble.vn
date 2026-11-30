@@ -1,0 +1,53 @@
+# Week 5, day 29: the hustle comes home. Opens Chapter Two. (P8)
+label start
+bg booth 0.8
+show benny worried center
+"Benny is sitting on your step-stool, which he has never once done,"
+"Staring at his phone, which he has also never once done in silence."
+if flag:hustle_choice=joined -> banned
+if flag:hustle_choice=warned -> legit
+jump honest
+label banned
+benny: They banned me. Swapline. Seventeen reports in two days.
+benny: "Misrepresented items." Somebody's dad is a sign collector and he made a *video*.
+benny[annoyed]: Four years of five-star reviews. Gone. Account frozen. Money frozen.
+show dot annoyed left
+dot: Hm.
+benny[worried]: Go on. Say it. Both of you.
+choice "Dot raises one eyebrow at you, very slowly."
+  "We both got greedy. I'm sorry." -> own  [rel benny+2]  [rel dot+1]
+  "You said it was victimless." -> blame  [rel benny-2]
+label own
+benny[surprised]: ...You're not going to make me feel worse?
+benny[smile]: Okay. Okay. New account. Real stuff. Real photos. Starting from zero.
+benny[laugh]: You know how many followers I had on day one, four years ago? Three. My mum, my aunt, and a bot.
+call rep -2
+jump end
+label blame
+benny[annoyed]: Yeah. I did. And you split it with me.
+benny[worried]: Forget it. I'll figure it out. I always do.
+call rep -3
+jump end
+label legit
+benny: So you know how I relabelled the tin signs as repros, like a big honest dummy?
+show benny laugh center
+benny: Someone ELSE got caught selling the exact same signs as "barn finds". Seventeen reports. A video. Banned!
+benny[smile]: And I got a five-star review titled "FINALLY an honest seller". From the dad. The sign collector dad. He bought four.
+show dot smile left
+dot: Well, look at that. Virtue, rewarded. Doesn't happen often. Enjoy it.
+benny[thinking]: I owe you one. A big one. I'm writing it down. Benny owes {name}: one (1) big one.
+rel benny+2
+call rep 2
+jump end
+label honest
+benny: You remember the signs? The ones I listed as "decorative repro"?
+benny[laugh]: Some dude got banned for selling the same ones as originals. Mine are fine. Boring. Honest. Selling slow.
+benny[smile]: Slow's okay. Slow means I sleep at night.
+rel benny+1
+jump end
+label end
+show benny neutral center
+benny: Anyway. Enough about me. I've been watching Swapline for anything with a larkspur on it. Every listing. Every night.
+benny[thinking]: Nothing yet. But I've got an alert set up.
+benny: If a Larkspur anything shows up within fifty miles, my phone makes a noise like a goose.
+end

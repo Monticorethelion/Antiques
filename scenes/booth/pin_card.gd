@@ -1,0 +1,89 @@
+extends CanvasLayer
+## A pinned index card that sits beside the VN choice buttons while the player decides on a
+## customer's request, a request hand-over or a collector's whole-set bid. It carries the facts
+## (item, condition, reward, deadline, set maths) so the customers never have to read them out.
+##   var c := PinCard.show_card(self, {...}); ... ; c.dismiss()
+## spec keys: cid, header, ids:Array (item art), title, lines:Array[String] (handwritten),
+##   money:int, money_label:String, foot:String, foot_bad:bool
+
+const BL := preload("res://scenes/booth/booth_logic.gd")
+
+var spec: Dictionary = {}
+var _card: Control
+var _tex: Array = []
+
+static func show_card(host: Node, s: Dictionary) -> CanvasLayer:
+	var c = load("res://scenes/booth/pin_card.gd").new()
+	c.spec = s
+	host.add_child(c)
+	return c
+
+func _ready() -> void:
+	layer = 55
+	for id in spec.get("ids", []):
+		_tex.append(ItemDB.thumb(str(id), 128))
+	_card = Control.new()
+	_card.size = Vector2(262, 360)
+	_card.position = Vector2(992, 150)
+	_card.pivot_offset = Vector2(131, 0)
+	_card.rotation = 0.03
+	_card.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_card.draw.connect(_draw_card)
+	add_child(_card)
+	_card.modulate.a = 0.0
+	_card.position.y -= 40
+	var tw := create_tween().set_parallel(true)
+	tw.tween_property(_card, "modulate:a", 1.0, 0.2)
+	tw.tween_property(_card, "position:y", 150.0, 0.35).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	PSfx.play("pop", 0.8, -10)
+
+func dismiss() -> void:
+	if not is_inside_tree():
+		return
+	var tw := create_tween()
+	tw.tween_property(_card, "modulate:a", 0.0, 0.18)
+	tw.tween_callback(queue_free)
+
+func _draw_card() -> void:
+	var c := _card
+	var w := c.size.x
+	var col := BL.ccolor(str(spec.get("cid", "")))
+	c.draw_rect(Rect2(Vector2(6, 9), c.size), Color(0, 0, 0, 0.28))
+	c.draw_rect(Rect2(Vector2.ZERO, c.size), Color("#fbf3dc"))
+	c.draw_rect(Rect2(0, 0, w, 40), Color(col, 0.2))
+	c.draw_line(Vector2(0, 40), Vector2(w, 40), Color(col, 0.75), 2.0)
+	for k in 7:
+		c.draw_line(Vector2(10, 200 + k * 26), Vector2(w - 10, 200 + k * 26), Color(Palette.TEAL, 0.1), 1)
+	# brass pin
+	c.draw_circle(Vector2(w * 0.5, 8), 10, Palette.ROSE)
+	c.draw_circle(Vector2(w * 0.5 - 3, 5), 3.5, Color(1, 1, 1, 0.6))
+	c.draw_string(Palette.font_ui_black, Vector2(0, 32), str(spec.get("header", "")).to_upper(), HORIZONTAL_ALIGNMENT_CENTER, w, 14, col.darkened(0.35))
+	# art
+	var n := _tex.size()
+	if n == 1:
+		c.draw_texture_rect(_tex[0], Rect2(w * 0.5 - 50, 48, 100, 100), false)
+	elif n > 1:
+		var sz := minf(64.0, (w - 24) / n)
+		var x0 := (w - sz * n) * 0.5
+		for i in n:
+			c.draw_texture_rect(_tex[i], Rect2(x0 + i * sz, 70 + (i % 2) * 8, sz, sz), false)
+	var y := 172.0
+	var title := str(spec.get("title", ""))
+	var tf: Font = Palette.font_title_bold
+	var th := tf.get_multiline_string_size(title, HORIZONTAL_ALIGNMENT_CENTER, w - 24, 19).y
+	c.draw_multiline_string(tf, Vector2(12, y), title, HORIZONTAL_ALIGNMENT_CENTER, w - 24, 19, 2, Palette.INK)
+	y += minf(th, 52.0) + 10.0
+	for l in spec.get("lines", []):
+		c.draw_string(Palette.font_hand, Vector2(12, y), str(l), HORIZONTAL_ALIGNMENT_CENTER, w - 24, 20, Color("#2b4a7a"))
+		y += 24.0
+	if spec.has("money"):
+		y += 8.0
+		c.draw_string(Palette.font_ui_bold, Vector2(12, y), str(spec.get("money_label", "Reward")).to_upper(), HORIZONTAL_ALIGNMENT_CENTER, w - 24, 12, Palette.INK_SOFT)
+		c.draw_string(Palette.font_title_bold, Vector2(12, y + 34), Palette.money_str(int(spec.money)), HORIZONTAL_ALIGNMENT_CENTER, w - 24, 34, Palette.MONEY.darkened(0.15))
+	var foot := str(spec.get("foot", ""))
+	if foot != "":
+		var fc := Palette.DANGER if bool(spec.get("foot_bad", false)) else Palette.INK_SOFT
+		if Palette.font_ui_semibold.get_string_size(foot, HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x > w - 24:
+			c.draw_multiline_string(Palette.font_ui_semibold, Vector2(12, c.size.y - 31), foot, HORIZONTAL_ALIGNMENT_CENTER, w - 24, 13, 2, fc)
+		else:
+			c.draw_string(Palette.font_ui_semibold, Vector2(12, c.size.y - 14), foot, HORIZONTAL_ALIGNMENT_CENTER, w - 24, 14, fc)

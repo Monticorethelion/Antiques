@@ -1,0 +1,79 @@
+# P1 demo script — exercises every .vn command. Run with: await VN.play("_p1_demo")
+# Stage directions used here: show ... close|far|normal, shake [id|screen] [n], hop id [n],
+# lean id [n] [hold], zoom <factor> [id]. Expressions react on their own too:
+# laugh = hop, surprised = pop + small shake, annoyed / worried = small lean back.
+label start
+bg mall_exterior
+wait 0.3
+"Late light pools on the pavement outside The Magpie's Nest. The sign still has a crooked *N*."
+sfx door_bell
+bg mall_interior
+show dot neutral center
+dot: So you're {name}. Rosalind's heir. You've got her habit of squinting at price tags.
+dot[smile]: That's a compliment, before you ask. She could spot a reproduction from across the room.
+show dot smile left
+show benny smile right
+benny[laugh]: Dot! You didn't tell me the heir was showing up *today*. I'd have dusted.
+dot[annoyed]: You have never dusted in your life, Benedict.
+show benny surprised
+wait 0.25
+benny[thinking]: Fair. But I did photograph every shelf for Swapline, which is basically the same thing.
+show benny worried
+show dot surprised
+show vivian neutral center
+sfx door_bell
+vivian: Don't let me interrupt the welcome committee.
+show benny annoyed
+dot[worried]: Vivian. We don't open for another hour.
+vivian[smile]: I'm not here to shop, Dorothea. I'm here to make an offer on the booth.
+show dot annoyed
+benny[surprised]: Already? The paint on the lease isn't even dry.
+vivian: Rosalind's stock, her fixtures, her little notebook.
+show vivian smile center close
+zoom 1.12 vivian
+lean vivian 1 2.5
+vivian: Name a price, darling.
+show dot thinking
+show benny worried
+zoom 1
+show vivian normal
+choice vivian: Well? What do you say to her?
+  "Not for sale. Not today, not ever." -> refuse  [set flag:refused_vivian=1]  [rel vivian-1]  [rel dot+1]
+  "I'd like to hear the number first." -> listen  [rel vivian+1]
+  "Ask Dot what Rosalind would have done." -> ask_dot  [if !flag:demo_seen]
+label refuse
+show dot smile
+show benny laugh
+shake vivian 0.8
+vivian[annoyed]: How sentimental. Sentiment doesn't pay rent.
+jump after
+label listen
+vivian[smile]: Eight hundred, cash, and I'll carry the boxes myself.
+show dot annoyed
+shake screen 0.5
+benny[worried]: That's... not a lot for a whole booth, Viv.
+jump after
+label ask_dot
+dot[thinking]: Rosalind? She'd have offered Vivian tea and sold her a chipped saucer for twelve dollars.
+money +12
+jump after
+label after
+set flag:demo_seen=1
+hide vivian
+"Vivian's heels click away across the terrazzo. The door bell gives a sour little ring."
+show dot smile center
+show benny laugh right
+if flag:refused_vivian -> proud
+dot: Well. Whatever you decide, rent's due Sunday.
+jump wrap
+label proud
+dot[laugh]: Ha! Rosalind would have framed that look on her face.
+hop benny
+rel dot+1
+label wrap
+benny: Come on. Let me show you the workshop before Dot puts you to work.
+call demo_finished intro 1
+hide benny
+hide dot
+wait 0.4
+end

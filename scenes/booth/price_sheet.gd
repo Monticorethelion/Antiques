@@ -1,0 +1,204 @@
+extends PModal
+## Price sheet for one piece: art, condition, what you know it's worth, the notebook's observed prices,
+## and the hanging price tag you set with −/+ and quick buttons (Market, +10%, −10%).
+## closed(result) -> {"action": "done"|"take_down"|"display"|"swapline"|"", "price": int}
+
+const BL := preload("res://scenes/booth/booth_logic.gd")
+
+var inst: Dictionary = {}
+var on_display := false
+var can_display := true
+var price := 0
+var _tag: PriceTag
+var _profit: Label
+var _ratio: Label
+
+func _init() -> void:
+	super()
+	panel_size = Vector2(880, 0)
+	dismiss_result = {"action": "done", "price": -1}
+
+func _build() -> void:
+	price = BL.ask_of(inst)
+	var def: Dictionary = ItemDB.get_def(str(inst.id))
+	var kv: Dictionary = BL.known_value(inst)
+	var top := HBoxContainer.new()
+	top.add_theme_constant_override("separation", 26)
+	body.add_child(top)
+	# --- art on a little display card ---------------------------------------------------------
+	var artbox := Control.new()
+	artbox.custom_minimum_size = Vector2(220, 230)
+	artbox.draw.connect(func():
+		var r := Rect2(Vector2(4, 4), Vector2(212, 222))
+		artbox.draw_rect(Rect2(r.position + Vector2(3, 5), r.size), Color(Palette.INK, 0.2))
+		Palette.draw_round_rect(artbox, r, 12, Palette.PAPER_DARK, Color(Palette.INK, 0.5), 2.0)
+		Palette.draw_glow(artbox, Vector2(110, 110), 100, Color(Palette.GLOW, 0.35)))
+	var art := BL.art(inst, 190, 256)
+	art.position = Vector2(15, 18)
+	artbox.add_child(art)
+	top.add_child(artbox)
+	# --- facts ------------------------------------------------------------------------------------
+	var col := VBoxContainer.new()
+	col.add_theme_constant_override("separation", 6)
+	col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	top.add_child(col)
+	var nm := Palette.label(ItemDB.display_name(inst), Palette.font_title_bold, 32, Palette.INK)
+	nm.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	nm.custom_minimum_size.x = 560
+	col.add_child(nm)
+	var sub := "%s · %s · %s" % [ItemDB.category_label(str(def.get("category", ""))), str(def.get("era", "")), str(def.get("maker", ""))]
+	col.add_child(Palette.label(sub, Palette.font_ui_semibold, 17, Palette.INK_SOFT))
+	var bars := HBoxContainer.new()
+	bars.add_theme_constant_override("separation", 18)
+	var cb := StatBar.make("Condition", float(inst.get("condition", 100)), Palette.SAGE)
+	cb.custom_minimum_size = Vector2(270, 54)
+	var db := StatBar.make("Grime", float(inst.get("dirt", 0)), Palette.WOOD_LIGHT, true)
+	db.custom_minimum_size = Vector2(270, 54)
+	bars.add_child(cb)
+	bars.add_child(db)
+	col.add_child(bars)
+	# what you know
+	var know := RichTextLabel.new()
+	know.bbcode_enabled = true
+	know.fit_content = true
+	know.scroll_active = false
+	know.custom_minimum_size = Vector2(560, 0)
+	know.add_theme_font_size_override("normal_font_size", 19)
+	know.add_theme_font_size_override("bold_font_size", 19)
+	var paid := int(inst.get("paid", 0))
+	var t := ""
+	if str(kv.src) == "appraised":
+		t = "[b]Appraised[/b] %s – %s" % [Palette.money_str(int(kv.low)), Palette.money_str(int(kv.high))]
+	else:
+		t = "[b]Price guide[/b] ≈ %s [color=#7a6658](not appraised — rough)[/color]" % Palette.money_str(int(kv.value))
+	if paid > 0:
+		t += "   ·   You paid [b]%s[/b]" % Palette.money_str(paid)
+	know.text = t
+	col.add_child(know)
+	# notebook hint (handwritten slip)
+	var hint: Dictionary = BL.seen_hint(str(inst.id))
+	var slip := Control.new()
+	slip.custom_minimum_size = Vector2(560, 58)
+	var htxt := ""
+	if int(hint.n) > 0:
+		htxt = "Notebook: seen %s – %s (%d×)" % [Palette.money_str(int(hint.low)), Palette.money_str(int(hint.high)), int(hint.n)]
+		if int(hint.last_booth) > 0:
+			htxt += " · last sold here %s" % Palette.money_str(int(hint.last_booth))
+	else:
+		htxt = "Notebook: no prices jotted down for these yet."
+	slip.draw.connect(func():
+		var r := Rect2(Vector2(2, 4), Vector2(556, 50))
+		slip.draw_set_transform(Vector2.ZERO, -0.008, Vector2.ONE)
+		slip.draw_rect(Rect2(r.position + Vector2(2, 3), r.size), Color(Palette.INK, 0.15))
+		slip.draw_rect(r, Color("#fbf3dc"))
+		slip.draw_line(Vector2(36, 4), Vector2(36, 54), Color(Palette.ROSE, 0.45), 1.5)
+		for k in 2:
+			slip.draw_line(Vector2(4, 22 + k * 18), Vector2(556, 22 + k * 18), Color(Palette.TEAL, 0.12), 1.0)
+		PIcons.draw(slip, "note", Vector2(20, 29), 20, Palette.INK_SOFT)
+		slip.draw_string(Palette.font_hand, Vector2(46, 37), htxt, HORIZONTAL_ALIGNMENT_LEFT, 504, 23, Color("#2b4a7a"))
+		slip.draw_set_transform(Vector2.ZERO, 0, Vector2.ONE))
+	col.add_child(slip)
+	body.add_child(ornament())
+	# --- pricing row --------------------------------------------------------------------------------
+	var prow := HBoxContainer.new()
+	prow.add_theme_constant_override("separation", 14)
+	prow.alignment = BoxContainer.ALIGNMENT_CENTER
+	body.add_child(prow)
+	var minus := IconButton.make("minus", "Less", 64)
+	minus.pressed.connect(func(): _set_price(price - BL.step_for(price)))
+	prow.add_child(minus)
+	var tagbox := Control.new()
+	tagbox.custom_minimum_size = Vector2(150, 140)
+	_tag = PriceTag.make(price)
+	_tag.position = Vector2(19, 0)
+	_tag.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	tagbox.add_child(_tag)
+	prow.add_child(tagbox)
+	var plus := IconButton.make("plus", "More", 64)
+	plus.pressed.connect(func(): _set_price(price + BL.step_for(price)))
+	prow.add_child(plus)
+	var quick := VBoxContainer.new()
+	quick.add_theme_constant_override("separation", 8)
+	var qrow := HBoxContainer.new()
+	qrow.add_theme_constant_override("separation", 8)
+	var bm := BrassButton.make("Market", "sage", 136, 64)
+	bm.font_size = 19
+	bm.pressed.connect(func(): _set_price(int(kv.value)))
+	var bp := BrassButton.make("+10%", "paper", 104, 64)
+	bp.font_size = 19
+	bp.pressed.connect(func(): _set_price(BL.nice(price * 1.1)))
+	var bmn := BrassButton.make("−10%", "paper", 104, 64)
+	bmn.font_size = 19
+	bmn.pressed.connect(func(): _set_price(BL.nice(price * 0.9)))
+	qrow.add_child(bm)
+	qrow.add_child(bp)
+	qrow.add_child(bmn)
+	quick.add_child(qrow)
+	_ratio = Palette.label("", Palette.font_ui_semibold, 17, Palette.INK_SOFT)
+	quick.add_child(_ratio)
+	_profit = Palette.label("", Palette.font_ui_bold, 18, Palette.MONEY)
+	quick.add_child(_profit)
+	prow.add_child(quick)
+	# --- actions ----------------------------------------------------------------------------------
+	var arow := HBoxContainer.new()
+	arow.add_theme_constant_override("separation", 14)
+	arow.alignment = BoxContainer.ALIGNMENT_CENTER
+	body.add_child(arow)
+	if on_display:
+		var td := BrassButton.make("Take down", "wood", 200, 66)
+		td.icon_name = "back"
+		td.pressed.connect(func(): close({"action": "take_down", "price": price}))
+		arow.add_child(td)
+	else:
+		if can_display:
+			var dp := BrassButton.make("Put on display", "sage", 240, 66)
+			dp.icon_name = "home"
+			dp.pressed.connect(func(): close({"action": "display", "price": price}))
+			arow.add_child(dp)
+		var sw := BrassButton.make("List on Swapline", "rose", 250, 66)
+		sw.icon_name = "tag"
+		sw.pressed.connect(func(): close({"action": "swapline", "price": price}))
+		arow.add_child(sw)
+	var ok := BrassButton.make("Done", "teal", 170, 66)
+	ok.icon_name = "check"
+	ok.pressed.connect(func(): close({"action": "done", "price": price}))
+	arow.add_child(ok)
+	_set_price(price)
+	dismiss_result = {"action": "done", "price": price}
+
+func _set_price(p: int) -> void:
+	price = maxi(1, p)
+	dismiss_result = {"action": "done", "price": price}
+	if _tag:
+		_tag.price = price
+		_tag._kick = 0.6
+	var kv: Dictionary = BL.known_value(inst)
+	var r := float(price) / float(maxi(1, int(kv.value)))
+	var word := "about market"
+	if r > 1.45:
+		word = "steep — folks will balk"
+	elif r > 1.15:
+		word = "on the high side"
+	elif r < 0.75:
+		word = "a real bargain"
+	elif r < 0.92:
+		word = "a little under market"
+	if _ratio:
+		_ratio.text = "%d%% of %s · %s" % [int(round(r * 100)), "estimate" if str(kv.src) == "appraised" else "guide", word]
+	var paid := int(inst.get("paid", 0))
+	if _profit:
+		if paid > 0:
+			var pr := price - paid
+			_profit.text = ("Profit if it sells: +%s" if pr >= 0 else "Loss if it sells: −%s") % Palette.money_str(absi(pr))
+			_profit.add_theme_color_override("font_color", Palette.MONEY if pr >= 0 else Palette.DANGER)
+		else:
+			_profit.text = ""
+
+static func open(it: Dictionary, displayed: bool, displayable := true) -> Dictionary:
+	var m = load("res://scenes/booth/price_sheet.gd").new()
+	m.inst = it
+	m.on_display = displayed
+	m.can_display = displayable
+	PModal.root_add(m)
+	var res = await m.closed
+	return res if typeof(res) == TYPE_DICTIONARY else {"action": "", "price": -1}

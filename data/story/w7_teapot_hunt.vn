@@ -1,0 +1,103 @@
+# Week 7, days 44-46 (tap the phone): the Larkspur teapot hunt on Swapline. (P8)
+# Played around scenes/hub/enc_teapot.gd: the real Swapline app with two teapot listings, chats,
+# the pickup and inspection.  start | again -> [phone] -> got_real | got_both | fake_only | none
+#   loan: Benny lends you the cash at Doreen's (a real debt: added to the week-10 rent)
+#   last_call / fallback: the morning of day 46 if you never opened the phone
+label start
+show benny thinking right
+benny: Okay. Two listings, top of your feed. Doreen's and the dealer's.
+benny: Open one, ask for a photo of the base, ask about damage. Then compare with the notebook. Rosalind wrote it all down.
+benny[smile]: I'll be right here. Breathing on your shoulder. Supportively.
+end
+
+label again
+show benny surprised right
+benny: You're back! Doreen's still up. I checked. Fourteen times.
+end
+
+label loan
+show benny worried right
+"You count what's in your wallet. Doreen's price is more than that."
+benny: Okay, okay. I can cover the gap. It's a loan, though. Like a real one. With a due date.
+benny[thinking]: Pay me back with the rent in week ten? I'm saving for a suit. Don't ask.
+choice "Benny holds out a folded wad of twenties like it's a live animal."
+  "Take the loan. Week ten, I promise." -> yes  [set flag:teapot_loan_ok=1]  [rel benny+1]
+  "No. I won't borrow for it." -> no
+label yes
+benny[laugh]: Done. I'm writing it in my phone. "Teapot loan." With a goose emoji.
+end
+label no
+benny[worried]: Respect. Terrifying, but respect.
+end
+
+label got_real
+bg booth 0.6
+show benny laugh center
+"Back at the booth, the teapot sits next to the other pieces. The green is a perfect match. The lid sighs when you lift it."
+benny: Sold! The teapot! THE teapot!
+benny[thinking]: Doreen cried. I cried. The goat was unmoved.
+if flag:teapot_asked_real -> asked
+jump done
+label asked
+benny[smile]: And you *asked*. Pressed mark, closed bud. You didn't buy a photo, you bought clay. Rosalind would've cried too.
+label done
+benny[smile]: I want it on record that the goose found it.
+call rep 2
+end
+
+label got_both
+bg booth 0.6
+show benny laugh center
+"Two teapots on the booth table. One is light, river-green, with a pressed mark. One is heavy, bright, with a printed stamp."
+benny: So we own the goose AND the decoy. That's a very expensive lesson, but it is a *complete* lesson.
+benny[thinking]: Sell the copy as a copy. Honest tag. "Decorative reproduction." People love it, actually. Dot will make you.
+benny[smile]: I want it on record that the goose found it. Both times.
+call rep 1
+end
+
+label fake_only
+bg booth 0.6
+show dot thinking center
+"Dot lifts the dealer's teapot with one hand and frowns. Then she uses two hands."
+dot: It weighs like a doorstop. Printed stamp. Perfect glaze. Kiddo, this was made in the eighties for people who like the *idea* of Larkspur.
+show benny worried right
+benny: Gloria didn't know. She was so nice about it. Nice people sell copies too.
+dot[worried]: And Doreen?
+benny: Someone from the city picked hers up an hour ago. Paid cash. Didn't even look at it.
+set teapot_lost=1
+call rep -1
+end
+
+label none
+bg booth 0.6
+show benny worried center
+benny: No teapot? Okay. Okay. It's fine. I'm fine. Doreen said she'd hold it a couple of days for a *nice* buyer.
+benny[thinking]: Be a nice buyer. Soon.
+end
+
+label last_call
+show benny worried center
+"Your phone buzzes at eight. Then at eight-oh-one. Then continuously."
+benny: Doreen's listing comes down TONIGHT. Her nephew is driving it to the city tomorrow.
+choice "The goose noise goes off again. It's Benny making the goose noise himself."
+  "Open Swapline now." -> go_now  [set flag:enc_go_teapot=1]
+  "Not today, Benny." -> no_go
+label go_now
+end
+label no_go
+end
+label fallback
+show benny thinking center
+benny: Fine. FINE. I called her. Doreen says one-sixty and she'll send it with her nephew. No haggling, he's very literal.
+choice "Benny holds the phone out at arm's length."
+  "One-sixty. Send it." -> buy  [if money>=160]
+  "Let it go to the city." -> lose
+label buy
+call buy_piece larkspur_teapot 160 online
+benny[smile]: The nephew says it's "a teapot". Very literal. It's the real one. Pressed mark.
+set teapot_found=1
+end
+label lose
+benny[worried]: ...I'm going to need a minute.
+set teapot_lost=1
+end

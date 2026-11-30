@@ -1,0 +1,75 @@
+# Week 9, day 58: Vivian asks for ten minutes. Opens Chapter Three. (P8)
+label start
+bg diner 0.9
+show vivian neutral center
+"Vivian Thorne is sitting in Dot's booth at the diner, which nobody does."
+"She has ordered two coffees and is not drinking either."
+vivian: Ten minutes. Then you can go back to hating me in comfort.
+vivian[thinking]: You know about unit 31C. Don't pretend. Dorothea has been walking around like a woman who's confessed to something.
+vivian: I've known for two months. I bought Karl Kessler's car to get at his glovebox.
+vivian: The storage receipts were in the owner's manual.
+# staged: keeps the face clear of the choice menu
+show vivian farleft
+choice "She says it without a flicker of shame."
+  "You bought a dead man's Buick for his glovebox?" -> buick
+  "Why tell me now?" -> why
+label buick
+# staged: keeps the face clear of the choice menu
+show vivian center
+vivian[laugh]: It's a very nice Buick. I'm keeping it. It suits me.
+jump why
+label why
+vivian[worried]: Because I'm tired. And because you've done in two months what Rosalind and I couldn't do in ten years, mostly by being...
+vivian: Decent to people. It's infuriating.
+show vivian thinking center close
+vivian: My grandmother was Agnes Thorne. She was the head painter at the Larkspur works.
+vivian: Every larkspur on every piece of that set came off her brush.
+vivian: When the works closed, Ashby put his own name on the catalogue.
+vivian: Gave the pieces away to the families. My grandmother's name isn't on a single document in this town.
+if flag:creamer_left_with_family -> ines
+if flag:marisol_creamer_sold -> ines
+jump want
+label ines
+vivian[surprised]: The creamer. The Reyes girl, Inés. My grandmother gave it to her. For washing her brushes. It's in her diary.
+label want
+show vivian neutral center normal
+vivian: I don't want the set to sell it, darling. I want it in a glass case at the historical society.
+vivian: With a card that says *Painted by Agnes Thorne, 1927.* That's all. That's the whole sinister plan.
+if flag:has_cake_stand -> offer_both
+if flag:vivian_has_stand -> offer_stand
+jump offer_both
+label offer_stand
+vivian: I have the cake stand. You have... a respectable pile. Between us, we're one vase short of a miracle.
+# staged: keeps the face clear of the choice menu
+show vivian farleft
+choice "She slides a business card across the table. On the back she's written: *Partners?*"
+  "Partners. We bring it home together." -> ally  [set flag:vivian_ally=1]  [rel vivian+4]
+  "Sell me the cake stand. Nine hundred." -> buy  [if money>=900]
+  "No. May the best dealer win." -> rival  [set flag:vivian_rival=1]  [rel vivian-2]
+label offer_both
+vivian: You have the pieces. I have the information, the money and the Buick.
+choice "She slides a business card across the table. On the back she's written: *Partners?*"
+  "Partners. We bring it home together." -> ally  [set flag:vivian_ally=1]  [rel vivian+4]
+  "No. May the best dealer win." -> rival  [set flag:vivian_rival=1]  [rel vivian-2]
+label buy
+# staged: keeps the face clear of the choice menu
+show vivian center
+vivian[annoyed]: You're haggling with my grandmother's cake stand.
+vivian[thinking]: ...Nine hundred. And the card in the case says her name. Promise me that.
+call buy_piece larkspur_cake_stand 900 antique
+set promised_agnes=1
+set vivian_rival=1
+vivian[smile]: Good. Now I'm free to bid against you on Saturday week with a clear conscience. I'll enjoy it.
+end
+label ally
+vivian[surprised]: ...Just like that?
+vivian[smile]: Rosalind would have made me grovel for a year first. You're a terrible negotiator, darling. I think I like you.
+vivian: At the auction we pool. I'll cover what you can't, up to a point.
+vivian: The set gets shown, with both names on it. Rosalind's and Agnes's.
+set promised_agnes=1
+call rep 3
+end
+label rival
+vivian[smile]: Good. I was hoping you'd say that. Partnerships are so *dull*.
+vivian[thinking]: Saturday of the last week. Unit 31C. Wear something warm, darling.
+end

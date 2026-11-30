@@ -1,0 +1,121 @@
+{
+ "sets": {
+  "larkspur": {
+   "name": "The Larkspur Set",
+   "maker": "Larkspur Pottery Works",
+   "multiplier": 2.5,
+   "pieces": [
+    "larkspur_teapot",
+    "larkspur_creamer",
+    "larkspur_sugar_bowl",
+    "larkspur_cake_stand",
+    "larkspur_vase"
+   ],
+   "story": true,
+   "blurb": "The last service fired at the Larkspur Pottery Works before the flood of '27. Rosalind spent years hunting the scattered pieces.",
+   "hint": "Estate sales in the old river houses, mostly. Dot swears one piece went to a Swapline seller who didn't know what it was."
+  },
+  "hollis_bluebird": {
+   "name": "Hollis Bluebird Tea Set",
+   "maker": "Hollis & Wren Potteries",
+   "multiplier": 1.8,
+   "pieces": [
+    "hollis_bluebird_teapot",
+    "hollis_bluebird_teacup",
+    "hollis_bluebird_saucer",
+    "hollis_bluebird_creamer"
+   ],
+   "blurb": "Everyday china with a cobalt bluebird. Common singly, cherished as a set.",
+   "hint": "Everywhere, in ones and twos: thrift shelves, estate kitchens. Finding all four unchipped is the trick."
+  },
+  "whirligig": {
+   "name": "Whirligig Works Tin Toys",
+   "maker": "Whirligig Works",
+   "multiplier": 2.0,
+   "pieces": [
+    "tin_robot",
+    "tin_rocket",
+    "tin_carousel",
+    "whirligig_spinning_top"
+   ],
+   "blurb": "Bright lithographed tin from the little toy works by the rail yard.",
+   "hint": "Toy boxes in storage units, and the odd Swapline listing. Check the key still turns."
+  },
+  "odette": {
+   "name": "Odette Art Deco Vanity",
+   "maker": "Maison Odette",
+   "multiplier": 1.9,
+   "pieces": [
+    "odette_hand_mirror",
+    "odette_hairbrush",
+    "odette_powder_jar",
+    "odette_atomiser"
+   ],
+   "blurb": "Jade enamel and gilt sunbursts. A full dressing-table set is a collector's dream.",
+   "hint": "Estate sale dressing tables, and June keeps one piece in her locked case at Albright's."
+  },
+  "riverbend_postcards": {
+   "name": "Riverbend Postcard Run",
+   "maker": "Riverbend Photo-Card Co.",
+   "multiplier": 2.2,
+   "pieces": [
+    "postcard_falls",
+    "postcard_hotel",
+    "postcard_riverboat",
+    "postcard_mainstreet",
+    "postcard_mill"
+   ],
+   "blurb": "Five hand-tinted views of Larkspur Falls in its heyday.",
+   "hint": "Shoeboxes at thrift and auction lots. Flip through every album; they hide in the back."
+  },
+  "merriweather": {
+   "name": "Merriweather Mysteries",
+   "maker": "Halcyon Press",
+   "multiplier": 1.7,
+   "pieces": [
+    "merriweather_vol1",
+    "merriweather_vol2",
+    "merriweather_vol3"
+   ],
+   "blurb": "All three first editions of the Inspector Merriweather novels.",
+   "hint": "Book boxes at estate sales and Ike's paperback shelf. First editions only — check the jacket."
+  },
+  "meadowlark": {
+   "name": "Meadowlark Canister Set",
+   "maker": "Meadowlark Enamelware",
+   "multiplier": 1.7,
+   "pieces": [
+    "meadowlark_flour",
+    "meadowlark_sugar",
+    "meadowlark_coffee",
+    "meadowlark_tea"
+   ],
+   "blurb": "Four nesting enamel canisters. Kitchens rarely kept all four together.",
+   "hint": "Estate kitchens and auction lots. They travel together, so if you see one, ask after the rest."
+  },
+  "marguerite": {
+   "name": "Marguerite Parure",
+   "maker": "Fennimore & Vale",
+   "multiplier": 2.0,
+   "pieces": [
+    "marguerite_brooch",
+    "marguerite_earrings",
+    "marguerite_necklace"
+   ],
+   "blurb": "A bride's matching daisy jewellery: brooch, earrings and necklace.",
+   "hint": "Jewelry boxes at estate sales; Albright's for the brooch, if you can stand June's prices."
+  },
+  "ridgeway": {
+   "name": "Ridgeway Workbench Trio",
+   "maker": "Ridgeway Tool Co.",
+   "multiplier": 1.6,
+   "pieces": [
+    "ridgeway_jack_plane",
+    "ridgeway_hand_drill",
+    "ridgeway_spirit_level"
+   ],
+   "blurb": "A woodworker's trio from the old tool works upriver: jack plane, hand drill and brass-bound level.",
+   "hint": "Garage boxes in storage auctions. Look for the diamond R stamped on the iron."
+  }
+ }
+}

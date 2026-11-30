@@ -1,0 +1,53 @@
+# Week 2, day 9: Vivian makes her offer for the sugar bowl. (P8)
+label start
+bg booth 0.8
+show vivian smile center
+"Someone has moved your price tags a quarter-inch to the left, so they all line up. Vivian Thorne is admiring her work."
+vivian: Good morning. Your tags were crooked. I couldn't bear it.
+vivian[thinking]: You've had a week. You've seen what's in the till. Let's skip the dance, shall we?
+if !flag:has_sugar_bowl -> no_bowl
+vivian: The sugar bowl. The Larkspur one. Six hundred dollars, cash, today.
+show vivian smile center close
+vivian: That's more than twice what it would fetch on its own, darling. And you'll never complete that set.
+vivian: Nobody will. Rosalind couldn't, and she had forty years and no shame.
+# staged: keeps the face clear of the choice menu
+show vivian farleft
+choice "Six hundred dollars would cover more than a week's rent."
+  "No. It stays with me." -> refuse  [set flag:refused_vivian=1]  [rel vivian-1]  [rel dot+1]
+  "Why do you want it so badly?" -> why
+  "Make it six-fifty and it's yours." -> sell
+label why
+# staged: keeps the face clear of the choice menu
+show vivian center
+vivian[annoyed]: Because it's beautiful, and because I collect beautiful things, and because I don't like losing.
+vivian[thinking]: There. Three honest answers before lunch. That's my quota for the month.
+# staged: keeps the face clear of the choice menu
+show vivian farleft
+choice "She waits, perfectly still."
+  "Still no." -> refuse  [set flag:refused_vivian=1]  [rel vivian-1]  [rel dot+1]
+  "Six-fifty, then." -> sell
+label refuse
+show vivian annoyed center normal
+vivian: Suit yourself. The offer drops every time I have to ask.
+vivian[smile]: I'll see you at Gus's, I expect. Do wear something warm. The bidding gets cold.
+hide vivian
+show dot smile left
+dot: She'll be back. She's like the damp. But you did right.
+end
+label sell
+show vivian surprised center normal
+vivian: Six-fifty.
+vivian[laugh]: Oh, she'd *hate* this. Done.
+call sell_piece larkspur_sugar_bowl 650
+set sold_bowl_to_vivian=1
+rel vivian+2
+rel dot-2
+hide vivian
+show dot worried left
+dot: Well.
+dot[annoyed]: That's your call, kiddo. It's your booth and your rent. Just... remember who's holding the sugar bowl now.
+end
+label no_bowl
+vivian[thinking]: Oh. You don't even have the sugar bowl any more. How careless of you.
+vivian: Never mind. I'll find what I need another way. I always do.
+end

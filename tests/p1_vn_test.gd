@@ -1,0 +1,115 @@
+extends "res://tools/test_base.gd"
+## Headless tests for the VN parser, conditions and effects.
+
+func run() -> void:
+	var src := """
+# a comment
+label start
+bg mall_exterior                 # set background
+show dot smile left
+show benny right
+dot: Hello there.    # trailing comment
+dot[worried]: With an expression.
+"Plain narration."
+Narration without quotes.
+you: It's me, {name}.
+choice "What now?"
+  "Option one" -> a
+  "Option two" -> b  [if flag:met_vivian]  [set flag:x=1]  [rel vivian+1]
+  "Option three"  [money -5]
+jump c
+label a
+set flag:met_vivian=1
+rel dot+2
+rel benny -1
+money +50
+if flag:met_vivian -> c
+label b
+call open_shop 1 two
+wait 0.5
+sfx bell
+label c
+hide dot
+end
+"""
+	var d := VNParser.parse(src)
+	eq(d.errors.size(), 0, "no errors " + str(d.errors))
+	var cmds: Array = d.cmds
+	eq(cmds[0].t, "label")
+	eq(cmds[1].t, "bg"); eq(cmds[1].id, "mall_exterior")
+	eq(cmds[2].t, "show"); eq(cmds[2].expr, "smile"); eq(cmds[2].pos, "left")
+	eq(cmds[3].pos, "right"); eq(cmds[3].expr, "")
+	eq(cmds[4].t, "say"); eq(cmds[4].who, "dot"); eq(cmds[4].text, "Hello there.")
+	eq(cmds[5].expr, "worried")
+	eq(cmds[6].who, ""); eq(cmds[6].text, "Plain narration.")
+	eq(cmds[7].who, ""); eq(cmds[7].text, "Narration without quotes.")
+	eq(cmds[8].who, "you")
+	var ch: Dictionary = cmds[9]
+	eq(ch.t, "choice"); eq(ch.prompt, "What now?"); eq(ch.options.size(), 3)
+	eq(ch.options[1].target, "b"); eq(ch.options[1].conds, ["flag:met_vivian"])
+	eq(ch.options[1].effects.size(), 2)
+	eq(ch.options[1].effects[0].t, "set"); eq(ch.options[1].effects[0].key, "x"); eq(ch.options[1].effects[0].value, 1)
+	eq(ch.options[1].effects[1].t, "rel"); eq(ch.options[1].effects[1].delta, 1)
+	eq(ch.options[2].target, ""); eq(ch.options[2].effects[0].delta, -5)
+	eq(cmds[10].t, "jump")
+	check(d.labels.has("a") and d.labels.has("b") and d.labels.has("c"), "labels")
+	var rels := cmds.filter(func(c): return c.t == "rel")
+	eq(rels[0].delta, 2); eq(rels[1].delta, -1)
+	var call: Dictionary = cmds.filter(func(c): return c.t == "call")[0]
+	eq(call.name, "open_shop"); eq(call.args, ["1", "two"])
+	# conditions
+	GameState.new_game()
+	check(not VNParser.eval_cond("flag:met_vivian"), "unset flag false")
+	check(VNParser.eval_cond("!flag:met_vivian"), "neg")
+	GameState.set_flag("met_vivian", 1)
+	check(VNParser.eval_cond("flag:met_vivian"), "flag set")
+	check(VNParser.eval_cond("flag:met_vivian=1"), "flag eq")
+	check(VNParser.eval_cond("flag:met_vivian>=1"), "flag ge")
+	GameState.relationships["dot"] = 3
+	check(VNParser.eval_cond("rel:dot>=3"), "rel ge")
+	check(not VNParser.eval_cond("rel:dot>3"), "rel gt")
+	check(VNParser.eval_cond("money>=400"), "money")
+	# the demo script parses cleanly
+	var demo := VNParser.parse(FileAccess.get_file_as_string("res://data/story/_p1_demo.vn"))
+	eq(demo.errors.size(), 0, "demo errors " + str(demo.errors))
+	var kinds := {}
+	for c in demo.cmds:
+		kinds[c.t] = true
+	for k in ["label", "bg", "show", "hide", "say", "choice", "jump", "if", "set", "rel", "money", "call", "wait", "sfx", "end", "shake", "hop", "lean", "zoom"]:
+		check(kinds.has(k), "demo uses " + k)
+	# stage directions + parser edge cases
+	var sd := VNParser.parse("""show vivian smile center close
+shake dot
+shake screen 0.5
+hop benny 1.5
+lean vivian -0.6 2
+zoom 1.1 vivian
+zoom reset
+Note: the clock is fast.
+dot: Lot # 12 is yours, and "#1" too.
+gus: Sold!   # auctioneer line
+bg mall_interior # trailing
+""")
+	eq(sd.errors.size(), 0, "stage errors " + str(sd.errors))
+	var sc: Array = sd.cmds
+	eq(sc[0].depth, "close"); eq(sc[0].expr, "smile"); eq(sc[0].pos, "center")
+	eq(sc[1].t, "shake"); eq(sc[1].id, "dot"); eq(sc[1].amount, 1.0)
+	eq(sc[2].id, "screen"); eq(sc[2].amount, 0.5)
+	eq(sc[3].t, "hop"); eq(sc[3].amount, 1.5)
+	eq(sc[4].t, "lean"); eq(sc[4].amount, -0.6); eq(sc[4].hold, 2.0)
+	eq(sc[5].t, "zoom"); eq(sc[5].amount, 1.1); eq(sc[5].id, "vivian")
+	eq(sc[6].amount, 1.0)
+	eq(sc[7].who, ""); eq(sc[7].text, "Note: the clock is fast.")
+	eq(sc[8].who, "dot"); eq(sc[8].text, "Lot # 12 is yours, and \"#1\" too.")
+	eq(sc[9].text, "Sold!")
+	eq(sc[10].id, "mall_interior")
+	# VN.say/ask run headless
+	VN.say("dot", "Testing.")
+	await wait(0.3)
+	check(VN.active, "VN active during say")
+	# let the line finish so no coroutine is left waiting at exit (ObjectDB leak)
+	for i in 4:
+		VN._advance()
+		await wait(0.1)
+	await wait(0.8)
+	print("p1_vn_test done, failures=", failures)

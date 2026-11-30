@@ -1,0 +1,238 @@
+extends Control
+## The stockroom crate on the right of the booth: every piece you own as a little card.
+## Vertical drags scroll it, sideways drags (handled by booth.gd) pull a card out onto the shelves.
+## Cards on display / listed on Swapline / on the workshop bench carry a badge.
+
+const BL := preload("res://scenes/booth/booth_logic.gd")
+const TILE := Vector2(118, 146)
+const GAP := 8.0
+const HEAD := 64.0
+const FOOT := 78.0
+
+signal fill_pressed
+
+var content: Control
+var clip: Control
+var scroll := 0.0
+var max_scroll := 0.0
+var tiles: Array = []          # [{uid, node}]
+var selected := ""
+var _vel := 0.0
+var count_on_display := 0
+var fill_btn: BrassButton
+
+func _ready() -> void:
+	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	clip = Control.new()
+	clip.clip_contents = true
+	clip.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	clip.position = Vector2(8, HEAD)
+	clip.size = Vector2(size.x - 16, size.y - HEAD - FOOT)
+	add_child(clip)
+	content = Control.new()
+	content.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	clip.add_child(content)
+	fill_btn = BrassButton.make("Fill the shelves", "teal", size.x - 20, 64)
+	fill_btn.icon_name = "sparkle"
+	fill_btn.font_size = 19
+	fill_btn.position = Vector2(10, size.y - FOOT + 8)
+	fill_btn.pressed.connect(func(): fill_pressed.emit())
+	add_child(fill_btn)
+	refresh()
+
+func _sorted() -> Array:
+	var free: Array = []
+	var shown: Array = []
+	for it in GameState.inventory:
+		var u := str(it.get("uid", ""))
+		if BL.slot_of(u) >= 0:
+			shown.append(it)
+		else:
+			free.append(it)
+	free.sort_custom(func(a, b):
+		var la := 1 if (BL.is_listed(str(a.uid)) or BL.on_bench(str(a.uid))) else 0
+		var lb := 1 if (BL.is_listed(str(b.uid)) or BL.on_bench(str(b.uid))) else 0
+		if la != lb:
+			return la < lb
+		return ItemDB.market_value(a) > ItemDB.market_value(b))
+	count_on_display = shown.size()
+	return free + shown
+
+func refresh() -> void:
+	for t in tiles:
+		t.node.queue_free()
+	tiles.clear()
+	var list := _sorted()
+	var i := 0
+	for it in list:
+		var n := _make_tile(it)
+		n.position = Vector2((i % 2) * (TILE.x + GAP) + 2, int(i / 2) * (TILE.y + GAP) + 4)
+		content.add_child(n)
+		tiles.append({"uid": str(it.uid), "node": n})
+		i += 1
+	var rows := int(ceil(list.size() / 2.0))
+	max_scroll = maxf(0.0, rows * (TILE.y + GAP) + 8 - clip.size.y)
+	scroll = clampf(scroll, 0.0, max_scroll)
+	content.position.y = -scroll
+	queue_redraw()
+
+func _make_tile(it: Dictionary) -> Control:
+	var c := Control.new()
+	c.size = TILE
+	c.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var uid := str(it.uid)
+	var badge := ""
+	var badge_col := Palette.SAGE
+	if BL.slot_of(uid) >= 0:
+		badge = "ON SHELF"
+		badge_col = Palette.SAGE.darkened(0.25)
+	elif BL.is_listed(uid):
+		badge = "SWAPLINE"
+		badge_col = Color("#e2704f")
+	elif BL.on_bench(uid):
+		badge = "ON BENCH"
+		badge_col = Palette.WOOD
+	var faded := badge != ""
+	var art := BL.art(it, 76)
+	art.position = Vector2((TILE.x - 76) * 0.5, 14)
+	if faded:
+		art.modulate = Color(1, 1, 1, 0.55)
+	c.add_child(art)
+	var def: Dictionary = ItemDB.get_def(str(it.id))
+	var kv: Dictionary = BL.known_value(it)
+	var ask := int(it.get("ask_price", 0))
+	c.draw.connect(func():
+		var r := Rect2(Vector2.ZERO, TILE)
+		var sel := selected == uid
+		c.draw_rect(Rect2(r.position + Vector2(2, 4), r.size), Color(Palette.INK, 0.25))
+		Palette.draw_round_rect(c, r, 9, Palette.PAPER_LIGHT if not faded else Palette.PAPER_DARK, Palette.BRASS_DARK if sel else Color(Palette.INK, 0.55), 3.5 if sel else 2.0)
+		if sel:
+			Palette.draw_round_rect(c, r.grow(4), 12, Color(0, 0, 0, 0), Color(Palette.GLOW, 0.9), 3.0)
+		# condition / grime dots
+		var cc := _cond_col(int(it.get("condition", 100)))
+		c.draw_circle(Vector2(14, 14), 6, cc)
+		c.draw_arc(Vector2(14, 14), 6, 0, TAU, 14, Palette.INK, 1.4, true)
+		var dcol := Color("#7a5a3a") if int(it.get("dirt", 0)) > 45 else (Color("#b8a070") if int(it.get("dirt", 0)) > 15 else Color("#e8f0ec"))
+		c.draw_circle(Vector2(30, 14), 6, dcol)
+		c.draw_arc(Vector2(30, 14), 6, 0, TAU, 14, Palette.INK, 1.4, true)
+		var nm := str(def.get("name", "?"))
+		var f: Font = Palette.font_ui_bold
+		# the full name on up to two lines (phone-readable 15 px), only the second line ever trimmed
+		var nl := wrap2(f, nm, 15, TILE.x - 14)
+		var ny := 120.0 if nl.size() == 1 else 104.0
+		for ln in nl:
+			c.draw_string(f, Vector2(8, ny), ln, HORIZONTAL_ALIGNMENT_LEFT, -1, 15, Palette.INK)
+			ny += 16.0
+		# price line
+		var pt := ("Tag %s" % Palette.money_str(ask)) if ask > 0 else ("≈ %s" % Palette.money_str(int(kv.value)))
+		c.draw_string(Palette.font_hand, Vector2(8, 138), pt, HORIZONTAL_ALIGNMENT_LEFT, TILE.x - 14, 19, Palette.MONEY.darkened(0.2) if ask > 0 else Palette.INK_SOFT)
+		if badge != "":
+			var bw := Palette.font_ui_black.get_string_size(badge, HORIZONTAL_ALIGNMENT_LEFT, -1, 11).x + 14
+			var br := Rect2(Vector2(TILE.x - bw - 6, 6), Vector2(bw, 18))
+			Palette.draw_round_rect(c, br, 9, badge_col)
+			c.draw_string(Palette.font_ui_black, br.position + Vector2(7, 13), badge, HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Palette.PAPER_LIGHT)
+		)
+	return c
+
+static func wrap2(f: Font, t: String, fs: int, w: float) -> Array:
+	if f.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x <= w:
+		return [t]
+	var words := t.split(" ")
+	var first := ""
+	var i := 0
+	while i < words.size():
+		var cand := (first + " " + words[i]).strip_edges()
+		if first != "" and f.get_string_size(cand, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x > w:
+			break
+		first = cand
+		i += 1
+	if i >= words.size():
+		return [fit(f, first, fs, w)]
+	return [fit(f, first, fs, w), fit(f, " ".join(words.slice(i)), fs, w)]
+
+static func fit(f: Font, t: String, fs: int, w: float) -> String:
+	if f.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x <= w:
+		return t
+	while t.length() > 1 and f.get_string_size(t + "…", HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x > w:
+		t = t.substr(0, t.length() - 1)
+	return t.strip_edges() + "…"
+
+static func _cond_col(c: int) -> Color:
+	if c >= 80:
+		return Palette.MONEY
+	if c >= 55:
+		return Palette.BRASS
+	if c >= 30:
+		return Palette.ROSE
+	return Palette.DANGER
+
+func set_selected(uid: String) -> void:
+	selected = uid
+	for t in tiles:
+		t.node.queue_redraw()
+
+func scroll_by(dy: float) -> void:
+	scroll = clampf(scroll + dy, 0.0, max_scroll)
+	content.position.y = -scroll
+
+func fling(v: float) -> void:
+	_vel = v
+
+func _process(delta: float) -> void:
+	if absf(_vel) > 5.0:
+		scroll_by(_vel * delta)
+		_vel = lerpf(_vel, 0.0, delta * 5.0)
+	else:
+		_vel = 0.0
+
+## uid of the card under a point in this drawer's parent's coordinates, or "".
+func tile_at(p: Vector2) -> String:
+	var local := p - position - clip.position
+	if local.x < 0 or local.y < 0 or local.x > clip.size.x or local.y > clip.size.y:
+		return ""
+	local.y += scroll
+	for t in tiles:
+		if Rect2(t.node.position, TILE).has_point(local):
+			return str(t.uid)
+	return ""
+
+func scroll_to(uid: String) -> void:
+	var n := tile_node(uid)
+	if n:
+		scroll = clampf(n.position.y - 8.0, 0.0, max_scroll)
+		content.position.y = -scroll
+		queue_redraw()
+
+func tile_node(uid: String) -> Control:
+	for t in tiles:
+		if str(t.uid) == uid:
+			return t.node
+	return null
+
+func contains(p: Vector2) -> bool:
+	return Rect2(position, size).has_point(p)
+
+func _draw() -> void:
+	var r := Rect2(Vector2.ZERO, size)
+	# wooden crate
+	draw_rect(Rect2(r.position + Vector2(-4, 6), r.size), Color(0, 0, 0, 0.25))
+	Palette.draw_round_rect(self, r, 12, Palette.WOOD_DARK, Palette.INK, 3.0)
+	Palette.draw_round_rect(self, Rect2(6, HEAD - 6, size.x - 12, size.y - HEAD - FOOT + 12), 8, Color("#4a2f1f"), Color(Palette.INK, 0.6), 2.0)
+	for i in 4:
+		var y := 8.0 + i * 13.0
+		draw_line(Vector2(10, y + 4), Vector2(size.x - 10, y + 2), Color(Palette.WOOD, 0.45), 2.0)
+	# stencilled header
+	draw_string(Palette.font_title_bold, Vector2(16, 38), "Stockroom", HORIZONTAL_ALIGNMENT_LEFT, -1, 26, Palette.PAPER)
+	var n := GameState.inventory.size()
+	var sub := "%d piece%s · %d on display" % [n, "" if n == 1 else "s", count_on_display]
+	if count_on_display == 0 and n > 0:
+		sub = "drag a card onto a shelf · tap to price"
+	draw_string(Palette.font_ui_semibold, Vector2(17, 56), sub, HORIZONTAL_ALIGNMENT_LEFT, size.x - 24, 13, Color(Palette.PAPER, 0.75))
+	# scroll indicator
+	if max_scroll > 0:
+		var track_h := size.y - HEAD - FOOT - 8
+		var th := maxf(30.0, track_h * clip.size.y / (clip.size.y + max_scroll))
+		var ty := HEAD + 4 + (track_h - th) * (scroll / max_scroll)
+		Palette.draw_round_rect(self, Rect2(size.x - 7, ty, 4, th), 2, Color(Palette.BRASS_LIGHT, 0.8))
+	if GameState.inventory.is_empty():
+		draw_string(Palette.font_hand, Vector2(20, HEAD + 60), "Nothing in stock.\nGo sourcing!", HORIZONTAL_ALIGNMENT_LEFT, size.x - 30, 24, Palette.PAPER)

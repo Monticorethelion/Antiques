@@ -1,0 +1,34 @@
+# Week 11, day 76: Gus announces the unit 31C auction. (P8)
+label start
+bg storage_facility 0.9
+show gus laugh center
+gus: There they are! Rosalind's kin!
+gus: Step right up, step right up, nothing for sale yet but the anticipation, and that's free, folks, free!
+gus[smile]: Special sale, Saturday next. One unit. Thirty-one C.
+gus: Thirty years of rent paid by mail and nobody's seen inside since Reagan.
+gus[thinking]: Now I don't know what's in there. Legally I can't know what's in there. Morally, I've been very curious.
+gus: But I'll tell you who's called me four times about it. A lady in a camel coat.
+gus: And a fella from the city in a Panama hat. And Dot Kessler, which I have never in my life seen at a storage auction.
+# staged: keeps the face clear of the choice menu
+show gus farleft
+choice "He tips his hat back and squints at you."
+  "What do you think's in there, Gus?" -> guess
+  "What's the opening bid?" -> bid
+label guess
+# staged: keeps the face clear of the choice menu
+show gus center
+gus[laugh]: In my experience? Christmas decorations, a rowing machine, and one box of something somebody loved.
+gus[smile]: It's always the one box, friend. Always the one box.
+jump end
+label bid
+# staged: keeps the face clear of the choice menu
+show gus center
+gus: Opens at three hundred. Cash or certified, no IOUs, no livestock.
+gus[laugh]: I'm looking at you, Benny Okafor.
+label end
+gus[neutral]: Ten o'clock sharp, Saturday. Bring your money and your nerve. You'll need both.
+set gus_preview=1
+call event auction 83 unit_31c
+call event auction 84 unit_31c
+"Gus pins a flyer to your map: *SAT. ONE LOT ONLY. UNIT 31C.*"
+end

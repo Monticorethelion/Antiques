@@ -1,0 +1,171 @@
+# Week 5, days 32-34: the Reyes house. Marisol's family sale and the Larkspur creamer. (P8)
+# Played around scenes/hub/enc_reyes.gd (the real estate-sale rooms and Marisol's haggle table):
+#   start -> [browse two rooms; examine; "found" when you show Marisol the real one] -> [checkout haggle]
+#   -> bought_real | sleeper | bought_fake | kept | walked | nothing
+#   last_call / fallback: the morning of the last day, if you never went
+label start
+bg estate_house 1.0
+show marisol smile center
+"The Reyes house is narrow and yellow, with a porch that leans toward the river like it wants to hear what it's saying."
+"Inside, every surface has a price tag and a memory."
+marisol: You made it. Come in before the line notices you're not in it.
+marisol[thinking]: That's her chair. She watched her telenovelas in it with the sound off, so she could make up her own dialogue.
+marisol: She said hers was better. It was.
+marisol[worried]: Okay. Confession. My brothers did the tagging while I was at the bank.
+marisol: They found *two* green creamers. They put Abuela's price on the pretty one in the china cabinet.
+marisol[annoyed]: Rubén says it's that one. Danny says Rubén couldn't tell a creamer from a gravy boat. They're not speaking.
+marisol[thinking]: Abuela only ever talked about one. "For when it's needed." She never showed it to any of us.
+show marisol neutral center normal
+if !flag:has_sugar_bowl -> no_bowl
+"You've brought Rosalind's notebook, and the sugar bowl in its hatbox. The page with the creamer sketch is soft from being opened."
+jump brief
+label no_bowl
+"You've brought Rosalind's notebook. The page with the creamer sketch is soft from being opened."
+label brief
+if flag:june_creamer_hint -> june_note
+jump go
+label june_note
+"June's voice in your head: *too shiny, printed mark, a body like a cold brick.*"
+label go
+marisol[smile]: You know what you're looking for better than I do, hon. Go look. Shout if something speaks to you.
+marisol[laugh]: And mind Mrs. Patterson. She has elbows like a heron.
+end
+
+label found
+show marisol surprised center
+"You carry the green jug down from the attic in both hands, like it might wake up."
+marisol: That's from the Christmas box. The boys put thirty-five on it so they wouldn't have to carry it down the ladder.
+"You turn it over and show her the mark. Pressed in. Three petals and LPW, under eighty years of dust."
+marisol[worried]: Oh.
+show marisol worried center close
+marisol: She'd never let anyone use it. Not at Christmas, not for the priest. She said it was "for when it's needed."
+marisol[thinking]: When she was fourteen, the week before the flood, one of the painters gave it to her.
+marisol: For washing his brushes all summer. Well. Her brushes, Abuela always said. I never knew what she meant.
+marisol: She kept it eighty-two years. In a box with the saints, where nobody would think to look.
+show marisol neutral center normal
+if !flag:has_sugar_bowl -> found_offer
+"You set the hatbox on the dining table and lift out Rosalind's sugar bowl."
+"The two pieces are the same green. The same hand painted their larkspurs."
+marisol[surprised]: They match. Of course they match.
+label found_offer
+marisol[thinking]: Rubén's going to be insufferable about being wrong. I'm going to enjoy that for years.
+marisol: The boys need the money for the roof. The appraiser said two-twenty for the real one.
+marisol[worried]: You could've just paid the thirty-five, you know. I wouldn't have looked twice.
+# staged: keeps the face clear of the choice menu
+show marisol farleft
+choice "She looks at you, and then at the creamer, and then out at the line on the lawn."
+  "Put the fair price on it. Two-twenty." -> fair  [rel marisol+2]
+  "It belongs here. Keep it in the family." -> keep  [set flag:creamer_left_with_family=1]  [rel marisol+3]  [rel dot+1]
+label fair
+show marisol smile center
+marisol: Two-twenty it is. On a new tag. In my handwriting, so Rubén can't argue.
+marisol[laugh]: Bring it to the table with whatever else you want. I'll still haggle with you. I'm grateful, not soft.
+end
+label keep
+show marisol surprised center
+marisol: You'd... walk away from it? After all this?
+marisol[worried]: You're a strange kind of dealer, hon.
+marisol[smile]: All right. It stays here a while longer. I'll talk to my brothers. Roofs can wait a little. Some things can't.
+call rep 3
+end
+
+label fake_told
+show marisol thinking center
+"You show her the base of the cabinet creamer. The mark is a decal, slightly crooked. Under it, in tiny gold letters: *Souvenir of Larkspur Falls.*"
+marisol[surprised]: Souvenir of... that's from the gift shop by the falls. That closed when I was in kindergarten.
+marisol[laugh]: Oh, Rubén. Rubén, Rubén, Rubén.
+marisol[smile]: Fifteen dollars, then. And thank you. Someone off the lawn would've paid two-twenty and never come back.
+marisol[thinking]: So if that's not hers... where did she keep the real one? She never kept anything she loved where people could see it.
+end
+
+label bought_real
+bg booth 0.8
+show marisol smile center
+"Marisol wraps the creamer in a page of Abuela's telenovela guide and writes *FRAGILE. LOVED.* on the paper."
+marisol: Sold. To the right person, for once.
+marisol: My brothers get their roof, and Abuela's creamer goes to a family that actually wants all of it.
+marisol[laugh]: She'd like that. She'd have charged you more, mind you.
+hide marisol
+show dot smile center
+"Back at the booth, Dot turns it over under the lamp for a long time."
+dot: Pressed mark. Thumb in the spout. You found it in an attic box marked *Navidad*, didn't you.
+dot[thinking]: Rosalind looked at that house for ten years and never knocked. She thought it'd be like asking for a kidney.
+call rep 2
+end
+
+label sleeper
+bg booth 0.8
+show dot thinking center
+"You got Abuela's creamer for the brothers' thirty-five-dollar tag. It's in your bag. It's the real one."
+dot: Well. That's a sleeper. Rosalind would've called it a clean find.
+dot[worried]: Rosalind would also have gone back on Monday with a pie and the difference in an envelope.
+dot: Just saying. People in this town talk. Marisol especially, and she talks to everyone.
+set creamer_quiet=1
+rel marisol-2
+rel dot-1
+end
+
+label bought_fake
+bg booth 0.8
+show dot thinking center
+"Dot holds the cabinet creamer up to the light. She doesn't need the loupe. She uses it anyway, for effect."
+dot[worried]: Decal mark. Bottle green. Weighs like a doorstop. Kiddo, this is from the gift shop by the falls.
+dot: Somewhere in that house is the real one, and you paid two-twenty to leave it there.
+dot[thinking]: Don't sulk. Every dealer in this county has a shelf of these. Mine's in the bathroom. It holds cotton balls.
+set creamer_missed=1
+call rep -1
+end
+
+label kept
+bg booth 0.8
+show dot smile center
+"You come home from the Reyes house with no creamer, and the feeling you did something right."
+dot: Marisol called. Twice. She cried on the second call. Good crying, she said. I asked.
+dot[thinking]: Rosalind always said the set wasn't hers to own. Just hers to find. I thought she was being poetic.
+dot: Turns out she was being *specific*.
+end
+
+label walked
+bg booth 0.8
+show dot neutral center
+"You leave the Reyes house with nothing in your hands. Marisol waves from the porch with her clipboard."
+dot[thinking]: No creamer? Hm. It'll still be in that house. Things like that don't leave a family by accident.
+end
+
+label nothing
+bg booth 0.8
+show dot thinking center
+"The Reyes sale winds down without you finding what you came for."
+dot: Abuela kept things where nobody looked, Marisol says. Next time look where nobody looks.
+end
+
+# ------------------------------------------------------------------ the last morning of the window
+label last_call
+show marisol worried center
+"Your phone rings at eight sharp. Marisol, slightly out of breath."
+marisol: Hon, today's the last day at Abuela's house. The boys want everything gone by sundown.
+marisol[thinking]: There are two green creamers and two brothers and I'm about to put them all in the river.
+choice "The Reyes house is an hour's drive out on Ferry Street."
+  "I'm coming now." -> go_now  [set flag:enc_go_reyes=1]
+  "I can't make it today." -> no_go
+label go_now
+marisol[laugh]: Bless you. Coffee's on. Elbows out.
+end
+label no_go
+end
+label fallback
+show marisol thinking center
+marisol: All right. I'll pick one myself. Not the cabinet one. Abuela never kept anything she loved where people could see it.
+choice "Marisol waits on the line."
+  "Mail me the one you'd pick. Two-twenty." -> mail  [if money>=220]
+  "Keep both. They're the family's." -> keep_both  [set flag:creamer_left_with_family=1]  [rel marisol+2]
+label mail
+call buy_piece larkspur_creamer 220 estate
+call check_pieces
+"Three days later a parcel arrives: an old green jug in a page of the *Ferry Street Bulletin*. Pressed mark. A thumb-dent in the spout."
+marisol[smile]: I found it in the Christmas box, with the saints. Rubén is not speaking to me. Worth it.
+set creamer_mailed=1
+end
+label keep_both
+marisol[smile]: Then they stay, and the boys can fight about it at Christmas like normal people.
+end

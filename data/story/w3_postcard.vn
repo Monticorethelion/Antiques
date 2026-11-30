@@ -1,0 +1,33 @@
+# Week 3, day 20: the Riverbend mill postcard; "follow the cart". (P8)
+label start
+bg office 0.8
+show benny thinking right
+show dot neutral left
+"The notebook is open on the desk."
+"Rosalind has taped an old postcard of the Riverbend mill to the page, and written underneath: *FOLLOW THE CART.*"
+dot: She was obsessed with that card the last year. Showed it to everybody. Nobody knew what she meant.
+benny: Hold on. Give it here. I can blow it up on the phone.
+show benny surprised right
+benny: There's a delivery cart outside the mill. And the crates on it are stencilled... L, P, W.
+dot[surprised]: Larkspur Pottery Works.
+benny[laugh]: And there's a name on the side of the cart. It's tiny. K... something. K-E-S-S...
+show dot worried left
+dot: That'll be the photo grain.
+choice "She says it a little too fast."
+  "Dot, that says Kessler." -> press  [set flag:pressed_dot_postcard=1]
+  "Let it go for now." -> drop  [rel dot+1]
+label press
+dot[annoyed]: It's a common name. There were Kesslers all over this valley in the twenties. My husband's grandfather drove carts.
+dot[worried]: Ex-husband. Karl. That's all there is to say about that today.
+benny[worried]: ...I'm going to go check on my booth. Right now. Very urgently.
+hide benny
+jump end
+label drop
+dot[thinking]: ...Thank you.
+benny[thinking]: Okay, but for the record? Somebody named K-E-S-S drove the Larkspur crates. That's a lead.
+jump end
+label end
+dot: Rosalind's right about one thing. The pieces went out on that cart. Somebody kept the delivery list.
+"You copy the name from the cart into the margin of the notebook: *K. KESS-?*"
+set postcard_clue=1
+end

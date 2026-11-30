@@ -1,0 +1,105 @@
+# Season ending, after the last rent of week 12 (P8). The variant follows what really happened:
+# how many Larkspur pieces you hold (larkspur_count) AND how the Unit 31C auction went (finale_result:
+# won | ally_won | ally_lost | lost_vivian | lost_panama, or unset if you never went).
+label start
+call check_pieces
+bg mall_exterior 1.2
+"Twelve weeks after you first read Rosalind's letter on this sidewalk, the *N* in *Nest* has been straightened."
+"Benny did it with a broom handle. It's already slipping again."
+if flag:larkspur_count>=5 -> complete_check
+if flag:finale_result=ally_won -> shared_partial
+if flag:larkspur_count>=3 -> close
+jump modest
+
+label complete_check
+if flag:finale_result=ally_won -> shared
+jump complete
+
+# ------------------------------------------------------------------ all five pieces, yours
+label complete
+bg mall_interior 1.0
+show dot smile left
+show vivian smile right
+"The Larkspur Set sits in a glass case by the front door of The Magpie's Nest."
+"People come in off the street just to look at it. Some of them even buy things."
+"The card reads: *Larkspur Pottery Works, 1927. Painted by Agnes Thorne.*"
+"*Gathered by Rosalind Hale, Dorothea Kessler, and {name}.*"
+vivian: The font's wrong. I'll live.
+dot: She cried when she saw the card. Don't let her tell you otherwise.
+show benny laugh center
+benny: Nine hundred thousand views on the livestream. Nine hundred thousand people watched a vase.
+benny: I love this country.
+set ending_verdict="The Larkspur Set is whole again, all five pieces, and The Magpie's Nest has its name back. Rosalind would have danced. In public."
+jump coda
+
+# ------------------------------------------------------------------ all five, the vase bought with Vivian
+label shared
+bg mall_interior 1.0
+show vivian smile right
+show dot smile left
+"All five pieces go on show at the Larkspur Falls Historical Society,"
+"On loan from two dealers who still can't agree on the font."
+vivian: Agnes Thorne, 1927. Rosalind Hale. And you, darling, in slightly smaller type. Don't argue.
+dot: Rosalind wanted it home. Turns out home is a glass case with a lot of names on it.
+set ending_verdict="All five Larkspur pieces, together at last, and half the vase is Vivian's. The card in the case has more names on it than anyone planned, and that seems right."
+jump coda
+
+# ------------------------------------------------------------------ partnership, but the set still has gaps
+label shared_partial
+bg booth 1.0
+show vivian thinking right
+show dot smile left
+"The vase you and Vivian bought sits on your top shelf, beside the Larkspur pieces you found."
+"Next to them, a little card in two hands, one neat and one furious: *NOT FOR SALE. STILL LOOKING.*"
+vivian: It's not the whole set. I can count, darling. I simply refuse to be gloomy about it.
+vivian[smile]: The rest are out there. And now there are two of us looking. God help the rest of the county.
+dot: Rosalind spent ten years and found one piece. You two found a partnership. That's rarer.
+set ending_verdict="The set isn't whole yet, but the vase came home in a partnership nobody saw coming. Two dealers are hunting the last pieces now, together."
+jump coda
+
+# ------------------------------------------------------------------ three or four pieces
+label close
+bg booth 1.0
+show dot thinking center
+"The Larkspur pieces you found sit together on the top shelf of your booth, with a handwritten card. NOT FOR SALE."
+"A gap where the others should be."
+dot: Rosalind spent ten years and found one. You found more than that in a season.
+dot[smile]: The rest are out there. Good pieces outlive everyone who loses them.
+if flag:finale_result=lost_vivian -> viv_window
+if flag:finale_result=lost_panama -> museum
+if flag:finale_result=ally_lost -> museum
+jump close_v
+label viv_window
+show vivian smile right
+vivian: My window looks marvellous, by the way. Do come and visit the vase. I'll even let you touch the glass.
+jump close_v
+label museum
+show vivian worried right
+vivian: The vase is in a city museum's basement, catalogue number something-or-other. I've written to them. Twice.
+vivian[smile]: Thorne women are very good at letters. They will give in.
+label close_v
+set ending_verdict="The set isn't whole, but the booth is yours, the rent is paid, and the gaps on the shelf are waiting. Rosalind would call that a good start."
+jump coda
+
+# ------------------------------------------------------------------ fewer than three
+label modest
+bg booth 1.0
+show dot neutral center
+"The booth is stocked. The tags are straight. The rent, mostly, got paid. The Larkspur Set is still a page in a notebook."
+dot: It was never really about the pottery, kiddo. Not for Rosalind, and not for me.
+dot[smile]: It was about keeping the lights on and the people coming in. You did that. That's the job.
+set ending_verdict="The Larkspur Set stayed scattered this season, but The Magpie's Nest kept its lights on. There's always next season."
+jump coda
+
+label coda
+bg night_street 1.2
+hide all
+show dot smile center
+dot: Same time tomorrow?
+choice "The magpie on the sign catches the last of the light."
+  "Same time tomorrow." -> stay  [set flag:stayed=1]
+  "Wouldn't miss it." -> stay  [set flag:stayed=1]
+label stay
+dot[laugh]: Good. Rent's due Sunday.
+"*Patina: the soft shine a thing earns by being handled, used, and loved for a long time.*"
+end

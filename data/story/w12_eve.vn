@@ -1,0 +1,25 @@
+# Week 12, evening of day 82: the night before the auction. (P8)
+label start
+bg night_street 1.0
+show dot neutral left
+show benny smile right
+"The mall is dark except for the office lamp. Dot has brought sherry. Benny has brought crisps. Nobody has brought a plan."
+benny: Okay. Final count. How much have we got?
+call check_pieces
+if money>=1400 -> rich
+if money>=800 -> okay
+dot[worried]: Not a lot. Not enough for a bidding war, kiddo.
+benny[thinking]: So we don't have a war. We have a... skirmish. A polite skirmish.
+jump end
+label okay
+dot[thinking]: Respectable. If it stays sensible, you're in with a chance.
+benny[laugh]: When has an auction ever stayed sensible?
+jump end
+label rich
+dot[surprised]: That's... a war chest. Rosalind never had half that in her life.
+benny[laugh]: Look at us. We're the Panama-hat guy now.
+label end
+dot[smile]: Whatever happens tomorrow, you kept the booth. You paid the rent. That was the deal, and you kept it.
+benny[smile]: And you made me honest. Mostly. On weekdays.
+dot: Go home and sleep. Gus starts at ten and he talks faster than God.
+end

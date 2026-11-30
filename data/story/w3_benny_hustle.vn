@@ -1,0 +1,60 @@
+# Week 3, day 15: Benny's Swapline hustle. (P8)
+label start
+bg mall_exterior 0.8
+show benny laugh center
+"Benny's van is parked across two spaces, back doors open, stacked to the roof with identical brown boxes."
+benny: Okay. Okay okay okay. Don't say anything until I finish.
+benny[smile]: Two hundred "vintage-style" tin signs. Factory in Ohio. Two bucks each.
+benny: I scuff them up a little, sand the corners, take moody photos in the alley...
+show benny smile center close
+benny[laugh]: ...and list them as "barn finds". Forty, fifty bucks a pop. Swapline eats it up. I've already sold eleven!
+show benny thinking center normal
+benny: I'm not saying they're *old*. I'm saying "barn find". There's a barn. I found them in it. My cousin's barn. Technically.
+# staged: keeps the face clear of the choice menu
+show benny farleft
+choice "He looks at you with the hopeful face of a man who already knows what Dot would say."
+  "Benny, that's selling fakes. Don't." -> warn  [set flag:hustle_choice=warned]  [rel benny-1]  [rel dot+1]
+  "Cut me in. I need the rent." -> join  [set flag:hustle_choice=joined]  [rel benny+1]  [rel dot-1]
+  "Just... say they're reproductions?" -> middle  [set flag:hustle_choice=honest]  [rel benny+1]
+label warn
+# staged: keeps the face clear of the choice menu
+show benny center
+show benny annoyed center
+benny: It's not *fake* fake. It's... aspirationally old.
+benny[worried]: ...
+benny[thinking]: Rosalind made me return a lamp once. Because I said "mid-century-ish". She said the "ish" was doing a lot of lying.
+benny[worried]: You're going to say the "barn" is doing a lot of lying.
+# staged: keeps the face clear of the choice menu
+show benny farleft
+choice "You don't have to say anything."
+  "The barn is doing a LOT of lying." -> warn2  [rel benny+2]
+label warn2
+# staged: keeps the face clear of the choice menu
+show benny center
+benny[laugh]: Ugh. Fine. FINE. I'll relist them as "decorative repro". At twelve bucks. Like a sucker.
+benny[smile]: You're a bad influence, you know that? A good-bad influence.
+end
+label join
+# staged: keeps the face clear of the choice menu
+show benny center
+show benny surprised center
+benny: Wait, really? I thought you'd do the Dot face.
+benny[laugh]: Okay! Partners! You sand, I shoot. Three signs are yours to sell. Your account, your listings.
+"Ten minutes later, three *Bluebell Dairy* signs are live on your Swapline. *BARN FIND. Authentic. $45.*"
+call hustle_list joined
+benny[smile]: See? Victimless crime. Well. Crime-adjacent.
+benny[worried]: Just... if anybody asks for a close-up of the back, don't send one.
+show dot annoyed left
+dot: I can smell the spray paint from my office, you two. I'm choosing not to know.
+end
+label middle
+# staged: keeps the face clear of the choice menu
+show benny center
+benny[thinking]: "Reproduction." "Decorative." "Vintage-*inspired*."
+benny[smile]: You know what, people actually like it when you're upfront.
+benny: The comments are nicer. Fewer guys named Darryl calling me a fraud.
+benny[laugh]: Here. Three for you. List 'em as repro, eighteen bucks. Still a markup. Still honest.
+call hustle_list honest
+"Three *Bluebell Dairy* signs go up on your Swapline: *Decorative reproduction. $18.*"
+benny[smile]: Rosalind would've... grudgingly allowed it.
+end

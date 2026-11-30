@@ -1,0 +1,42 @@
+# Week 4, day 24: Marisol calls about her grandmother's house. End of Chapter One. (P8)
+label start
+bg mall_interior 0.8
+show marisol smile center
+marisol: There you are! I've called your booth twice, hon.
+marisol: Dot says you're "out sourcing", which I'm told means elbow-deep in Ike's dig bin.
+marisol[thinking]: Listen. I've got a sale coming up that's... not like the others. It's my abuela's house. Inés Reyes. Down on Ferry Street.
+marisol[worried]: She passed in the spring. Ninety-six. Sharp as a tack to the end, and she hid peppermints in every coat in the house.
+# staged: keeps the face clear of the choice menu
+show marisol farleft
+choice "She's holding her clipboard against her chest like a shield."
+  "I'm so sorry, Marisol." -> sorry  [rel marisol+1]
+  "Ninety-six. That's a life." -> life  [rel marisol+1]
+label sorry
+# staged: keeps the face clear of the choice menu
+show marisol center
+marisol[smile]: Thank you. It's all right. Mostly. It's the sorting that gets you. Every drawer's a story.
+jump why
+label life
+# staged: keeps the face clear of the choice menu
+show marisol center
+marisol[laugh]: It was! She'd have told you so herself, at length.
+jump why
+label why
+marisol: Here's why I called. Abuela worked at the Larkspur Pottery when she was a girl.
+marisol: Fourteen years old, washing brushes for the painters.
+show marisol thinking center close
+marisol: And there's a little green creamer in her china cabinet I have never once seen anybody use.
+marisol[smile]: It opens Thursday week, a day before the Friday crowd. Friends and family first.
+marisol: I've put you down as family. Rosalind would've wanted that.
+call event estate 32 reyes_sale
+call event estate 33 reyes_sale
+set marisol_called=1
+rel marisol+1
+show marisol smile center normal
+marisol: Bring your notebook. And maybe a hanky. I'll be the one with the clipboard, crying on the doilies.
+hide marisol
+show dot thinking left
+dot: The Reyes family. Pottery workers' families got pieces, June said.
+dot[smile]: Twenty-four days in, and the set's already coming to you. Rosalind spent years knocking on doors.
+dot[worried]: Don't get greedy, kiddo. Families are not inventory.
+end

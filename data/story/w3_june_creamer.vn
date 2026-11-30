@@ -1,0 +1,35 @@
+# Week 3, day 17: June Albright's note about a fake Larkspur creamer. (P8)
+label start
+bg antique_store 0.9
+show june neutral center
+"The note had said, in fountain pen: *Come by. Bring the notebook. — J.A.*"
+"June Albright is waiting behind her counter like a judge."
+june: Rosalind's heir. You have her habit of touching things with your eyes before your hands. Good.
+june[thinking]: Yesterday a young man tried to sell me a Larkspur creamer.
+june: Celadon glaze. Larkspur spike on the belly. Spur mark on the foot.
+june[annoyed]: The spur mark was *printed*. A transfer. On a piece that's supposed to be hand-thrown in 1927.
+# staged: keeps the face clear of the choice menu
+show june farleft
+choice "She sets a creamer on the velvet between you. Even you can tell it's too shiny."
+  "The real ones have the mark pressed in." -> know  [rel june+2]
+  "How can you tell?" -> ask  [rel june+1]
+label know
+# staged: keeps the face clear of the choice menu
+show june center
+june[surprised]: ...
+june[smile]: Rosalind taught you that, or her notebook did. Either way, someone's paying attention.
+jump next
+label ask
+# staged: keeps the face clear of the choice menu
+show june center
+june: The Larkspur works pressed their mark into wet clay with a brass die.
+june: You can feel it with a thumbnail. This one is flat as a playing card.
+label next
+june[thinking]: Here is what matters, young person. Fakes only get made of things people want. And somebody wants that set very badly.
+june: The real creamer never left the county. Rosalind believed it went to a family on the east side.
+june: Pottery workers' families got pieces, not just the Ashbys.
+june[smile]: I am not sentimental. But I liked your great-aunt.
+june: She once paid my asking price without a word, and I've never forgiven her for making me feel guilty.
+june: Go on. I have customers. Theoretically.
+set june_creamer_hint=1
+end

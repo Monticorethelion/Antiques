@@ -1,0 +1,144 @@
+# Week 12, days 83-84: the Unit 31C auction. The keystone. (P8)
+# Played in pieces by scenes/hub/finale_auction.gd, around the REAL auction (war chest card,
+# flashlight peek, live bidding against Vivian / the Panama hat / Hank):
+#   start  ->  [war chest, peek, bidding]  ->  won | ally_won | ally_lost | lost_vivian | lost_panama
+#   -> (vase is yours) [vase close-up]  crate  ->  (all five) [set close-up]  complete
+label start
+bg storage_facility 1.0
+call check_pieces
+show gus laugh center
+"Half the town has turned up to watch one storage auction."
+"Ike has a folding chair. Marisol has a thermos. June is pretending she's here by accident."
+gus: Folks, folks, folks! One unit! Thirty-one C! Thirty years locked!
+gus[smile]: No refunds, no crying on my clipboard. Door goes up for eight seconds, then we bid.
+hide gus
+show dot worried left
+show benny surprised right
+benny: Ike's crate lid said L.P.W. If that crate's in there...
+dot[thinking]: Steady, kiddo. Don't stare at it. Gus can see you staring.
+if flag:benny_loan -> loan
+jump dot_money
+label loan
+benny[smile]: Five hundred, as promised. In an envelope.
+benny[laugh]: With a sticker of a goose on it. For luck. Geese are lucky. Look it up.
+call war_chest benny 500
+set owes_benny=1
+label dot_money
+if rel:dot>=10 -> dot_gives
+jump ally_check
+label dot_gives
+dot[smile]: And here. Three hundred. My sherry money.
+dot: Don't argue. I've already decided to stop drinking sherry.
+call war_chest dot 300
+label ally_check
+if flag:vivian_ally -> ally
+jump rival
+
+label ally
+hide benny
+show vivian smile right
+vivian: Partner. You look terrified. Good. It's the correct response.
+vivian[thinking]: The man in the Panama hat is a city dealer. He's been on the phone to a museum all morning.
+vivian: Seven hundred of mine says he doesn't take it home. You bid. I'll glare.
+call war_chest vivian 700
+dot[smile]: Vivian Thorne, putting up money for somebody else. Write down the date.
+end
+
+label rival
+hide benny
+show vivian smile right
+vivian: Good morning. You look like someone about to make an expensive mistake.
+if flag:vivian_rival -> rival_hard
+vivian[thinking]: I'll be honest, since we're past pretending. I want it. I'll bid like I want it.
+end
+label rival_hard
+vivian[annoyed]: That vase has my grandmother's brush on it. Don't make this expensive, darling.
+dot[worried]: She'll go high. Watch her earrings, not her face. Rosalind always did.
+end
+
+# ------------------------------------------------------------------ results
+label won
+bg storage_facility 0.6
+show gus laugh center
+gus: SOLD! To Rosalind's kin! Folks, I haven't had this much fun since my divorce!
+hide gus
+show vivian thinking right
+show dot laugh left
+vivian: Well.
+vivian[smile]: Well played, darling. Truly. I'd hate you if I weren't so impressed.
+if flag:promised_agnes -> agnes
+jump won_end
+label agnes
+vivian[worried]: You'll remember the card. Agnes Thorne. 1927.
+label won_end
+dot: Go on, then. Open the crate before Benny livestreams the padlock.
+end
+
+label ally_won
+bg storage_facility 0.6
+show gus laugh center
+gus: SOLD! To the heir and the camel coat, together! Never seen that on my sheet before.
+hide gus
+show vivian laugh right
+show dot smile left
+vivian: We did it. We actually did it. Oh, I'm going to be insufferable about this for years.
+vivian[smile]: I paid my half, before you ask. Thorne women don't ride for free.
+dot: Vivian Thorne, laughing in public. I'll have to tell the paper.
+end
+
+label ally_lost
+bg storage_facility 0.6
+show gus neutral center
+gus: Sold, to the gentleman in the Panama hat. Sorry, folks. That's an auction.
+hide gus
+show vivian worried right
+show dot worried left
+vivian: He'll put it in a museum basement with a catalogue number. Agnes in a drawer.
+vivian[thinking]: ...We bid like partners, at least. That's new for both of us.
+dot: We did what we could. Here's your stake back, Vivian. And yours, Benny.
+end
+
+label lost_vivian
+bg storage_facility 0.6
+show gus laugh center
+gus: SOLD! To the camel coat! Miss Thorne, it's all yours.
+hide gus
+show vivian smile right
+show dot worried left
+vivian: Don't take it too hard. It's going somewhere it'll be looked after.
+vivian[smile]: My window, specifically. You may visit. You may not touch.
+dot: We did what we could, kiddo. Sometimes the other lady has more money.
+dot[thinking]: That's all an auction is. Here. Give Benny his goose back.
+end
+
+label lost_panama
+bg storage_facility 0.6
+show gus neutral center
+gus: Sold, to the gentleman in the hat. All the way from the city. Hope the drive was worth it.
+hide gus
+show vivian annoyed right
+show dot worried left
+vivian: A man in a hat. From the *city*. Neither of us got it. I'm not sure that's better.
+vivian[worried]: He'll put it in a basement with a catalogue number. Agnes in a drawer.
+dot: We did what we could, kiddo. Both of you did.
+end
+
+# ------------------------------------------------------------------ the crate
+label crate
+bg storage_unit 0.9
+hide all
+show dot neutral center
+"Inside the crate, under thirty years of newspaper: the vase. Tall, river-green, larkspurs climbing it."
+"Tucked beside it, a folded note in Karl Kessler's blocky capitals."
+dot[surprised]: ...That stupid, stupid man.
+dot[smile]: Thirty years of rent to say sorry. He always did take the long way round.
+end
+
+label complete
+bg storage_unit 0.6
+show benny laugh right
+show dot laugh left
+"Five pieces. Teapot, creamer, sugar bowl, cake stand, vase. On one table, for the first time in ninety-six years."
+benny: THE SET. THE WHOLE SET. I'm livestreaming this. I'm livestreaming this right now.
+dot: Put that phone away, Benedict. Some things you just look at.
+end
