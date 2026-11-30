@@ -69,12 +69,28 @@ func _build() -> void:
 	body.add_child(ornament())
 	var list := VBoxContainer.new()
 	list.add_theme_constant_override("separation", 8)
-	var shown: Array = entries.slice(0, 5)
+	# every piece gets its row (tracker #12); the interesting verdicts float to the top and the
+	# list scrolls when the haul is bigger than the screen
+	var order := {"win": 0, "loss": 1, "open": 2, "meh": 3}
+	var shown: Array = entries.duplicate()
+	shown.sort_custom(func(a, b): return int(order.get(verdict(a).kind, 9)) < int(order.get(verdict(b).kind, 9)))
 	for i in shown.size():
 		list.add_child(_row(shown[i], i))
-	if entries.size() > 5:
-		list.add_child(Palette.label("…and %d more small things." % (entries.size() - 5), Palette.font_body_italic, 18, Palette.INK_SOFT))
-	body.add_child(list)
+	var scroll := ScrollContainer.new()
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	scroll.add_child(list)
+	list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	body.add_child(scroll)
+	var refit := func():
+		var max_h := maxf(200.0, get_viewport().get_visible_rect().size.y - 260.0)
+		var want := list.get_combined_minimum_size()
+		scroll.custom_minimum_size = Vector2(want.x + (14.0 if want.y > max_h else 0.0), minf(want.y, max_h))
+	list.minimum_size_changed.connect(refit)
+	refit.call()
+	if shown.size() > 4:
+		var hint := Palette.label("%d pieces. Scroll for the rest." % shown.size(), Palette.font_body_italic, 17, Palette.INK_SOFT)
+		hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		body.add_child(hint)
 	var b := BrassButton.make(done_text, "teal", 240, 70)
 	b.pressed.connect(func(): close(""))
 	var cc := CenterContainer.new()
@@ -118,7 +134,7 @@ func _row(e: Dictionary, i: int) -> Control:
 	# rows land one by one
 	p.modulate.a = 0.0
 	var tw := create_tween()
-	tw.tween_interval(0.25 + 0.35 * i)
+	tw.tween_interval(0.25 + 0.35 * mini(i, 5))
 	tw.tween_property(p, "modulate:a", 1.0, 0.2)
 	if v.kind == "loss":
 		tw.tween_callback(func(): PSfx.play("error", 1.0, -10.0))

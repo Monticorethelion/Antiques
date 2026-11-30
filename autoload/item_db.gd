@@ -65,7 +65,7 @@ const CATEGORIES := ["furniture", "art", "glass_ceramics", "trinkets", "jewelry"
 	"books_paper", "clocks_tech", "kitchenware", "tools_signs"]
 const CATEGORY_LABELS := {
 	"furniture": "Furniture", "art": "Art", "glass_ceramics": "Glass & Ceramics", "trinkets": "Trinkets",
-	"jewelry": "Jewelry", "clothing": "Clothing", "toys": "Toys", "books_paper": "Books & Paper",
+	"jewelry": "Jewelry", "clothing": "Clothing & Linens", "toys": "Toys & Games", "books_paper": "Books & Paper",
 	"clocks_tech": "Clocks & Tech", "kitchenware": "Kitchenware", "tools_signs": "Tools & Signs",
 }
 const RARITY_LABELS := ["", "Common", "Uncommon", "Scarce", "Rare", "Legendary"]
@@ -160,6 +160,11 @@ func _load() -> void:
 		def["base_value"] = int(def.get("base_value", 10))
 		def["rarity"] = int(def.get("rarity", 1))
 		def["workshop_minutes"] = int(def.get("workshop_minutes", 30))
+	_styles = {}
+	if FileAccess.file_exists("res://data/styles.json"):
+		var st = JSON.parse_string(FileAccess.get_file_as_string("res://data/styles.json"))
+		if typeof(st) == TYPE_DICTIONARY:
+			_styles = st
 	_by_set = {}
 	for sid in set_defs:
 		_by_set[sid] = set_defs[sid].get("pieces", [])
@@ -167,6 +172,21 @@ func _load() -> void:
 # =============================================================================================
 # Catalogue
 # =============================================================================================
+## Style tags (tracker #33): data/styles.json. Items carry 1-3 styles; customers prefer 1-3.
+var _styles: Dictionary = {}
+
+func styles_of(id: String) -> Array:
+	return (_styles.get("items", {}) as Dictionary).get(id, [])
+
+func style_label(s: String) -> String:
+	return str((_styles.get("labels", {}) as Dictionary).get(s, s.capitalize()))
+
+func styles_text(id: String) -> String:
+	return ", ".join(styles_of(id).map(func(x): return style_label(str(x))))
+
+func customer_styles(cid: String) -> Array:
+	return (_styles.get("customers", {}) as Dictionary).get(cid, [])
+
 func get_def(id: String) -> Dictionary:
 	return defs.get(id, {})
 
@@ -666,6 +686,18 @@ func dirt_label(inst: Dictionary) -> String:
 	if dv <= 50: return "Grubby"
 	if dv <= 75: return "Grimy"
 	return "Filthy"
+
+## Tracker #35: one colour per condition / grime word, used everywhere those words appear, so
+## green always means "ready to sell" and red always means "needs real work".
+const TIER_COLORS := [Color("#3e8a57"), Color("#6f9a3e"), Color("#a08a24"), Color("#c47f26"), Color("#c25a2a"), Color("#b0352c")]
+
+func condition_color(inst: Dictionary) -> Color:
+	var i: int = ["Mint", "Excellent", "Good", "Fair", "Worn", "Broken"].find(condition_label(inst))
+	return TIER_COLORS[maxi(i, 0)]
+
+func dirt_color(inst: Dictionary) -> Color:
+	var i: int = ["Spotless", "Dusty", "Grubby", "Grimy", "Filthy"].find(dirt_label(inst))
+	return TIER_COLORS[[0, 1, 3, 4, 5][maxi(i, 0)]]
 
 ## Bench time in game minutes. clean: grime-driven; repair: damage-driven; restore: both, plus finish.
 ## Scales with size and rarity: ~15 min for a small common trinket, days for big rare furniture.

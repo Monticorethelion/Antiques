@@ -22,8 +22,8 @@ var rivals: Array = []
 var rival_state: Dictionary = {}
 var results: Array = []            # per unit: {status, winner, price, note}
 var cur := 0
-var bid_speed := 1.0
-var peek_seconds := 4.5
+var bid_speed := 0.7          # tracker #17: was 1.0; Gus now calls and rivals bid ~30% slower
+var peek_seconds := 7.0       # tracker #17: was 4.5 seconds of flashlight per unit
 var current_view: Control
 var haul_items: Array = []
 var haul_values: Dictionary = {}

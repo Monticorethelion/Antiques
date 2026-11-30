@@ -1,0 +1,24 @@
+# Week 4, day 26: a gavel in Rosalind's desk. The Order of the Quiet Lantern (tracker #36).
+label start
+bg office 0.8
+show dot thinking left
+"The bottom drawer of Rosalind's desk has been stuck since you arrived. This morning it gives."
+"Inside, wrapped in a black silk handkerchief: a small walnut gavel with a brass lantern set into the head."
+dot[surprised]: Well, I'll be. I haven't seen one of those since I was a girl.
+dot: That's a Lantern gavel. The Order of the Quiet Lantern. They met upstairs at the old bank, first Tuesday of the month.
+dot[thinking]: Curtains drawn. Men in aprons. My father said they ran half the town and the other half didn't know it.
+choice "There's a note tucked in the silk."
+  "Read the note." -> note
+  "What happened to them?" -> what
+label what
+dot: Went dark in sixty-one. Nobody said why. One week the lights were on upstairs, the next week they weren't.
+jump note
+label note
+"The note is in Rosalind's handwriting: *If anyone comes asking for this, be polite. Then make them earn it. R.*"
+show dot laugh left
+dot[laugh]: That's her all over.
+dot[worried]: Mind you... if anyone *does* come asking, you tell me first.
+call give_item lantern_gavel estate 0
+"The Lantern gavel goes into your stockroom. There's a number 7 stamped on the end of the handle."
+set lantern_found=1
+end

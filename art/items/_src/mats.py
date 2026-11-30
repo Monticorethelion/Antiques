@@ -25,6 +25,13 @@ ITEM_MAT = {
     "silk_scarf": "fabric", "leather_satchel": "leather", "chore_jacket": "fabric",
     "mantel_clock": "wood", "pocket_watch": "gold", "tube_radio": "plastic", "rotary_phone": "plastic",
     "schoolhouse_clock": "wood", "box_camera": "leather", "typewriter": "enamel",
+    "stand_mixer": "enamel", "chrome_toaster": "chrome", "desk_fan": "brass", "transistor_radio": "plastic",
+    "record_player": "fabric", "jazz_records": "paper", "parlor_violin": "wood", "bankers_lamp": "brass",
+    "hurricane_lamp": "glaze", "patchwork_quilt": "fabric", "lace_tablecloth": "fabric", "baseball_glove": "leather",
+    "tennis_racket": "wood", "board_game": "paper", "stamp_album": "leather", "silver_dollar_set": "felt",
+    "pocket_knife": "chrome",
+    "lantern_gavel": "wood", "lantern_apron": "fabric", "lantern_ring": "gold", "lantern_cipher": "brass",
+    "lantern_lamp": "iron", "lantern_minutes": "leather",
 }
 
 # a few small pieces are drawn small in their canvas; nudge them up so grids read evenly

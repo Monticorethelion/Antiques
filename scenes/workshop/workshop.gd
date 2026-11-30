@@ -185,6 +185,11 @@ func _refresh_info() -> void:
 	info_box.add_child(nm)
 	var meta := Palette.label("%s · %s" % [ItemDB.category_label(str(def.get("category", ""))), str(def.get("era", ""))], Palette.font_ui_bold, 14, Palette.INK_SOFT)
 	info_box.add_child(meta)
+	if ItemDB.styles_text(str(inst.id)) != "":
+		var sty := Palette.label("Style: " + ItemDB.styles_text(str(inst.id)), Palette.font_ui_semibold, 14, Palette.TEAL.darkened(0.15))
+		sty.clip_text = true
+		sty.custom_minimum_size.x = 270
+		info_box.add_child(sty)
 	var mk := Palette.label(str(def.get("maker", "")), Palette.font_body_italic, 15, Palette.INK_SOFT)
 	mk.clip_text = true
 	mk.custom_minimum_size.x = 270
@@ -234,6 +239,13 @@ func _refresh_info() -> void:
 		bl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		bl.custom_minimum_size.x = 270
 		info_box.add_child(bl)
+	if WS.job_for(sel_uid).is_empty():
+		var th := WS.time_hint(inst)
+		if th != "":
+			var tl0 := Palette.label(th, Palette.font_ui_bold, 14, Palette.TEAL.darkened(0.15))
+			tl0.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			tl0.custom_minimum_size.x = 270
+			info_box.add_child(tl0)
 	var tf: Array = inst.get("tells_found", [])
 	if not tf.is_empty():
 		var lines := PackedStringArray()
@@ -445,7 +457,38 @@ func open_game(kind: String) -> Control:
 	overlay_host.add_child(g)
 	last_overlay = g
 	g.done.connect(_on_game_done.bind(kind), CONNECT_ONE_SHOT)
+	_first_time_howto(kind, inst)
 	return g
+
+## Tracker #13 / #20: the first time you try each kind of job, a short how-to card explains it
+## before you start (the job waits underneath). Each card shows once per save.
+const HOWTO := {
+	"appraise": ["How to appraise", "1. Drag the loupe slowly across the piece.\n2. Hold it still where something glints: that's a tell (a mark, wear, a repair).\n3. More tells, a tighter estimate. The UV torch and reference books help once you own them."],
+	"clean": ["How to clean", "1. Pick a cleaner on the left. How well it works depends on the material.\n2. Scrub back and forth over the grime with your finger.\n3. The wrong cleaner can do damage: if you get a warning, switch."],
+	"glue": ["How to glue a break", "1. Drag a loose shard to the gap it came from.\n2. Your hand wobbles a little: let go when the edges sit true.\n3. Then it cures on the bench for a while."],
+	"fill": ["How to fill & sand", "1. Press and hold on a gouge to pack in filler.\n2. Let go when the gauge is in the green band.\n3. Then sand along the grain with long, even strokes."],
+	"polish": ["How to polish", "1. Rub slow, even circles over the dark tarnish.\n2. Going too fast leaves swirl marks.\n3. Keep going until the metal shines through."],
+	"mend": ["How to mend a tear", "1. Start at the green dot.\n2. Drag along the tear to lay the tape, staying on the line.\n3. Then it's pressed under weights on the bench."],
+	"stitch": ["How to stitch", "1. Tap anywhere when you're ready: nothing starts until you do.\n2. A ring closes on each stitch hole in turn.\n3. Tap the hole as the ring meets it. Sewing needs no bench time."],
+	"restring": ["How to re-string", "1. Drag each loose bead back onto the silk, in order.\n2. Hold to pull the knot behind it, and let go when the tension is in the green.\n3. No bench time needed afterwards."],
+}
+
+func _first_time_howto(kind: String, inst: Dictionary) -> void:
+	var key := kind if kind != "repair" else WS.repair_kind(inst)
+	if not HOWTO.has(key) or GameState.flag("ws_tut_" + key):
+		return
+	if _harness_running() and not GameState.flag("ws_tut_force"):
+		return
+	GameState.set_flag("ws_tut_" + key)
+	await get_tree().create_timer(0.35).timeout
+	var h: Array = HOWTO[key]
+	await ConfirmDialog.ask(str(h[0]), str(h[1]), "Got it", "")
+
+static func _harness_running() -> bool:
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--shotscript") or a.begins_with("--testscript"):
+			return true
+	return false
 
 func _on_game_done(result: Dictionary, kind: String) -> void:
 	last_overlay = null
@@ -490,6 +533,13 @@ func _finish_appraise(inst: Dictionary, r: Dictionary) -> void:
 		res["repro_detected"] = false
 	else:
 		res = ItemDB.appraise(inst, skill, tools_n)
+	if WS.job_for(sel_uid).is_empty():
+		var th := WS.time_hint(inst)
+		if th != "":
+			var tl0 := Palette.label(th, Palette.font_ui_bold, 14, Palette.TEAL.darkened(0.15))
+			tl0.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			tl0.custom_minimum_size.x = 270
+			info_box.add_child(tl0)
 	var tf: Array = inst.get("tells_found", [])
 	for s in r.get("found", []):
 		if not tf.has(s):
@@ -550,6 +600,10 @@ func _finish_repair(inst: Dictionary, r: Dictionary) -> void:
 	var before := inst.duplicate(true)
 	var mv0 := ItemDB.market_value(inst)
 	var mins := WS.bench_minutes(inst, "repair") if not r.get("pro", false) else int(r.get("minutes", 2880))
+	# tracker #30: thread and silk need no cure time, so sewing and restringing are ready at once
+	var instant := WS.repair_is_instant(r)
+	if instant:
+		mins = 0
 	inst["condition"] = clampi(int(r.get("cond_new", inst.condition)), 1, 100)
 	inst["repaired"] = true
 	inst["repair_quality"] = snappedf(float(r.get("quality", 0.0)), 0.01)
@@ -557,13 +611,16 @@ func _finish_repair(inst: Dictionary, r: Dictionary) -> void:
 	var mv1 := ItemDB.market_value(inst)
 	GameState.advance_time(20)
 	r["off_booth"] = _pull_from_booth(str(inst.uid))
-	WS.add_job(inst, "repair", mins)
+	if not instant:
+		WS.add_job(inst, "repair", mins)
 	GameState.inventory_changed.emit()
 	_refresh_info()
 	await ResultCard.show_result(before, inst.duplicate(true), r, mins, mv0, mv1)
 	_tween_look(before, inst)
 	if r.get("botched", false):
 		WS.toast("That repair will show. Lesson learned.", "bad")
+	elif instant:
+		WS.toast("%s is mended and ready to sell." % ItemDB.display_name(inst), "good", "check")
 	else:
 		WS.toast("%s is curing on the bench (%s)." % [ItemDB.display_name(inst), ItemDB.duration_label(mins)], "info", "clock")
 

@@ -35,6 +35,8 @@ func run() -> void:
 	await wait(0.3)
 	await shot("name_entry_filled")
 	await press_button("Sign & Begin")
+	await wait(0.7)
+	await press_button("That's me")   # #1: name confirmation
 	await wait(1.4)
 	check(GameState.player_name == "Robin", "player name set")
 	check(Router.current_key == "hub", "routed to hub")

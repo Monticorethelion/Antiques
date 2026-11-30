@@ -35,7 +35,29 @@ func _ready() -> void:
 	var tw := create_tween().set_parallel(true)
 	tw.tween_property(_card, "modulate:a", 1.0, 0.2)
 	tw.tween_property(_card, "position:y", 150.0, 0.35).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	tw.finished.connect(func(): _settled = true)
 	PSfx.play("pop", 0.8, -10)
+
+var _settled := false
+const TOP_MARGIN := 84.0   # clear of the booth's top bar
+
+## Tracker #16: the card used to sit on top of the docked choice buttons. Once the choices are up,
+## shrink the card into the space above them, right-aligned with the column.
+func _process(_d: float) -> void:
+	if not _settled or _card == null:
+		return
+	var ch = VN.get("_choice")
+	if ch == null or not ch.visible or (ch._cards as Array).is_empty():
+		return
+	var top: float = ch._strip.position.y + 24.0
+	var room := top - 14.0 - TOP_MARGIN
+	var sc := clampf(room / _card.size.y, 0.5, 1.0)
+	var right: float = (ch._dock_x + VNChoiceMenu.DOCK_W) if ch.docked else ch.size.x - 24.0
+	var want_pos := Vector2(right - _card.size.x * sc - 4.0, maxf(TOP_MARGIN, top - 14.0 - _card.size.y * sc))
+	_card.pivot_offset = Vector2.ZERO
+	_card.rotation = lerpf(_card.rotation, 0.0, 0.3)
+	_card.scale = _card.scale.lerp(Vector2.ONE * sc, 0.3)
+	_card.position = _card.position.lerp(want_pos, 0.3)
 
 func dismiss() -> void:
 	if not is_inside_tree():

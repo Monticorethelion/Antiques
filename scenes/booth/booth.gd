@@ -147,6 +147,7 @@ func _build() -> void:
 	drawer.size = DRAWER_RECT.size
 	add_child(drawer)
 	drawer.fill_pressed.connect(fill_shelves)
+	drawer.fill_pressed_filter_changed.connect(func(): drawer.fill_btn.disabled = _fillable().is_empty())
 	# bottom bar
 	bottom_bar = HBoxContainer.new()
 	bottom_bar.position = Vector2(210, 634)
@@ -286,9 +287,12 @@ func _add_item_node(i: int, it: Dictionary) -> BoothItem:
 ## Stock that could go on show right now (not displayed, listed or on the bench, and a spot fits it).
 func _fillable() -> Array:
 	var out: Array = []
+	var held := BL.reserved_for_requests()
 	for it in GameState.inventory:
 		var u := str(it.get("uid", ""))
-		if BL.slot_of(u) >= 0 or BL.is_listed(u) or BL.on_bench(u):
+		if BL.slot_of(u) >= 0 or BL.is_listed(u) or BL.on_bench(u) or held.has(u):
+			continue
+		if int(it.get("condition", 100)) < StockDrawer.fill_min_condition():
 			continue
 		if BL.best_free_slot(it) >= 0:
 			out.append(u)
@@ -300,9 +304,16 @@ func fill_shelves() -> void:
 	if _blocked():
 		return
 	var cand: Array = []
+	var held := BL.reserved_for_requests()
+	var n_held := 0
 	for it in GameState.inventory:
 		var u := str(it.get("uid", ""))
 		if BL.slot_of(u) >= 0 or BL.is_listed(u) or BL.on_bench(u):
+			continue
+		if held.has(u):
+			n_held += 1
+			continue
+		if int(it.get("condition", 100)) < StockDrawer.fill_min_condition():
 			continue
 		# the one-tap fill never puts Rosalind's Larkspur pieces (or other story keepsakes) up for sale;
 		# you can still shelve one by hand if you really mean to
@@ -325,7 +336,7 @@ func fill_shelves() -> void:
 			it.ask_price = BL.default_ask(it)
 		n += 1
 	if n == 0:
-		BL.note("Nothing in the stockroom fits the open spots.", "info")
+		BL.note("Nothing in the stockroom fits the open spots." + (" (Pieces kept for requests stay put.)" if n_held > 0 else ""), "info")
 		return
 	set_selected("")
 	_refresh_all()
@@ -333,6 +344,8 @@ func fill_shelves() -> void:
 		items[k].pop()
 	PSfx.play("chime", 1.0, -6)
 	BL.note("Put out %d piece%s — tap any of them to adjust its tag." % [n, "" if n == 1 else "s"], "good", "sparkle")
+	if n_held > 0:
+		BL.note("Kept %d piece%s back for your regulars' requests." % [n_held, "" if n_held == 1 else "s"], "story", "note")
 
 func _free_slot_for(it: Dictionary) -> int:
 	return BL.best_free_slot(it)
@@ -966,6 +979,10 @@ func _make_cust_card(cid: String) -> Control:
 		y += 28.0
 		var ft := "Likes: " + ", ".join(favs.map(func(f): return ItemDB.category_label(str(f))))
 		c.draw_string(Palette.font_hand, Vector2(16, y), StockDrawer.fit(Palette.font_hand, ft, 18, c.size.x - 26), HORIZONTAL_ALIGNMENT_LEFT, -1, 18, Palette.TEAL.darkened(0.2))
+		var sty: Array = BL.styles_for(cid)
+		if known and not sty.is_empty():
+			var stt := "Taste: " + ", ".join(sty.map(func(f): return ItemDB.style_label(str(f))))
+			c.draw_string(Palette.font_hand, Vector2(16, minf(y + 22.0, c.size.y - 8.0)), StockDrawer.fit(Palette.font_hand, stt, 18, c.size.x - 26), HORIZONTAL_ALIGNMENT_LEFT, -1, 18, Palette.ROSE.darkened(0.2))
 		if bool(st.regular):
 			c.draw_set_transform(Vector2(c.size.x - 52, 24), -0.18, Vector2.ONE)
 			Palette.draw_round_rect(c, Rect2(-44, -13, 88, 26), 4, Color(0, 0, 0, 0), Color(Palette.DANGER, 0.8), 2.5)
@@ -1025,24 +1042,28 @@ func _visit(cid: String) -> void:
 	if not so.is_empty():
 		var sw := BL.set_words(str(so.set_id))
 		sw["price"] = Palette.money_str(int(so.price))
-		await _vn(cid, BL.line(cid, "set_offer", rng, sw), "surprised")
+		var partial := bool(so.get("partial", false))
+		if partial:
+			await _vn(cid, "You've got %d pieces of the %s out. I'd take them together, %s for the lot." % [(so.uids as Array).size(), str(ItemDB.get_set(str(so.set_id)).get("name", "set")), sw.price], "thinking")
+		else:
+			await _vn(cid, BL.line(cid, "set_offer", rng, sw), "surprised")
 		var ids: Array = []
 		for u in so.uids:
 			ids.append(str(GameState.get_item(str(u)).get("id", "")))
 		var mult := float(so.price) / maxf(1.0, float(so.single))
-		var card2 := PinCard.show_card(self, {"cid": cid, "header": "Whole-set offer", "ids": ids,
+		var card2 := PinCard.show_card(self, {"cid": cid, "header": "Part-set offer" if partial else "Whole-set offer", "ids": ids,
 			"title": str(ItemDB.get_set(str(so.set_id)).get("name", "Set")),
-			"lines": ["%d pieces, all together" % ids.size(), "singly ≈ %s" % Palette.money_str(int(so.single))],
+			"lines": [("%d of %d pieces" % [ids.size(), (ItemDB.get_set(str(so.set_id)).get("pieces", []) as Array).size()]) if partial else "%d pieces, all together" % ids.size(), "singly ≈ %s" % Palette.money_str(int(so.single))],
 			"money": int(so.price), "money_label": "%s offers" % BL.cname(cid),
-			"foot": ("×%.1f — a whole set is worth more than its parts, even to %s" % [mult, BL.cname(cid)]) if BL.has_trait(cid, "knows_worth") else "×%.1f for keeping it whole" % mult})
-		var ch2: int = await VN.ask("Sold one by one, they'd fetch about %s." % Palette.money_str(int(so.single)), ["Sell the whole set — %s" % Palette.money_str(int(so.price)), "Keep it together for now"], "")
+			"foot": ("×%.1f — a whole set is worth more than its parts, even to %s" % [mult, BL.cname(cid)]) if BL.has_trait(cid, "knows_worth") else ("×%.1f for selling them together" if partial else "×%.1f for keeping it whole") % mult})
+		var ch2: int = await VN.ask("Sold one by one, they'd fetch about %s." % Palette.money_str(int(so.single)), [("Sell them together — %s" if partial else "Sell the whole set — %s") % Palette.money_str(int(so.price)), "Hold out for the full set" if partial else "Keep it together for now"], "")
 		card2.dismiss()
 		if ch2 == 0:
 			await VN.finish()
 			_sell_set(cid, so)
 			await _celebrate_set(so)
 			VN.begin()
-			await _vn(cid, BL.line(cid, "set_done", rng), "laugh")
+			await _vn(cid, "A good start on the set. I'll be hunting the rest myself now." if partial else BL.line(cid, "set_done", rng), "laugh")
 			await VN.finish()
 			await _leave()
 			return
@@ -1199,7 +1220,7 @@ func _sell_set(cid: String, so: Dictionary) -> void:
 
 func _celebrate_set(so: Dictionary) -> void:
 	PSfx.play("chime")
-	BL.note("Complete set sold: %s!" % Palette.money_str(int(so.price)), "money", "star")
+	BL.note(("Pieces sold together: %s!" if so.get("partial", false) else "Complete set sold: %s!") % Palette.money_str(int(so.price)), "money", "star")
 	for k in items:
 		if (so.uids as Array).has(items[k].uid):
 			items[k].set_sold()

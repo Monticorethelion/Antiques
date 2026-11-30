@@ -186,6 +186,29 @@
    "day": 82,
    "until": 82,
    "when": "evening"
+  },
+  {
+   "id": "w4_lantern_find",
+   "script": "w4_lantern_find",
+   "day": 26,
+   "until": 28,
+   "teaser": "Rosalind's stuck drawer finally opens"
+  },
+  {
+   "id": "w5_lantern_envoy",
+   "script": "w5_lantern_envoy",
+   "day": 30,
+   "until": 99,
+   "if": "flag:lantern_count>=1",
+   "teaser": "A man in a three-piece suit is reading your price tags"
+  },
+  {
+   "id": "lantern_minutes",
+   "script": "lantern_minutes",
+   "day": 31,
+   "until": 99,
+   "if": "flag:has_lantern_cipher && flag:has_lantern_minutes && flag:lantern_met",
+   "teaser": "The cipher wheel fits the minute book's clasp"
   }
  ]
 }

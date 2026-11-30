@@ -293,6 +293,7 @@ func _build_box() -> void:
 			_tap())
 	add_child(_box)
 	_text = RichTextLabel.new()
+	_text.visible_characters_behavior = TextServer.VC_CHARS_AFTER_SHAPING
 	_text.bbcode_enabled = true
 	_text.scroll_active = false
 	_text.position = Vector2(50, 46)

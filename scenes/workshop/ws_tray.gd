@@ -23,7 +23,7 @@ var filter := "all"
 var _over: Control
 var _filter_rect := Rect2()
 
-const FILTERS := [["all", "All"], ["dirty", "Needs a clean"], ["damaged", "Needs repair"], ["unappraised", "Unappraised"]]
+const FILTERS := [["all", "All"], ["value", "Most valuable"], ["dirty", "Needs a clean"], ["damaged", "Needs repair"], ["unappraised", "Unappraised"]]
 
 func _ready() -> void:
 	clip_contents = true
@@ -70,6 +70,23 @@ func visible_items() -> Array:
 				if bool(it.get("appraised", false)):
 					continue
 		out.append(it)
+	# tracker #18: each view puts the most urgent piece first (anything already on the bench goes last)
+	var key := func(it: Dictionary) -> float:
+		match filter:
+			"dirty":
+				return float(it.get("dirt", 0))
+			"damaged":
+				return 100.0 - float(it.get("condition", 100))
+			"value", "unappraised":
+				return float(ItemDB.market_value(it))
+		return 0.0
+	if filter != "all":
+		out.sort_custom(func(a, b):
+			var ba := WS.on_bench(str(a.uid))
+			var bb := WS.on_bench(str(b.uid))
+			if ba != bb:
+				return bb
+			return key.call(a) > key.call(b))
 	return out
 
 func _list_x0() -> float:
@@ -184,12 +201,11 @@ func _draw_over() -> void:
 		var cr := Rect2(cp, CELL)
 		# badges
 		var by := cr.end.y - 24
-		var cond := int(it.get("condition", 100))
-		var ccol := Palette.MONEY if cond >= 82 else (Palette.BRASS_DARK if cond >= 50 else Palette.DANGER)
+		var ccol := ItemDB.condition_color(it)
 		_badge(Rect2(cr.position.x + 4, by, 52, 20), {"Excellent": "Fine"}.get(ItemDB.condition_label(it), ItemDB.condition_label(it)), ccol)
 		var dv := int(it.get("dirt", 0))
 		if dv > 5:
-			_badge(Rect2(cr.end.x - 56, by, 52, 20), ItemDB.dirt_label(it), Color("#7a5a38") if dv > 50 else Color("#9a8060"))
+			_badge(Rect2(cr.end.x - 56, by, 52, 20), ItemDB.dirt_label(it), ItemDB.dirt_color(it))
 		if bool(it.get("appraised", false)):
 			var ar := Rect2(cr.end.x - 26, cr.position.y + 4, 22, 22)
 			_over.draw_circle(ar.get_center(), 11, Palette.PLUM)

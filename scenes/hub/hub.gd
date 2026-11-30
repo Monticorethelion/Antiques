@@ -42,6 +42,8 @@ var _clouds: Array = []
 func _ready() -> void:
 	set_anchors_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_center_on_wide_screens()
+	get_viewport().size_changed.connect(_center_on_wide_screens)
 	# toasts land over the map, clear of the day planner column on the right
 	Toast.set_right_inset(262.0)
 	_build_desk()
@@ -51,6 +53,7 @@ func _ready() -> void:
 	top = TopBar.new()
 	top.title = ""
 	add_child(top)
+	_center_on_wide_screens.call_deferred()
 	GameState.time_changed.connect(_on_time_changed)
 	_refresh_all()
 	var p: Dictionary = Router.params if Router.current_key == "hub" else {}
@@ -65,15 +68,34 @@ func _build_desk() -> void:
 	desk.draw.connect(_draw_desk)
 	add_child(desk)
 
+## Tracker #9: the map desk is laid out on a 1280-wide stage. On wider phones (Pixel 6, Galaxy S24:
+## about 1560-1600 px at this height) centre the stage and let the desk run to both screen edges.
+func _stage_offset() -> float:
+	return maxf(0.0, floorf((get_viewport().get_visible_rect().size.x - 1280.0) * 0.5))
+
+func _center_on_wide_screens() -> void:
+	var off := _stage_offset()
+	offset_left = off
+	offset_right = off
+	if top:
+		# the HUD strip stays full width, like on every other screen
+		top.offset_left = -off
+		top.offset_right = -off
+	if desk:
+		desk.queue_redraw()
+
 func _draw_desk() -> void:
-	desk.draw_rect(Rect2(0, 0, 1280, 720), Color("#5a3a26"))
+	var off := _stage_offset()
+	var dx := -off - 4.0
+	var dw := get_viewport().get_visible_rect().size.x + 8.0
+	desk.draw_rect(Rect2(dx, 0, dw, 720), Color("#5a3a26"))
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 9
 	for i in 9:
 		var y := i * 84.0
 		var c := Color("#6a4630").lerp(Color("#5e3b26"), rng.randf())
-		desk.draw_rect(Rect2(0, y, 1280, 82), c)
-		desk.draw_line(Vector2(0, y + 82), Vector2(1280, y + 82), Color("#3b2a20", 0.6), 2.0)
+		desk.draw_rect(Rect2(dx, y, dw, 82), c)
+		desk.draw_line(Vector2(dx, y + 82), Vector2(dx + dw, y + 82), Color("#3b2a20", 0.6), 2.0)
 		for k in 6:
 			var gy := y + rng.randf_range(10, 72)
 			var pts := PackedVector2Array()

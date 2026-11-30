@@ -116,6 +116,22 @@
    ],
    "blurb": "A woodworker's trio from the old tool works upriver: jack plane, hand drill and brass-bound level.",
    "hint": "Garage boxes in storage auctions. Look for the diamond R stamped on the iron."
+  },
+  "quiet_lantern": {
+   "name": "The Quiet Lantern Regalia",
+   "maker": "The Order of the Quiet Lantern",
+   "multiplier": 2.2,
+   "pieces": [
+    "lantern_gavel",
+    "lantern_apron",
+    "lantern_ring",
+    "lantern_cipher",
+    "lantern_lamp",
+    "lantern_minutes"
+   ],
+   "story": true,
+   "blurb": "The regalia of a small, very secretive lodge that met above the Larkspur Falls bank from 1886 until it quietly went dark in 1961.",
+   "hint": "Lodge members' estates, mostly. The Order prefers its things come home quietly, and pays well when they do."
   }
  }
 }

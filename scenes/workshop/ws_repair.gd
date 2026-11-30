@@ -41,6 +41,22 @@ var pieces: Array = []        # {node, poly_uv, edges_uv:[PackedVector2Array], t
 var hole_edge_uv: PackedVector2Array
 var drag_i := -1
 var grab_off := Vector2.ZERO
+## Tracker #14: on a touch screen the shard you hold rides this far above your fingertip, so you can
+## see the edge you're lining up instead of the back of your finger.
+## #8/#14: on touch screens the held piece / mend point sits this far above the finger.
+## Scripted test runs place things exactly, so they skip it unless the flag ws_touch_force is set.
+var touch_lift := _touch_lift()
+
+static func _touch_lift() -> float:
+	if not DisplayServer.is_touchscreen_available():
+		return 0.0
+	if GameState.flag("ws_touch_force"):
+		return 96.0
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--shotscript") or a.begins_with("--testscript"):
+			return 0.0
+	return 96.0
+var mend_cursor := Vector2.INF
 var shard_root: Node2D
 var tex_w := 512.0
 var trem_amp := 8.0
@@ -83,6 +99,7 @@ var stitch_pts: Array = []
 var seam_pts: PackedVector2Array
 var stitch_idx := 0
 var ring_t := 0.0
+var stitch_armed := false   # tracker #20: the needle waits for the player's go
 var ring_period := 1.4
 var stitch_res: Array = []
 var beads_loose: Array = []   # {p, home, col, placed}
@@ -161,7 +178,7 @@ func _build() -> void:
 	info_lbl.add_theme_font_size_override("normal_font_size", 19)
 	info_lbl.add_theme_color_override("default_color", Palette.INK_SOFT)
 	note_extra.add_child(info_lbl)
-	btn_primary.text = "Set it to cure"
+	btn_primary.text = "Finish" if WS.INSTANT_METHODS.has(method) else "Set it to cure"
 	btn_primary.icon_name = "clock"
 	btn_primary.disabled = true
 	match method:
@@ -469,7 +486,9 @@ func _glue_press(p: Vector2) -> void:
 	drag_i = best
 	var pc2: Dictionary = pieces[best]
 	grab_off = pc2.pos - p
-	pc2.want = pc2.pos
+	if touch_lift > 0.0:
+		grab_off = Vector2(0, -touch_lift)
+	pc2.want = p + grab_off
 	pc2.lift = 1.0
 	shard_root.move_child(pc2.node, -1)
 	PSfx.play("blip", 1.4, -12.0)
@@ -731,6 +750,26 @@ func _sand_progress() -> float:
 		s += g.sand
 	return s / maxf(1.0, gouges.size())
 
+## Tracker #8: while you hold a gouge your finger hides it and its little gauge, so a big copy of
+## the gauge floats well above it with the "just right" band and a live level.
+func _draw_big_fill_gauge(g: Dictionary, band: Vector2) -> void:
+	var w := 300.0
+	var h := 34.0
+	var pos := Vector2(g.c.x - w * 0.5, g.c.y - g.w - 150.0)
+	pos.x = clampf(pos.x, 40.0, size.x - w - 40.0)
+	pos.y = clampf(pos.y, 110.0, size.y - h - 40.0)
+	var r := Rect2(pos, Vector2(w, h))
+	Palette.draw_round_rect(fx, r.grow(8), 14, Color(Palette.INK, 0.72))
+	Palette.draw_round_rect(fx, r, 10, Palette.PAPER_DARK, Palette.INK, 2)
+	var to_x := func(v: float) -> float: return r.position.x + r.size.x * clampf(v / 1.6, 0, 1)
+	fx.draw_rect(Rect2(to_x.call(band.x), r.position.y + 3, to_x.call(band.y) - to_x.call(band.x), h - 6), Color(Palette.MONEY, 0.85))
+	var fxp: float = to_x.call(g.fill)
+	fx.draw_rect(Rect2(r.position.x + 3, r.position.y + 7, fxp - r.position.x - 3, h - 14), Color("#e9d6ab"))
+	fx.draw_line(Vector2(fxp, r.position.y - 4), Vector2(fxp, r.end.y + 4), Palette.INK, 3.0, true)
+	var lab := "Let go in the green" if g.fill < band.x else ("NOW!" if g.fill <= band.y else "Too much")
+	var col := Palette.PAPER if g.fill < band.x else (Palette.MONEY.lightened(0.4) if g.fill <= band.y else Palette.ROSE.lightened(0.3))
+	fx.draw_string(Palette.font_ui_black, Vector2(r.position.x, r.position.y - 14), lab, HORIZONTAL_ALIGNMENT_CENTER, w, 20, col)
+
 func _fill_draw() -> void:
 	var band := _fill_band()
 	for i in gouges.size():
@@ -809,6 +848,7 @@ func _fill_draw() -> void:
 			fx.draw_rect(Rect2(gr.position.x + 3, fy, gr.size.x - 6, gr.end.y - fy - 2), Color("#e9d6ab"))
 			if filling == i:
 				fx.draw_arc(g.c, g.len * 0.6 + 10, 0, TAU, 40, Color(Palette.GLOW, 0.7), 3.0, true)
+				_draw_big_fill_gauge(g, band)
 			else:
 				fx.draw_arc(g.c, g.len * 0.6 + 10, 0, TAU, 40, Color(1, 1, 1, 0.25 + 0.2 * sin(_t2 * 4.0)), 2.0, true)
 		elif sand_phase and sand < 1.0 and not complete:
@@ -1128,6 +1168,10 @@ func _mend_drag(p: Vector2, _rel: Vector2) -> void:
 func _mend_draw() -> void:
 	if tear.size() < 2:
 		return
+	if touch_lift > 0.0 and mend_cursor != Vector2.INF and not complete:
+		# where the tape is going down (it sits above the finger on a phone)
+		fx.draw_arc(mend_cursor, 14, 0, TAU, 24, Palette.PAPER, 3.0, true)
+		fx.draw_circle(mend_cursor, 3.5, Palette.ROSE)
 	# fibres along the open part of the tear
 	for f in fibres:
 		var pr := _tear_proj(f[0])
@@ -1217,10 +1261,11 @@ func _setup_stitch() -> void:
 					fibres.append([q + Vector2(rng.randf_range(-2, 2), sgn * 3.0), Vector2(rng.randf_range(-0.7, 0.7), sgn).normalized(), rng.randf_range(2.5, 6.0)])
 	ring_period = 1.5 * (1.0 + 0.3 * (ez - 1.0))
 	ring_t = -0.6
-	_set_info("Tap each point as the ring closes on it.")
+	stitch_armed = false
+	_set_info("Tap anywhere when you're ready. Then tap each point as the ring closes on it.")
 
 func _stitch_tick(d: float) -> void:
-	if complete or stitch_idx >= stitch_pts.size():
+	if complete or stitch_idx >= stitch_pts.size() or not stitch_armed:
 		return
 	ring_t += d / ring_period
 	if ring_t > 1.15:
@@ -1229,6 +1274,12 @@ func _stitch_tick(d: float) -> void:
 		_stitch_next()
 
 func _stitch_press(p: Vector2) -> void:
+	if not stitch_armed and not complete:
+		stitch_armed = true
+		ring_t = -0.9
+		PSfx.play("blip", 1.0, -8.0)
+		_set_info("Here comes the first stitch. Tap it as the ring closes.")
+		return
 	if complete or stitch_idx >= stitch_pts.size() or ring_t < 0.0:
 		return
 	var target: Vector2 = stitch_pts[stitch_idx]
@@ -1276,7 +1327,7 @@ func _stitch_next() -> void:
 	stitch_idx += 1
 	ring_t = -0.15
 	if stitch_idx >= stitch_pts.size():
-		_complete("All stitched. Knot it off and let it rest on the bench." if not WS.is_beads(inst) else "Re-strung and knotted. The silk needs to relax on the bench.")
+		_complete("All stitched. Knot it off and it's ready." if not WS.is_beads(inst) else "Re-strung and knotted. Ready to wear.")
 	else:
 		_set_info("Stitch %d of %d" % [stitch_idx + 1, stitch_pts.size()])
 
@@ -1369,7 +1420,9 @@ func _press(p: Vector2) -> void:
 		"stitch":
 			_stitch_press(p)
 		"mend":
-			_mend_drag(p, Vector2.ZERO)
+			# #8: on touch screens the tape goes down just above your fingertip, where you can see it
+			mend_cursor = p + Vector2(0, -touch_lift)
+			_mend_drag(mend_cursor, Vector2.ZERO)
 		"polish":
 			_polish_press(p)
 		"restring":
@@ -1384,11 +1437,13 @@ func _drag(p: Vector2, rel: Vector2) -> void:
 		"polish":
 			_polish_drag(p, rel)
 		"mend":
-			_mend_drag(p, rel)
+			mend_cursor = p + Vector2(0, -touch_lift)
+			_mend_drag(mend_cursor, rel)
 		"restring":
 			_rs_drag(p)
 
 func _release(_p: Vector2) -> void:
+	mend_cursor = Vector2.INF
 	if method == "restring":
 		_rs_release(_p)
 	if method == "fill":

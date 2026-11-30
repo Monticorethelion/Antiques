@@ -12,7 +12,7 @@ func run() -> void:
 	await shot("l_mid_hub")
 	await dock("booth")
 	await pump(func(): return not VN.active, 15.0)
-	await btn("Fill the shelves", 2.0)
+	await btn("Fill shelves", 2.0)
 	await wait(0.8)
 	await shot("l_mid_booth")
 	var booth_before := str(GameState.booth)

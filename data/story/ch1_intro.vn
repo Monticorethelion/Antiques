@@ -5,7 +5,7 @@ label start
 bg night_street 1.0
 wait 0.4
 "The lawyer's envelope has been in your coat pocket for three weeks. You know the letter inside by heart."
-"*To my great-niece or -nephew, whichever of you is reading this and hasn't lost it yet:*"
+"*To whichever of my sister's grandchildren is reading this and hasn't lost it yet:*"
 "*I leave you my booth at The Magpie's Nest, the contents of my workshop, my notebook, and my debts, which are considerable.*"
 "*Don't sell the booth to the first person who asks. She'll ask. Dot will explain. Love, R.*"
 bg mall_exterior 1.2
@@ -154,10 +154,12 @@ choice "She taps the cover with one finger."
   "Open the notebook." -> nb
   "What's in the hatbox?" -> hat
 label hat
+# tracker #6: the player picked the hatbox, so the hatbox comes first and the notebook explains it after
 # staged: keeps the face clear of the choice menu
 show dot center
-dot[smile]: Patience. That's the punchline. Notebook first.
-jump nb
+dot[laugh]: Straight for the box. She'd have done the same.
+set hat_first=1
+jump hatbox_open
 label nb
 sfx page
 "The handwriting gets smaller and more excited as the pages go on. One word keeps coming back, underlined twice: *LARKSPUR*."
@@ -184,7 +186,9 @@ dot: Singly, a few hundred apiece. Together? A complete Larkspur Set would make 
 dot[smile]: And it would make your rent problem look very small indeed.
 jump hatbox
 label hatbox
+if flag:hat_first -> bowl_choice
 dot: Now the hatbox.
+label hatbox_open
 sfx pop
 call show_piece sugar_bowl
 "Inside, in tissue that smells of cedar drawers: a sugar bowl, glazed the green of river water."
@@ -193,11 +197,16 @@ dot[laugh]: She danced. In public. She will deny it from beyond the grave.
 call give_item larkspur_sugar_bowl estate 0
 set rosalind_sugar_bowl=1
 dot: One down. Four to go. That's yours now, kiddo. I'd not sell it to the first person who asks.
+if flag:hat_first -> hat_then_nb
+label bowl_choice
 # staged: keeps the face clear of the choice menu
 show dot farleft
 choice "The bowl is lighter than you expected. It hums faintly when you set the lid down."
   "I'm going to finish what she started." -> promise  [set flag:larkspur_promise=1]  [rel dot+1]
   "Let's start with the rent and see." -> practical
+label hat_then_nb
+dot[thinking]: One down of what, you're wondering. That's what the notebook's for.
+jump nb
 label promise
 # staged: keeps the face clear of the choice menu
 show dot center

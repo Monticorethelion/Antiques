@@ -3,7 +3,7 @@ import os, sys, importlib
 sys.path.insert(0, os.path.dirname(__file__))
 from lib import REG, Doc, POST
 from mats import ITEM_MAT, ITEM_SCALE
-MODS = ["heroes", "ceramics", "toys", "trinkets", "paper", "kitchen", "jewelry", "tools", "furniture", "artworks", "clothing", "tech", "extras"]
+MODS = ["heroes", "ceramics", "toys", "trinkets", "paper", "kitchen", "jewelry", "tools", "furniture", "artworks", "clothing", "tech", "extras", "household", "society"]
 for m in MODS:
     if os.path.exists(os.path.join(os.path.dirname(__file__), m + ".py")):
         importlib.import_module(m)

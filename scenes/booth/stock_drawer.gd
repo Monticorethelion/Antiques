@@ -11,6 +11,10 @@ const FOOT := 78.0
 
 signal fill_pressed
 
+## Tracker #24: "Fill the shelves" can skip pieces below a chosen condition. Cycles on tap.
+const FILL_LEVELS := [[0, "Any"], [65, "Good+"], [82, "Exc+"]]
+var qual_btn: BrassButton
+
 var content: Control
 var clip: Control
 var scroll := 0.0
@@ -32,13 +36,45 @@ func _ready() -> void:
 	content = Control.new()
 	content.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	clip.add_child(content)
-	fill_btn = BrassButton.make("Fill the shelves", "teal", size.x - 20, 64)
+	var qw := 86.0
+	fill_btn = BrassButton.make("Fill shelves", "teal", size.x - 26 - qw, 64)
 	fill_btn.icon_name = "sparkle"
-	fill_btn.font_size = 19
+	fill_btn.font_size = 18
 	fill_btn.position = Vector2(10, size.y - FOOT + 8)
 	fill_btn.pressed.connect(func(): fill_pressed.emit())
 	add_child(fill_btn)
+	qual_btn = BrassButton.make(fill_level_label(), "paper", qw, 64)
+	qual_btn.font_size = 16
+	qual_btn.position = Vector2(size.x - 10 - qw, size.y - FOOT + 8)
+	qual_btn.tooltip_text = "Lowest condition Fill the shelves will put out"
+	qual_btn.pressed.connect(_cycle_fill_level)
+	add_child(qual_btn)
 	refresh()
+
+static func fill_min_condition() -> int:
+	return int(GameState.flags.get("booth_fill_min", 0))
+
+static func fill_level_label() -> String:
+	var m := fill_min_condition()
+	for l in FILL_LEVELS:
+		if int(l[0]) == m:
+			return str(l[1])
+	return "Any"
+
+func _cycle_fill_level() -> void:
+	var m := fill_min_condition()
+	var k := 0
+	for i in FILL_LEVELS.size():
+		if int(FILL_LEVELS[i][0]) == m:
+			k = i
+	var nxt: Array = FILL_LEVELS[(k + 1) % FILL_LEVELS.size()]
+	GameState.flags["booth_fill_min"] = int(nxt[0])
+	qual_btn.text = str(nxt[1])
+	PSfx.play("click", 1.0, -6.0)
+	BL.note("Fill the shelves: %s" % ("any condition" if int(nxt[0]) == 0 else "only %s or better" % ("Good" if int(nxt[0]) == 65 else "Excellent")), "info", "sparkle")
+	fill_pressed_filter_changed.emit()
+
+signal fill_pressed_filter_changed
 
 func _sorted() -> Array:
 	var free: Array = []

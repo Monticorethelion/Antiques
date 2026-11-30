@@ -212,11 +212,10 @@
     "books_paper"
    ],
    "traits": [
-    "bargain_hunter",
     "impulse"
    ],
    "budget": 1,
-   "budget_max": 120,
+   "budget_max": 180,
    "patience": 3,
    "bio": "Pulls espresso at the Falls Café and spends his tips on tin toys and pulp paperbacks. Reads the backs of every book. Knows all the toy makers by heart.",
    "note": "Reads the backs of every paperback. Knows all the tin-toy makers by heart. Brings me coffee.",
@@ -526,7 +525,8 @@
     "books_paper"
    ],
    "traits": [
-    "nostalgic"
+    "nostalgic",
+    "bargain_hunter"
    ],
    "memories": {
     "ids": [
@@ -555,11 +555,11 @@
     "cameo_pendant": "I bought Elsie a cameo once. Pawned my good watch for it. Best trade I ever made.",
     "_default": "This takes me back. Nineteen fifty-something. Everything was a bit more golden, or maybe I was."
    },
-   "budget": 2,
-   "budget_max": 300,
+   "budget": 1,
+   "budget_max": 180,
    "patience": 4,
    "bio": "Danced with Rosalind at every Harvest Social from 1961 to 2019. Comes by most weeks to chat; buys only the things that remind him of someone. Will tell you the story first.",
-   "note": "Buys only the things that remind him of someone — mostly Elsie. Let him tell the story first. Rosalind's old dance partner.",
+   "note": "Buys only the things that remind him of someone — mostly Elsie. Let him tell the story first. Rosalind's old dance partner. Counts every penny of the pension, so he'll always try a low number first.",
    "look": {
     "skin": 0,
     "hair": 4,
@@ -979,12 +979,11 @@
     "trinkets"
    ],
    "traits": [
-    "bargain_hunter",
     "haggler",
     "impulse"
    ],
    "budget": 1,
-   "budget_max": 140,
+   "budget_max": 220,
    "patience": 4,
    "bio": "Paints at the community college and films haul videos for her small but loyal channel. Loves a deal more than the thing itself. Every purchase gets a story — and sometimes your booth gets a shout-out.",
    "note": "Loves a deal more than the thing itself. Films haul videos — a happy Birdie is free advertising.",
@@ -1064,6 +1063,99 @@
     ],
     "tight": [
      "Birdie is checking her bank app with one eye closed."
+    ]
+   }
+  },
+  "ambrose": {
+   "name": "Ambrose",
+   "full_name": "Mr. Ambrose Pell",
+   "age": 67,
+   "color": "#3a3e4a",
+   "who": "envoy of the Order of the Quiet Lantern",
+   "favourites": [
+    "books_paper",
+    "trinkets"
+   ],
+   "traits": [
+    "collector",
+    "knows_worth"
+   ],
+   "want": {
+    "ids": [
+     "lantern_gavel",
+     "lantern_apron",
+     "lantern_ring",
+     "lantern_cipher",
+     "lantern_lamp",
+     "lantern_minutes"
+    ],
+    "label": "anything bearing the lantern"
+   },
+   "collects": [
+    "quiet_lantern"
+   ],
+   "budget": 3,
+   "budget_max": 1400,
+   "patience": 6,
+   "requires_flag": "lantern_met",
+   "bio": "Says he is 'retired from a small fraternal society'. Pays in crisp old bills, never haggles rudely, and somehow always knows when a lantern piece has turned up.",
+   "note": "Collects anything with the lantern on it. Knows exactly what it's worth, and pays it.",
+   "look": {
+    "skin": 1,
+    "hair": 4,
+    "style": "short",
+    "top": "#3a3e4a",
+    "collar": "shirt",
+    "bg": "#d6d2c8"
+   },
+   "lines": {
+    "request": [
+     "If {an_item} should ever cross your path... {cond_s} The Order would offer {reward}, by {day}."
+    ],
+    "request_done": [
+     "Home at last. Thank you. The Order does not forget a kindness."
+    ],
+    "greet": [
+     "Good morning. I happened to be passing.",
+     "Ah. You've rearranged. It suits you."
+    ],
+    "pick": [
+     "{The_item}. May I?",
+     "Hm. {The_item}. Not ours, but handsome."
+    ],
+    "open": [
+     "I would offer {price}. A fair figure, I think you'll agree.",
+     "{price}, and my sincere thanks."
+    ],
+    "counter": [
+     "{price}. I can go no further with a clear conscience.",
+     "Very well: {price}."
+    ],
+    "accept": [
+     "Splendid. It's in safe hands.",
+     "Thank you. Truly."
+    ],
+    "insult": [
+     "Oh, I don't think so.",
+     "That's a number for a less patient man."
+    ],
+    "walk": [
+     "Another time, then. Do keep a light on.",
+     "Good day."
+    ],
+    "nothing": [
+     "Nothing for me today. But I do enjoy looking."
+    ]
+   },
+   "tells": {
+    "high": [
+     "Ambrose has gone very still, the way people do in church."
+    ],
+    "room": [
+     "Ambrose turns {the_item} over and nods, as if it has answered a question."
+    ],
+    "tight": [
+     "Ambrose checks his pocket watch. Politely final."
     ]
    }
   }
