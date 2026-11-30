@@ -36,6 +36,9 @@ func _build() -> void:
 	_preview.fit_content = true
 	_preview.scroll_active = false
 	_preview.text = SAMPLE
+	# lay the whole sentence out first and reveal it in place, so words never jump lines while
+	# typing and the card never changes size (tracker #3)
+	_preview.visible_characters_behavior = TextServer.VC_CHARS_AFTER_SHAPING
 	_preview.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_preview.add_theme_font_size_override("normal_font_size", 21)
 	pv.add_child(_preview)

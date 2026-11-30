@@ -40,6 +40,7 @@ func _init() -> void:
 
 func _ready() -> void:
 	text_label = RichTextLabel.new()
+	text_label.visible_characters_behavior = TextServer.VC_CHARS_AFTER_SHAPING   # no word-jumping while typing
 	text_label.bbcode_enabled = true
 	text_label.scroll_active = false
 	text_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
