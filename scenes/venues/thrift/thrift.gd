@@ -23,6 +23,7 @@ const TRAVEL_MIN := 30
 var stock: Dictionary = {}
 var deal: Dictionary = {}
 var basket: Array = []
+var _tray_off := 0   # first basket piece shown in the tray
 var station := "floor"
 var view: Control
 var rng := RandomNumberGenerator.new()
@@ -303,7 +304,13 @@ func _refresh_tray(bump := false) -> void:
 		return
 	_tray_sub.visible = false
 	_tray_total.text = "BASKET · %d PIECE%s" % [basket.size(), "" if basket.size() == 1 else "S"]
-	for e in basket.slice(0, 7):
+	# up to 6 thumbs fit beside the pay button; a bigger basket pages 5 at a time
+	var per := 6 if basket.size() <= 6 else 5
+	if _tray_off >= basket.size():
+		_tray_off = 0
+	if basket.size() <= 6:
+		_tray_off = 0
+	for e in basket.slice(_tray_off, _tray_off + per):
 		var f := Control.new()
 		f.custom_minimum_size = Vector2(58, 58)
 		var bgc := Panel.new()
@@ -324,13 +331,38 @@ func _refresh_tray(bump := false) -> void:
 		dot.size = Vector2(12, 12)
 		dot.position = Vector2(44, 44)
 		f.add_child(dot)
+		# tap a piece in the basket to put it back on the shelf (tracker #10)
+		var x := Control.new()
+		x.size = Vector2(20, 20)
+		x.position = Vector2(40, -4)
+		x.draw.connect(func():
+			x.draw_circle(Vector2(10, 10), 9.5, Palette.DANGER)
+			x.draw_circle(Vector2(10, 10), 9.5, Palette.PAPER_LIGHT, false, 1.5, true)
+			x.draw_line(Vector2(6, 6), Vector2(14, 14), Palette.PAPER_LIGHT, 2.2, true)
+			x.draw_line(Vector2(14, 6), Vector2(6, 14), Palette.PAPER_LIGHT, 2.2, true))
+		f.add_child(x)
+		for ch in f.get_children():
+			ch.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		f.mouse_filter = Control.MOUSE_FILTER_STOP
+		f.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+		f.tooltip_text = "Put back"
+		f.gui_input.connect(func(ev: InputEvent):
+			if ev is InputEventMouseButton and ev.button_index == MOUSE_BUTTON_LEFT and not ev.pressed:
+				ask_put_back(e))
 		_tray_thumbs.add_child(f)
 		if bump and e == basket[-1]:
 			f.pivot_offset = Vector2(29, 29)
 			f.scale = Vector2(0.4, 0.4)
 			f.create_tween().tween_property(f, "scale", Vector2.ONE, 0.3).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-	if basket.size() > 7:
-		_tray_thumbs.add_child(Palette.label("+%d" % (basket.size() - 7), Palette.font_ui_black, 18, Palette.INK_SOFT))
+	if basket.size() > 6:
+		var rest := basket.size() - per
+		var more := BrassButton.make("+%d" % rest, "paper", 58, 58)
+		more.font_size = 18
+		more.pressed.connect(func():
+			if not busy:
+				_tray_off = (_tray_off + per) % basket.size()
+				_refresh_tray())
+		_tray_thumbs.add_child(more)
 	_checkout_b.disabled = false
 	_checkout_b.text = "Pay $%d" % plan.total
 
@@ -461,6 +493,16 @@ func _look_up(list: Array) -> void:
 		var th = Thrill.play(get_tree(), Rect2(560, 250, 160, 160), best.inst, int(best.inst.get("paid", 0)))
 		await th.done
 	await Lookup.present(list, "Head home" if _closing else "Back inside")
+
+## Tap a basket thumbnail: offer to put that piece back where it came from.
+func ask_put_back(e: Dictionary) -> void:
+	if busy or not _in_basket(e):
+		return
+	var nm := str(ItemDB.get_def(str(e.inst.id)).get("name", "this piece"))
+	var ok: bool = await ConfirmDialog.ask("Put it back?", "[b]%s[/b] (%s) goes back where you found it." % [nm, Palette.money_str(TData.effective_price(e, deal))], "Put back", "Keep it")
+	if ok and _in_basket(e):
+		PSfx.play("pop", 0.9, -6.0)
+		_return(e)
 
 func _return(e: Dictionary) -> void:
 	basket.erase(e)
