@@ -64,3 +64,4 @@ jobs:
         with:
           name: patina-debug-apk
           path: export/patina-debug.apk
+          retention-days: 7
