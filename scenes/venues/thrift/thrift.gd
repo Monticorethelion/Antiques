@@ -493,7 +493,7 @@ func checkout() -> void:
 			await VN.say("ike", l[0], l[1])
 		if int(_st.get("rel_day", -1)) != GameState.day:
 			_st["rel_day"] = GameState.day
-			GameState.add_rel("ike", 1)
+			GameState.add_friendship("ike", 5, "shopped at Second Chances")
 		GameState.advance_time(5)
 		GameState.autosave("thrift checkout")
 		break

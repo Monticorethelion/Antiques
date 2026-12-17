@@ -63,6 +63,8 @@ signal reputation_changed(v: int)
 signal perks_changed()
 signal decor_changed()
 signal specialist_read(inst: Dictionary, perk: String)   # a specialty read a newly acquired piece
+## rw12: a main friend reached a friendship tier above any before (autoload/friendship.gd)
+signal friendship_tier_up(npc: String, tier: int)
 
 const DAY_START := 480   # 08:00
 const DAY_END := 1260    # 21:00
@@ -118,6 +120,11 @@ var pending_events: Array = []
 ## Today's foot traffic already drawn into the booth (rw1): {day:int, used:float (traffic-hours),
 ## shifts:int, seen:Array[cid]}. A stale day reads as fresh; see booth_logic.gd "Foot traffic".
 var foot_traffic: Dictionary = {}
+## rw12: friendship with the main friends (autoload/friendship.gd): per friend {bits (points past the
+## whole rel steps), best (highest tier reached), tierup (tier whose line is due), chat_day, chat_i, last,
+## heard:[hint ids], hist:[{d, n, why}]}. Points = relationships[npc] * 10 + bits.
+var friendship: Dictionary = {}
+const FR := preload("res://autoload/friendship.gd")
 ## rw10: Mall Standing state (autoload/mall_standing.gd): credited pieces, tier, scenes seen, exhibitions.
 var standing: Dictionary = {}
 ## Dot minding the booth while you're away (rw2): {on:bool, day:int, upto:int (minute settled to),
@@ -156,6 +163,18 @@ func _ready() -> void:
 			autosave_enabled = false
 	_load_defs()
 	new_game()
+	# rw12: daily chats and tier-up toasts (scenes/hub/friend_chat.gd), once every autoload is in
+	_install_friend_chat.call_deferred()
+
+func _install_friend_chat() -> void:
+	if get_tree().root.get_node_or_null("FriendChat") == null:
+		var fc: Node = load("res://scenes/hub/friend_chat.gd").new()
+		fc.name = "FriendChat"
+		get_tree().root.add_child(fc)
+
+## The FriendChat layer (daily chat slips, tier-up toasts), or null.
+func friend_chat() -> Node:
+	return get_tree().root.get_node_or_null("FriendChat") if is_inside_tree() else null
 
 func _process(_dt: float) -> void:
 	# Other parts sometimes write `reputation` directly: notice and broadcast it.
@@ -183,6 +202,8 @@ func new_game() -> void:
 	flags = {"rw3_shelf_days": true}
 	pad_booth()
 	relationships = {}
+	friendship = {}
+	FR.migrate()
 	customers = {}
 	perks = []
 	decor = {}
@@ -885,11 +906,31 @@ func set_flag(k: String, v: Variant = true) -> void:
 func flag(k: String) -> Variant:
 	return flags.get(k, null)
 
-func add_rel(npc: String, d: int) -> void:
+## d whole steps (customers and minor characters as before; for the main friends it's d * 10 friendship
+## points through add_friendship, so tiers, history and the tier-up toast follow). `why` goes in the history.
+func add_rel(npc: String, d: int, why := "") -> void:
+	if FR.is_friend(npc):
+		FR.add(npc, d * 10, why)
+		return
 	relationships[npc] = int(relationships.get(npc, 0)) + d
 
 func rel(npc: String) -> int:
 	return int(relationships.get(npc, 0))
+
+# --- rw12: friendship (autoload/friendship.gd) ----------------------------------
+## Friendship points (10 = one rel step). Tiers: -1 rival band, 0 Acquaintance .. 4 Kindred spirit.
+func friend_points(npc: String) -> int:
+	return FR.points(npc)
+
+func friend_tier(npc: String) -> int:
+	return FR.tier(npc)
+
+func friend_tier_name(npc: String) -> String:
+	return FR.tier_name(npc)
+
+## n points with a short reason for the history; returns {tier, old, up}.
+func add_friendship(npc: String, n: int, why := "") -> Dictionary:
+	return FR.add(npc, n, why)
 
 func has_perk(p: String) -> bool:
 	return perks.has(p)
@@ -1691,7 +1732,7 @@ func _to_dict() -> Dictionary:
 		"decor": decor, "decor_owned": decor_owned, "notebook": notebook, "workshop_jobs": workshop_jobs,
 		"listings": listings, "ledger": ledger, "stats": stats, "rent_log": rent_log, "rent_owed": rent_owed,
 		"rent_strikes": rent_strikes, "rent_grace_until": rent_grace_until, "perk_points_spent": perk_points_spent,
-		"acquired_log": acquired_log, "pending_events": pending_events, "foot_traffic": foot_traffic, "dot_minding": dot_minding, "market": market, "venue_log": venue_log, "larkspur": larkspur, "standing": standing, "uid": _uid_counter, "seed": rng.seed, "rng_state": rng.state,
+		"acquired_log": acquired_log, "pending_events": pending_events, "foot_traffic": foot_traffic, "dot_minding": dot_minding, "market": market, "venue_log": venue_log, "larkspur": larkspur, "standing": standing, "friendship": friendship, "uid": _uid_counter, "seed": rng.seed, "rng_state": rng.state,
 		"saved_at": Time.get_datetime_string_from_system(),
 	}
 
@@ -1769,6 +1810,9 @@ func load_game(slot: int = 0) -> bool:
 			booth[i] = ""
 	flags = d.get("flags", {}); relationships = d.get("relationships", {}); customers = d.get("customers", {})
 	perks = d.get("perks", []); decor = d.get("decor", {}); decor_owned = d.get("decor_owned", [])
+	# rw12: a save from before friendship tiers gets an entry per friend at the tier its ints give
+	friendship = d.get("friendship", {}) if d.get("friendship", {}) is Dictionary else {}
+	FR.migrate()
 	pad_booth()
 	# rw9: a keepsake never sits on a shelf for sale
 	for i in booth.size():
@@ -1857,6 +1901,7 @@ func load_preset(name: String) -> void:
 			for b in MIDGAME_SEEN:
 				set_flag("beat_" + b)
 			relationships = {"dot": 6, "benny": 4, "vivian": -2, "gus": 2, "marisol": 3, "ike": 3, "june": 1}
+			FR.reset_best()
 			# Give a spread of items if ItemDB has data. (Only the original catalogue, so the preset's
 			# stock stays the same as items are added: later items carry "added": 2.)
 			var ids: Array = ItemDB.all_ids().filter(func(x): return int(ItemDB.get_def(str(x)).get("added", 1)) == 1)

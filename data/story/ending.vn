@@ -157,12 +157,23 @@ show dot smile center
 if flag:end_tier>=2 -> dot_hi
 if flag:end_tier=1 -> dot_mid
 dot: Same stool, same ledger, same pencil. I like it that way. Mostly.
-jump benny
+jump dot_f
 label dot_hi
 dot[laugh]: Pearl takes the afternoons now, so I've started taking Thursday afternoons off. First time since 1974. I went to the diner twice. I don't know what to do with myself. It's wonderful.
-jump benny
+jump dot_f
 label dot_mid
 dot[smile]: I've ordered a second stool for the till. Somebody's going to have to sit on it, the way things are going.
+
+label dot_f
+# rw12: a line more by your friendship with dot (SE.prepare: end_friend_dot = GameState.friend_tier)
+if flag:end_friend_dot>=3 -> dot_close
+if flag:end_friend_dot>=2 -> dot_friend
+jump benny
+label dot_close
+dot[smile]: Ros's stool is yours, by the way. I had the wobbly leg fixed. Don't tell anyone I went soft.
+jump benny
+label dot_friend
+dot: You'll be in tomorrow. I've stopped wondering. That's a compliment, in case it went past you.
 
 label benny
 hide dot
@@ -184,12 +195,23 @@ show ike smile center
 if flag:end_tier>=2 -> ike_hi
 if flag:end_tier=1 -> ike_mid
 ike[thinking]: Quiet at the thrift too. Rack days still bring the regulars. We'll keep the lights on, same as you.
-jump june
+jump ike_f
 label ike_hi
 ike: I laminated the map. THRIFT FIRST, THEN THE NEST. Sales are up a third since spring. Don't make a thing of it.
-jump june
+jump ike_f
 label ike_mid
 ike: Still sending folks over with a map on the back of a receipt. Somebody's got to.
+
+label ike_f
+# rw12: a line more by your friendship with ike (SE.prepare: end_friend_ike = GameState.friend_tier)
+if flag:end_friend_ike>=3 -> ike_close
+if flag:end_friend_ike>=2 -> ike_friend
+jump june
+label ike_close
+ike[smile]: Mug behind my counter's still got your name on it. Masking tape. It stays.
+jump june
+label ike_friend
+ike: Coffee's on, rack days. You know that. You come anyway. Good.
 
 label june
 hide ike
@@ -197,13 +219,24 @@ show june smile center
 if flag:end_tier>=2 -> june_hi
 if flag:end_tier=1 -> june_mid
 june[thinking]: The Nest is still quiet. So is my shop on a Tuesday. Quiet is where the good pieces wait, dear.
-jump marisol
+jump june_f
 label june_hi
 june[annoyed]: Couples stop at my shop "on the way to the Nest." On the way. I've raised my prices on principle.
 june[smile]: Business has never been better. Write that down nowhere.
-jump marisol
+jump june_f
 label june_mid
 june: A gentleman asked me yesterday if I was "the shop near the Magpie's Nest." I've been on that corner thirty-one years.
+
+label june_f
+# rw12: a line more by your friendship with june (SE.prepare: end_friend_june = GameState.friend_tier)
+if flag:end_friend_june>=3 -> june_close
+if flag:end_friend_june>=2 -> june_friend
+jump marisol
+label june_close
+june[smile]: I've written you a ticket, dear. It says NOT FOR SALE. It's for you, not the shop. Do keep up.
+jump marisol
+label june_friend
+june: I put the kettle on at four on Sundays. If you happened by, I might find a second cup.
 
 label marisol
 hide june

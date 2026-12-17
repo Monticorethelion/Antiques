@@ -392,7 +392,7 @@ func tell_fake(e: Dictionary) -> void:
 	e.attached = false
 	(e.inst as Dictionary)["ask_price"] = 15
 	(e.inst as Dictionary)["repro_known"] = true
-	GameState.add_rel("marisol", 1)
+	GameState.add_rel("marisol", 1, "told her the truth about a fake")
 	rooms[str(e.room)].refresh(e)
 	_refresh()
 

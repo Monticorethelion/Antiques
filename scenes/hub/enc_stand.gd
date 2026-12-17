@@ -77,7 +77,7 @@ func play(travel: int) -> String:
 		outcome = await _closed
 	if outcome.begins_with("won"):
 		SP.buy(inst, price_paid, "antique", "Albright's: Larkspur cake stand")
-		GameState.add_rel("june", 2)
+		GameState.add_rel("june", 2, "won the cake stand at her table")
 		GameState.set_flag("player_has_stand", 1)
 		GameState.set_flag("stand_price", price_paid)
 	else:

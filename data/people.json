@@ -1,0 +1,259 @@
+{
+ "_doc": "Rework step 12: the main friends (autoload/friendship.gd reads this). Tiers: -1 rival/cool band, 0 Acquaintance .. 4 Kindred spirit (points in FR.TIER_PTS). where: venue = Router scene key the daily chat happens at, days = 'every' | 'open' (the venue's own days, GameState.venue_open) | weekday list ('Wed','Sat'); place/days_txt are the notebook's words. bio: lines in the player's handwriting, shown from tier. likes / mentions: hint lines; a hint is heard in a daily chat at tier >= its tier (said = their words), and always written in once you reach the tier above. likes carry cats / items / makers / sets for step 14's gift tastes (love = story-matched). chat: rotating small talk by band (rival, low 0-1, mid 2, high 3-4). tierup: their line on the next encounter after the tier rises (key = new tier). chat_pts: friendship points for the day's chat (10 points = one old rel step).",
+ "order": ["dot", "benny", "ike", "june", "marisol", "gus", "vivian"],
+ "people": {
+  "dot": {
+   "role_hand": "runs the Magpie's Nest · Rosalind's partner for fifty years",
+   "where": [{"venue": "booth", "days": "every", "place": "The Magpie's Nest, at the till", "days_txt": "every day"}],
+   "chat_pts": 3,
+   "bio": [
+    {"tier": 0, "text": "Dot manages the whole mall from a stool by the till. Reads a ledger the way other people read the weather."},
+    {"tier": 1, "text": "She and Rosalind opened the Nest together. She still calls the booth \"Ros's corner\" when she thinks I'm not listening."},
+    {"tier": 2, "text": "Hasn't taken a day off since 1974. Says the diner's pie is the only medicine she trusts."},
+    {"tier": 3, "text": "Was married once, to Karl Kessler. She says his name like a price she paid and doesn't regret, quite."},
+    {"tier": 4, "text": "Keeps Rosalind's reading glasses in the till drawer. Hasn't moved them. Neither will I."}
+   ],
+   "likes": [
+    {"id": "dot_loupes", "tier": 0, "text": "Good tools: loupes, brass rulers, anything that measures honestly.", "said": "A good loupe is worth more than a good guess. I've owned eleven. Lost ten.", "cats": ["clocks_tech", "tools_signs"]},
+    {"id": "dot_ledgers", "tier": 1, "text": "Old ledgers and receipt books. She reads other people's sums for fun.", "said": "Found a 1950s feed-store ledger once. Better than a novel. Everyone owed everyone.", "cats": ["books_paper"]},
+    {"id": "dot_cups", "tier": 2, "text": "A proper cup and saucer for her tea. Not a mug. Never a mug.", "said": "Pearl bought me a mug that says WORLD'S OKAYEST BOSS. I use it for paperclips.", "cats": ["glass_ceramics", "kitchenware"]},
+    {"id": "dot_lantern", "tier": 3, "text": "Anything from the Order of the Quiet Lantern. She goes quiet when she sees one.", "said": "Rosalind and I used to sit up late with a lantern between us, pricing. Funny what you miss.", "makers": ["The Order of the Quiet Lantern"]}
+   ],
+   "mentions": [
+    {"id": "dot_skylight", "tier": 0, "text": "Would bet her skylight on most things. It leaks.", "said": "I'd bet my skylight on it. It leaks, so the bet's smaller than it sounds."},
+    {"id": "dot_diner", "tier": 1, "text": "Thursday is pie day at the diner. Sacred.", "said": "Cherry on Thursdays. If the diner ever stops, I stop."},
+    {"id": "dot_1974", "tier": 2, "text": "She and Rosalind signed the first lease in 1974, on the hood of a car.", "said": "We signed the lease on the hood of Ros's Buick. The pen died halfway. She finished in lipstick."},
+    {"id": "dot_karl", "tier": 3, "text": "Karl kept things. Dot doesn't. She says that's the whole story.", "said": "Karl never threw anything out. I threw him out. That's the whole story, mostly."}
+   ],
+   "chat": {
+    "low": ["Booth looks tidy. Don't let it go to your head.", "Rent's Sunday. I say it every day so nobody can say I didn't.", "Mind the third aisle, the floorboard squeaks. It's been squeaking since Carter."],
+    "mid": ["Pearl made coffee. It's terrible. Have some anyway.", "Saw a family stop at your shelves today. Took their time. That's a good sign.", "Ros would have rearranged your top shelf twice by now. I'm only saying."],
+    "high": ["Sit a minute. The ledger won't run off.", "I put your name in the newsletter. Small type. You'll live.", "You've got her eye for a shelf. Don't tell anyone I said so. Especially you."]
+   },
+   "tierup": {
+    "1": "You're still here. Good. I was starting to get used to it.",
+    "2": "I've told Pearl you're one of ours. She asked what that means. It means I'd notice if you weren't here.",
+    "3": "Ros used to sit right there with her tea. You can have the stool. Not the cup.",
+    "4": "Don't make a fuss. I'm only saying it once: I'm glad it was you who came."
+   }
+  },
+  "benny": {
+   "role_hand": "online reseller · Swapline whiz · best friend, mostly",
+   "where": [{"venue": "venue_online", "days": "every", "place": "Swapline (on the phone), and around the mall", "days_txt": "any day, any hour"}],
+   "chat_pts": 4,
+   "bio": [
+    {"tier": 0, "text": "Benny sells everything online. Talks fast, types faster. The snapback stays on indoors."},
+    {"tier": 1, "text": "Grew up two streets from the Nest. Rosalind gave him his first job: dusting. He says he was terrible."},
+    {"tier": 2, "text": "Has four years of five-star reviews and remembers every single one-star."},
+    {"tier": 3, "text": "Sends half of what he makes home to his mum. Doesn't talk about it. I noticed the bank slips."},
+    {"tier": 4, "text": "Calls me before he lists anything good. Says it's for the lighting. It isn't."}
+   ],
+   "likes": [
+    {"id": "benny_toys", "tier": 0, "text": "Tin toys and anything with a wind-up key. They film well.", "said": "Wind-up toys are content gold. Click, whirr, thirty thousand views.", "cats": ["toys"], "makers": ["Whirligig Works"]},
+    {"id": "benny_knobs", "tier": 1, "text": "Old doorknobs. Brass, porcelain, Victorian. There's a whole community.", "said": "Don't laugh. Doorknob people are the most loyal buyers on Swapline.", "cats": ["tools_signs"]},
+    {"id": "benny_jackets", "tier": 2, "text": "Vintage jackets. Bombers, varsity, anything with patches.", "said": "If you ever find a 1950s varsity jacket, I'm not saying I'd cry. I'm saying I'd cry.", "cats": ["clothing"]},
+    {"id": "benny_radio", "tier": 3, "text": "Old radios. His grandad fixed them. He keeps one that doesn't work.", "said": "Grandad could fix any radio in the county. I can't fix any of them. I keep one anyway.", "cats": ["clocks_tech"], "makers": ["Brightwater Radio Co."]}
+   ],
+   "mentions": [
+    {"id": "benny_rules", "tier": 0, "text": "Has rules for Swapline. Rule three: trust your gut, then trust Dot's.", "said": "Rule three: trust your gut, then trust Dot's gut, which is better. Rule four is a secret."},
+    {"id": "benny_dusting", "tier": 1, "text": "His first job was dusting Rosalind's booth. He broke a gravy boat.", "said": "First day dusting for Rosalind, I broke a gravy boat. She sold the pieces as a mosaic kit."},
+    {"id": "benny_mum", "tier": 2, "text": "His mum still thinks he 'sells things on the computer'. Which, fair.", "said": "Mum tells her church I'm in tech. I am in tech. Antique tech."},
+    {"id": "benny_shop", "tier": 3, "text": "Dreams of a real shop one day, with a door that dings.", "said": "One day: a real shop. A door with a little bell. I'd ding it myself, all day."}
+   ],
+   "chat": {
+    "low": ["Listings are slow today. Slow is fine. Slow is... fine.", "Pro tip: shoot on the windowsill, north light. You're welcome.", "Somebody offered me four dollars for a forty-dollar lamp. I blocked them. Spiritually."],
+    "mid": ["Your stuff keeps showing up in my feed. In a good way.", "If you find doorknobs, call me. Any doorknobs. Day or night.", "I named my phone. Don't ask what. Okay, it's Gerald."],
+    "high": ["Saved you the good spot at the Saturday swap. Don't tell the others.", "I told a buyer you're the best eye in town. Now you have to be.", "Lunch? I'm buying. I sold the ugly clock."]
+   },
+   "tierup": {
+    "1": "Okay, you're officially on my good-people list. It's a short list. Mostly Dot.",
+    "2": "You know you're my friend now, right? Like, actually. Not just a Swapline friend.",
+    "3": "Real talk: I tell you stuff I don't tell my followers. That's huge. They're very nosy.",
+    "4": "If I ever get the shop with the bell, you're getting a key. Don't argue."
+   }
+  },
+  "ike": {
+   "role_hand": "runs Second Chances thrift · gruff, soft in the middle",
+   "where": [{"venue": "venue_thrift", "days": "every", "place": "Second Chances thrift", "days_txt": "every day · new racks Tue & Fri"}],
+   "chat_pts": 4,
+   "bio": [
+    {"tier": 0, "text": "Ike runs Second Chances. Reading glasses on his head, never on his nose. Says about six words a day."},
+    {"tier": 1, "text": "Sends people to the Nest with a map drawn on the back of a receipt. Denies it."},
+    {"tier": 2, "text": "Sorts every donation himself. Says a thing deserves one person who looks at it properly."},
+    {"tier": 3, "text": "Was a ship's cook for twenty years. Still cuts onions like the floor is moving."},
+    {"tier": 4, "text": "Keeps a shoebox of letters people left in donated coats. Writes back to the ones with addresses."}
+   ],
+   "likes": [
+    {"id": "ike_tools", "tier": 0, "text": "Old hand tools. Planes, levels, anything with a worn handle.", "said": "Worn handle means somebody used it. That's the only kind of tool worth having.", "cats": ["tools_signs"], "makers": ["Ridgeway Tool Co."]},
+    {"id": "ike_enamel", "tier": 1, "text": "Enamelware. Pots, mugs, the chipped blue kind.", "said": "Enamel mug, black coffee. Best breakfast there is. Don't need a plate.", "cats": ["kitchenware"], "makers": ["Meadowlark Enamelware"]},
+    {"id": "ike_maps", "tier": 2, "text": "Old maps and postcards of the coast.", "said": "Got a postcard from every port I ever docked in. Never sent one.", "cats": ["books_paper"], "makers": ["Riverbend Photo-Card Co."]},
+    {"id": "ike_galley", "tier": 3, "text": "Ship's things: brass, compasses, anything from a galley.", "said": "Galley on the Marguerite had a brass clock that ran four minutes fast. Every cook loved it.", "cats": ["clocks_tech", "trinkets"]}
+   ],
+   "mentions": [
+    {"id": "ike_racks", "tier": 0, "text": "New racks on Tuesdays and Fridays. The pickers know. He says I should too.", "said": "Tuesday, Friday. Racks. Pickers know. Now you know."},
+    {"id": "ike_receipts", "tier": 1, "text": "Draws maps to the Nest on receipts. 'Thrift first, then the Nest.'", "said": "Cheap, then good. That's the order. Somebody's got to tell 'em."},
+    {"id": "ike_ship", "tier": 2, "text": "Twenty years a ship's cook. The Marguerite, mostly.", "said": "Twenty years on boats. Cooked for forty men. Now I sort sweaters. Both are fine."},
+    {"id": "ike_letters", "tier": 3, "text": "Finds letters in coat pockets. Keeps them. Answers some.", "said": "People leave letters in coats. Can't throw 'em out. Feels like hanging up on somebody."}
+   ],
+   "chat": {
+    "low": ["Morning.", "Coffee's on. Help yourself. Don't touch the creamer, it's Linda's.", "Dig bin's fresh. Probably junk. Probably."],
+    "mid": ["Set something by for you. Might be nothing. Look anyway.", "Fella brought in a box of clocks. All stopped at different times. Funny.", "Linda says you've got a good eye. Linda doesn't say that."],
+    "high": ["Good. You. Sit. Coffee.", "Saved you the stool by the till. Nobody sits there. Now you do.", "Rack day tomorrow. You didn't hear it from me. You heard it from me."]
+   },
+   "tierup": {
+    "1": "Huh. You keep coming back. Good.",
+    "2": "Put a mug behind the counter with your name on it. Masking tape. Don't make it weird.",
+    "3": "Don't tell many folks this. I cooked on boats, twenty years. Now you know. Coffee?",
+    "4": "You're one of the few I'd call if the roof came in. That's all. That's the whole speech."
+   }
+  },
+  "june": {
+   "role_hand": "owns Albright's Antiques · thirty-one years on the corner",
+   "where": [{"venue": "venue_antique", "days": "every", "place": "Albright's Antiques", "days_txt": "every day · new stock Mon, top-up Thu"}],
+   "chat_pts": 4,
+   "bio": [
+    {"tier": 0, "text": "June owns Albright's. Cat-eye glasses, a different brooch every day, and the sharpest haggle in town."},
+    {"tier": 1, "text": "Calls everyone under sixty 'young person'. Calls Dot 'Dorothea', and gets away with it."},
+    {"tier": 2, "text": "Learned the trade from her father, who sold furniture off a truck. She still checks dovetails first."},
+    {"tier": 3, "text": "Thirty-one years on that corner. Says the shop has outlasted two husbands and a bypass."},
+    {"tier": 4, "text": "Has a drawer of tickets for pieces she sold and regrets. She reads them sometimes. So do I now."}
+   ],
+   "likes": [
+    {"id": "june_brooches", "tier": 0, "text": "Brooches. Paste, cameo, enamel, as long as the pin is honest.", "said": "A brooch tells you who someone wanted to be on a Tuesday. I find that touching.", "cats": ["jewelry"]},
+    {"id": "june_dovetails", "tier": 1, "text": "Good joinery. Hand-cut dovetails make her go quiet.", "said": "Show me the drawer before you show me the polish, young person.", "cats": ["furniture"], "makers": ["Pemberton Cabinetmakers"]},
+    {"id": "june_bluebird", "tier": 2, "text": "Hollis & Wren china. The bluebird pattern most of all.", "said": "My mother had one Bluebird cup. She drank from it on birthdays. I have it still. Don't tell anyone.", "cats": ["glass_ceramics"], "makers": ["Hollis & Wren Potteries"]},
+    {"id": "june_odette", "tier": 3, "text": "Maison Odette anything. She wore a Maison Odette hat to her wedding.", "said": "I wore an Odette hat to my first wedding. The hat was the best decision of the day.", "makers": ["Maison Odette"]}
+   ],
+   "mentions": [
+    {"id": "june_tickets", "tier": 0, "text": "Writes every ticket by hand. Says a printed price is a shrug.", "said": "A printed ticket is a shrug, dear. A written one is a promise."},
+    {"id": "june_father", "tier": 1, "text": "Her father sold furniture off the back of a truck. She was his bookkeeper at nine.", "said": "I kept Father's books from the age of nine. He paid me in walnuts. I had a great many walnuts."},
+    {"id": "june_ruth", "tier": 2, "text": "Ruth Bellweather was a friend. June still sends flowers on her birthday.", "said": "Ruth always said I priced things like a judge. She meant it kindly. Mostly."},
+    {"id": "june_regrets", "tier": 3, "text": "Keeps a drawer of tickets for pieces she wishes she hadn't sold.", "said": "Every dealer has a drawer of regrets. Mine has a key. I lose it on purpose."}
+   ],
+   "chat": {
+    "low": ["Good morning. Hands to yourself until you've looked, please.", "The bell sticks. I keep it that way. It tells me who's patient.", "Dorothea sends her regards. She doesn't, but she ought to."],
+    "mid": ["Ah. You again. I've put the kettle on, which I don't do for everyone.", "Look at the second shelf. I won't say why. Look.", "You priced a lamp fairly last week. People noticed. I noticed."],
+    "high": ["Sit, dear. Tell me what you've found. Leave out the boring parts.", "I've saved the good biscuits. Don't tell the cat.", "You remind me of me, before I was insufferable. Take that as a compliment."]
+   },
+   "tierup": {
+    "1": "You have manners, young person. Rarer than Larkspur, these days.",
+    "2": "I'll call you by your name from now on. Don't get used to it. Get used to it.",
+    "3": "I don't let many people behind the counter. Come round. Mind the cat.",
+    "4": "When I retire, and I won't, I'd want someone like you to have the keys. There. Now forget I said it."
+   }
+  },
+  "marisol": {
+   "role_hand": "runs pop-up estate sales · keeper of family stories",
+   "where": [{"venue": "venue_estate", "days": "open", "place": "Her estate sales (the address changes)", "days_txt": "Fri & Sat"}],
+   "chat_pts": 4,
+   "bio": [
+    {"tier": 0, "text": "Marisol runs the estate sales: headscarf, clipboard, a lanyard full of keys. Calls everyone 'hon'."},
+    {"tier": 1, "text": "Grew up on Ferry Street. Her abuela, Inés Reyes, raised half the street on soup and opinions."},
+    {"tier": 2, "text": "Treats every house like a person. Reads the family letters before she prices a single spoon."},
+    {"tier": 3, "text": "Has three brothers and a roof that is 'held up out of spite'. Loves all four of them."},
+    {"tier": 4, "text": "Keeps one thing from every sale, never worth anything: a button, a recipe card, a key. She showed me the jar."}
+   ],
+   "likes": [
+    {"id": "marisol_recipes", "tier": 0, "text": "Handwritten recipe cards. Stains are a plus.", "said": "A recipe card with a gravy stain is worth ten clean ones. Somebody used it.", "cats": ["books_paper", "kitchenware"]},
+    {"id": "marisol_linens", "tier": 1, "text": "Embroidered linens, samplers, anything stitched by hand.", "said": "Someone sat by a window for a whole winter to make this. You can feel it.", "cats": ["clothing"], "makers": ["Stitched by a schoolgirl"]},
+    {"id": "marisol_photos", "tier": 2, "text": "Old family photos. She tries to find the families.", "said": "I've returned eleven photo albums to families who didn't know they existed. Best part of the job.", "cats": ["books_paper", "art"], "makers": ["Riverbend Photo-Card Co."]},
+    {"id": "marisol_abuela", "tier": 3, "text": "Anything from Ferry Street, or that her abuela would have kept 'for when it's needed'.", "said": "Abuela kept everything 'for when it's needed'. Turns out she was right about most of it.", "cats": ["trinkets", "glass_ceramics"]}
+   ],
+   "mentions": [
+    {"id": "marisol_early", "tier": 0, "text": "Lets friends in before the doors open, if they knock at the side.", "said": "Side door, before nine. If you knock, I might hear you. Might."},
+    {"id": "marisol_ferry", "tier": 1, "text": "Abuela Inés's house on Ferry Street. The family still argues about the roof.", "said": "My brothers want to sell Abuela's house. The roof wants to fall in. I'm outvoted by a roof."},
+    {"id": "marisol_lucia", "tier": 2, "text": "Her cousin Lucía does the coffee at the sales, badly, with love.", "said": "Lucía's coffee could strip paint. People come back for it anyway. Family's like that."},
+    {"id": "marisol_jar", "tier": 3, "text": "Keeps a jar of small worthless things, one from every house.", "said": "Every house gets one thing in my jar. Not the best thing. The truest thing."}
+   ],
+   "chat": {
+    "low": ["Hon! Grab a basket. The kitchen's already been gone through, sorry.", "Family's in the back room. Be gentle with the prices in there.", "Tag's a suggestion. Mostly."],
+    "mid": ["Saved you a box from the attic. Might be junk. Might be a story.", "You knew to leave the family things alone last time. They noticed. So did I.", "Lucía made coffee. I'm so sorry."],
+    "high": ["Come here, hon. Look at this letter first. Then we'll talk prices.", "I told the family you'd treat their things right. Don't make me a liar.", "When this one's done, dinner. My treat. Lucía's cooking, so maybe not a treat."]
+   },
+   "tierup": {
+    "1": "Hon, you keep turning up. I'm going to start putting you to work.",
+    "2": "You're one of my people now. That means side door, and it means you carry boxes.",
+    "3": "I told Abuela about you. At the cemetery, Sunday. She'd have liked you. She'd have fed you.",
+    "4": "Here. A key from the jar. It doesn't open anything. That's not the point."
+   }
+  },
+  "gus": {
+   "role_hand": "storage auctioneer at Pellerin's · bolo tie, rapid patter",
+   "where": [{"venue": "venue_auction", "days": "open", "place": "Pellerin Self-Storage auctions", "days_txt": "Wed & Sat"}],
+   "chat_pts": 5,
+   "bio": [
+    {"tier": 0, "text": "Gus calls the storage auctions. Cowboy hat, bolo tie, a clipboard he never actually reads from."},
+    {"tier": 1, "text": "His family has run Pellerin Self-Storage for three generations. He's the first to auction the strays."},
+    {"tier": 2, "text": "Remembers every unit he's ever sold, and who bought it, and what they cried about after."},
+    {"tier": 3, "text": "Hates closing a unit on someone who just fell behind. Quietly lets some of them pay late."},
+    {"tier": 4, "text": "Sang in a band in the seventies. The Clipboards. He has one record left. I've heard it. It's not bad."}
+   ],
+   "likes": [
+    {"id": "gus_signs", "tier": 0, "text": "Old advertising signs. The louder the better.", "said": "A good sign is just an auctioneer made of tin. Can't beat it.", "cats": ["tools_signs"]},
+    {"id": "gus_records", "tier": 1, "text": "Records and old music gear. Anything you can play loud.", "said": "If you dig up any old records, bring 'em by. Country, rock, polka. I'm not proud.", "cats": ["clocks_tech"], "makers": ["Vesper Sound"]},
+    {"id": "gus_western", "tier": 2, "text": "Western things: belt buckles, bolo slides, boots with history.", "said": "This bolo was my daddy's. If you ever see one with a turquoise thunderbird, holler.", "cats": ["jewelry", "clothing"]},
+    {"id": "gus_trunks", "tier": 3, "text": "Old trunks and travel cases. He likes things that were going somewhere.", "said": "A trunk's a promise somebody was going somewhere. I like to think they got there.", "cats": ["furniture"], "makers": ["Tillman Trunk & Bag"]}
+   ],
+   "mentions": [
+    {"id": "gus_eight", "tier": 0, "text": "The door goes up for eight seconds. Watch the people, not the stuff.", "said": "Eight seconds, door's up. Watch the folks, not the stuff. Folks tell you more."},
+    {"id": "gus_family", "tier": 1, "text": "Pellerin's has been in his family since his grandpa bought the lot.", "said": "Grandpa bought this lot for a mule and a promise. I've still got the promise."},
+    {"id": "gus_late", "tier": 2, "text": "Lets some folks pay late. Doesn't want it known.", "said": "Some folks fall behind. I give 'em a month. Don't you go telling the bank."},
+    {"id": "gus_band", "tier": 3, "text": "Played bass in a band called The Clipboards. Of course he did.", "said": "Nineteen seventy-six. The Clipboards. We played every barn in the county. Twice."}
+   ],
+   "chat": {
+    "low": ["Morning, morning! Bring your money and your patience. Mostly your money.", "Got a good feeling about today. I always do. Sometimes I'm right!", "No crying on the clipboard. House rule."],
+    "mid": ["Unit at the end's a sleeper, maybe. I ain't saying. I'm saying.", "There's my favourite bidder! Don't tell the others. I tell 'em all that.", "Coffee's in the truck. Mind the dog. He bites only the competition."],
+    "high": ["Partner! Pull up a crate. Let me tell you about the 1981 unit with the goat.", "If you ever want to call a lot, I'll lend you the hat. Not the bolo. Never the bolo.", "You're good luck, you know that? Every time you're here, the bids run hot."]
+   },
+   "tierup": {
+    "1": "Well, look who keeps coming back! Folks, a regular! Let's hear it!",
+    "2": "You're all right, you know that? I'm putting you on the call-ahead list. It's a napkin, but it's a list.",
+    "3": "Tell you what I don't tell the crowd: I hate the day a unit goes up. Every one's somebody's whole life.",
+    "4": "Here. The Clipboards, 1976, one copy left. Play it loud or don't play it at all, partner."
+   }
+  },
+  "vivian": {
+   "role_hand": "owns Thorne Fine Antiques · the polished rival",
+   "rival_name": "Rival",
+   "met_flag": "met_vivian",
+   "where": [
+    {"venue": "venue_auction", "days": "open", "place": "Bidding at Pellerin's auctions", "days_txt": "Wed & Sat"},
+    {"place": "Thorne Fine Antiques, on Market Street (by appointment, darling)", "days_txt": "she'll find you"}
+   ],
+   "chat_pts": 3,
+   "bio": [
+    {"tier": -1, "text": "Vivian Thorne. Camel coat, pearls, red lipstick. Wants the Larkspur set and doesn't mind who knows it."},
+    {"tier": 0, "text": "Owns Thorne Fine Antiques. Calls everyone 'darling', which sounds friendly until you hear the bill."},
+    {"tier": 1, "text": "Agnes Thorne, the painter who made the Larkspur designs in 1927, was her grandmother. Every violet on the set came off Agnes's brush."},
+    {"tier": 2, "text": "Raises when she's bored. Watch her earrings, not her face. (Dot's advice. It works.)"},
+    {"tier": 3, "text": "Wants the set for a glass case at the historical society, with Agnes's name on it. Not to sell. I believe her now."},
+    {"tier": 4, "text": "Sends me a postcard from every buying trip. Always the ugliest one in the shop. It's a game now."}
+   ],
+   "likes": [
+    {"id": "vivian_agnes", "tier": 0, "text": "Anything of Agnes Thorne's. Sketches above all.", "said": "Agnes's sketches are the only things I've ever bought without haggling. Remember that.", "makers": ["Larkspur Pottery Works"], "sets": ["larkspur"]},
+    {"id": "vivian_pearls", "tier": 1, "text": "Pearls. Real ones, and she can tell with her teeth.", "said": "You bite a pearl, darling. Gritty is real. Smooth is plastic. Ladylike it is not.", "cats": ["jewelry"]},
+    {"id": "vivian_art", "tier": 2, "text": "Small paintings with good frames. She buys the frame first.", "said": "Buy the frame, darling. The painting is just what came in it.", "cats": ["art"]},
+    {"id": "vivian_glass", "tier": 3, "text": "Sorrel glass. Her mother collected it. She pretends not to.", "said": "Mother had a cabinet of Sorrel glass. I sold every piece at twenty. I've been buying it back ever since.", "cats": ["glass_ceramics"], "makers": ["Sorrel Glassworks"]}
+   ],
+   "mentions": [
+    {"id": "vivian_window", "tier": 0, "text": "Her shop window changes every Monday. It's always better than mine.", "said": "My window changes on Mondays, darling. Do walk past. Take notes."},
+    {"id": "vivian_rosalind", "tier": 1, "text": "Knew Rosalind for thirty years. Bid against her for all thirty.", "said": "Rosalind and I bid against each other for thirty years. I won more. She won better."},
+    {"id": "vivian_case", "tier": 2, "text": "Wants the whole set in a case at the historical society, Agnes's name on the card.", "said": "A glass case, a brass card, Agnes Thorne in proper type. That's all I've ever wanted from it."},
+    {"id": "vivian_mother", "tier": 3, "text": "Sold her mother's glass at twenty to pay for the shop. Still buying it back.", "said": "Everything in my shop was paid for once with something I loved. That's the trade, darling."}
+   ],
+   "chat": {
+    "rival": ["Oh. You. Do try not to bid on everything you see, darling.", "Lovely coat. Was it on sale? It looks on sale.", "I'll be on the left. I'd stand on the right if I were you. Out of my way."],
+    "low": ["Darling. Still here? How persistent.", "Gus is in a mood. Bid accordingly.", "I saw your booth. The top shelf is... brave."],
+    "mid": ["I'll let you have the first unit. Don't thank me. I've seen inside it.", "Coffee? Gus's coffee, unfortunately. Still.", "You priced that clock correctly. I hated it."],
+    "high": ["Stand with me, darling. We'll frighten the Panama hat.", "I told a city buyer about your booth. Don't make me regret it.", "Rosalind would be insufferable about us. I find I don't mind."]
+   },
+   "tierup": {
+    "0": "Hm. You're less tiresome than I expected. That's practically a compliment.",
+    "1": "I've stopped hoping you'll go bankrupt. Don't let it go to your head.",
+    "2": "Very well. We're friends. I'll deny it at the historical society.",
+    "3": "Agnes would have liked you, I think. She liked people who didn't let go.",
+    "4": "Darling. Truce is a small word for this. Let's not use one at all."
+   }
+  }
+ }
+}
