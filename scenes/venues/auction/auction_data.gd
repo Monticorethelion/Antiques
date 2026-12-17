@@ -217,7 +217,8 @@ static func make_unit(rng: RandomNumberGenerator, label: String, size_key: Strin
 	items.append_array(ItemDB.roll_lot("auction", rng, nfill, {"max_value": 30, "max_rarity": 2}))
 	var vis := 0
 	for it in items:
-		vis += ItemDB.market_value(it)
+		# rw4: the rivals read the Gazette too: a hot category in the doorway draws a few more dollars
+		vis += int(round(float(ItemDB.market_value(it)) * ItemDB.trend_factor(it, "buy")))
 	if jackpot:
 		var so := standout(srng, vis, th.cats)
 		if not so.is_empty():

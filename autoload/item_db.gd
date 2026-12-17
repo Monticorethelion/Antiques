@@ -18,6 +18,7 @@ extends Node
 ##   roll_lot(source, rng, count, filters := {}) -> Array   several roll_item()s (auction units, bins)
 ##   source_profile(source) -> Dictionary    the loot-table tuning (rarity weights, ranges…)
 ##   suggested_price(inst, source) -> int    what a seller at `source` would ask for this instance
+##   trend_factor(inst_or_cat, "sell"|"buy") / street_value(inst)   rw4 weekly market trends
 ##   appraise(inst, skill := 0.0, tools := 0) -> Dictionary
 ##        skill 0..1 (player appraisal skill/perks), tools 0..3 (loupe, blacklight, reference books).
 ##        Fills inst.est_low / est_high (range width shrinks with skill & tools), sets inst.appraised,
@@ -521,6 +522,32 @@ func market_value(inst: Dictionary, with_set: bool = false) -> int:
 			v *= float(prog.multiplier)
 	return maxi(1, _nice(v))
 
+## Rework step 4: this week's market trend (scenes/hub/market_trends.gd) as a factor on a piece's
+## price. kind "sell" = what buyers pay (booth customers, Dot's sales, Swapline buyers, the auto tag):
+## the hot category +25..40%, the cold one -15..25%. kind "buy" = what sellers who follow the market
+## ask (June, Marisol, Swapline's savvy sellers, auction rivals): 40% of that. kind "eye" = how much
+## more a booth browser picks the piece up (x1.3 hot, x0.85 cold). 1.0 for story pieces,
+## in week 1, and for everything not in the news.
+func trend_factor(inst_or_cat, kind: String = "sell") -> float:
+	if _mt == null:
+		_mt = load("res://scenes/hub/market_trends.gd")
+	if inst_or_cat is Dictionary and str(inst_or_cat.get("id", "")) == "":
+		return 1.0
+	match kind:
+		"buy": return float(_mt.buy_factor(inst_or_cat))
+		"eye": return float(_mt.eye(inst_or_cat))
+	return float(_mt.sell_factor(inst_or_cat))
+
+var _mt: GDScript = null
+
+## What buyers will pay for a piece this week: market value moved by the trend.
+func street_value(inst: Dictionary, with_set: bool = false) -> int:
+	var mv := market_value(inst, with_set)
+	var f := trend_factor(inst)
+	if is_equal_approx(f, 1.0):
+		return mv
+	return maxi(1, _nice(float(mv) * f))
+
 func _nice(v: float) -> int:
 	if v < 20.0:
 		return int(round(v))
@@ -546,7 +573,8 @@ func suggested_price(inst: Dictionary, source: String) -> int:
 		if bool(inst.get("authentic", true)):
 			p = mini(p, maxi(1, int(round(mv * 0.5))))
 		return p
-	return maxi(1, _nice(mv * float(prof.markup)))
+	# rw4: dealers read the Gazette: a share of this week's trend shows on their tags (not the thrift's)
+	return maxi(1, _nice(mv * float(prof.markup) * trend_factor(inst, "buy")))
 
 func _as_genuine(inst: Dictionary) -> Dictionary:
 	var g := inst.duplicate()

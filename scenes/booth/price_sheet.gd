@@ -1,7 +1,9 @@
 extends PModal
 ## Price sheet for one piece: art, condition, what you know it's worth, the notebook's observed prices,
 ## and the hanging price tag you set with −/+ and quick buttons (Market, +10%, −10%).
-## closed(result) -> {"action": "done"|"take_down"|"display"|"swapline"|"", "price": int}
+## closed(result) -> {"action": "done"|"take_down"|"display"|"swapline"|"", "price": int, "auto": bool}
+## ("auto": the tag is this week's market, from the Market button or an untouched auto tag, so Monday's
+## re-tag may move it; rw4)
 
 const BL := preload("res://scenes/booth/booth_logic.gd")
 const SA := preload("res://scenes/booth/stock_age.gd")
@@ -10,6 +12,8 @@ var inst: Dictionary = {}
 var on_display := false
 var can_display := true
 var price := 0
+## rw4: the tag on the sheet is the market's (Market button / untouched auto tag), not one set by hand
+var _auto := false
 var _tag: PriceTag
 var _profit: Label
 var _ratio: Label
@@ -21,6 +25,7 @@ func _init() -> void:
 
 func _build() -> void:
 	price = BL.ask_of(inst)
+	_auto = bool(inst.get("tag_auto", false)) or int(inst.get("ask_price", 0)) <= 0
 	var def: Dictionary = ItemDB.get_def(str(inst.id))
 	var kv: Dictionary = BL.known_value(inst)
 	var top := HBoxContainer.new()
@@ -79,6 +84,10 @@ func _build() -> void:
 	var age_t := shelf_note(inst, on_display)
 	if age_t != "":
 		t += "\n" + age_t
+	var tr_t := trend_note(inst)
+	# a stale piece in a hot week already says so on its shelf line
+	if tr_t != "" and age_t.find("hot this week") < 0 and age_t.find("Hot this week") < 0:
+		t += "\n" + tr_t
 	know.text = t
 	col.add_child(know)
 	# notebook hint (handwritten slip)
@@ -129,7 +138,8 @@ func _build() -> void:
 	qrow.add_theme_constant_override("separation", 8)
 	var bm := BrassButton.make("Market", "sage", 136, 64)
 	bm.font_size = 19
-	bm.pressed.connect(func(): _set_price(int(kv.value)))
+	# rw4: "Market" means this week's market (the Gazette's hot / cold categories move it)
+	bm.pressed.connect(func(): _set_price(week_market(inst, int(kv.value)), true))
 	var bp := BrassButton.make("+10%", "paper", 104, 64)
 	bp.font_size = 19
 	bp.pressed.connect(func(): _set_price(BL.nice(price * 1.1)))
@@ -154,44 +164,54 @@ func _build() -> void:
 	if on_display:
 		var td := BrassButton.make("Take down", "wood", 200, 66)
 		td.icon_name = "back"
-		td.pressed.connect(func(): close({"action": "take_down", "price": price}))
+		td.pressed.connect(func(): close(_res("take_down")))
 		arow.add_child(td)
 	else:
 		if can_display:
 			var dp := BrassButton.make("Put on display", "sage", 240, 66)
 			dp.icon_name = "home"
-			dp.pressed.connect(func(): close({"action": "display", "price": price}))
+			dp.pressed.connect(func(): close(_res("display")))
 			arow.add_child(dp)
 		var sw := BrassButton.make("List on Swapline", "rose", 250, 66)
 		sw.icon_name = "tag"
-		sw.pressed.connect(func(): close({"action": "swapline", "price": price}))
+		sw.pressed.connect(func(): close(_res("swapline")))
 		arow.add_child(sw)
 	var ok := BrassButton.make("Done", "teal", 170, 66)
 	ok.icon_name = "check"
-	ok.pressed.connect(func(): close({"action": "done", "price": price}))
+	ok.pressed.connect(func(): close(_res("done")))
 	arow.add_child(ok)
-	_set_price(price)
-	dismiss_result = {"action": "done", "price": price}
+	_set_price(price, _auto)
 
-func _set_price(p: int) -> void:
+func _res(action: String) -> Dictionary:
+	return {"action": action, "price": price, "auto": _auto}
+
+## `auto`: the new tag is this week's market (the Market button); any other change makes it yours.
+func _set_price(p: int, auto := false) -> void:
 	price = maxi(1, p)
-	dismiss_result = {"action": "done", "price": price}
+	_auto = auto
+	dismiss_result = _res("done")
 	if _tag:
 		_tag.price = price
 		_tag._kick = 0.6
 	var kv: Dictionary = BL.known_value(inst)
 	var r := float(price) / float(maxi(1, int(kv.value)))
+	# rw4: in a week the piece is in the news, the % and the word are against this week's market
+	var tf := ItemDB.trend_factor(inst)
+	var rw := r / tf
 	var word := "about market"
-	if r > 1.45:
+	if rw > 1.45:
 		word = "steep — folks will balk"
-	elif r > 1.15:
+	elif rw > 1.15:
 		word = "on the high side"
-	elif r < 0.75:
+	elif rw < 0.75:
 		word = "a real bargain"
-	elif r < 0.92:
+	elif rw < 0.92:
 		word = "a little under market"
 	if _ratio:
-		_ratio.text = "%d%% of %s · %s" % [int(round(r * 100)), "estimate" if str(kv.src) == "appraised" else "guide", word]
+		if is_equal_approx(tf, 1.0):
+			_ratio.text = "%d%% of %s · %s" % [int(round(r * 100)), "estimate" if str(kv.src) == "appraised" else "guide", word]
+		else:
+			_ratio.text = "%d%% of this week's market (%s) · %s" % [int(round(rw * 100)), Palette.money_str(week_market(inst, int(kv.value))), word]
 	var paid := int(inst.get("paid", 0))
 	if _profit:
 		if paid > 0:
@@ -210,6 +230,22 @@ static func open(it: Dictionary, displayed: bool, displayable := true) -> Dictio
 	var res = await m.closed
 	return res if typeof(res) == TYPE_DICTIONARY else {"action": "", "price": -1}
 
+## rw4: what the guide / estimate comes to in this week's market.
+static func week_market(it: Dictionary, kv_value: int) -> int:
+	var f := ItemDB.trend_factor(it)
+	return kv_value if is_equal_approx(f, 1.0) else maxi(1, BL.nice(float(kv_value) * f))
+
+## rw4: this week's market trend for the piece, as a line for the sheet ("" if it's not in the news).
+static func trend_note(it: Dictionary) -> String:
+	var MT = load("res://scenes/hub/market_trends.gd")
+	var t: Dictionary = MT.current()
+	match str(MT.heat(it)):
+		"up":
+			return "[color=#3f7a45][b]Hot this week[/b] · the Gazette says buyers pay about %d%% more[/color]" % int(t.up_pct)
+		"down":
+			return "[color=#b0493a][b]Cold this week[/b] · buyers pay about %d%% less; it'll pass[/color]" % int(t.down_pct)
+	return ""
+
 ## rw3: how long it's been on the shelf (or resting), as a line for the sheet ("" if nothing to say).
 static func shelf_note(it: Dictionary, shown: bool) -> String:
 	if shown:
@@ -218,6 +254,12 @@ static func shelf_note(it: Dictionary, shown: bool) -> String:
 			"new":
 				return "[color=#2f6f73][b]New arrival[/b] · %s: catches the eye[/color]" % ("out today" if a == 0 else "out since yesterday")
 			"stale":
+				# rw4: in a hot week the market comes to you: re-tag at market before cutting
+				var MT = load("res://scenes/hub/market_trends.gd")
+				if str(MT.heat(it)) == "up":
+					if BL.ask_of(it) < BL.default_ask(it):
+						return "[color=#7a5c48][b]Stale[/b] · on the shelf %d days. [color=#3f7a45][b]Hot this week:[/b] re-tag at market (the Market button) before you cut.[/color][/color]" % a
+					return "[color=#7a5c48][b]Stale[/b] · on the shelf %d days, though it's hot this week and tagged at market: give it a day or two before you cut.[/color]" % a
 				return "[color=#7a5c48][b]Stale[/b] · on the shelf %d days. Cut the tag 10%%+, list it, or rest it.[/color]" % a
 		return "[color=#7a6658]On the shelf %d day%s · stale in %d[/color]" % [a, "" if a == 1 else "s", SA.days_to_stale(it)]
 	var r := SA.rest_left(it)

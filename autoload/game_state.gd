@@ -47,6 +47,8 @@ extends Node
 ##                                        and on every thrift trip in week one
 ##   book_worth() ; pace() -> {known, per_day, to_rent, cash_at_rent, rent, short}   hub "At this pace"
 ##   give_starter_stock()                 Rosalind's six unpriced pieces (intro hook `starter_stock`)
+##   market (rw4)                         weekly trends: seed, the weeks read so far, card_week (see
+##                                        scenes/hub/market_trends.gd; prices via ItemDB.trend_factor)
 ##   PARTIAL_RENT_FLOAT                   a short rent night takes the till down to $40, the rest is owed
 
 signal money_changed(v: int)
@@ -110,6 +112,9 @@ var foot_traffic: Dictionary = {}
 ## Dot minding the booth while you're away (rw2): {on:bool, day:int, upto:int (minute settled to),
 ## log:{sales, walkouts, visitors, asked, from_day, from, to_day, to}} — see scenes/booth/dot_minder.gd.
 var dot_minding: Dictionary = {}
+## Weekly market trends (rw4): {seed:int, weeks:{"<week>": {up, down, up_pct, down_pct, up_reason,
+## down_reason}}, card_week:int (last week whose Gazette card was shown)} — see scenes/hub/market_trends.gd.
+var market: Dictionary = {}
 ## True while you run a booth shift yourself (not saved): Dot has nothing to mind then.
 var tending_booth := false
 var _dm: GDScript = null
@@ -179,6 +184,9 @@ func new_game() -> void:
 	pending_events = []
 	foot_traffic = {}
 	dot_minding = {}
+	# rw4: each save gets its own run of market trends; under the test/screenshot harness a fixed seed
+	# keeps the sims repeatable
+	market = {"seed": (randi() % 1000000007) if autosave_enabled else 20261217}
 	tending_booth = false
 	_uid_counter = 0
 	rng.seed = 1337
@@ -1136,7 +1144,8 @@ func todays_call() -> Dictionary:
 			var item := _buyer_pick(cats)
 			var want_buy := not item.is_empty() and (first or day % 2 == 0 or r.randf() < 0.35)
 			if want_buy:
-				var offer := ItemDB._nice(ItemDB.market_value(item) * 1.3)
+				# rw4: a collector pays by this week's market (the Gazette's hot / cold categories)
+				var offer := ItemDB._nice(ItemDB.market_value(item) * 1.3 * ItemDB.trend_factor(item, "sell"))
 				out = {"day": day, "kind": "buyer", "branch": br, "uid": str(item.uid), "price": offer, "done": false,
 					"line": r.randi() % maxi(1, (cd.get("buy", [""]) as Array).size())}
 			else:
@@ -1144,7 +1153,8 @@ func todays_call() -> Dictionary:
 				if not inst.is_empty():
 					inst["authentic"] = true
 					inst["dirt"] = mini(int(inst.get("dirt", 30)), 40)
-					var price := ItemDB._nice(ItemDB.market_value(inst) * 0.68)
+					# rw4: a picker reads the paper like the dealers do (a share of the trend on the price)
+					var price := ItemDB._nice(ItemDB.market_value(inst) * 0.68 * ItemDB.trend_factor(inst, "buy"))
 					out = {"day": day, "kind": "picker", "branch": br, "inst": inst, "price": price, "done": false}
 	if out.is_empty():
 		out = {"day": day, "kind": "", "done": true}
@@ -1503,7 +1513,7 @@ func _to_dict() -> Dictionary:
 		"decor": decor, "decor_owned": decor_owned, "notebook": notebook, "workshop_jobs": workshop_jobs,
 		"listings": listings, "ledger": ledger, "stats": stats, "rent_log": rent_log, "rent_owed": rent_owed,
 		"rent_strikes": rent_strikes, "rent_grace_until": rent_grace_until, "perk_points_spent": perk_points_spent,
-		"acquired_log": acquired_log, "pending_events": pending_events, "foot_traffic": foot_traffic, "dot_minding": dot_minding, "uid": _uid_counter, "seed": rng.seed, "rng_state": rng.state,
+		"acquired_log": acquired_log, "pending_events": pending_events, "foot_traffic": foot_traffic, "dot_minding": dot_minding, "market": market, "uid": _uid_counter, "seed": rng.seed, "rng_state": rng.state,
 		"saved_at": Time.get_datetime_string_from_system(),
 	}
 
@@ -1596,6 +1606,9 @@ func load_game(slot: int = 0) -> bool:
 	pending_events = d.get("pending_events", [])
 	foot_traffic = d.get("foot_traffic", {}) if d.get("foot_traffic", {}) is Dictionary else {}
 	dot_minding = d.get("dot_minding", {}) if d.get("dot_minding", {}) is Dictionary else {}
+	# rw4: a save from before market trends has none: MT.seed_of() gives it a seed from its run id, and
+	# this week's Gazette card shows on the next morning at the hub
+	market = d.get("market", {}) if d.get("market", {}) is Dictionary else {}
 	tending_booth = false
 	# a save from before fresh and stale stock (rw3) may carry rw2 shelf stamps weeks old: bring them
 	# up to the day before yesterday at the earliest, once, so nothing loads stale out of the blue

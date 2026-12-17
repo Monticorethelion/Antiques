@@ -38,7 +38,8 @@ static func fee_for(price: int) -> int:
 	return maxi(2, int(ceil(price * fee_rate())))
 
 static func suggested(inst: Dictionary) -> int:
-	return BL.nice(float(BL.known_value(inst).value) * 0.95)
+	# rw4: the suggested listing price follows this week's market like the booth's auto tag
+	return BL.nice(float(BL.known_value(inst).value) * 0.95 * ItemDB.trend_factor(inst))
 
 static func active() -> Array:
 	var out: Array = []
@@ -74,18 +75,35 @@ static func list_item(inst: Dictionary, price: int) -> Dictionary:
 	var l := {"lid": "L%d_%s" % [now, str(inst.uid)], "uid": str(inst.uid), "id": str(inst.id), "price": price, "fee": fee,
 		"listed_at": now, "last_check": now, "views": 0, "watchers": 0, "sold": false, "closed": false, "threads": [],
 		"seed": absi(str(inst.uid).hash()) % 100000}
+	# rw4: listed at the suggestion (or at the piece's market tag): Monday's re-tag may move it
+	var auto := price == suggested(inst) or (bool(inst.get("tag_auto", false)) and price == int(inst.get("ask_price", 0)))
+	if auto:
+		l["auto"] = true
 	inst["ask_price"] = price
+	if auto:
+		inst["tag_auto"] = true
+	else:
+		inst.erase("tag_auto")
 	GameState.listings.append(l)
 	return l
 
 static func delist(l: Dictionary) -> void:
 	l.closed = true
 
-static func reprice(l: Dictionary, price: int) -> void:
+## `auto`: the new price is this week's suggestion (Monday's re-tag); otherwise it's yours from now on.
+static func reprice(l: Dictionary, price: int, auto := false) -> void:
 	l.price = price
+	if auto:
+		l["auto"] = true
+	else:
+		l.erase("auto")
 	var it: Dictionary = GameState.get_item(str(l.uid))
 	if not it.is_empty():
 		it["ask_price"] = price
+		if auto:
+			it["tag_auto"] = true
+		else:
+			it.erase("tag_auto")
 
 static func unread_count() -> int:
 	var n := 0
@@ -121,7 +139,7 @@ static func catch_up() -> int:
 	return news
 
 static func _attract(l: Dictionary, it: Dictionary) -> float:
-	var mv := float(maxi(1, ItemDB.market_value(it)))
+	var mv := float(maxi(1, ItemDB.street_value(it)))
 	return clampf(mv / float(maxi(1, int(l.price))), 0.25, 1.8)
 
 static func _tick(l: Dictionary, it: Dictionary, at: int, r: RandomNumberGenerator) -> int:
@@ -160,7 +178,7 @@ static func _tick(l: Dictionary, it: Dictionary, at: int, r: RandomNumberGenerat
 	return news
 
 static func _new_thread(l: Dictionary, it: Dictionary, at: int, r: RandomNumberGenerator, a: float) -> void:
-	var mv := float(maxi(1, ItemDB.market_value(it)))
+	var mv := float(maxi(1, ItemDB.street_value(it)))
 	var price := float(l.price)
 	var w_ask := 0.28
 	var w_low := 0.36 * clampf(price / mv, 0.6, 1.6)
@@ -241,7 +259,7 @@ static func counter(l: Dictionary, t: Dictionary, amount: int) -> void:
 static func _buyer_reply(l: Dictionary, it: Dictionary, t: Dictionary, at: int, r: RandomNumberGenerator) -> int:
 	if str(t.state) == "asked":
 		# they make an offer now
-		var mv := float(maxi(1, ItemDB.market_value(it)))
+		var mv := float(maxi(1, ItemDB.street_value(it)))
 		var serious := r.randf() < 0.6
 		var amt := BL.round_offer(minf(float(l.price), mv * (r.randf_range(0.78, 0.95) if serious else r.randf_range(0.4, 0.62))))
 		t.amount = maxi(1, amt)

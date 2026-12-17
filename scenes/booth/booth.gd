@@ -310,8 +310,7 @@ func _draw_dress_front() -> void:
 	Dress.draw_front(dress_front, dress, Time.get_ticks_msec() / 1000.0)
 
 func _add_item_node(i: int, it: Dictionary) -> BoothItem:
-	if int(it.get("ask_price", 0)) <= 0:
-		it.ask_price = BL.default_ask(it)
+	BL.auto_tag(it)
 	var n := BoothItem.new()
 	n.setup(i, it)
 	item_layer.add_child(n)
@@ -397,8 +396,7 @@ func fill_shelves() -> void:
 	for pl in plan.placed:
 		var it: Dictionary = GameState.get_item(str(pl[1]))
 		GameState.booth[int(pl[0])] = str(pl[1])
-		if int(it.get("ask_price", 0)) <= 0:
-			it.ask_price = BL.default_ask(it)
+		BL.auto_tag(it)
 		n += 1
 	if n == 0:
 		BL.note("Nothing in the stockroom fits the open spots." + (" (Pieces kept for requests stay put.)" if n_held > 0 else "")
@@ -803,8 +801,7 @@ func place(uid: String, s: int) -> bool:
 	elif from >= 0:
 		GameState.booth[from] = ""
 	GameState.booth[s] = uid
-	if int(it.get("ask_price", 0)) <= 0:
-		it.ask_price = BL.default_ask(it)
+	BL.auto_tag(it)
 	_refresh_all()
 	if items.has(s):
 		items[s].pop()
@@ -878,6 +875,12 @@ func open_price(uid: String) -> void:
 	var res: Dictionary = await PriceSheet.open(it, shown, can)
 	if int(res.get("price", -1)) > 0:
 		it.ask_price = int(res.get("price", 0))
+		# rw4: a tag left at this week's market (the Market button, or untouched auto tag) follows the
+		# market each Monday; a hand-set tag stays put
+		if bool(res.get("auto", false)):
+			it["tag_auto"] = true
+		else:
+			it.erase("tag_auto")
 		# rw3: a real mark-down on a stale piece freshens it up for another week
 		if shown and SA.note_price_change(it, old_ask, int(it.ask_price)):
 			BL.note("Reduced! %s won't count as stale for another week." % ItemDB.display_name(it), "good", "tag")

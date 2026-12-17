@@ -65,9 +65,10 @@ static func stamp(d: int) -> void:
 					and GameState.day - int(it["off_shelf_day"]) < REST_DAYS
 				it["shelved_day"] = mini(int(it["was_shelved_day"]), d) if back else d
 				if not back:
-					# back up as a new arrival: an old mark-down is history
+					# back up as a new arrival: an old mark-down is history, and so is its lowest tag
 					it.erase("marked_down_day")
 					it.erase("marked_down_price")
+					it.erase("shelf_low")
 				it.erase("off_shelf_day")
 				it.erase("was_shelved_day")
 		elif it.has("shelved_day"):
@@ -119,9 +120,19 @@ static func is_stale(it: Dictionary, d: int = -1) -> bool:
 ## new tag whenever the player changes one.
 ## A mark-down counts from the lower of the old tag and the last marked-down price, so raising a
 ## tag and cutting it back to where it was buys nothing.
+##
+## rw4: it also counts from the lowest tag the piece had on this stay on the shelf before a raise
+## (`shelf_low`, kept by note_tag), so raising a tag in a hot week and cutting it once it's stale
+## isn't a mark-down.
 static func note_price_change(it: Dictionary, old_price: int, new_price: int) -> bool:
 	if new_price <= 0:
 		return false
+	var ok := _markdown(it, old_price, new_price)
+	if new_price > old_price:
+		note_tag(it, old_price)
+	return ok
+
+static func _markdown(it: Dictionary, old_price: int, new_price: int) -> bool:
 	# raised back above a mark-down: the mark-down no longer holds
 	if it.has("marked_down_price") and new_price > int(it["marked_down_price"]):
 		it.erase("marked_down_day")
@@ -130,11 +141,30 @@ static func note_price_change(it: Dictionary, old_price: int, new_price: int) ->
 	var ref := old_price
 	if it.has("marked_down_price"):
 		ref = mini(ref, int(it["marked_down_price"]))
+	if it.has("shelf_low"):
+		ref = mini(ref, int(it["shelf_low"]))
 	if new_price > markdown_price(ref):
 		return false
 	it["marked_down_day"] = GameState.day
 	it["marked_down_price"] = new_price
 	return true
+
+## rw4: keeps `shelf_low`, the lowest tag a piece on show had before a tag was RAISED on this stay
+## on the shelf (by hand, or by Monday's re-tag), so a cut after a raise is measured from where the
+## tag was. Cleared when the piece comes back up as a new arrival (stamp()).
+static func note_tag(it: Dictionary, price: int) -> void:
+	if not it.has("shelved_day") or price <= 0:
+		return
+	it["shelf_low"] = mini(int(it.get("shelf_low", price)), price)
+
+## rw4: Monday's re-tag moved a tag to this week's market (scenes/booth/retag.gd). The market moving
+## isn't the player raising a marked-down tag, so a mark-down that holds keeps holding at the new tag;
+## the lowest tag (shelf_low) still counts for any later cut.
+static func note_retag(it: Dictionary, old_price: int, new_price: int) -> void:
+	if new_price > old_price:
+		note_tag(it, old_price)
+	if it.has("marked_down_day") and it.has("marked_down_price") and old_price <= int(it["marked_down_price"]):
+		it["marked_down_price"] = maxi(int(it["marked_down_price"]), new_price)
 
 ## The tag after a MARKDOWN cut of `price`, rounded DOWN to a tidy figure (the price sheet's −10%
 ## button), so it's always a real 10%+ cut: $105 -> $90, $115 -> $100, $175 -> $155, $14 -> $12.
