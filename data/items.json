@@ -2171,7 +2171,8 @@
    "workshop_minutes": 60,
    "material": "paper",
    "added": 9,
-   "loot": false
+   "loot": false,
+   "keepsake": true
   }
  }
 }

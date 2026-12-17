@@ -12,27 +12,33 @@ extends RefCounted
 ##    stealing. The authored races keep their own scripts: the cake stand on the hill (w6, June's counter)
 ##    and Unit 31C (the finale) only get a line and a countdown here (story_clock), never a second script.
 ## 2. Her price (price_now): what she set when she got it (entry.v_base) climbs VCLIMB a week while she
-##    holds it, up to LC.ceiling; in a "quiet month" (bad_month(): weeks 8, 14, 20...; the Gazette says
-##    "Thorne Fine Antiques had a quiet month") it dips VDIP, but never under 1.2x what you sold it for,
-##    nor under what she paid (plus a little: a move never makes a piece cheaper).
-## 3. Cashless ways back (cashless(), listed by LC.routes after the buy-back; price 0), each through
-##    LC.recover (the registry's gate takes the piece in as the genuine one) and each at most ONCE per
-##    piece (entry.free_back: a piece that came back free and was sold again is only ever for sale), and
-##    never for a piece you sold yourself (entry.sold_for > 0: you had your price; buying it back costs at
-##    least 1.2x that), so no sale-and-win-back loop pays:
-##      trade   Agnes Thorne's sketchbook (not Larkspur: paper, her hand). A side hunt: Dot's word (beat
-##              rw9_sketchbook_dot) -> June's note: the Bellweather cottage (rw9_sketchbook_june) -> the
-##              Gazette names the sale -> found at a Bellweather estate sale (Fri/Sat, family rotation), or
-##              Marisol keeps it back for you at any sale after SK_KEPT days, or drops it at the booth
-##              after SK_DROP days. Traded for one piece of your choice (flags.sk_stage 4).
-##      wager   the dealer's wager at Pellerin's: Gus's unlisted lot, both of you appraise it (the
-##              workshop's loupe game), closest to his paperwork wins. Once a week (flags.v9_wager_week);
-##              losing costs the room's coffee ($20, if you have it) and her pride; each loss in a row
-##              loosens her (she plays it fast and loose when she's winning), so it's never hopeless.
+##    holds it, up to LC.ceiling. Her spending moves it: for DIP_DAYS after she pays out for a piece (any
+##    piece reaching her: note_purchase), she's short of cash and her prices dip VDIP (the Gazette: "Thorne
+##    Fine Antiques had a quiet month, and Vivian has just paid out for..."), never under 1.2x what you sold
+##    it for, nor under what she paid (plus a little: a move never makes a piece cheaper). Letting her take
+##    one piece can make the others cheaper for a week: the clock is a decision.
+## 3. Ways back from her. Getting there first is always the cheapest: every way back from Vivian that costs
+##    money costs more than the holder she bought from was asking (her price, or the wager's deal at what
+##    she paid plus WIN_MARKUP, plus any stakes lost). Never for a piece you sold yourself (entry.sold_for
+##    > 0: you had your price, buying it back costs at least 1.2x that), so no sale-and-win-back loop pays:
+##      trade   Agnes Thorne's sketchbook (not Larkspur: paper, her hand; a keepsake you can't sell). A
+##              side hunt: Dot's word (beat rw9_sketchbook_dot) -> June's note: the Bellweather cottage
+##              (rw9_sketchbook_june) -> the Gazette names the sale -> found at a Bellweather estate sale
+##              (Fri/Sat, family rotation; turned down, Marisol keeps it back for the next sale), or kept
+##              back at any sale after SK_KEPT days, or dropped at the mall after SK_DROP days ($25, owed
+##              if you're short). Traded for one piece of your choice (flags.sk_stage 4). Free, once.
+##      wager   the dealer's wager at Pellerin's, once a week: you stake STAKE_SHARE of her price in cash or
+##              stock (she keeps it if she wins), look at Gus's unlisted lot under the loupe (the workshop's
+##              appraise game), then write a figure: one of four brackets on Gus's sheet, your notes beside
+##              them (a careful look narrows your notes; a copy you didn't catch pulls them off the sheet).
+##              Closest to Gus's paperwork wins. Win: she sells the piece at what she paid plus WIN_MARKUP
+##              (entry.v_deal: pay now or later). Lose: the stake, and she loosens (LOSS_SLACK a loss).
 ##      proof   her window creamer (a gift-shop copy with Agnes's name on the card). Dot points it out
 ##              (beat rw9_dot_window); with appraisal evidence (any Larkspur piece or copy under your loupe)
-##              you tell her, quietly, and she deals: one piece. Once.
+##              you tell her, quietly: she lets one piece go, free. Told in front of the gate: she keeps her
+##              word coldly (the piece at what she paid, the deal price) and likes you less. Once.
 ##      partner the w9 partnership (vivian_ally): one piece for the case with both names on it. Once.
+##    trade / proof / partner go through LC.recover at 0 (entry.free_back: each piece at most once).
 ##    Vivian's table (table(), once a week at Pellerin's) offers all of it: buy, trade, wager, proof,
 ##    partner. The notebook writes her asks per piece (asks_lines()).
 
@@ -40,26 +46,41 @@ const LK := preload("res://autoload/larkspur.gd")
 const EData := preload("res://scenes/venues/estate/estate_data.gd")
 
 ## Days Vivian takes to reach a piece once it's with a holder of this kind (0 = she doesn't race it).
+## Long enough that a holder's own move often comes first (the chains play out: Lucía, the city buyer,
+## June's back room), short enough that she's a real deadline. No clock on the man in the Panama hat
+## (the design sends him to Hartwell's, step 20).
 const VCLOCK := {
-	"customer": [8, 12], "june": [8, 11], "reyes_family": [9, 13], "reyes_cousin": [7, 10],
-	"swapline": [7, 10], "city_buyer": [7, 10], "collector": [6, 9], "panama_dealer": [5, 8], "other": [5, 8],
+	"customer": [10, 18], "june": [11, 18], "reyes_family": [9, 15], "reyes_cousin": [9, 16],
+	"swapline": [6, 11], "city_buyer": [9, 16], "collector": [8, 14], "other": [7, 12],
 }
 ## Her price climbs this share of what she set a week while she holds a piece.
 const VCLIMB := 0.05
-## A quiet month: her prices dip by this share (never under the floor).
+## Short of cash: for DIP_DAYS after she pays out for a piece (any piece reaching her is a purchase) her
+## prices dip by this share (never under the floor). The Gazette says so.
 const VDIP := 0.8
-const BAD_FIRST := 8
-const BAD_EVERY := 6
-## The sketchbook hunt: Marisol keeps it back for you after this many days of June's note; drops it at
-## your booth after SK_DROP.
+const DIP_DAYS := 10
+## The sketchbook hunt: Marisol keeps it back for you after this many days of June's note (or at once if
+## you turned the box down); drops it at your booth after SK_DROP.
 const SK_KEPT := 21
 const SK_DROP := 35
 const SK_PRICE := 25
-## The dealer's wager: Vivian's eye, her tools, her coffee.
+## The dealer's wager: Vivian's eye, her tools.
 const V_SKILL := 0.72
 const V_TOOLS := 2
-const COFFEE := 20
+## Each loss in a row loosens her ("winning makes her sloppy").
 const LOSS_SLACK := 0.35
+## Your stake: this share of her price today, in cash or in stock of that book value (she keeps it if
+## she wins).
+const STAKE_SHARE := 0.4
+## Win, and she sells it at what she paid for it plus this (her trouble). Never a gift: letting her take a
+## piece always costs more than getting there first.
+const WIN_MARKUP := 1.1
+## What she paid where the story put a piece in her hands without a holder's price (the sugar bowl you
+## sold her in week two, June's counter in week six, her bid on Unit 31C...).
+const STORY_PAID := {"larkspur_teapot": 640, "larkspur_creamer": 400, "larkspur_sugar_bowl": 650,
+	"larkspur_cake_stand": 620, "larkspur_vase": 1000}
+## Gus's sheet for his lot: four brackets, these multiples of his house estimate.
+const BRACKETS := [0.7, 0.85, 1.0, 1.15, 1.3]
 
 const SKETCHBOOK := "agnes_sketchbook"
 
@@ -88,18 +109,23 @@ static func clock_days(id: String, who: String, moves: int) -> int:
 	return int(h[0]) + s % (int(h[1]) - int(h[0]) + 1)
 
 ## lark_chains.plan(): fold her clock into the chain. Returns [next, next_at] (maybe unchanged).
+## Her clock starts when the holder got the piece, or (an older save re-planned on load: entry.v_from)
+## today, so a save never wakes up to find she's already there.
 static func fold(id: String, who: String, moves: int, nx: String, at: int) -> Array:
 	var e := LK.entry(id)
-	e["v_clock"] = nx == "vivian"
+	e["v_clock"] = nx == "vivian"   # she's the next stop (racing you to it)
+	e["v_beat"] = false             # ...and her clock beat the holder's own move
 	e["v_told"] = 0
 	if nx == "" or LC().kind_of(who) == "vivian":
 		return [nx, at]
 	var vd := clock_days(id, who, moves)
 	if vd <= 0:
 		return [nx, at]
-	var vat := int(e.get("since", GameState.day)) + vd
+	var start := maxi(int(e.get("since", GameState.day)), int(e.get("v_from", 0)))
+	var vat := start + vd
 	if vat < at:
 		e["v_clock"] = true
+		e["v_beat"] = true
 		return ["vivian", vat]
 	return [nx, at]
 
@@ -123,9 +149,11 @@ static func clock_line(id: String) -> String:
 	if at <= 0:
 		return ""
 	var left := maxi(0, at - GameState.day)
+	var p := int(LK.entry(id).get("price", 0))
+	var cost := (" %s now; hers will cost more." % Palette.money_str(p)) if p > 0 else ""
 	if left <= 3:
-		return "Vivian's been asking after it: any day now, unless I get there first."
-	return "Vivian's been asking after it: %s before she has it, unless I get there first." % days_word(left)
+		return "Vivian's been asking after it: any day now, unless I get there first.%s" % cost
+	return "Vivian's been asking after it: %s before she has it, unless I get there first.%s" % [days_word(left), cost]
 
 ## The authored races (one line and a countdown, never a second script): the cake stand on the hill
 ## (w6: June's counter, days 38-41) and Unit 31C (the finale, day 83). {} when none.
@@ -148,16 +176,39 @@ static func story_clock(id: String) -> Dictionary:
 # =============================================================================================
 # 2. Her price
 # =============================================================================================
-static func bad_month(w := -1) -> bool:
-	if w < 0:
-		w = week()
-	return w >= BAD_FIRST and (w - BAD_FIRST) % BAD_EVERY == 0
+## The day she last paid out for a piece (any piece reaching her is a purchase: lark_chains.plan calls
+## note_purchase), and which.
+static func spent_day() -> int:
+	return int(f().get("v9_spent_day", 0))
+
+static func note_purchase(id: String, d: int) -> void:
+	if d >= spent_day():
+		f()["v9_spent_day"] = d
+		f()["v9_spent_id"] = id
+
+## She's just paid out for a piece: short of cash for DIP_DAYS, and pricing to move.
+static func short_of_cash(d := -1) -> bool:
+	if d < 0:
+		d = GameState.day
+	var s := spent_day()
+	return s > 0 and d >= s and d < s + DIP_DAYS
+
+## Her prices are down on this piece today: she's short of cash, and it isn't the piece she just paid
+## out for (she won't sell that one at a loss the week she bought it).
+static func dipped(id: String) -> bool:
+	if not short_of_cash():
+		return false
+	return not (str(f().get("v9_spent_id", "")) == id and int(LK.entry(id).get("since", -1)) == spent_day())
+
+## Kept for old callers: "a quiet month" is now her real spending (short_of_cash).
+static func bad_month(_w := -1) -> bool:
+	return short_of_cash()
 
 ## Never under 1.2x what you sold it for, nor under what she paid (plus a little).
 static func floor_price(id: String) -> int:
 	var e := LK.entry(id)
 	var fl := _r10(float(e.get("sold_for", 0)) * LC().HOLDER_MARGIN)
-	var hp := int(e.get("holder_paid", 0))
+	var hp := her_cost(id)
 	if hp > 0:
 		fl = maxi(fl, maxi(_r10(hp * 1.05), hp + 10))
 	return mini(fl, LC().ceiling(id))
@@ -174,16 +225,63 @@ static func price_now(id: String) -> int:
 	var weeks := maxi(0, (GameState.day - int(e.get("since", GameState.day))) / 7)
 	var p := mini(_r10(base * (1.0 + VCLIMB * weeks)), LC().ceiling(id))
 	p = maxi(p, mini(base, LC().ceiling(id)))
-	if bad_month():
+	if dipped(id):
 		p = mini(p, maxi(_r10(p * VDIP), floor_price(id)))
+	var deal := int(e.get("v_deal", 0))
+	if deal > 0:
+		p = mini(p, deal)
 	return p
 
 ## The price she started at (for "up $X since she got it").
 static func base_price(id: String) -> int:
 	return int(LK.entry(id).get("v_base", 0))
 
+## What she paid for it: the last holder's price, what you sold it to her for, or the story's figure.
+static func her_cost(id: String) -> int:
+	var e := LK.entry(id)
+	var hp := int(e.get("holder_paid", 0))
+	if hp <= 0:
+		hp = int(e.get("sold_for", 0))
+	return hp if hp > 0 else int(STORY_PAID.get(id, 600))
+
+## A win at her wager (or the proof told in public): she sells at what she paid plus her trouble. Never
+## more than her price today.
+static func deal_quote(id: String) -> int:
+	var d := int(LK.entry(id).get("v_deal", 0))
+	if d > 0:
+		return d
+	var p := price_now(id)
+	var q := _r10(her_cost(id) * WIN_MARKUP)
+	return mini(q, p) if p > 0 else q
+
+static func has_deal(id: String) -> bool:
+	return int(LK.entry(id).get("v_deal", 0)) > 0
+
+## Locks the deal price on a piece (it waits on her table at that price until you pay).
+static func set_deal(id: String) -> int:
+	var q := deal_quote(id)
+	LK.entry(id)["v_deal"] = q
+	f()["v9_deal"] = q
+	if GameState.money >= q:
+		f()["v9_deal_afford"] = 1
+	else:
+		f().erase("v9_deal_afford")
+	return q
+
+## Pays the deal (VN: call rw9 pay_deal): through LC.recover at her price today (the deal or less).
+static func pay_deal(id: String) -> Dictionary:
+	if not vivian_holds(id):
+		return {}
+	var p := price_now(id)
+	if GameState.money < p:
+		return {}
+	var inst: Dictionary = LC().recover(id, p, "auction")
+	if not inst.is_empty():
+		inst["provenance"] = "Bought back from Vivian Thorne at what she paid for it: the dealer's wager at Pellerin's. The real one."
+	return inst
+
 # =============================================================================================
-# 3. Cashless ways back
+# 3. The ways back
 # =============================================================================================
 static func vivian_holds(id: String) -> bool:
 	return LK.state(id) == "elsewhere" and LC().kind_of(LK.holder(id)) == "vivian"
@@ -193,7 +291,7 @@ static func free_used(id: String) -> bool:
 	return int(LK.entry(id).get("free_back", 0)) > 0
 
 ## A piece you sold yourself (for money: entry.sold_for) gets no favours: you had your price, now you
-## pay hers. (Otherwise selling a piece high and winning it back free would be a profit.)
+## pay hers. (Otherwise selling a piece high and winning it back would be a profit.)
 static func sold_by_you(id: String) -> bool:
 	return int(LK.entry(id).get("sold_for", 0)) > 0
 
@@ -219,11 +317,95 @@ static func sk_stage() -> int:
 static func can_trade(id: String) -> bool:
 	return eligible(id) and not sketchbook().is_empty()
 
+# ---------------------------------------------------------------------------------------- the stake
+## Your cash stake on a piece: STAKE_SHARE of her price today.
+static func stake_cash(id: String) -> int:
+	return maxi(10, _r10(price_now(id) * STAKE_SHARE))
+
+## Stock she'd take as a stake: yours to lose (not a story piece, a keepsake, Larkspur, on the bench or
+## listed on Swapline).
+static func stake_candidates() -> Array:
+	var out: Array = []
+	var BL = load("res://scenes/booth/booth_logic.gd")
+	for it in GameState.inventory:
+		if not it is Dictionary:
+			continue
+		var uid := str(it.get("uid", ""))
+		if bool(it.get("story", false)) or GameState.is_keepsake(it) or LK.is_piece(str(it.get("id", ""))) \
+				or GameState.is_on_bench(uid) or BL.is_listed(uid):
+			continue
+		out.append(it)
+	return out
+
+## The stock she'd take for a piece's stake: the cheapest single piece worth the stake, else your best
+## few (at most four) that add up to it. [] if your stock can't cover it.
+static func stake_stock(id: String) -> Array:
+	var need := stake_cash(id)
+	var c := stake_candidates()
+	c.sort_custom(func(a, b): return ItemDB.market_value(a) < ItemDB.market_value(b))
+	for it in c:
+		if ItemDB.market_value(it) >= need:
+			return [it]
+	var out: Array = []
+	var tot := 0
+	for i in range(c.size() - 1, -1, -1):
+		out.append(c[i])
+		tot += ItemDB.market_value(c[i])
+		if tot >= need:
+			return out
+		if out.size() >= 4:
+			break
+	return []
+
+static func stock_value(items: Array) -> int:
+	var t := 0
+	for it in items:
+		t += ItemDB.market_value(it)
+	return t
+
+static func stock_names(items: Array) -> String:
+	var n: Array = []
+	for it in items:
+		n.append(ItemDB.display_name(it))
+	if n.size() <= 2:
+		return " and ".join(n)
+	return "%s and %d more" % [str(n[0]), n.size() - 1]
+
+static func can_stake(id: String) -> bool:
+	return GameState.money >= stake_cash(id) or not stake_stock(id).is_empty()
+
+## Cash if you have it, else stock ({} if neither).
+static func default_stake(id: String) -> Dictionary:
+	var cash := stake_cash(id)
+	if GameState.money >= cash:
+		return {"kind": "cash", "amount": cash, "label": Palette.money_str(cash)}
+	var st := stake_stock(id)
+	if st.is_empty():
+		return {}
+	return stock_stake(st)
+
+static func stock_stake(st: Array) -> Dictionary:
+	var uids: Array = []
+	for it in st:
+		uids.append(str(it.uid))
+	return {"kind": "stock", "uids": uids, "amount": stock_value(st), "label": "the " + stock_names(st)}
+
+## Pieces she'll put up at the wager this week: eligible, no deal agreed yet, and a stake you can cover.
+static func wager_pieces(need_stake := true) -> Array:
+	var out: Array = []
+	for id in eligible_pieces():
+		if not has_deal(str(id)) and (not need_stake or can_stake(str(id))):
+			out.append(id)
+	return out
+
 static func wager_open(id: String = "") -> bool:
 	if int(f().get("v9_wager_week", 0)) == week():
 		return false
-	return eligible(id) if id != "" else not eligible_pieces().is_empty()
+	if id != "":
+		return eligible(id) and not has_deal(id)
+	return not wager_pieces().is_empty()
 
+# ------------------------------------------------------------------------------------- proof, partner
 ## You know a later copy when you see one: a Larkspur piece (or a copy) has been under your loupe, or
 ## the w7 teapot taught you the hard way.
 static func evidence() -> bool:
@@ -240,20 +422,23 @@ static func evidence() -> bool:
 			return true
 	return false
 
+## (If she holds the genuine creamer herself, the scene says so: she never put the two side by side.)
 static func can_prove(id: String) -> bool:
 	return eligible(id) and bool(f().get("lk_window_hint", false)) and not f().has("lk_proof_done") and evidence()
 
 static func can_partner(id: String) -> bool:
 	return eligible(id) and bool(f().get("vivian_ally", false)) and not f().has("lk_partner_done")
 
-const ROUTE_LABEL := {
-	"trade": "Trade her Agnes Thorne's sketchbook for it. Vivian's table, Pellerin's (Wed & Sat).",
-	"wager": "Take her dealer's wager at Pellerin's: out-appraise her on Gus's mystery lot. Once a week.",
-	"proof": "Tell her, quietly, that her window creamer is a later copy. She'll deal.",
-	"partner": "Partners: she'll lend it to the case with both names on the card.",
-}
+static func route_label(kind: String, id: String) -> String:
+	match kind:
+		"trade": return "Trade her Agnes Thorne's sketchbook for it. Vivian's table, Pellerin's (Wed & Sat)."
+		"wager": return "Her dealer's wager at Pellerin's, once a week: stake %s (or stock); win and she sells it at what she paid, %s." % [Palette.money_str(stake_cash(id)), Palette.money_str(deal_quote(id))]
+		"proof": return "Tell her, quietly, that her window creamer is a later copy. She'll deal."
+		"partner": return "Partners: she'll lend it to the case with both names on the card."
+	return ""
 
-## The cashless ways back open for a piece today ({kind, where, who, price 0, holder, label}).
+## The other ways back open for a piece today ({kind, where, who, price, holder, label}). trade / proof /
+## partner cost nothing (each once: free_back); the wager's price is what she'd sell at if you win.
 static func cashless(id: String) -> Array:
 	var out: Array = []
 	if not eligible(id):
@@ -266,17 +451,17 @@ static func cashless(id: String) -> Array:
 			"proof": ok = can_prove(id)
 			"partner": ok = can_partner(id)
 		if ok:
-			out.append({"kind": kind, "where": "auction", "who": "vivian", "price": 0, "holder": "vivian", "label": str(ROUTE_LABEL[kind])})
+			out.append({"kind": kind, "where": "auction", "who": "vivian", "price": deal_quote(id) if kind == "wager" else 0,
+				"holder": "vivian", "label": route_label(kind, id)})
 	return out
 
 const PROV := {
 	"trade": "Traded back from Vivian Thorne for Agnes Thorne's sketchbook. The real one: it never left the registry.",
-	"wager": "Won back from Vivian Thorne: the dealer's wager at Pellerin's, Gus judging. The real one.",
 	"proof": "Vivian Thorne let it go after you told her, quietly, about her window creamer. The real one.",
 	"partner": "Lent back by Vivian Thorne, your partner: for the case, with both names on the card. The real one.",
 }
 
-## Takes a piece back from Vivian without money (one of the cashless routes). Through LC.recover, so the
+## Takes a piece back from Vivian without money (trade / proof / partner). Through LC.recover, so the
 ## gate vouches for it. Returns the instance ({} if it can't).
 static func take_back(id: String, kind: String) -> Dictionary:
 	if not eligible(id):
@@ -287,10 +472,13 @@ static func take_back(id: String, kind: String) -> Dictionary:
 	LK.entry(id)["free_back"] = GameState.day
 	inst["provenance"] = str(PROV.get(kind, PROV.trade))
 	GameState.stats["lk_cashless"] = int(GameState.stats.get("lk_cashless", 0)) + 1
-	var log: Array = f().get("v9_log", []) if f().get("v9_log", []) is Array else []
-	log.append({"day": GameState.day, "id": id, "kind": kind})
-	f()["v9_log"] = log
+	_log(id, kind)
 	return inst
+
+static func _log(id: String, kind: String) -> void:
+	var lg: Array = f().get("v9_log", []) if f().get("v9_log", []) is Array else []
+	lg.append({"day": GameState.day, "id": id, "kind": kind})
+	f()["v9_log"] = lg
 
 static func trade(id: String) -> Dictionary:
 	var sk := sketchbook()
@@ -303,9 +491,19 @@ static func trade(id: String) -> Dictionary:
 	GameState.add_rel("vivian", 2)
 	return inst
 
-static func prove(id: String) -> Dictionary:
+## Proof. Quietly: she lets the piece go (free, and she likes you a little better). In front of the gate
+## (public): she keeps her word, coldly: the piece at what she paid for it (the deal price), and she
+## likes you a good deal less.
+static func prove(id: String, public := false) -> Dictionary:
 	if not can_prove(id):
 		return {}
+	if public:
+		f()["lk_proof_done"] = GameState.day
+		f()["lk_proof_public"] = GameState.day
+		var q := set_deal(id)
+		GameState.add_rel("vivian", -2)
+		_log(id, "proof_public")
+		return {"public": true, "deal": q}
 	var inst := take_back(id, "proof")
 	if not inst.is_empty():
 		f()["lk_proof_done"] = GameState.day
@@ -342,14 +540,27 @@ static func wager_lot(w := -1) -> Dictionary:
 	inst["provenance"] = "Consigned to Pellerin's this morning. Gus has the paperwork in his shirt pocket."
 	return inst
 
-static func _estimate(inst: Dictionary, truth: float, skill: float, tools: int, r: RandomNumberGenerator) -> int:
+## A figure as a dealer writes it: to the dollar under $100, to $5 under $200, else to $10.
+static func _fig(v: float) -> int:
+	if v < 100.0:
+		return int(round(v))
+	if v < 200.0:
+		return int(round(v / 5.0)) * 5
+	return int(round(v / 10.0)) * 10
+
+static func _estimate(truth: float, skill: float, tools: int, r: RandomNumberGenerator) -> int:
 	var half := ItemDB.appraisal_spread(skill, tools)
 	var c := truth * (1.0 + clampf(r.randfn(0.0, half * 0.5), -half * 1.5, half * 1.5))
 	return maxi(5, _r10(c) if c >= 50 else int(round(c)))
 
-## Judges the wager: your figure (your eye + what the loupe found: perf = the appraise game's result),
-## hers, and Gus's paperwork (the lot's true value). Seeded per save and week (no re-rolls).
-static func wager_judge(lot: Dictionary, perf: Dictionary, w := -1) -> Dictionary:
+## What you know after the loupe (perf = the appraise game's result) and what's on Gus's sheet:
+##   read: your notes' range (lo, hi) around your eye's centre: narrower with each tell found, the UV
+##         lamp and the books; centred on the genuine value if the lot is a copy you didn't catch
+##   brackets: the four figures you can write down (Gus's house estimate x BRACKETS), mid = your figure;
+##         fits[i] where your notes overlap a bracket; hunch = the bracket your notes' centre falls in
+##   her: Vivian's figure (her eye, her tools; written inside Gus's sheet); truth: Gus's paperwork
+## Seeded per save and week (no re-rolls).
+static func wager_read(lot: Dictionary, perf: Dictionary, w := -1) -> Dictionary:
 	if w < 0:
 		w = week()
 	var seed_s := "%s|%d" % [str(GameState.stats.get("run_id", "")), w]
@@ -362,38 +573,103 @@ static func wager_judge(lot: Dictionary, perf: Dictionary, w := -1) -> Dictionar
 		g.erase("later_copy")
 		genuine_v = float(ItemDB.market_value(g))
 	var tl: Dictionary = load("res://scenes/workshop/ws_common.gd").tools()
-	var skill := clampf(GameState.appraisal_skill() + 0.09 * int(perf.get("n_found", 0)) + 0.04 * int(tl.get("loupe", 0)) + (0.05 if bool(perf.get("used_uv", false)) else 0.0), 0.0, 0.95)
+	var skill := clampf(GameState.appraisal_skill() + 0.12 * int(perf.get("n_found", 0)) + 0.04 * int(tl.get("loupe", 0)) + (0.08 if bool(perf.get("used_uv", false)) else 0.0), 0.0, 0.95)
 	var tools_n := mini(3, 1 + (1 if bool(perf.get("used_uv", false)) else 0) + (1 if bool(perf.get("used_books", false)) else 0))
 	var ry := RandomNumberGenerator.new()
 	ry.seed = absi(("you|" + seed_s).hash())
 	var rv := RandomNumberGenerator.new()
 	rv.seed = absi(("her|" + seed_s).hash())
+	var rg := RandomNumberGenerator.new()
+	rg.seed = absi(("gus|" + seed_s).hash())
 	var you_caught := fake and bool(perf.get("caught_fake", false))
 	var her_caught := fake and rv.randf() < 0.25 + 0.5 * V_SKILL + 0.08 * V_TOOLS
-	var you := _estimate(lot, truth if (not fake or you_caught) else genuine_v, skill, tools_n, ry)
-	var her := _estimate(lot, truth if (not fake or her_caught) else genuine_v, V_SKILL, V_TOOLS, rv)
+	# your notes
+	var half := ItemDB.appraisal_spread(skill, tools_n)
+	var seen := truth if (not fake or you_caught) else genuine_v
+	var centre := seen * (1.0 + clampf(ry.randfn(0.0, half * 0.5), -half * 1.5, half * 1.5))
+	var lo := maxi(1, _fig(centre * (1.0 - half)))
+	var hi := maxi(lo + 1, _fig(centre * (1.0 + half)))
+	# Gus's sheet: his house estimate (somewhere near the truth) and four brackets around it
+	var est := truth / rg.randf_range(0.8, 1.2)
+	var edges: Array = []
+	for k in BRACKETS:
+		var v := _fig(est * float(k))
+		if not edges.is_empty() and v <= int(edges.back()) + 1:
+			v = int(edges.back()) + 2
+		edges.append(v)
+	var brackets: Array = []
+	var fits: Array = []
+	var hunch := -1
+	for i in 4:
+		var b0 := int(edges[i])
+		var b1 := int(edges[i + 1])
+		brackets.append({"lo": b0, "hi": b1, "mid": clampi(_fig((b0 + b1) * 0.5), b0 + 1, b1 - 1)})
+		fits.append(not (hi < b0 or lo > b1))
+		if centre >= b0 and centre <= b1:
+			hunch = i
+	if hunch < 0:
+		hunch = 0 if centre < float(edges[0]) else 3
+	var her := _estimate(truth if (not fake or her_caught) else genuine_v, V_SKILL, V_TOOLS, rv)
+	her = clampi(her, int(edges[0]), int(edges[4]))
+	return {"truth": int(truth), "fake": fake, "you_caught": you_caught, "her_caught": her_caught, "skill": skill,
+		"lo": lo, "hi": hi, "centre": int(centre), "brackets": brackets, "fits": fits, "hunch": hunch, "her": her}
+
+## Judges the wager: your figure (the bracket you wrote down: pick, or your notes' hunch when -1), hers,
+## and Gus's paperwork. Each loss in a row loosens her (LOSS_SLACK).
+static func wager_judge(lot: Dictionary, perf: Dictionary, w := -1, pick := -1) -> Dictionary:
+	var rd := wager_read(lot, perf, w)
+	if pick < 0 or pick > 3:
+		pick = int(rd.hunch)
+	var you := int(rd.brackets[pick].mid)
+	var truth := float(rd.truth)
 	var losses := int(f().get("v9_wager_losses", 0))
 	var you_err := absf(you - truth)
-	var her_err := absf(her - truth) * (1.0 + LOSS_SLACK * losses)
-	return {"you": you, "her": her, "truth": int(truth), "win": you_err <= her_err + 1.0, "fake": fake,
-		"you_caught": you_caught, "her_caught": her_caught, "skill": skill, "losses": losses}
+	var her_err := absf(int(rd.her) - truth) * (1.0 + LOSS_SLACK * losses)
+	rd["you"] = you
+	rd["pick"] = pick
+	rd["losses"] = losses
+	rd["win"] = you_err <= her_err + 1.0
+	return rd
 
-## Settles this week's wager on a piece. Win: she hands it over. Lose: coffee for the room, her pride, a
-## week to wait (and she gets a little careless: LOSS_SLACK).
-static func wager_settle(id: String, win: bool) -> Dictionary:
+## Settles this week's wager on a piece, with your stake ({kind: cash, amount} or {kind: stock, uids};
+## {} = cash if you have it, else stock). Win: your stake stays yours, and she'll sell you the piece at
+## what she paid plus her trouble (the deal: pay now or later). Lose: she keeps the stake, a week to
+## wait, and she gets a little careless (LOSS_SLACK). Returns {win, deal | lost} ({} if no wager).
+static func wager_settle(id: String, win: bool, stake: Dictionary = {}) -> Dictionary:
 	if not wager_open(id):
+		return {}
+	if stake.is_empty():
+		var fs = f().get("v9_stake", {})
+		stake = fs if fs is Dictionary and str(fs.get("id", id)) == id else {}
+	if stake.is_empty():
+		stake = default_stake(id)
+	if stake.is_empty():
 		return {}
 	f()["v9_wager_week"] = week()
 	f()["v9_wagers"] = int(f().get("v9_wagers", 0)) + 1
+	f().erase("v9_stake")
 	if win:
 		f()["v9_wager_losses"] = 0
-		var inst := take_back(id, "wager")
+		f()["v9_wager_wins"] = int(f().get("v9_wager_wins", 0)) + 1
+		var q := set_deal(id)
 		GameState.add_rel("vivian", 1)
-		return inst
+		_log(id, "wager_won")
+		return {"win": true, "deal": q}
 	f()["v9_wager_losses"] = int(f().get("v9_wager_losses", 0)) + 1
-	if GameState.money >= COFFEE:
-		GameState.add_money(-COFFEE, "Coffee for the room (Vivian's wager)")
-	return {}
+	var lost := 0
+	if str(stake.get("kind", "")) == "cash":
+		lost = mini(int(stake.get("amount", 0)), GameState.money)
+		GameState.add_money(-lost, "Staked and lost: Vivian's wager")
+	else:
+		for u in stake.get("uids", []):
+			var it := GameState.get_item(str(u))
+			if it.is_empty():
+				continue
+			lost += ItemDB.market_value(it)
+			GameState.remove_item(str(u), "vivian", "Staked and lost: Vivian's wager")
+	GameState.stats["v9_stakes_lost"] = int(GameState.stats.get("v9_stakes_lost", 0)) + lost
+	_log(id, "wager_lost")
+	return {"win": false, "lost": lost}
 
 # =============================================================================================
 # The sketchbook hunt, the window hint, the morning's word
@@ -409,23 +685,29 @@ static func next_bellweather(from: int) -> int:
 static func bellweather_today() -> bool:
 	return GameState.venue_open("estate") and str(EData.family_for_day(GameState.day).get("id", "")) == "bellweather"
 
+## Marisol is keeping the box back for you: you turned it down once (sk_kept), or it's been SK_KEPT days.
+static func sk_kept() -> bool:
+	return sk_stage() == 2 and (bool(f().get("sk_kept", false)) or GameState.day >= int(f().get("sk_day", 0)) + SK_KEPT)
+
 ## Where the hunt stands (the notebook's line; "" before Dot's word).
 static func hunt_line() -> String:
 	match sk_stage():
-		1: return "Agnes Thorne's sketchbook: Dot says June knows where Agnes lodged in 1927. Waiting on her note."
+		1: return "Agnes Thorne's sketchbook: Dot says June knows where Agnes lodged. Waiting on her note."
 		2:
 			var nb := next_bellweather(GameState.day)
 			var when := (" Next sale there: %s, day %d." % [Palette.weekday(nb), nb]) if nb > 0 else ""
-			if GameState.day >= int(f().get("sk_day", 0)) + SK_KEPT:
+			if sk_kept():
 				return "Agnes Thorne's sketchbook: Marisol's keeping it back for me. Any estate sale."
 			return "Agnes Thorne's sketchbook: June says the Bellweather cottage by the falls, the sewing room.%s" % when
-		3: return "Agnes Thorne's sketchbook: mine. Vivian would trade for it."
+		3:
+			var owed := int(f().get("sk_owed", 0))
+			return "Agnes Thorne's sketchbook: mine, a keepsake (not for sale). Vivian would trade for it.%s" % ((" I owe Marisol %s for the box." % Palette.money_str(owed)) if owed > 0 else "")
 		4: return "Agnes Thorne's sketchbook: with Vivian now. She keeps it in her coat."
 	return ""
 
 ## The morning's word (lark_chains.morning_news calls this at each new morning): Vivian seen asking, the
-## authored races' countdown, her quiet month, the hunt's Gazette line. Also raises the due flags the
-## hunt's beats wait on (beats.json rw9_*).
+## authored races' countdown, her spending (and the dip that follows), the hunt's Gazette line. Also
+## raises the due flags the hunt's beats wait on (beats.json rw9_*).
 static func morning_news() -> Array:
 	var out: Array = []
 	var d := GameState.day
@@ -448,16 +730,25 @@ static func morning_news() -> Array:
 			out.append(str(sc.news))
 	if any_v and not f().has("v9_first_day"):
 		f()["v9_first_day"] = d
-	# her quiet month (the Monday of it)
-	if bad_month() and int(f().get("v9_bad_told", 0)) != week():
-		f()["v9_bad_told"] = week()
-		out.append("The Gazette: Thorne Fine Antiques had a quiet month.%s" % (" Word is Vivian's pricing to move." if any_v else ""))
-	# the sketchbook left your stock some other way (sold by hand): Marisol tracks it down and keeps it
-	# back for you again, so the trade can't be lost
+	# she's just paid out for a piece: short of cash, pricing to move (once per purchase)
+	if short_of_cash() and int(f().get("v9_spent_told", 0)) != spent_day():
+		f()["v9_spent_told"] = spent_day()
+		var sid := str(f().get("v9_spent_id", ""))
+		var what := ("the Larkspur %s" % str(LK.SHORT[sid]).to_lower()) if LK.SHORT.has(sid) else "a Larkspur piece"
+		out.append("The Gazette's dealer column: Thorne Fine Antiques had a quiet month, and Vivian Thorne has just paid out for %s. Word is she's pricing to move for a week or so." % what)
+	# the box from Ruth's sewing room: paid when you have it
+	var owed := int(f().get("sk_owed", 0))
+	if owed > 0 and GameState.money >= owed + 50:
+		GameState.add_money(-owed, "Marisol: Ruth Bellweather's box")
+		f().erase("sk_owed")
+		out.append("You settled up with Marisol: %s for Ruth Bellweather's box." % Palette.money_str(owed))
+	# a sketchbook that left your stock some other way than the trade (it's a keepsake: no shop, Dot or
+	# Swapline sells it, so only an old save): Marisol tracks it down, at a dealer's price, never free
 	if sk_stage() == 3 and sketchbook().is_empty():
 		f()["sk_stage"] = 2
-		f()["sk_day"] = d - SK_KEPT
-		out.append("Word from Marisol: she's tracked down Agnes Thorne's sketchbook again, and she's keeping it back for you.")
+		f()["sk_kept"] = 1
+		f()["sk_price"] = maxi(SK_PRICE, _r10(float(ItemDB.get_def(SKETCHBOOK).get("base_value", 140)) * LC().HOLDER_MARGIN * 2.0))
+		out.append("Word from Marisol: she's tracked down Agnes Thorne's sketchbook again. The dealer who had it wants %s." % Palette.money_str(int(f().sk_price)))
 	# the hunt's beats
 	var first := int(f().get("v9_first_day", 0))
 	if first > 0 and sk_stage() == 0 and d >= maxi(10, first + 1):
@@ -466,10 +757,10 @@ static func morning_news() -> Array:
 		f()["sk_june_due"] = 1
 	if sk_stage() == 2:
 		var nb := next_bellweather(d)
-		if nb > 0 and nb - d <= 6 and int(f().get("sk_gazette", 0)) != nb:
+		if nb > 0 and nb - d <= 6 and int(f().get("sk_gazette", 0)) != nb and not sk_kept():
 			f()["sk_gazette"] = nb
 			out.append("The Gazette's estate notices: Marisol Reyes opens the Bellweather cottage by the falls on %s. Ruth Bellweather, seamstress, 1928–2024." % Palette.weekday(nb))
-		if d >= int(f().get("sk_day", d)) + SK_DROP:
+		if d >= int(f().get("sk_day", d)) + SK_DROP and not f().has("sk_price"):
 			f()["sk_drop_due"] = 1
 	if first > 0 and d >= first + 7 and not f().has("lk_window_hint"):
 		f()["lk_window_due"] = 1
@@ -490,7 +781,10 @@ static func hook(args: Array) -> void:
 			f().erase("sk_dot_due")
 			f().erase("sk_june_due")
 		"sk_give":
-			give_sketchbook(int(str(args[1])) if args.size() > 1 else 0)
+			give_sketchbook(int(str(args[1])) if args.size() > 1 else SK_PRICE)
+		"sk_keep":
+			# turned the box down: Marisol keeps it back for you at the next sale (any family's)
+			f()["sk_kept"] = 1
 		"window_hint":
 			f()["lk_window_hint"] = GameState.day
 			f().erase("lk_window_due")
@@ -500,38 +794,48 @@ static func hook(args: Array) -> void:
 			wager_settle(piece, true)
 		"wager_lose":
 			wager_settle(piece, false)
+		"pay_deal":
+			pay_deal(piece)
 		"proof":
 			prove(piece)
+		"proof_public":
+			prove(piece, true)
 		"partner":
 			partner(piece)
 
-## The sketchbook, found: into your stock (a keepsake; paid what Marisol's box asks, or what you have).
+## The sketchbook, found: into your stock, a keepsake (never for sale: booth, Dot, Swapline and the
+## collectors all leave it be). Marisol's box costs `price`; short today, you owe her (paid at a morning
+## when you have it), never free.
 static func give_sketchbook(price: int) -> Dictionary:
 	if not sketchbook().is_empty() or sk_stage() >= 3:
 		return {}
-	var p := maxi(0, price) if GameState.money >= price else 0   # short today: "pay me next time"
-	if p > 0:
-		GameState.add_money(-p, "Estate sale: Ruth Bellweather's box")
+	var p := maxi(price, int(f().get("sk_price", 0)))
+	if GameState.money >= p:
+		if p > 0:
+			GameState.add_money(-p, "Estate sale: Ruth Bellweather's box")
+	else:
+		f()["sk_owed"] = p   # "pay me next time"
 	var inst := GameState.story_give(SKETCHBOOK, "estate", p)
-	inst["provenance"] = "From Ruth Bellweather's sewing room: a box of her mother's things. Agnes Thorne lodged over it in 1926-28. A.T. 1927 inside the cover."
+	inst["provenance"] = "From Ruth Bellweather's sewing room: a box of her mother's things. Agnes Thorne lodged over it from 1926 and kept the room to paint in for years after. A.T. 1927 inside the cover; the last pages are from 1945."
 	inst["keepsake"] = true
 	f()["sk_stage"] = 3
 	f()["sk_day"] = GameState.day
 	f().erase("sk_drop_due")
-	Toast.show_toast("Agnes Thorne's sketchbook: in your stock", "story", "star", 3.5)
+	f().erase("sk_kept")
+	f().erase("sk_price")
+	Toast.show_toast("Agnes Thorne's sketchbook: a keepsake, kept in the office", "story", "star", 3.5)
 	return inst
 
 ## The estate sale's intro (estate.gd): on a Bellweather day, or once Marisol has kept it back for you.
 static func estate_find(_host = null) -> void:
 	if sk_stage() != 2:
 		return
-	var kept := GameState.day >= int(f().get("sk_day", 0)) + SK_KEPT
-	if not bellweather_today() and not kept:
+	if not bellweather_today() and not sk_kept():
 		return
 	if int(f().get("sk_seen_day", 0)) == GameState.day:
 		return
 	f()["sk_seen_day"] = GameState.day
-	await VN.play("rw9_sketchbook", "find_bellweather" if bellweather_today() else "find_kept")
+	await VN.play("rw9_sketchbook", "find_kept" if sk_kept() else "find_bellweather")
 
 # =============================================================================================
 # Vivian's table (Pellerin's, once a week): buy, trade, wager, prove, partner
@@ -543,7 +847,17 @@ static func any_cashless() -> bool:
 	return false
 
 static func table_due() -> bool:
-	return int(f().get("lk_vtable_week", 0)) != week() and (not LC().vivian_pieces(true).is_empty() or any_cashless())
+	return int(f().get("lk_vtable_week", 0)) != week() and (not LC().vivian_pieces(true).is_empty() or any_way_open())
+
+## Something on her table you can do this week (not just look at): a trade, a stakeable wager, a proof,
+## a partner's favour.
+static func any_way_open() -> bool:
+	if not wager_pieces().is_empty() and wager_open():
+		return true
+	for id in eligible_pieces():
+		if can_trade(str(id)) or can_prove(str(id)) or can_partner(str(id)):
+			return true
+	return false
 
 ## The table's menu today: [[label, action]] (action: buy / trade / wager / proof / partner / done).
 static func table_options() -> Array:
@@ -554,7 +868,7 @@ static func table_options() -> Array:
 	if not e.is_empty():
 		if not sketchbook().is_empty():
 			out.append(["Show her Agnes's sketchbook", "trade"])
-		if wager_open():
+		if wager_open() and not wager_pieces().is_empty():
 			out.append(["Take her wager: out-appraise her", "wager"])
 		if can_prove(str(e[0])):
 			out.append(["About the creamer in your window...", "proof"])
@@ -570,17 +884,21 @@ static func _names(ids: Array) -> String:
 	return " and ".join(n) if n.size() <= 2 else ", ".join(n.slice(0, n.size() - 1)) + " and " + str(n[-1])
 
 ## Asks which of her pieces (only one: no question). Returns "" if you change your mind.
-static func pick_piece(prompt: String, ids: Array) -> String:
+static func pick_piece(prompt: String, ids: Array, wager := false) -> String:
 	if ids.size() == 1:
 		return str(ids[0])
 	var opts: Array = []
 	for id in ids:
-		opts.append("The %s (her price %s)" % [str(LK.SHORT[str(id)]).to_lower(), Palette.money_str(price_now(str(id)))])
+		var nm := str(LK.SHORT[str(id)]).to_lower()
+		if wager:
+			opts.append("The %s (stake %s; win: %s)" % [nm, Palette.money_str(stake_cash(str(id))), Palette.money_str(deal_quote(str(id)))])
+		else:
+			opts.append("The %s (her price %s)" % [nm, Palette.money_str(price_now(str(id)))])
 	opts.append("Never mind")
 	var ch: int = await VN.ask(prompt, opts, "")
 	return "" if ch >= ids.size() else str(ids[ch])
 
-## The table's prompt: what's on it and her prices today (a quiet month says so).
+## The table's prompt: what's on it and her prices today (short of cash says so).
 static func table_prompt(again := false) -> String:
 	var parts: Array = []
 	for id in LK.PIECES:
@@ -589,8 +907,14 @@ static func table_prompt(again := false) -> String:
 	if parts.is_empty():
 		return "Vivian's table."
 	var t := ("Still on Vivian's table: " if again else "On Vivian's table: ") + ", ".join(parts) + "."
-	if bad_month():
-		t += " A quiet month: her prices are down."
+	if short_of_cash():
+		var sid := str(f().get("v9_spent_id", ""))
+		var any_down := false
+		for id in LK.PIECES:
+			if vivian_holds(id) and dipped(id):
+				any_down = true
+		if any_down:
+			t += " She's just paid out for %s: the rest is marked down." % (("the " + str(LK.SHORT[sid]).to_lower()) if LK.SHORT.has(sid) else "a piece")
 	return t
 
 static func table(host = null) -> void:
@@ -599,7 +923,7 @@ static func table(host = null) -> void:
 	f()["lk_vtable_week"] = week()
 	VN.begin()
 	VN.hide_char("gus")
-	await VN.play("rw9_vivian", "table_quiet" if bad_month() else "table_open")
+	await VN.play("rw9_vivian", "table_quiet" if short_of_cash() else "table_open")
 	var first := true
 	while true:
 		var opts := table_options()
@@ -627,10 +951,11 @@ static func table(host = null) -> void:
 	await VN.finish()
 
 static func _act(act: String, host) -> void:
+	f()["v9_piece"] = ""
 	match act:
 		"buy":
 			for id in LC().vivian_pieces(true):
-				if LK.state(str(id)) == "elsewhere" and GameState.money >= int(LC().route(str(id)).get("price", 0)):
+				if LK.state(str(id)) == "elsewhere" and GameState.money >= price_now(str(id)):
 					await LC().offer_scene(str(id), host)
 		"trade":
 			var id := await pick_piece("Which piece for Agnes's sketchbook?", eligible_pieces())
@@ -640,7 +965,7 @@ static func _act(act: String, host) -> void:
 			GameState.advance_time(15)
 			await VN.play("rw9_vivian", "trade")
 		"wager":
-			var id := await pick_piece("What's she putting up?", eligible_pieces())
+			var id := await pick_piece("What's she putting up?", wager_pieces(), true)
 			if id == "":
 				return
 			f()["v9_piece"] = id
@@ -650,6 +975,12 @@ static func _act(act: String, host) -> void:
 			if id == "":
 				return
 			f()["v9_piece"] = id
+			# she holds the genuine creamer herself: the scene owns up to never comparing the two
+			if vivian_holds("larkspur_creamer"):
+				f()["v9_has_creamer"] = 1
+			else:
+				f().erase("v9_has_creamer")
+			f()["v9_deal"] = deal_quote(id)
 			GameState.advance_time(10)
 			await VN.play("rw9_vivian", "proof")
 		"partner":
@@ -665,9 +996,35 @@ static func _act(act: String, host) -> void:
 ## Shot scripts can skip the loupe game (it's the workshop's own, tested there).
 static var wager_perf_override: Dictionary = {}
 
-## The dealer's wager, played out: Gus's lot, the loupe (the workshop's appraise game), the figures.
+## The dealer's wager, played out: her terms and your stake, Gus's lot under your loupe (the workshop's
+## appraise game), the figure you write down (four brackets on Gus's sheet, your notes beside them), the
+## result.
 static func run_wager(id: String, host) -> void:
+	f()["v9_deal"] = deal_quote(id)
 	await VN.play("rw9_vivian", "wager_intro")
+	# the stake: cash, or stock of that book value
+	var cash := stake_cash(id)
+	var st := stake_stock(id)
+	var opts: Array = []
+	if GameState.money >= cash:
+		opts.append(["Stake %s cash" % Palette.money_str(cash), {"kind": "cash", "amount": cash, "label": Palette.money_str(cash), "id": id}])
+	if not st.is_empty():
+		var sk := stock_stake(st)
+		sk["id"] = id
+		opts.append(["Stake stock: the %s (book %s)" % [stock_names(st), Palette.money_str(int(sk.amount))], sk])
+	var labels: Array = []
+	for o in opts:
+		labels.append(str(o[0]))
+	labels.append("Not today")
+	var ch: int = await VN.ask("Her terms: your stake against the %s. Win, and she sells it to you at what she paid plus her petrol: %s (her price today %s). Lose, and she keeps your stake." % [
+		str(LK.SHORT[id]).to_lower(), Palette.money_str(deal_quote(id)), Palette.money_str(price_now(id))], labels, "")
+	if ch >= opts.size():
+		await VN.say("vivian", "Cold feet. Another week, then. I'll still be here, and so will the %s." % str(LK.SHORT[id]).to_lower(), "smile")
+		return
+	var stake: Dictionary = opts[ch][1]
+	f()["v9_stake"] = stake
+	f()["v9_stake_label"] = str(stake.label)
+	await VN.say("vivian", "%s on the crate, then. Gus, show us your mystery." % ("Your money" if str(stake.kind) == "cash" else "Your " + stock_names(st)), "smile")
 	var lot := wager_lot()
 	var perf: Dictionary = wager_perf_override
 	if perf.is_empty() and is_instance_valid(host):
@@ -681,24 +1038,42 @@ static func run_wager(id: String, host) -> void:
 		if is_instance_valid(cl):
 			cl.queue_free()
 	GameState.advance_time(20)
-	var j := wager_judge(lot, perf)
+	# your figure: one of Gus's four brackets, with your notes beside them
+	var rd := wager_read(lot, perf)
+	var bl: Array = []
+	for i in 4:
+		var b: Dictionary = rd.brackets[i]
+		bl.append("%s to %s%s" % [Palette.money_str(int(b.lo)), Palette.money_str(int(b.hi)), "   (fits my notes)" if bool(rd.fits[i]) else ""])
+	var nfit := (rd.fits as Array).count(true)
+	var hint := "My notes: %s to %s." % [Palette.money_str(int(rd.lo)), Palette.money_str(int(rd.hi))]
+	if nfit == 0:
+		hint += " None of Gus's brackets fit. Something's off about this lot."
+	var pick: int = await VN.ask("Write down your figure for Gus's lot. " + hint, bl, "")
+	var j := wager_judge(lot, perf, -1, pick)
+	f()["v9_last_wager"] = {"you": int(j.you), "her": int(j.her), "truth": int(j.truth), "win": bool(j.win)}
 	var card: CanvasLayer = null
 	if is_instance_valid(host):
 		var PinCard = load("res://scenes/booth/pin_card.gd")
-		var ls := ["Your figure: %s" % Palette.money_str(int(j.you)), "Vivian's figure: %s" % Palette.money_str(int(j.her))]
+		var b: Dictionary = j.brackets[int(j.pick)]
+		var ls := ["Your figure: %s (%s–%s)" % [Palette.money_str(int(j.you)), Palette.money_str(int(b.lo)), Palette.money_str(int(b.hi))], "Vivian's figure: %s" % Palette.money_str(int(j.her)), "Your stake: %s" % str(stake.label)]
 		if bool(j.fake):
 			ls.append("A later copy!" + (" You caught it." if bool(j.you_caught) else "") + (" So did she." if bool(j.her_caught) else ""))
 		card = PinCard.show_card(host, {"header": "The dealer's wager", "ids": [str(lot.id)], "title": ItemDB.display_name(lot),
-			"lines": ls, "money": int(j.truth), "money_label": "Gus's paperwork", "foot": "Closest wins: %s" % ("you!" if bool(j.win) else "Vivian"), "foot_bad": not bool(j.win)})
+			"lines": ls, "money": int(j.truth), "money_label": "Gus's paperwork", "foot": "Closest wins: %s" % ("you!" if bool(j.win) else "Vivian"), "foot_bad": not bool(j.win),
+			"center": true})
 	await VN.play("rw9_vivian", "wager_win" if bool(j.win) else "wager_lose")
 	if card:
 		card.dismiss()
+	# a win you can pay for: pay now or have her hold it (the card's down, the faces clear)
+	if bool(j.win) and bool(f().get("v9_deal_afford", false)) and vivian_holds(id):
+		VN.hide_char("gus")
+		await VN.play("rw9_vivian", "win_pay")
 
 # =============================================================================================
 # The notebook
 # =============================================================================================
-## Vivian's asks for a piece she holds: her price (and why it moved), and the cashless ways back with
-## what each still needs. [] for anyone else's piece.
+## Vivian's asks for a piece she holds: her price (and why it moved), and the other ways back with what
+## each still needs. [] for anyone else's piece.
 static func asks_lines(id: String) -> Array:
 	if not vivian_holds(id):
 		return []
@@ -706,8 +1081,10 @@ static func asks_lines(id: String) -> Array:
 	var p := price_now(id)
 	var b := base_price(id)
 	var why := ""
-	if bad_month():
-		why = " (a quiet month for her: down for now)"
+	if has_deal(id) and p <= int(LK.entry(id).v_deal):
+		why = " (what she paid plus her petrol: I won her wager. Mine when I pay)"
+	elif dipped(id):
+		why = " (she's just paid out for another piece: down for a week or so)"
 	elif p > b and b > 0:
 		why = " (up %s since she got it; climbs weekly)" % Palette.money_str(p - b)
 	else:
@@ -729,14 +1106,16 @@ static func asks_lines(id: String) -> Array:
 	else:
 		out.append("Trade: something of Agnes Thorne's that isn't Larkspur? Ask Dot.")
 	# wager
-	if wager_open(id):
-		out.append("Wager: open this week (Pellerin's, Wed & Sat).")
+	if has_deal(id):
+		pass
+	elif wager_open(id):
+		out.append("Wager: open this week. Stake %s (or stock); a win and she sells at %s." % [Palette.money_str(stake_cash(id)), Palette.money_str(deal_quote(id))])
 	elif int(f().get("v9_wager_week", 0)) == week():
 		out.append("Wager: had this week's. Next week.")
 	# proof
 	if not f().has("lk_proof_done"):
 		if can_prove(id):
-			out.append("Proof: her window creamer. I can show her.")
+			out.append("Proof: her window creamer. I can show her. Quietly.")
 		elif bool(f().get("lk_window_hint", false)):
 			out.append("Proof: her window creamer is a copy. Put a Larkspur piece under my loupe first.")
 	if can_partner(id):

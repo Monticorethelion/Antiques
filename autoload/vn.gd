@@ -584,6 +584,12 @@ func _interp(t: String) -> String:
 	if t.contains("{v_piece}"):
 		var vp := str(GameState.flags.get("v9_piece", ""))
 		t = t.replace("{v_piece}", str(GameState.lark().SHORT.get(vp, "piece")).to_lower())
+	# rw9: {v_deal} = what Vivian sells it at after a wager win / a public proof (what she paid, plus her
+	# trouble); {v_stake} = what you put up at her wager
+	if t.contains("{v_deal}"):
+		t = t.replace("{v_deal}", Palette.money_str(int(GameState.flags.get("v9_deal", 0))))
+	if t.contains("{v_stake}"):
+		t = t.replace("{v_stake}", str(GameState.flags.get("v9_stake_label", "your stake")))
 	return t
 
 func _to_bb(t: String) -> String:

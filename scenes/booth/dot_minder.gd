@@ -212,7 +212,7 @@ static func held_back() -> Array:
 		var it: Dictionary = GameState.get_item(u)
 		var id := str(it.get("id", ""))
 		var sid := str(ItemDB.get_def(id).get("set_id", ""))
-		if bool(it.get("story", false)) or id.begins_with("larkspur_") or sid == "larkspur" \
+		if bool(it.get("story", false)) or GameState.is_keepsake(it) or id.begins_with("larkspur_") or sid == "larkspur" \
 				or held.has(u) or BL.is_listed(u) or BL.on_bench(u) or whole.has(sid):
 			out.append(u)
 	return out

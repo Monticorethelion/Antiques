@@ -64,6 +64,8 @@ static func can_list(inst: Dictionary) -> String:
 		return "It's on display in your booth."
 	if BL.on_bench(uid):
 		return "It's on the workshop bench."
+	if GameState.is_keepsake(inst):
+		return "Not for sale: a keepsake."
 	return ""
 
 ## Posts a listing and pays the fee. Returns the listing ({} if you can't afford the fee).

@@ -169,12 +169,14 @@ static func ceiling(id: String) -> int:
 static func plan(id: String, prev_price := 0, prev_moves := -1) -> void:
 	var e := LK.entry(id)
 	e["plan_v"] = PLAN_V
+	e["v_deal"] = 0   # rw9: a wager's deal is for that stay with Vivian only
 	if str(e.get("state", "")) != "elsewhere":
 		e["next"] = ""
 		e["next_at"] = 0
 		e["heard"] = false
 		e["holder_paid"] = 0
 		e["v_clock"] = false
+		e["v_beat"] = false
 		e["v_base"] = 0
 		if str(e.get("state", "")) == "yours":
 			e["sold_for"] = 0
@@ -202,12 +204,16 @@ static func plan(id: String, prev_price := 0, prev_moves := -1) -> void:
 	e["warned"] = 0
 	# rw9: what Vivian set when she got it (her weekly climb and quiet-month dips start from here)
 	e["v_base"] = p if kind_of(who) == "vivian" else 0
+	if kind_of(who) == "vivian":
+		# rw9: she paid out for it: short of cash for a week or so (her prices dip)
+		vivian().note_purchase(id, int(e.get("since", GameState.day)))
 	var nx := next_of(id, who)
 	e["next"] = nx
 	e["heard"] = false
 	if nx == "":
 		e["next_at"] = 0
 		e["v_clock"] = false
+		e["v_beat"] = false
 		return
 	var at := int(e.get("since", GameState.day)) + hold_days(id, who, moves)
 	var kept := id == "larkspur_creamer" and who == "reyes_family" and bool(GameState.flags.get("creamer_left_with_family", false)) \
@@ -221,6 +227,7 @@ static func plan(id: String, prev_price := 0, prev_moves := -1) -> void:
 	else:
 		# kept "for when it's needed": the family holds it at least until Marisol's letter has had its day
 		e["v_clock"] = false
+		e["v_beat"] = false
 		at = maxi(at, LETTER_UNTIL + 1)
 	e["next_at"] = maxi(at, GameState.day + 1)
 
@@ -229,6 +236,8 @@ static func ensure() -> void:
 	for id in LK.PIECES:
 		var e := LK.entry(id)
 		if str(e.get("state", "")) == "elsewhere" and int(e.get("plan_v", 0)) < PLAN_V:
+			# rw9: an older save wakes up with Vivian's clock starting today, not back when the holder got it
+			e["v_from"] = GameState.day
 			if int(e.get("plan_v", 0)) >= 2:
 				# a step-8 save (rw9 re-plan: Vivian's clock): never cheaper than it was
 				plan(id, int(e.get("price", 0)), int(e.get("moves", 0)))

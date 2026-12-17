@@ -1224,12 +1224,19 @@ func networks() -> Array:
 			out.append(n)
 	return out
 
+## rw9: a keepsake is never for sale (Agnes Thorne's sketchbook): the booth, Dot, Swapline and the
+## collectors all leave it be. The instance flag, or the item's own def ("keepsake": true).
+func is_keepsake(inst: Dictionary) -> bool:
+	if inst.is_empty():
+		return false
+	return bool(inst.get("keepsake", false)) or bool(ItemDB.get_def(str(inst.get("id", ""))).get("keepsake", false))
+
 func _buyer_pick(cats: Array) -> Dictionary:
 	var best := {}
 	var bv := 0
 	for it in inventory:
 		var def := ItemDB.get_def(str(it.get("id", "")))
-		if not cats.has(str(def.get("category", ""))) or bool(it.get("story", false)) or str(it.get("id", "")).begins_with("larkspur_"):
+		if not cats.has(str(def.get("category", ""))) or bool(it.get("story", false)) or str(it.get("id", "")).begins_with("larkspur_") or is_keepsake(it):
 			continue
 		if not bool(it.get("authentic", true)) or it.has("hustle") or is_on_bench(str(it.get("uid", ""))):
 			continue
@@ -1732,6 +1739,10 @@ func load_game(slot: int = 0) -> bool:
 	flags = d.get("flags", {}); relationships = d.get("relationships", {}); customers = d.get("customers", {})
 	perks = d.get("perks", []); decor = d.get("decor", {}); decor_owned = d.get("decor_owned", [])
 	pad_booth()
+	# rw9: a keepsake never sits on a shelf for sale
+	for i in booth.size():
+		if str(booth[i]) != "" and is_keepsake(get_item(str(booth[i]))):
+			booth[i] = ""
 	notebook = d.get("notebook", {})
 	workshop_jobs = d.get("workshop_jobs", []); listings = d.get("listings", []); ledger = d.get("ledger", [])
 	stats = _fresh_stats()

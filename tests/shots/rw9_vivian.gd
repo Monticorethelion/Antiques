@@ -2,10 +2,13 @@ extends "res://tools/shot_script_base.gd"
 ## Rework step 9: Vivian's clock and the ways back from her. At 1280 and 1560 wide:
 ##   - the hub in the morning: "Word from Dot: Vivian Thorne was seen asking Mabel about the Larkspur
 ##     creamer. She'll have it in about N days, unless you get there first."
-##   - Pellerin's: Vivian's table (her pinned card of asks; the menu: buy / trade / wager / proof)
-##   - the dealer's wager: Gus's lot under your loupe (the workshop's appraise game), then the figures
+##   - Pellerin's: Vivian's table (the menu: buy / trade / wager / proof), her prices down after she paid out
+##   - the dealer's wager: her terms and your stake (cash or stock), Gus's lot under your loupe (the
+##     workshop's appraise game), the figure you write down (Gus's four brackets, your notes beside them),
+##     the result card between them, and the deal (pay what she paid, now or later)
 ##   - the trade: Agnes Thorne's sketchbook on her table
-##   - the sketchbook find at the Bellweather cottage's estate sale
+##   - proof: told quietly (free) / in front of the gate (Gus hears; her cost, and she's cold about it)
+##   - the sketchbook find at the Bellweather cottage's estate sale (and its note card)
 ##   - the notebook: "Where each piece is" with Vivian's countdown, her asks per piece, the hunt line
 
 const LK := preload("res://autoload/larkspur.gd")
@@ -138,9 +141,13 @@ func _table(tag: String) -> void:
 	await wait(0.6)
 	await shot(tag + "_wager_pick")
 	await _pick("The cake stand")
-	await _pump(func(): return _box_idle() and _last_line().contains("Closest to Gus"), 25.0)
+	await _pump(func(): return _box_idle() and _last_line().contains("I keep your stake"), 25.0)
 	await wait(0.6)
 	await shot(tag + "_wager_terms")
+	await _pump(func(): return _choice_open() and find_button("Stake $") != null, 25.0)
+	await wait(0.8)
+	await shot(tag + "_wager_stake")
+	await _pick("Stake $")
 	await _pump(func(): return find_button("Write it up") != null, 25.0)
 	await wait(1.2)
 	# a slow sweep of the loupe over the lot, like a player would
@@ -150,9 +157,26 @@ func _table(tag: String) -> void:
 	await wait(1.0)
 	await shot(tag + "_wager_loupe")
 	await press_button("Write it up")
+	await _pump(func(): return _choice_open() and find_button(" to $") != null, 25.0)
+	await wait(0.8)
+	await shot(tag + "_wager_bracket")
+	# write down the bracket with Gus's paperwork in it (what a careful look should have told you)
+	var rd := VH.wager_read(VH.wager_lot(), {})
+	var right := 0
+	for i in 4:
+		if int(rd.truth) >= int(rd.brackets[i].lo) and int(rd.truth) <= int(rd.brackets[i].hi):
+			right = i
+			break
+	print("%s wager sheet: truth $%d, brackets %s, her $%d" % [tag, int(rd.truth), str(rd.brackets), int(rd.her)])
+	await _pick("%s to %s" % [Palette.money_str(int(rd.brackets[right].lo)), Palette.money_str(int(rd.brackets[right].hi))])
 	await _pump(func(): return _box_idle() and (_last_line().contains("Closest figure")), 25.0)
 	await wait(1.0)
 	await shot(tag + "_wager_result")
+	await _pump(func(): return (_choice_open() and find_button("Pay her") != null) or (_choice_open() and find_button("Show her Agnes") != null), 25.0)
+	if find_button("Pay her") != null:
+		await wait(0.6)
+		await shot(tag + "_wager_deal")
+		await _pick("Pay her")
 	print("%s wager: stand %s / %s, money %d, losses %s" % [tag, LK.state("larkspur_cake_stand"), LK.holder("larkspur_cake_stand"), GameState.money, str(GameState.flags.get("v9_wager_losses"))])
 	# the trade: Agnes's sketchbook for the teapot (or what's left)
 	await _pump(func(): return _choice_open() and find_button("Show her Agnes's sketchbook") != null, 25.0)
@@ -175,9 +199,15 @@ func _table(tag: String) -> void:
 	print("%s trade: teapot %s, sketchbook stage %d" % [tag, LK.state("larkspur_teapot"), VH.sk_stage()])
 	await _leave_table()
 
-## Proof: the window creamer, told quietly.
-func _proof(tag: String) -> void:
+## Proof: the window creamer, told quietly (free) or in front of the gate (her cost; she holds the real
+## creamer too, and says so).
+func _proof(tag: String, public := false) -> void:
 	_vivian_state(55)
+	if public:
+		GameState.day = 50
+		LK.move("larkspur_creamer", "elsewhere", "vivian", "Lucia sold it to Vivian Thorne.")
+		GameState.day = 55
+		LC.tick()
 	GameState.flags["v9_wager_week"] = VH.week()
 	for it in GameState.inventory.duplicate():
 		if str(it.id) == VH.SKETCHBOOK:
@@ -192,13 +222,26 @@ func _proof(tag: String) -> void:
 	await _pick("The teapot")
 	await _pump(func(): return _choice_open() and find_button("somewhere quieter") != null, 20.0)
 	await wait(0.8)
-	await shot(tag + "_proof_choice")
-	await _pick("somewhere quieter")
-	await _pump(func(): return _box_idle() and _last_line().contains("Two to a spike"), 25.0)
-	await wait(0.8)
-	await shot(tag + "_proof_window_creamer")
+	if not public:
+		await shot(tag + "_proof_choice")
+		await _pick("somewhere quieter")
+		await _pump(func(): return _box_idle() and _last_line().contains("Two to a spike"), 25.0)
+		await wait(0.8)
+		await shot(tag + "_proof_window_creamer")
+	else:
+		await _pick("later copy")
+		await _pump(func(): return _box_idle() and _last_line().contains("Well, I'll be"), 25.0)
+		await wait(0.8)
+		await shot(tag + "_proof_public_gus")
+		await _pump(func(): return _box_idle() and _last_line().contains("Half the gate"), 25.0)
+		await wait(0.6)
+		await shot(tag + "_proof_public_creamer")
+		await _pump(func(): return _choice_open() and find_button("Pay her") != null, 25.0)
+		await wait(0.6)
+		await shot(tag + "_proof_public_pay")
+		await _pick("Pay her")
 	await _leave_table()
-	print("%s proof: teapot %s" % [tag, LK.state("larkspur_teapot")])
+	print("%s proof (%s): teapot %s, money %d, rel %d" % [tag, "public" if public else "quiet", LK.state("larkspur_teapot"), GameState.money, GameState.rel("vivian")])
 
 ## The Bellweather cottage's estate sale: Ruth's box, Agnes Thorne's sketchbook.
 func _find(tag: String) -> void:
@@ -215,7 +258,7 @@ func _find(tag: String) -> void:
 	await wait(0.8)
 	await shot(tag + "_sketchbook_choice")
 	await _pick("Twenty-five")
-	await _pump(func(): return _box_idle() and _last_line().contains("Washing brushes"), 15.0)
+	await _pump(func(): return _box_idle() and _last_line().contains("After the war"), 15.0)
 	await wait(1.0)
 	await shot(tag + "_sketchbook_bought")
 	print("%s sketchbook: stage %d, in stock %s" % [tag, VH.sk_stage(), str(not VH.sketchbook().is_empty())])
@@ -269,5 +312,6 @@ func run() -> void:
 		await _morning(tag)
 		await _table(tag)
 		await _proof(tag)
+		await _proof(tag, true)
 		await _find(tag)
 		await _notebook(tag)
