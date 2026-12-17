@@ -44,8 +44,6 @@ func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_center_on_wide_screens()
 	get_viewport().size_changed.connect(_center_on_wide_screens)
-	# toasts land over the map, clear of the day planner column on the right
-	Toast.set_right_inset(262.0)
 	_build_desk()
 	_build_map()
 	_build_side()
@@ -77,6 +75,8 @@ func _center_on_wide_screens() -> void:
 	var off := _stage_offset()
 	offset_left = off
 	offset_right = off
+	# toasts land over the map, clear of the day planner column, wherever the stage sits
+	Toast.set_right_inset(262.0 + off)
 	if top:
 		# the HUD strip stays full width, like on every other screen
 		top.offset_left = -off
@@ -216,20 +216,21 @@ func _draw_van() -> void:
 func _build_side() -> void:
 	planner = Planner.new()
 	planner.position = Vector2(1036, 104)
-	planner.size = Vector2(232, 316)
+	planner.size = Vector2(232, 370)
 	add_child(planner)
 	var grid := GridContainer.new()
 	grid.columns = 2
-	grid.position = Vector2(1036, 428)
-	grid.size = Vector2(232, 200)
+	# rw1: the planner grew for the foot-traffic chart; the dock buttons are a little shorter (still >= 64)
+	grid.position = Vector2(1036, 480)
+	grid.size = Vector2(232, 144)
 	grid.add_theme_constant_override("h_separation", 4)
 	grid.add_theme_constant_override("v_separation", 0)
 	add_child(grid)
 	for d in [["booth", "booth", "Booth", Palette.ROSE.darkened(0.1)], ["workshop", "wrench", "Workshop", Palette.WOOD], ["notebook", "book", "Notebook", Palette.PLUM], ["office", "door", "Office", Palette.TEAL]]:
-		var b := HubGlyphs.GlyphButton.mk(d[1], d[2], 62)
+		var b := HubGlyphs.GlyphButton.mk(d[1], d[2], 46)
 		b.face_color = d[3]
 		b.caption_color = Palette.PAPER
-		b.custom_minimum_size = Vector2(114, 98)
+		b.custom_minimum_size = Vector2(114, 72)
 		var key: String = d[0]
 		b.pressed.connect(func(): _go_place(key))
 		grid.add_child(b)

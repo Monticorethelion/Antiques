@@ -104,6 +104,9 @@ var rent_grace_until: int = 0
 var perk_points_spent: int = 0
 var acquired_log: Array = []       # {day, id, paid, source}
 var pending_events: Array = []
+## Today's foot traffic already drawn into the booth (rw1): {day:int, used:float (traffic-hours),
+## shifts:int, seen:Array[cid]}. A stale day reads as fresh; see booth_logic.gd "Foot traffic".
+var foot_traffic: Dictionary = {}
 var rng := RandomNumberGenerator.new()
 var _uid_counter: int = 0
 var autosave_enabled := true
@@ -167,6 +170,7 @@ func new_game() -> void:
 	perk_points_spent = 0
 	acquired_log = []
 	pending_events = []
+	foot_traffic = {}
 	_uid_counter = 0
 	rng.seed = 1337
 	_last_rep = reputation
@@ -1475,7 +1479,7 @@ func _to_dict() -> Dictionary:
 		"decor": decor, "decor_owned": decor_owned, "notebook": notebook, "workshop_jobs": workshop_jobs,
 		"listings": listings, "ledger": ledger, "stats": stats, "rent_log": rent_log, "rent_owed": rent_owed,
 		"rent_strikes": rent_strikes, "rent_grace_until": rent_grace_until, "perk_points_spent": perk_points_spent,
-		"acquired_log": acquired_log, "pending_events": pending_events, "uid": _uid_counter, "seed": rng.seed, "rng_state": rng.state,
+		"acquired_log": acquired_log, "pending_events": pending_events, "foot_traffic": foot_traffic, "uid": _uid_counter, "seed": rng.seed, "rng_state": rng.state,
 		"saved_at": Time.get_datetime_string_from_system(),
 	}
 
@@ -1566,6 +1570,7 @@ func load_game(slot: int = 0) -> bool:
 	acquired_log = d.get("acquired_log", [])
 	# events queued at the night rollover survive an app kill between the autosave and the hub showing them
 	pending_events = d.get("pending_events", [])
+	foot_traffic = d.get("foot_traffic", {}) if d.get("foot_traffic", {}) is Dictionary else {}
 	_read_queue = []
 	_uid_counter = int(d.get("uid", 0))
 	rng.seed = int(d.get("seed", 1337)); rng.state = int(d.get("rng_state", 0))

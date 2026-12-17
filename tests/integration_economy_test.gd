@@ -19,6 +19,9 @@ const BL := preload("res://scenes/booth/booth_logic.gd")
 var rng := RandomNumberGenerator.new()
 var report := {}   # venue -> {spent, value, n, fakes}
 var standouts := 0
+## auction units won without a standout in them: [spent, value] (the standouts are the jackpot,
+## checked on their own below; one lucky standout shouldn't fail the "units pay on average" check)
+var plain_units := [0, 0]
 
 func _note(src: String, paid: int, inst: Dictionary) -> void:
 	if not report.has(src):
@@ -151,15 +154,20 @@ func visit(src: String) -> void:
 				if win <= guess * 0.6 and win <= bid_left:
 					GameState.spend(win, "Sim: auction unit")
 					var share := float(win) / maxf(1.0, tv)
+					var has_so := false
 					for it in u.items:
 						if bool(it.get("standout", false)):
 							standouts += 1
+							has_so = true
 					for it in u.items:
 						var p := int(round(ItemDB.market_value(it) * share))
 						it["paid"] = p
 						it["source"] = "auction"
 						GameState.add_item(it)
 						_note("auction", p, it)
+						if not has_so:
+							plain_units[0] += p
+							plain_units[1] += ItemDB.market_value(it)
 					bid_left -= win
 					break
 
@@ -273,6 +281,10 @@ func run() -> void:
 	# unit in four hides a standout
 	if report.has("auction") and int(report.auction.n) > 0:
 		var rau := float(report.auction.value) / float(maxi(1, report.auction.spent))
+		if int(plain_units[0]) > 0:
+			# judged on the ordinary units: a won standout is a jackpot on top (see the unit count below)
+			rau = float(plain_units[1]) / float(plain_units[0])
+		print("auction units without a standout: spent %d, market value %d, ratio %.2f" % [plain_units[0], plain_units[1], rau])
 		check(rau > 1.4 and rau < 2.9, "auction units pay ~1.5-2x what they hammer for (%.2f)" % rau)
 	var units := 0
 	var so_units := 0

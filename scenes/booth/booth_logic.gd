@@ -763,26 +763,213 @@ static func pick_item(cid: String, rng: RandomNumberGenerator, appeal_score: int
 	return str(best[-1][0])
 
 # =============================================================================================
+# Foot traffic (rw1): busy and quiet hours, and a town that only has so many browsers a day.
+# The one place the mall's crowd curve lives: the booth shift, the hub planner's chart and
+# (step 2) Dot minding the booth all read it from here.
+# =============================================================================================
+## Relative foot traffic through the mall for each hour of the day (index = hour, 1.0 = an ordinary
+## hour). Weekdays: lunch (11-2) and after-work (5-7) rushes, slow mornings and mid-afternoons, a
+## quiet last hour. Weekends: busier all day, one long midday swell.
+const TRAFFIC_WEEKDAY := [0, 0, 0, 0, 0, 0, 0.25, 0.3, 0.4, 0.55, 0.8, 1.45, 1.8, 1.55, 0.7, 0.5, 0.6, 1.45, 1.75, 1.0, 0.45, 0, 0, 0]
+const TRAFFIC_WEEKEND := [0, 0, 0, 0, 0, 0, 0.3, 0.4, 0.6, 0.95, 1.4, 1.75, 2.0, 1.9, 1.5, 1.15, 1.1, 1.4, 1.5, 1.05, 0.5, 0, 0, 0]
+## Rush labels for the planner chart: [first hour, last hour, text].
+const RUSHES_WEEKDAY := [[11, 13, "Lunch rush"], [17, 18, "After work"]]
+const RUSHES_WEEKEND := [[11, 14, "Weekend crowd"]]
+## How the day's browsers get used up (rw1). The town has a pool of browsers each day, measured in
+## traffic-hours (an ordinary hour = 1). Every hour your booth is open draws from what's left of it,
+## so a long stretch of selling meets more and more people who've already been round. The pool
+## refills between shifts as new people come into town (the lunch crowd isn't the after-work crowd).
+## Weekends bring a bigger pool, so a busy Saturday isn't used up any faster than a Tuesday.
+const POOL_HOURS := 4.5
+const WEEKEND_POOL := 1.4
+## Hours for the crowd to mostly refill after a shift (time constant: ~63% back after this long).
+const REFILL_HOURS := 2.0
+## The booth's own pull grows with appeal and reputation, but past this many browsers a shift word
+## of mouth flattens out (each extra counts REACH_SLOPE), so the hour and the weekday still matter
+## late in the game. A shift never brings more than MAX_VISITORS.
+const REACH_KNEE := 7.0
+const REACH_SLOPE := 0.4
+const MAX_VISITORS := 16
+## A visitor already seen today is this much less likely to wander back in.
+const SEEN_TODAY_W := 0.3
+
+static func is_weekend(d: int) -> bool:
+	return Palette.weekday_short(d) in ["Sat", "Sun"]
+
+## Traffic for each hour of day `d` (index = hour).
+static func traffic_curve(d: int) -> Array:
+	return TRAFFIC_WEEKEND if is_weekend(d) else TRAFFIC_WEEKDAY
+
+static func traffic_rushes(d: int) -> Array:
+	return RUSHES_WEEKEND if is_weekend(d) else RUSHES_WEEKDAY
+
+## Traffic at minute-of-day `m` on day `d` (step per hour).
+static func traffic_at(d: int, m: int) -> float:
+	var c := traffic_curve(d)
+	return float(c[clampi(m / 60, 0, 23)])
+
+## Average traffic over [start, end) minutes on day `d` (time-weighted). 0 for an empty window.
+static func window_traffic(d: int, start: int, end: int) -> float:
+	if end <= start:
+		return 0.0
+	var c := traffic_curve(d)
+	var tot := 0.0
+	var m := start
+	while m < end:
+		var nxt := mini(end, (m / 60 + 1) * 60)
+		tot += float(c[clampi(m / 60, 0, 23)]) * float(nxt - m)
+		m = nxt
+	return tot / float(end - start)
+
+## Traffic-hours in [start, end): how much of the town walks past in that stretch.
+static func window_hours(d: int, start: int, end: int) -> float:
+	return window_traffic(d, start, end) * float(maxi(0, end - start)) / 60.0
+
+## Size of day `d`'s browser pool, in traffic-hours.
+static func pool_size(d: int) -> float:
+	return POOL_HOURS * (WEEKEND_POOL if is_weekend(d) else 1.0)
+
+## Today's draw so far: {day, left (share of the pool left when the last shift closed), last_end
+## (minute), shifts, worked ([[start, end], ...]), seen (cids)}. A stale day reads as a fresh one.
+static func traffic_today(d: int = -1) -> Dictionary:
+	if d < 0:
+		d = GameState.day
+	var ft: Dictionary = GameState.foot_traffic
+	if int(ft.get("day", -1)) != d:
+		return {"day": d, "left": 1.0, "last_end": 0, "shifts": 0, "worked": [], "seen": []}
+	if not ft.has("left"):
+		# a save from before the pool model kept traffic-hours "used"
+		ft["left"] = exp(-float(ft.get("used", 0.0)) / pool_size(d))
+	return ft
+
+## Share of day `d`'s browsers still about at minute `at` (default: now): 1.0 on a fresh morning,
+## lower after a shift, creeping back up as new people come into town.
+static func crowd_left(d: int = -1, at: int = -1) -> float:
+	if d < 0:
+		d = GameState.day
+	if at < 0:
+		at = GameState.minute
+	var t := traffic_today(d)
+	var left := clampf(float(t.get("left", 1.0)), 0.0, 1.0)
+	if int(t.get("shifts", 0)) == 0:
+		return 1.0
+	var gap := float(maxi(0, at - int(t.get("last_end", at)))) / 60.0
+	return 1.0 - (1.0 - left) * exp(-gap / REFILL_HOURS)
+
+## Browsers drawn by selling [start, end) on day `d`, in traffic-hours, from the crowd left then.
+## Inside a shift the crowd thins too: pool * left * (1 - e^(-hours/pool)).
+static func crowd_draw(d: int, start: int, end: int) -> float:
+	var p := pool_size(d)
+	return p * crowd_left(d, start) * (1.0 - exp(-window_hours(d, start, end) / p))
+
+## Books a stretch of selling [start, end) on day `d` against the day's crowd, plus who came in.
+## The booth books the minutes actually worked and the people who actually came, at closing.
+static func record_shift(d: int, start: int, end: int, cids: Array) -> void:
+	end = maxi(end, start)
+	var t := traffic_today(d).duplicate(true)
+	var left := crowd_left(d, start) * exp(-window_hours(d, start, end) / pool_size(d))
+	t["day"] = d
+	t["left"] = left
+	t.erase("used")
+	t["last_end"] = end
+	t["shifts"] = int(t.get("shifts", 0)) + 1
+	var worked: Array = t.get("worked", [])
+	worked.append([start, end])
+	t["worked"] = worked
+	var seen: Array = t.get("seen", [])
+	for c in cids:
+		if not seen.has(str(c)):
+			seen.append(str(c))
+	t["seen"] = seen
+	GameState.foot_traffic = t
+
+## True if the booth was open during part of hour `h` today.
+static func worked_hour(h: int, d: int = -1) -> bool:
+	for w in traffic_today(d).get("worked", []):
+		if int(w[0]) < (h + 1) * 60 and int(w[1]) > h * 60:
+			return true
+	return false
+
+## The booth's own pull for an ordinary two hours: appeal, a known name, a full booth, decor. Past
+## REACH_KNEE it grows more slowly.
+static func base_visitors(appeal_score: int) -> float:
+	# a well-dressed, well-stocked booth with a good name draws a crowd; word gets round
+	var n := 3.0 + float(appeal_score / 25) + float(GameState.reputation / 18)
+	if booth_uids().size() >= 14:
+		n += 1.0
+	if GameState.bonus("booth_appeal") >= 6.0:
+		n += 0.5
+	if n > REACH_KNEE:
+		n = REACH_KNEE + (n - REACH_KNEE) * REACH_SLOPE
+	return n
+
+## Expected browsers for a shift [start, end) on day `d` (no dice), from the crowd left at `start`.
+## A fresh two-hour shift at an ordinary weekday hour draws base_visitors; the rushes about 1.45x
+## that, a Saturday midday about 1.8x, the quiet hours under two thirds.
+static func expected_visitors(appeal_score: int, start: int, end: int, d: int = -1) -> float:
+	if d < 0:
+		d = GameState.day
+	var ordinary := POOL_HOURS * (1.0 - exp(-2.0 / POOL_HOURS))
+	return minf(float(MAX_VISITORS), base_visitors(appeal_score) * crowd_draw(d, start, end) / ordinary)
+
+## Expected browsers for a shift opened now (to SHIFT_MINUTES later, or closing).
+static func expected_now(appeal_score: int) -> float:
+	var s := GameState.minute
+	return expected_visitors(appeal_score, s, maxi(mini(s + SHIFT_MINUTES, GameState.DAY_END), s + 30))
+
+## Expected browsers for the best fresh-crowd two hours of day `d`, for comparison ("a lunch shift
+## would bring ~N").
+static func best_shift_visitors(appeal_score: int, d: int = -1) -> Array:
+	if d < 0:
+		d = GameState.day
+	var best := [0.0, 0]
+	for h in range(GameState.DAY_START / 60, GameState.DAY_END / 60 - 1):
+		var ordinary := POOL_HOURS * (1.0 - exp(-2.0 / POOL_HOURS))
+		var p := pool_size(d)
+		var v := base_visitors(appeal_score) * p * (1.0 - exp(-window_hours(d, h * 60, h * 60 + SHIFT_MINUTES) / p)) / ordinary
+		if v > float(best[0]):
+			best = [minf(v, float(MAX_VISITORS)), h * 60]
+	return best
+
+## A plain-English word on the crowd for a shift [start, end) today: [text, kind]. kind "bad" means
+## a thin crowd (the booth asks before opening); "" text for an ordinary hour.
+static func crowd_note(start: int, end: int, d: int = -1) -> Array:
+	if d < 0:
+		d = GameState.day
+	var t := window_traffic(d, start, end)
+	var left := crowd_left(d, start)
+	if left < 0.6:
+		return ["Most of today's browsers have been round already. Thin crowd.", "bad"]
+	if t >= 1.35:
+		return ["Busy hour: the mall's filling up!" if left > 0.85 else "Busy hour, though plenty have looked already.", "good"]
+	if t < 0.75:
+		return ["Quiet hour: only a few browsers about.", "bad"]
+	return ["", ""]
+
+# =============================================================================================
 # Shift: who comes in
 # =============================================================================================
-static func shift_visitors(rng: RandomNumberGenerator, appeal_score: int) -> Array:
-	# a well-dressed, well-stocked booth with a good name draws a busy crowd (3..8 a shift)
-	# word gets round: reputation brings more people in (3-4 visitors on day one, 8-9 for a known booth)
-	var n := 3 + int(appeal_score / 25) + int(GameState.reputation / 18)
-	n += rng.randi_range(-1, 1)
-	if booth_uids().size() >= 14:
-		n += 1
-	if GameState.bonus("booth_appeal") >= 6.0 and rng.randf() < 0.5:
-		n += 1
-	if Palette.weekday_short(GameState.day) in ["Sat", "Sun"]:
-		n += 1
-	n = clampi(n, 3, 9)
+## Who browses the booth on a shift starting now (to SHIFT_MINUTES later, or closing). The count
+## follows the hour and what's left of today's crowd. `record` books the whole planned shift against
+## the day: the booth passes false and books what was actually worked at closing (record_shift);
+## the simulations pass true.
+static func shift_visitors(rng: RandomNumberGenerator, appeal_score: int, record: bool = true) -> Array:
+	var d := GameState.day
+	var start := GameState.minute
+	var end := mini(start + SHIFT_MINUTES, GameState.DAY_END)
+	var expect := expected_visitors(appeal_score, start, maxi(end, start + 30), d)
+	var n := int(round(expect * rng.randf_range(0.85, 1.15))) + rng.randi_range(-1, 1)
+	n = clampi(n, 1, MAX_VISITORS)
+	if d == 1 and int(traffic_today(d).get("shifts", 0)) == 0:
+		# opening day: Dot has told her regulars, whatever the hour
+		n = maxi(n, 3)
+	var seen_today: Array = traffic_today(d).get("seen", [])
 	var pool: Array = []
 	for cid in defs():
 		if available(str(cid)):
 			pool.append(cid)
 	# walk-ins (#29): a few strangers drift in each shift; more on weekends
-	var walk_w := 0.35 if not (Palette.weekday_short(GameState.day) in ["Sat", "Sun"]) else 0.5
+	var walk_w := 0.5 if is_weekend(d) else 0.35
 	pool.append_array(walkin_ids())
 	# a complete set on show is talked about: the collectors who want it come running
 	var whole := whole_sets_shown()
@@ -802,6 +989,9 @@ static func shift_visitors(rng: RandomNumberGenerator, appeal_score: int) -> Arr
 				w = walk_w
 			if bool(st.regular):
 				w *= 1.7
+			if seen_today.has(str(cid)):
+				# they've had a look round already today
+				w *= SEEN_TODAY_W
 			var req = st.get("request", null)
 			if typeof(req) == TYPE_DICTIONARY and not req.is_empty():
 				w *= 1.5
@@ -824,6 +1014,8 @@ static func shift_visitors(rng: RandomNumberGenerator, appeal_score: int) -> Arr
 				break
 		if out.size() <= k:
 			out.append(ws[-1][0])
+	if record:
+		record_shift(d, start, end, out)
 	return out
 
 # =============================================================================================

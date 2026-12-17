@@ -4,7 +4,8 @@ extends "res://tools/test_base.gd"
 ## GameState's day loop with partial rent. Each day: one thrift trip, the workshop, shifts.
 ##   naive:   buys the 3 cheapest pieces, never cleans, 2 shifts a day
 ##   average: judges pieces by the notebook guide (+-30%), buys up to 5 that look like 1.8x, cleans, 3 shifts
-##   expert:  reads true value, buys up to 8, cleans, 3 shifts
+##   expert:  reads true value, buys up to 8, cleans, 2 shifts timed for the lunch and after-work rushes
+## (rw1: visitors follow the hour and thin out over back-to-back shifts; naive and average shift blind)
 ## Targets (DESIGN §5): the expert ends week 3 with $800+, the naive player is still trading (strikes allowed).
 const TData := preload("res://scenes/venues/thrift/thrift_data.gd")
 const BL := preload("res://scenes/booth/booth_logic.gd")
@@ -115,10 +116,18 @@ func run_profile(p: String, days: int) -> String:
 		thrift()
 		workshop()
 		stock()
-		var nsh := 2 if p == "naive" else 3
-		for k in nsh:
-			stock()
-			shift()
+		if p == "expert":
+			# rw1: the expert times the booth for the lunch and after-work rushes (and has the
+			# hours between for anything else) instead of standing there all afternoon
+			for at in [12 * 60, 17 * 60]:
+				GameState.minute = maxi(GameState.minute, at)
+				stock()
+				shift()
+		else:
+			var nsh := 2 if p == "naive" else 3
+			for k in nsh:
+				stock()
+				shift()
 		var m0 := GameState.money
 		GameState.end_day()
 		out.append("d%d $%d(%d) inv%d rep%d %s" % [d, m0, GameState.money, GameState.inventory.size(), GameState.reputation, ",".join(shift_log)])
