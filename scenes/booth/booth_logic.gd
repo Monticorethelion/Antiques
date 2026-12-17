@@ -851,7 +851,7 @@ static func crowd_left(d: int = -1, at: int = -1) -> float:
 		at = GameState.minute
 	var t := traffic_today(d)
 	var left := clampf(float(t.get("left", 1.0)), 0.0, 1.0)
-	if int(t.get("shifts", 0)) == 0:
+	if int(t.get("shifts", 0)) == 0 and int(t.get("minded", 0)) == 0:
 		return 1.0
 	var gap := float(maxi(0, at - int(t.get("last_end", at)))) / 60.0
 	return 1.0 - (1.0 - left) * exp(-gap / REFILL_HOURS)
@@ -882,6 +882,44 @@ static func record_shift(d: int, start: int, end: int, cids: Array) -> void:
 			seen.append(str(c))
 	t["seen"] = seen
 	GameState.foot_traffic = t
+
+## Books a stretch Dot minded the booth (rw2) against the day's crowd: it draws on the same pool as
+## your own shifts (so the lunch crowd she served won't come round again for you), but it's kept apart
+## from the hours you worked ("dot" list, "minded" count) so the planner and the opening-day rule see
+## only your shifts.
+## `reach` is the share of passers-by who stop at a booth Dot's minding (she doesn't chat people in).
+static func record_minding(d: int, start: int, end: int, cids: Array, reach: float = 1.0) -> void:
+	end = maxi(end, start)
+	var t := traffic_today(d).duplicate(true)
+	var left := crowd_left(d, start) * exp(-reach * window_hours(d, start, end) / pool_size(d))
+	t["day"] = d
+	t["left"] = left
+	t.erase("used")
+	t["last_end"] = end
+	t["minded"] = int(t.get("minded", 0)) + 1
+	var dot: Array = t.get("dot", [])
+	if not dot.is_empty() and int(dot[-1][1]) == start:
+		dot[-1] = [int(dot[-1][0]), end]
+	else:
+		dot.append([start, end])
+	t["dot"] = dot
+	if not t.has("worked"):
+		t["worked"] = []
+	if not t.has("shifts"):
+		t["shifts"] = 0
+	var seen: Array = t.get("seen", [])
+	for c in cids:
+		if not seen.has(str(c)):
+			seen.append(str(c))
+	t["seen"] = seen
+	GameState.foot_traffic = t
+
+## True if Dot minded the booth during part of hour `h` today.
+static func minded_hour(h: int, d: int = -1) -> bool:
+	for w in traffic_today(d).get("dot", []):
+		if int(w[0]) < (h + 1) * 60 and int(w[1]) > h * 60:
+			return true
+	return false
 
 ## True if the booth was open during part of hour `h` today.
 static func worked_hour(h: int, d: int = -1) -> bool:
@@ -963,6 +1001,15 @@ static func shift_visitors(rng: RandomNumberGenerator, appeal_score: int, record
 	if d == 1 and int(traffic_today(d).get("shifts", 0)) == 0:
 		# opening day: Dot has told her regulars, whatever the hour
 		n = maxi(n, 3)
+	var out := draw_visitors(rng, n, d)
+	if record:
+		record_shift(d, start, end, out)
+	return out
+
+## Picks `n` different browsers for the booth on day `d` (regulars, walk-ins, people with requests,
+## collectors drawn by a complete set), less likely someone already seen today. Shared by the
+## booth's own shifts and Dot minding the booth (dot_minder.gd).
+static func draw_visitors(rng: RandomNumberGenerator, n: int, d: int) -> Array:
 	var seen_today: Array = traffic_today(d).get("seen", [])
 	var pool: Array = []
 	for cid in defs():
@@ -1014,8 +1061,6 @@ static func shift_visitors(rng: RandomNumberGenerator, appeal_score: int, record
 				break
 		if out.size() <= k:
 			out.append(ws[-1][0])
-	if record:
-		record_shift(d, start, end, out)
 	return out
 
 # =============================================================================================

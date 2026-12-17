@@ -4,6 +4,9 @@ extends Control
 ##
 ## Router params (all optional): {"swapline": true} opens the phone, {"requests": true} the board,
 ##   {"open": true} starts a shift straight away.
+## rw2: "Leave Dot in charge" (dot_toggle.gd, under the appeal card) lets Dot sell at the tag while
+##   you're away (dot_minder.gd); her "While you were out" ledger (dot_ledger.gd) shows on arrival.
+##   GameState.tending_booth is true while you run a shift, so she never minds those minutes.
 ## Public helpers used by tests/shots: place(uid, slot), select_stock(uid), open_price(uid),
 ##   open_swapline(), open_requests(), start_shift(visitors := []), close_early().
 
@@ -20,6 +23,9 @@ const ShiftReport := preload("res://scenes/booth/shift_report.gd")
 const AppealTips := preload("res://scenes/booth/appeal_tips.gd")
 const PinCard := preload("res://scenes/booth/pin_card.gd")
 const Dress := preload("res://scenes/booth/booth_dressing.gd")
+const DM := preload("res://scenes/booth/dot_minder.gd")
+const DotLedger := preload("res://scenes/booth/dot_ledger.gd")
+const DotToggle := preload("res://scenes/booth/dot_toggle.gd")
 
 const DRAWER_RECT := Rect2(1010, 96, 262, 534)
 const DRAG_START := 14.0
@@ -42,6 +48,7 @@ var btn_requests: BrassButton
 var btn_swapline: BrassButton
 var btn_open: BrassButton
 var btn_expand: BrassButton
+var dot_toggle: Button          # "Leave Dot in charge" (rw2)
 var rng := RandomNumberGenerator.new()
 var selected_uid := ""
 var report: Dictionary = {}
@@ -85,6 +92,12 @@ func _ready() -> void:
 	await get_tree().process_frame
 	for e in gone:
 		BL.note("%s's request ran out — maybe next time." % BL.cname(e.cid), "bad", "clock")
+	# rw2: Dot's "While you were out" ledger, if she sold (or turned people away) since you last looked
+	if DM.has_news() or DM.is_on():
+		if await DotLedger.present():
+			if not is_inside_tree():
+				return
+			_refresh_all()
 	var n := SW.unread_count()
 	if n > 0:
 		BL.note("Swapline: %d new message%s" % [n, "" if n == 1 else "s"], "info", "speech")
@@ -143,6 +156,11 @@ func _build() -> void:
 	btn_expand.position = Vector2(14, 520)
 	btn_expand.pressed.connect(func(): _offer_expand(GameState.booth.size()))
 	add_child(btn_expand)
+	# rw2: leave Dot in charge while you're out (sells at the tag only, takes a cut)
+	dot_toggle = DotToggle.new()
+	dot_toggle.position = Vector2(14, 604)
+	dot_toggle.toggled_dot.connect(_on_dot_toggled)
+	add_child(dot_toggle)
 	# right: stockroom
 	drawer = StockDrawer.new()
 	drawer.position = DRAWER_RECT.position
@@ -406,6 +424,17 @@ func _on_time(_d: int, _m: int) -> void:
 		_shift_progress.queue_redraw()
 	if is_inside_tree():
 		_update_badges()
+
+func _on_dot_toggled(on: bool) -> void:
+	if on:
+		BL.note("Dot's in charge while you're out: tag price only, %d%% cut. She won't sell story pieces or anything kept for a request." % int(round(DM.rate() * 100.0)), "good", "note", 4.2)
+	else:
+		BL.note("Dot's off the clock. The booth only sells while you're here.", "info", "clock", 3.0)
+
+func _exit_tree() -> void:
+	# leaving mid-shift (app closed, scene changed): you're not behind the counter any more
+	if mode == "shift":
+		GameState.tending_booth = false
 
 func _on_back() -> void:
 	if mode == "shift":
@@ -845,6 +874,9 @@ func start_shift(visitors: Array = []) -> void:
 	if BL.booth_uids().is_empty():
 		BL.note("Put something on the shelves first!", "bad")
 		return
+	# Dot settles whatever she minded up to now, then you're behind the counter yourself (rw2)
+	GameState.dot_catch_up(true)
+	GameState.tending_booth = true
 	mode = "shift"
 	set_selected("")
 	_close_req = false
@@ -868,6 +900,7 @@ func start_shift(visitors: Array = []) -> void:
 	var tw := create_tween().set_parallel(true)
 	tw.tween_property(drawer, "position:x", 1300.0, 0.35).set_trans(Tween.TRANS_CUBIC)
 	tw.tween_property(bottom_bar, "modulate:a", 0.0, 0.2)
+	tw.tween_property(dot_toggle, "modulate:a", 0.0, 0.2)
 	shift_bar.visible = true
 	shift_bar.modulate.a = 0.0
 	tw.tween_property(shift_bar, "modulate:a", 1.0, 0.3).set_delay(0.15)
@@ -875,6 +908,7 @@ func start_shift(visitors: Array = []) -> void:
 	slot_layer.queue_redraw()
 	await tw.finished
 	bottom_bar.visible = false
+	dot_toggle.visible = false
 	_refresh_shift_bar()
 	await _open_sign("%s – %s" % [Palette.time_str(_shift_start), Palette.time_str(_shift_end)])
 	# the first browser is in within a few minutes of the sign going up; the rest spread over the shift
@@ -907,6 +941,10 @@ func _book_crowd() -> void:
 		return
 	_booked = true
 	BL.record_shift(int(report.get("day", GameState.day)), _shift_start, mini(GameState.minute, _shift_end), report.get("visitors", []))
+	# the shift's over: from here, time away from the booth is Dot's again (if she's minding)
+	GameState.tending_booth = false
+	if DM.is_on():
+		DM.state()["upto"] = clampi(GameState.minute, GameState.DAY_START, GameState.DAY_END)
 
 ## A wooden OPEN sign swings down on its chains over the booth (the booth stays in view), rings the
 ## bell, hangs for a beat and is hauled back up.
@@ -968,6 +1006,8 @@ func _end_shift() -> void:
 	shift_bar.visible = false
 	bottom_bar.visible = true
 	bottom_bar.modulate.a = 1.0
+	dot_toggle.visible = true
+	dot_toggle.modulate.a = 1.0
 	drawer.position.x = DRAWER_RECT.position.x
 	_refresh_all()
 	if res == "hub" or GameState.minutes_left_today() <= 0:

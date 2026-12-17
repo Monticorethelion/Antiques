@@ -31,6 +31,8 @@ func _ready() -> void:
 ## Toast: what the chart means and what's left of today's crowd.
 func explain_traffic() -> void:
 	var t := "Weekends are busy from late morning on." if BL.is_weekend(GameState.day) else "Busy at lunch (11-2) and after work (5-7), quiet in between."
+	if int(BL.traffic_today().get("minded", 0)) > 0:
+		t += " Plum line: when Dot minded the booth."
 	if int(BL.traffic_today().get("shifts", 0)) > 0:
 		t += " Rose line: when you were open. Pale tops: people you've met already; new faces drift in over a couple of hours."
 	else:
@@ -65,6 +67,9 @@ func rebuild() -> void:
 	var tn := traffic_note()
 	if not tn.is_empty():
 		notes.append(tn)
+	# rw2: Dot minding the booth while you're away
+	if bool(GameState.dot_minding.get("on", false)) and GameState.minutes_left_today() > 0:
+		notes.append({"text": "Dot's minding the booth while you're out", "col": Palette.PLUM, "icon": "note"})
 	if GameState.decor_bonus("radio_tips") > 0:
 		notes.append({"text": HV.radio_tip(), "col": Palette.WOOD, "icon": "sound"})
 	var jobs := GameState.workshop_jobs.size()
@@ -190,6 +195,12 @@ func _draw_traffic(r: Rect2) -> void:
 		draw_rect(Rect2(x, base_y - fill, w, fill), col)
 		draw_rect(Rect2(x, base_y - fill, w, 2.0), col.lightened(0.3))
 	draw_line(Vector2(r.position.x, base_y + 1), Vector2(r.end.x, base_y + 1), Color(Palette.INK, 0.55), 1.5)
+	# when Dot minded it (rw2): a plum line under the bars, under any rose
+	for dk in BL.traffic_today(d).get("dot", []):
+		var dx0 := r.position.x + slot * (float(dk[0]) / 60.0 - h0)
+		var dx1 := r.position.x + slot * (float(dk[1]) / 60.0 - h0)
+		if dx1 - dx0 >= 2.0:
+			Palette.draw_round_rect(self, Rect2(dx0, base_y + 2, dx1 - dx0, 5), 2, Palette.PLUM)
 	# when the booth was open today: a rose line under the bars
 	for wk in BL.traffic_today(d).get("worked", []):
 		var x0 := r.position.x + slot * (float(wk[0]) / 60.0 - h0)

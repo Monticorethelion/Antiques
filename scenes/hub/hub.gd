@@ -18,6 +18,7 @@ const MapPin := preload("res://scenes/hub/map_pin.gd")
 const FinaleAuction := preload("res://scenes/hub/finale_auction.gd")
 const ContactCall := preload("res://scenes/hub/contact_call.gd")
 const SetPieces := preload("res://scenes/hub/set_pieces.gd")
+const DotLedger := preload("res://scenes/booth/dot_ledger.gd")
 
 const MAP_SIZE := Vector2(1280, 720) * HV.MAP_SCALE
 
@@ -391,6 +392,9 @@ func _enter_flow() -> void:
 	await _present_events()
 	if GameState.flag("game_over"):
 		return
+	# rw2: "While you were out": what Dot sold (and who walked out over the tag) while you were away
+	if await DotLedger.present():
+		_refresh_all()
 	for b in SD.morning_beats():
 		if await _play_beat(b, 0, str(b.get("when", "")) == "arrival"):
 			return
@@ -615,6 +619,11 @@ func morning_headline() -> String:
 
 func _night() -> void:
 	busy = true
+	# rw2: Dot keeps the booth open until nine, then hands over the day's ledger
+	if bool(GameState.dot_minding.get("on", false)):
+		GameState.dot_minder().close_day()
+		if await DotLedger.present():
+			_refresh_all()
 	for b in SD.evening_beats():
 		await SD.play(b)
 	var n = NightLayer.new()
