@@ -813,7 +813,21 @@ func _lark_row(id: String) -> Control:
 	mc.add_theme_constant_override("margin_left", 22)
 	mc.add_theme_constant_override("margin_bottom", 10)
 	mc.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	mc.add_child(_wrap_hand(line, 430, 23, col))
+	# rw8: a piece held elsewhere: where it may go next (pencil, once someone's said) and the way back
+	# (red pen, with what it costs now)
+	var chain: Array = LK.chains().notebook_lines(id)
+	if str(chain[0]) == "" and str(chain[1]) == "":
+		mc.add_child(_wrap_hand(line, 430, 23, col))
+	else:
+		var vb := VBoxContainer.new()
+		vb.add_theme_constant_override("separation", 2)
+		vb.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		vb.add_child(_wrap_hand(line, 430, 23, col))
+		if str(chain[0]) != "":
+			vb.add_child(_wrap_hand(str(chain[0]), 430, 21, PENCIL))
+		if str(chain[1]) != "":
+			vb.add_child(_wrap_hand(str(chain[1]), 430, 21, RED_PEN))
+		mc.add_child(vb)
 	c.add_child(mc)
 	var fu: Font = Palette.font_ui_bold
 	head.draw.connect(func():

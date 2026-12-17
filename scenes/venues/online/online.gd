@@ -107,7 +107,11 @@ func _ready() -> void:
 	if await VenueGate.gate(self, "online", false):
 		return
 	if not bool(st.get("intro", false)):
-		_intro()
+		await _intro()
+	# rw8: Benny's Swapline contacts: word on who a Swapline buyer / the city buyer sells to, and a way back
+	_busy = true
+	await GameState.lark().chains().venue_offers("online", self)
+	_busy = false
 
 func _process(delta: float) -> void:
 	var target := 1.0 if note_open else 0.0

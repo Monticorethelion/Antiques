@@ -474,7 +474,8 @@ func _talk_june() -> void:
 	VN.begin()
 	VN.show_char("june", "neutral", "center")
 	var opts: Array = ["Any set pieces about?", "What's the best thing in the shop?", "Just browsing, thanks"]
-	if GameState.flag("p6_june_larkspur_hint"):
+	# rw8: June's finder service for a Larkspur piece sold to someone nobody named opens the topic too
+	if GameState.flag("p6_june_larkspur_hint") or not GameState.lark().chains().offers_at("antique").is_empty():
 		opts.insert(2, "About the Larkspur set...")
 	var c: int = await VN.ask("June peers at you over her cat-eye glasses.", opts, "june")
 	if c == 2 and opts.size() == 4:
@@ -540,10 +541,20 @@ func _larkspur_talk() -> void:
 	]
 	var LK = GameState.lark()
 	# a piece somebody has (Vivian, the Reyes family...): June says what she's heard
+	var LC = LK.chains()
 	for id in missing:
-		if LK.state(str(id)) == "elsewhere" and LK.holder(str(id)) != "buyer":
-			await VN.say("june", "The %s? %s has it now, last I heard. One of each in the world, dear. It hasn't gone anywhere you can't follow." % [str(LK.SHORT[str(id)]).to_lower(), LK.cap(LK.holder_label(LK.holder(str(id))))], "thinking")
+		if LK.state(str(id)) == "elsewhere" and LC.kind_of(LK.holder(str(id))) != "buyer":
+			if LK.holder(str(id)) == "june":
+				await VN.say("june", "The %s is on my back-room table, dear. The real one. %s, and I'm not haggling with myself about it." % [str(LK.SHORT[str(id)]).to_lower(), Palette.money_str(int(LK.entry(str(id)).get("price", 0)))], "smile")
+			else:
+				await VN.say("june", "The %s? %s has it now, last I heard. One of each in the world, dear. It hasn't gone anywhere you can't follow." % [str(LK.SHORT[str(id)]).to_lower(), LK.cap(LK.holder_label(LK.holder(str(id))))], "thinking")
 			break
+	# rw8: what June's heard about where a piece goes next (the notebook writes it down), and her finder
+	# service for a piece sold to someone nobody named
+	for id in LC.hear_at("june"):
+		await VN.say("june", LC.told_line(str(id)), "thinking")
+	for id in LC.offers_at("antique"):
+		await LC.offer_scene(str(id), self)
 	var pool: Array = leads.filter(func(x): return missing.has(x[2]) and LK.state(str(x[2])) in ["unknown", "rumoured"])
 	if pool.is_empty():
 		pool = leads.filter(func(x): return missing.has(x[2]))

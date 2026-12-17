@@ -101,6 +101,8 @@ func _intro() -> void:
 	await VN.say("marisol", "This is %s. %s %s" % [fam.house, fam.who, fam.life], "smile")
 	await VN.say("marisol", "(%s.) %s" % [fam.years, fam.heir], "thinking")
 	await VN.say("marisol", "So be gentle with the tags, and if something speaks to you, ask me about it. I know where most of it came from.", "smile")
+	# rw8: Marisol's word on the Reyes creamer (her family, her cousin Inés): what's next for it, and a way back
+	await GameState.lark().chains().venue_offers("estate", self)
 	var opts: Array = []
 	if GameState.has_perk("early_bird"):
 		opts.append("Knock on the side door (Early Bird)")
@@ -128,6 +130,7 @@ func _closed_today() -> void:
 	VN.begin()
 	VN.show_char("marisol", "smile", "center")
 	await VN.say("marisol", "We're all packed up here, hon. What's left goes to the church rummage. Come find me at the next one.", "smile")
+	await GameState.lark().chains().venue_offers("estate", self)
 	await VN.finish()
 	Router.goto("hub")
 

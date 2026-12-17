@@ -363,6 +363,8 @@ func end_day() -> void:
 	day += 1
 	minute = day_start_minute()
 	_check_jobs()
+	# rw8: Larkspur pieces held elsewhere move on along their chains (Vivian at the end), pricier each move
+	LK.chains().tick()
 	var rd := int(decor_bonus("rep_daily"))
 	if rd > 0 and day % 2 == 0:
 		add_reputation(rd)
@@ -834,6 +836,8 @@ func refresh_story_flags() -> void:
 	LK.sync()
 	for p in ["teapot", "creamer", "sugar_bowl", "cake_stand", "vase"]:
 		flags["has_" + p] = 1 if LK.state("larkspur_" + p) == "yours" else 0
+		# rw8: Vivian holds it right now (the chains' catch-all; w9 reads lk_vivian_cake_stand)
+		flags["lk_vivian_" + p] = 1 if LK.state("larkspur_" + p) == "elsewhere" and LK.holder("larkspur_" + p) == "vivian" else 0
 	flags["larkspur_count"] = LK.count_yours()
 	# the Order of the Quiet Lantern regalia (#36)
 	var lan := {}
@@ -1736,6 +1740,8 @@ func load_game(slot: int = 0) -> bool:
 		LK.sync()
 	else:
 		LK.migrate()
+	# rw8: a save from before holder chains gets its prices and next stops; anything overdue moves on
+	LK.chains().tick()
 	tending_booth = false
 	# a save from before fresh and stale stock (rw3) may carry rw2 shelf stamps weeks old: bring them
 	# up to the day before yesterday at the earliest, once, so nothing loads stale out of the blue

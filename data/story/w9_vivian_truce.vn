@@ -37,6 +37,8 @@ vivian: I don't want the set to sell it, darling. I want it in a glass case at t
 vivian: With a card that says *Painted by Agnes Thorne, 1927.* That's all. That's the whole sinister plan.
 if flag:has_cake_stand -> offer_both
 if flag:vivian_has_stand -> offer_stand
+# rw8: the cake stand may have reached her along a holder chain (sold from your booth, then to Vivian)
+if flag:lk_vivian_cake_stand -> offer_stand
 jump offer_both
 label offer_stand
 vivian: I have the cake stand. You have... a respectable pile. Between us, we're one vase short of a miracle.
