@@ -14,6 +14,8 @@ var status_col := Palette.MONEY
 var open := true
 var highlight := false     # story/event today: golden ring + star
 var teaser := ""           # tiny third line: today's hook ("Sale today: the Whitcombe house")
+var badge := ""            # rw5 venue rhythm: a ribbon on the tag's top edge ("NEW RACKS TODAY", "PICKED OVER")
+var badge_col := Palette.TEAL
 var tag_offset := Vector2(30, -10)
 var _t := randf() * 10.0
 var _tag: _Tag
@@ -40,11 +42,31 @@ class _Tag extends FaceButton:
 			var tc := Palette.PLUM.darkened(0.1) if not p.highlight else Palette.ROSE.darkened(0.25)
 			f.draw_line(rr.position + Vector2(18, 61), rr.position + Vector2(rr.size.x - 12, 61), Color(Palette.INK, 0.15), 1.0)
 			f.draw_string(Palette.font_hand, rr.position + Vector2(18, 84), p.teaser, HORIZONTAL_ALIGNMENT_LEFT, rr.size.x - 28, 21, tc)
-		if p.highlight:
+		if p.highlight and p.badge == "":
 			PIcons.draw(f, "star", rr.position + Vector2(rr.size.x - 14, 14), 18, Palette.BRASS_DARK)
+		if p.badge != "":
+			_draw_badge(f, rr, p)
 		if not p.open:
 			# a pencilled "closed" diagonal
 			f.draw_line(rr.position + Vector2(14, rr.size.y - 10), rr.position + Vector2(rr.size.x - 10, 10), Color(Palette.ROSE, 0.25), 2.0, true)
+
+	## The rhythm ribbon: a little paper label pinned over the tag's top-right corner, tilted.
+	func _draw_badge(f: Control, rr: Rect2, p) -> void:
+		var fs := 13
+		var tw := Palette.font_ui_black.get_string_size(p.badge, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
+		var w := tw + 22
+		var c := Vector2(rr.end.x - w * 0.5 - 4, rr.position.y - 4)
+		f.draw_set_transform(c, 0.035, Vector2.ONE)
+		var r := Rect2(-w * 0.5, -12, w, 24)
+		f.draw_rect(Rect2(r.position + Vector2(2, 3), r.size), Color(0, 0, 0, 0.22))
+		f.draw_rect(r, p.badge_col)
+		# notched ribbon ends
+		for side in [-1.0, 1.0]:
+			var x: float = r.position.x if side < 0 else r.end.x
+			f.draw_colored_polygon(PackedVector2Array([Vector2(x, r.position.y), Vector2(x + side * 8, r.position.y), Vector2(x + side * 3, 0), Vector2(x + side * 8, r.end.y), Vector2(x, r.end.y)]), p.badge_col.darkened(0.18))
+		f.draw_rect(r.grow(-2.5), Color(Palette.PAPER, 0.35), false, 1.0)
+		f.draw_string(Palette.font_ui_black, Vector2(-tw * 0.5, 5), p.badge, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Palette.PAPER)
+		f.draw_set_transform(Vector2.ZERO, 0, Vector2.ONE)
 
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -71,6 +93,8 @@ func _ready() -> void:
 
 func _size_tag() -> void:
 	var w := maxf(Palette.font_ui_black.get_string_size(title, HORIZONTAL_ALIGNMENT_LEFT, -1, 19).x, Palette.font_ui_bold.get_string_size(status_text, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x + 14) + 42
+	if badge != "":
+		w = maxf(w, Palette.font_ui_black.get_string_size(badge, HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x + 60)
 	if teaser != "":
 		w = maxf(w, Palette.font_hand.get_string_size(teaser, HORIZONTAL_ALIGNMENT_LEFT, -1, 21).x + 34)
 	w = clampf(w, 190, 262)

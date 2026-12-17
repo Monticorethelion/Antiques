@@ -8,6 +8,7 @@ extends Control
 ## Router params (optional): {"skip_flow": true} skips the morning flow (screenshots).
 
 const HV := preload("res://scenes/hub/hub_venues.gd")
+const VR := preload("res://scenes/hub/venue_rhythm.gd")
 const SD := preload("res://scenes/hub/story_director.gd")
 const TripCard := preload("res://scenes/hub/trip_card.gd")
 const EveningSummary := preload("res://scenes/hub/evening_summary.gd")
@@ -38,6 +39,7 @@ var van_pos := Vector2.ZERO
 var planner
 var dock := {}
 var phone: Control
+var _swap_new := 0   # rw5: listings in a Swapline wave you haven't looked at (the phone's badge)
 var end_btn: BrassButton
 var hint_l: Label
 ## rw4: this week's hot/cold chip, a Gazette clipping on the map's top-left corner (tap: the column)
@@ -294,10 +296,11 @@ func _draw_phone() -> void:
 			phone.draw_rect(Rect2(cr.position + Vector2(3, 3), Vector2(27, 24)), Color("#b8a888"))
 			phone.draw_rect(Rect2(cr.position + Vector2(3, 31), Vector2(18, 4)), Color(Palette.INK, 0.4))
 			phone.draw_rect(Rect2(cr.position + Vector2(3, 37), Vector2(12, 4)), Palette.MONEY)
-	phone.draw_circle(Vector2(r.end.x - 4, r.position.y + 6), 12, Palette.INK)
-	phone.draw_circle(Vector2(r.end.x - 4, r.position.y + 6), 10.5, Palette.ROSE)
-	var n := clampi(3 + GameState.day % 5, 1, 9)
-	phone.draw_string(Palette.font_ui_black, Vector2(r.end.x - 8, r.position.y + 11), str(n), HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Palette.PAPER)
+	# rw5: the badge counts a Swapline batch you haven't looked at yet (new listings come in waves)
+	if _swap_new > 0:
+		phone.draw_circle(Vector2(r.end.x - 4, r.position.y + 6), 12, Palette.INK)
+		phone.draw_circle(Vector2(r.end.x - 4, r.position.y + 6), 10.5, Palette.ROSE)
+		phone.draw_string(Palette.font_ui_black, Vector2(r.end.x - 8, r.position.y + 11), str(mini(_swap_new, 9)), HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Palette.PAPER)
 	var lbl := "SWAPLINE"
 	var ev := GameState.venue_event("online")
 	if not ev.is_empty() and GameState.minutes_left_today() > 0:
@@ -334,6 +337,9 @@ func _refresh_all() -> void:
 		pin.open = k == "mall" or (GameState.venue_open(k) and GameState.minutes_left_today() > 0 and not HV.done_today(k))
 		pin.highlight = not GameState.venue_event(k).is_empty()
 		pin.teaser = HV.pin_teaser(k)
+		var bd: Array = HV.badge(k)
+		pin.badge = str(bd[0])
+		pin.badge_col = bd[1]
 		pin.refresh()
 	for t in SD.teasers():
 		var at := str(t.get("at", ""))
@@ -348,6 +354,13 @@ func _refresh_all() -> void:
 		trend_chip.refresh()
 	dock["office"].badge = GameState.perk_points()
 	dock["office"].queue_redraw()
+	_swap_new = 0
+	if VR.wave_unseen() and GameState.minutes_left_today() > 0:
+		var sd := HV._try("res://scenes/venues/online/swap_data.gd")
+		if sd:
+			var l = sd.call("listings", GameState.day)
+			if typeof(l) == TYPE_ARRAY:
+				_swap_new = (l as Array).size()
 	_refresh_light()
 	if top:
 		top.refresh()

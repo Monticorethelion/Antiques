@@ -1,5 +1,5 @@
 extends RefCounted
-## P6 Swapline (buying): daily listings, seller personalities and how they talk/haggle. Static helpers.
+## P6 Swapline (buying): listings in waves (rw5), seller personalities and how they talk/haggle. Static helpers.
 ## Personas:
 ##   clueless     cheap, vague titles, no idea what it is (sleepers live here); takes most offers
 ##   savvy        knows the value, accurate titles, honest; firm on price
@@ -8,6 +8,7 @@ extends RefCounted
 ##   sentimental  "my mother's"; fair price; honest; hurt by lowballs
 
 const Kit := preload("res://scenes/venues/thrift/p6_kit.gd")
+const VR := preload("res://scenes/hub/venue_rhythm.gd")
 
 const PERSONAS := ["clueless", "savvy", "flaky", "scammer", "sentimental"]
 const PER_DAY := 8
@@ -50,11 +51,22 @@ const PLACES := {
 }
 const PHOTO_BGS := ["carpet", "table", "floral", "carseat", "grass", "counter", "bed", "dark", "trunk", "garage", "tiles", "porch"]
 
-## Listings for a day (deterministic). Each: {id, inst, shown_id, title, desc, price, dist, posted, persona,
+## Listings on the feed for a day (deterministic). rw5: people post in waves (VR.wave_key: every evening
+## at 5 PM, weekend mornings at 8 AM), so the feed is the latest wave: the same listings until the next
+## batch. For today that's the wave as of the clock; for another day, its morning feed.
+## Each: {id, inst, shown_id, title, desc, price, dist, posted, persona, wave,
 ## seller:{name, initials, color, joined, rating, reviews, reply}, photo:{...}, place_kind, place}
 static func listings(day: int) -> Array:
+	var w: int = VR.wave_key(day, GameState.minute if day == GameState.day else VR.WAVE_MORNING)
+	return wave_listings(w)
+
+## One wave of listings (w = VR.wave_key).
+static func wave_listings(w: int) -> Array:
+	var day: int = VR.wave_day(w)
+	var posted_at: int = day * 1440 + (VR.WAVE_EVENING if VR.wave_is_evening(w) else VR.WAVE_MORNING)
+	var old_wave: bool = GameState.day * 1440 + GameState.minute - posted_at > 300
 	var rng := RandomNumberGenerator.new()
-	rng.seed = day * 7919 + 3
+	rng.seed = w * 7919 + 3
 	var bag := ["clueless", "clueless", "savvy", "savvy", "flaky", "scammer", "sentimental", PERSONAS[rng.randi() % PERSONAS.size()]]
 	for i in bag.size():
 		var j := rng.randi_range(i, bag.size() - 1)
@@ -78,10 +90,11 @@ static func listings(day: int) -> Array:
 			f["min_rarity"] = 3
 		var inst := ItemDB.roll_item("online", rng, f)
 		# the jackpot curve: today one clueless seller has no idea what they've got
-		var jack := persona == "clueless" and jack_left and GameState.jackpot_at("online", day)
+		# (a morning feed is last night's wave: a sleeper set for "today" by day lives in it too)
+		var jack := persona == "clueless" and jack_left and (GameState.jackpot_at("online", day, w) or GameState.jackpot_at("online", day + 1, w))
 		if jack:
 			var jr := RandomNumberGenerator.new()
-			jr.seed = day * 6151 + i
+			jr.seed = w * 6151 + i
 			var ji := ItemDB.roll_jackpot("online", jr, {"exclude": used.duplicate()})
 			if not ji.is_empty():
 				inst = ji
@@ -117,7 +130,7 @@ static func listings(day: int) -> Array:
 				price = Kit.nice(mv * rng.randf_range(0.8, 1.0))
 		if jack:
 			var jr2 := RandomNumberGenerator.new()
-			jr2.seed = day * 6151 + i + 77
+			jr2.seed = w * 6151 + i + 77
 			price = ItemDB.jackpot_price(inst, jr2, 5, 90)
 		price = maxi(5, price)
 		var names: Array = FIRST[persona]
@@ -165,9 +178,9 @@ static func listings(day: int) -> Array:
 		# the piece's story is the listing itself (not ItemDB's generic online provenance)
 		inst["provenance"] = "From a Swapline listing by %s: \"%s\"." % ["%s %s" % [first, last], title]
 		var l := {
-			"id": "L%d_%d" % [day, i], "inst": inst, "shown_id": shown, "persona": persona, "price": price,
+			"id": "L%d_%d" % [w, i], "wave": w, "inst": inst, "shown_id": shown, "persona": persona, "price": price,
 			"title": title, "desc": _desc(persona, shown, inst, rng),
-			"dist": snappedf(rng.randf_range(0.8, 14.0), 0.1), "posted": _posted(rng), "seller": seller, "photo": photo,
+			"dist": snappedf(rng.randf_range(0.8, 14.0), 0.1), "posted": _posted(rng, old_wave, VR.wave_is_evening(w)), "seller": seller, "photo": photo,
 			"place_kind": place_kind, "place": str(places[rng.randi() % places.size()]), "is_new": rng.randf() < 0.6,
 		}
 		out.append(l)
@@ -201,8 +214,11 @@ static func _reviews(p: String, rng: RandomNumberGenerator) -> int:
 			return rng.randi_range(80, 400)
 	return rng.randi_range(1, 40)
 
-static func _posted(rng: RandomNumberGenerator) -> String:
-	return ["12 min ago", "35 min ago", "1 hr ago", "2 hrs ago", "4 hrs ago", "this morning", "yesterday"][rng.randi() % 7]
+static func _posted(rng: RandomNumberGenerator, old_wave := false, evening := true) -> String:
+	var k := rng.randi() % 7
+	if old_wave:
+		return (["last night", "last night", "yesterday evening", "last night", "yesterday", "last night", "yesterday evening"] if evening else ["this morning", "this morning", "early this morning", "this morning", "this morning", "this morning", "early this morning"])[k]
+	return ["12 min ago", "35 min ago", "1 hr ago", "2 hrs ago", "1 hr ago", "20 min ago", "45 min ago"][k]
 
 static func _sub(id: String) -> String:
 	var d := ItemDB.get_def(id)

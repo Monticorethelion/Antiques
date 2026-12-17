@@ -47,6 +47,8 @@ var bay := 0
 var _strip: Control
 var _seed := 0
 var _day := 0
+## rw5: a picked-over floor: the back of the shelves is half empty (dust rings where things stood)
+var sparse := false
 var _arrows: Array = []
 var _quip := {}
 var _qt := 0.0
@@ -157,6 +159,11 @@ func _build_bay(by: Control, stock: Array, fills: Array) -> void:
 		if not taken.has(i):
 			free.append(i)
 	_shuffle(free, rng)
+	if sparse:
+		# the pickers have been through: about half the spots stand empty, a clean ring in the dust
+		for i in int(free.size() * 0.55):
+			var gp: int = free.pop_back()
+			by.gaps.append({"sh": gp / SLOTS, "x": xs[gp] + rng.randf_range(-10, 10), "w": rng.randf_range(44, 70)})
 	var kinds: Array = Junk.SHELF_KINDS.duplicate()
 	_shuffle(kinds, rng)
 	# catalogue filler first (worn-out pieces), then procedural junk; no kind twice in a bay
@@ -439,6 +446,7 @@ class Bay extends Control:
 	var view: Control
 	var idx := 0
 	var fillers: Array = []      # {sh, x, kind, col, s, cents, wob}
+	var gaps: Array = []         # rw5 picked over: {sh, x, w} dust rings where something stood
 	var front: Array = []        # {sh, x, kind, col, s, off, dir, cents}
 	var front_layer: Control
 	const Jk := preload("res://scenes/venues/thrift/thrift_junk.gd")
@@ -506,6 +514,12 @@ class Bay extends Control:
 			draw_rect(Rect2(X0, y + 26, X1 - X0, 10), Color(Palette.INK, 0.18))
 			for i in 6:
 				draw_rect(Rect2(X0 + 70 + i * 180.0, y + 10, 50, 11), Color(1, 1, 1, 0.5))
+		# rw5: empty spots on a picked-over shelf: a clean ring in the dust where something stood
+		for g in gaps:
+			var gy: float = view.SURF[g.sh] - 2.0
+			draw_set_transform(Vector2(g.x, gy), 0.0, Vector2(1.0, 0.16))
+			draw_arc(Vector2.ZERO, g.w * 0.5, 0, TAU, 32, Color(0.42, 0.33, 0.25, 0.55), 10.0, true)
+			draw_set_transform(Vector2.ZERO, 0, Vector2.ONE)
 
 
 class FrontLayer extends Control:

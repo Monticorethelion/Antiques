@@ -4,6 +4,7 @@ extends PModal
 ## Closes with true when the player sets off.
 
 const HV := preload("res://scenes/hub/hub_venues.gd")
+const VR := preload("res://scenes/hub/venue_rhythm.gd")
 
 var key := ""
 var _listings: Array = []
@@ -98,6 +99,9 @@ func _build() -> void:
 		tl.add_theme_font_override("normal_font", Palette.font_hand)
 		body.add_child(tl)
 	body.add_child(para(str(v.blurb), 19, 600))
+	# rw5: the thrift's week at a glance (new racks Tue / Fri, your visits, today)
+	if key == "thrift":
+		body.add_child(_rack_week())
 	# info chips
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 10)
@@ -106,6 +110,10 @@ func _build() -> void:
 		row.add_child(_chip("van", "%d min drive" % travel if key != "online" else "Pickups: %d min" % travel, Palette.TEAL))
 		if key != "online":
 			row.add_child(_chip("clock", "Arrive %s" % Palette.time_str(arrive), Palette.DANGER if late else Palette.PLUM))
+	if key in ["thrift", "antique"]:
+		var lv := VR.last_visit_text(key)
+		var picked := key == "thrift" and VR.picked_over("thrift", GameState.day)
+		row.add_child(_chip("calendar", lv, Palette.ROSE if picked else Palette.WOOD))
 	var done := HV.done_today(key)
 	if done:
 		row.add_child(_chip("check", "Done today", Palette.INK_SOFT))
@@ -192,6 +200,45 @@ func _add_odds() -> void:
 		HubGlyphs.draw(st, "search", Vector2(22, st.size.y * 0.5), 20, Palette.PLUM)
 		st.draw_string(Palette.font_ui_black, Vector2(40, st.size.y * 0.5 + 6), txt, HORIZONTAL_ALIGNMENT_LEFT, st.size.x - 46, 16, Palette.PLUM.darkened(0.2)))
 	body.add_child(st)
+
+## rw5: Monday to Sunday of this week at Second Chances: NEW RACKS on Tuesday and Friday, a tick on the
+## days you went, today ringed, a picked-over day hatched.
+func _rack_week() -> Control:
+	var c := Control.new()
+	c.custom_minimum_size = Vector2(608, 84)
+	c.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var mon := GameState.day - GameState.weekday_index()
+	c.draw.connect(func():
+		var cw := c.size.x / 7.0
+		for i in 7:
+			var d := mon + i
+			var r := Rect2(Vector2(i * cw + 3, 4), Vector2(cw - 6, 76))
+			var rack := VR.is_rack_day(d) and d >= 1
+			var fill := Color(Palette.TEAL, 0.16) if rack else Color(Palette.PAPER_DARK, 0.55)
+			var edge := Color(Palette.TEAL, 0.7) if rack else Color(Palette.INK, 0.18)
+			Palette.draw_round_rect(c, r, 8, fill, edge, 2)
+			if d < 1:
+				continue
+			var today := d == GameState.day
+			if today:
+				Palette.draw_round_rect(c, r.grow(2), 10, Color(0, 0, 0, 0), Palette.BRASS_DARK, 3)
+			var wd := Palette.weekday_short(d).to_upper()
+			c.draw_string(Palette.font_ui_black, Vector2(r.position.x, r.position.y + 21), wd, HORIZONTAL_ALIGNMENT_CENTER, r.size.x, 15, Palette.INK if today else Palette.INK_SOFT)
+			var sub := ""
+			var sc := Palette.INK_SOFT
+			if rack:
+				sub = "NEW RACKS"
+				sc = Palette.TEAL.darkened(0.2)
+			elif d <= GameState.day and VR.picked_over("thrift", d):
+				sub = "picked over"
+				sc = Palette.ROSE.darkened(0.15)
+			if sub != "":
+				c.draw_string(Palette.font_ui_black if rack else Palette.font_hand, Vector2(r.position.x, r.position.y + 42), sub, HORIZONTAL_ALIGNMENT_CENTER, r.size.x, 12 if rack else 17, sc)
+			if VR.visited_on("thrift", d):
+				HubGlyphs.draw(c, "check", Vector2(r.get_center().x, r.end.y - 14), 18, Palette.MONEY.darkened(0.1))
+			elif today:
+				c.draw_string(Palette.font_hand, Vector2(r.position.x, r.end.y - 7), "today", HORIZONTAL_ALIGNMENT_CENTER, r.size.x, 16, Palette.BRASS_DARK))
+	return c
 
 func _chip(icon: String, txt: String, col: Color) -> Control:
 	var c := Control.new()

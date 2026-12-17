@@ -3,6 +3,8 @@ extends RefCounted
 ##   const HV := preload("res://scenes/hub/hub_venues.gd")
 ## Teasers read other parts' data scripts at runtime (load(), guarded) so a broken venue can't break the hub.
 
+const VR := preload("res://scenes/hub/venue_rhythm.gd")
+
 const MAP_SCALE := 0.79
 const MAP_ORIGIN := Vector2(14, 100)
 
@@ -61,16 +63,17 @@ static func teaser(key: String, day: int = -1) -> String:
 			var n := GameState.days_until_open("estate")
 			return "Next sale %s%s" % [Palette.weekday(day + n), (": " + house) if house != "" else ""]
 		"thrift":
+			# rw5: the floor's rhythm first (new racks / picked over / what's left), then today's tag deal
+			var rl := str(VR.status("thrift", day).line)
 			var s := _try("res://scenes/venues/thrift/thrift_data.gd")
 			if s:
 				var deal = s.call("deal_for_day", day)
 				var t := str(s.call("deal_text", deal))
-				return t.capitalize() if t != "" else "Fresh racks every morning"
-			return "Fresh racks every morning"
+				if t != "":
+					return "%s %s." % [rl, t.capitalize()]
+			return rl
 		"antique":
-			if (day - 1) % 3 == 0 and day > 1:
-				return "New stock in the vitrine today"
-			return "June's prices are firm. Mostly."
+			return str(VR.status("antique", day).line)
 		"auction":
 			if not GameState.venue_open("auction"):
 				var n := GameState.days_until_open("auction")
@@ -88,7 +91,10 @@ static func teaser(key: String, day: int = -1) -> String:
 			if s:
 				var l = s.call("listings", day)
 				if typeof(l) == TYPE_ARRAY:
-					return "%d new listings near you" % (l as Array).size()
+					var st := VR.status("online", day)
+					if str(st.kind) == "fresh":
+						return "%d %s. Next batch %s." % [(l as Array).size(), str(st.short).to_lower(), str(st.when)]
+					return str(st.line)
 			return "New listings near you"
 		"mall":
 			var filled := 0
@@ -128,8 +134,14 @@ static func pin_teaser(key: String) -> String:
 		"auction":
 			return "Units at 10 AM" if GameState.venue_open("auction") else ""
 		"antique":
-			return "New stock in the vitrine" if (GameState.day - 1) % 3 == 0 and GameState.day > 1 else ""
+			if VR.june_new_today(GameState.day):
+				return "New stock in the vitrine"
+			return "New stock %s" % Palette.weekday_short(GameState.day + (7 - (GameState.day - 1) % 7))
 		"thrift":
+			# rw5: on a picked-over day the hook is when to come back
+			if VR.picked_over("thrift", GameState.day):
+				var nr := VR.next_rack_day(GameState.day)
+				return "New racks %s" % ("tomorrow" if nr == GameState.day + 1 else Palette.weekday_short(nr))
 			var s2 := _try("res://scenes/venues/thrift/thrift_data.gd")
 			if s2:
 				var t := str(s2.call("deal_text", s2.call("deal_for_day", GameState.day)))
@@ -141,6 +153,27 @@ static func pin_teaser(key: String) -> String:
 					filled += 1
 			return "Booth %d of %d stocked" % [filled, GameState.booth_capacity()]
 	return ""
+
+## rw5 venue rhythm: the ribbon on a map tag, [text, colour] (text "" for none). Thrift: new racks /
+## picked over / how long since you were in; Albright's: new stock on Mondays.
+static func badge(key: String) -> Array:
+	if GameState.minutes_left_today() <= 0 or not GameState.venue_open(key):
+		return ["", Palette.TEAL]
+	match key:
+		"thrift":
+			if VR.visited_on("thrift", GameState.day):
+				return ["", Palette.TEAL]
+			var st := VR.status("thrift")
+			if str(st.badge) != "":
+				return [str(st.badge), st.col]
+			var g := VR.gap("thrift", GameState.day)
+			if g < 999:
+				return ["LAST IN %d DAYS AGO" % g, Palette.WOOD]
+		"antique":
+			var st2 := VR.status("antique")
+			if str(st2.badge) != "" and not VR.visited_on("antique", GameState.day):
+				return [str(st2.badge), st2.col]
+	return ["", Palette.TEAL]
 
 static func _sd() -> Script:
 	return load("res://scenes/hub/story_director.gd")
@@ -176,7 +209,9 @@ static func radio_tip() -> String:
 		tips.append("KLRK: there's an estate sale tomorrow. Get there early.")
 	if wd in [2, 5]:
 		tips.append("KLRK: Gus has units going tomorrow at ten.")
-	tips.append("KLRK: Albright's restocks every third morning.")
+	if wd in [1, 4]:
+		tips.append("KLRK: new racks at Second Chances tomorrow morning. Ike says don't block the door.")
+	tips.append("KLRK: Albright's puts out new stock on Monday mornings.")
 	tips.append("KLRK: Second Chances marks down a tag colour most days.")
 	tips.append("KLRK: Collectors pay extra for a complete set. Just saying.")
 	return tips[GameState.day % tips.size()]

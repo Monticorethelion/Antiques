@@ -22,6 +22,7 @@ var standouts := 0
 ## auction units won without a standout in them: [spent, value] (the standouts are the jackpot,
 ## checked on their own below; one lucky standout shouldn't fail the "units pay on average" check)
 var plain_units := [0, 0]
+var june_bought := {}
 
 func _note(src: String, paid: int, inst: Dictionary) -> void:
 	if not report.has(src):
@@ -68,7 +69,7 @@ func visit(src: String) -> void:
 		"thrift":
 			GameState.advance_time(30 + 90)
 			var deal := TData.deal_for_day(d)
-			var stk: Dictionary = TData.stock(d)
+			var stk: Dictionary = TData.floor_now()
 			var cands: Array = []
 			for st in ["shelves", "rack", "bin"]:
 				for e in stk[st]:
@@ -80,12 +81,15 @@ func visit(src: String) -> void:
 			for c in cands.slice(0, 5):
 				if int(c[2]) <= budget():
 					acquire(c[1].inst, int(c[2]), "thrift")
+					TData.take(c[1])
 		"antique":
 			GameState.advance_time(30 + 60)
 			var stk: Dictionary = AntData.stock(d)
 			var best: Array = []
 			for k in stk:
 				for e in stk[k]:
+					if june_bought.has(str(e.key)):
+						continue   # rw5: June's shop turns over weekly; what you bought is gone
 					var pv := perceived(e.inst)
 					var pay := int(round(float(e.price) * lerpf(AntData.floor_frac(GameState.rel("june")), 1.0, 0.4)))
 					if pv >= pay * 1.15:
@@ -94,6 +98,7 @@ func visit(src: String) -> void:
 			for c in best.slice(0, 2):
 				if int(c[2]) <= budget():
 					acquire(c[1].inst, int(c[2]), "antique")
+					june_bought[str(c[1].key)] = true
 		"estate":
 			GameState.advance_time(60 + 120)
 			var fam := EData.family_for_day(d)

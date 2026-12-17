@@ -100,6 +100,13 @@ func _arrive() -> void:
 	else:
 		var g: Array = AData.greet(rel(), rng)
 		await VN.say("june", g[0], g[1])
+	# rw5: Monday is new-stock day; the first look of the week gets a word on it
+	if int(_st.get("week_told", -1)) != AData.cycle(GameState.day):
+		_st["week_told"] = AData.cycle(GameState.day)
+		if (GameState.day - 1) % 7 == 0 and GameState.day > 1:
+			await VN.say("june", "You're in luck. New pieces went out this morning. I dress the shop on Mondays, and what sells is gone till the next one.", "smile")
+		elif bool(_st.get("met", false)) and GameState.day > 7:
+			await VN.say("june", "I put new stock out on Mondays, dear. What you see is the week's.", "neutral")
 	# June's finder service: a missing piece for a set you've started, kept back in the vitrine
 	for e in stock.get("vitrine", []):
 		if bool(e.get("find", false)) and int(_st.get("find_told", -1)) != AData.cycle(GameState.day):

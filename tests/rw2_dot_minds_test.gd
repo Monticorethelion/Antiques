@@ -23,6 +23,9 @@ const BL := preload("res://scenes/booth/booth_logic.gd")
 const DM := preload("res://scenes/booth/dot_minder.gd")
 const TData := preload("res://scenes/venues/thrift/thrift_data.gd")
 const AntData := preload("res://scenes/venues/antique_store/antique_data.gd")
+const VR := preload("res://scenes/hub/venue_rhythm.gd")
+const SData := preload("res://scenes/venues/online/swap_data.gd")
+const AuData := preload("res://scenes/venues/auction/auction_data.gd")
 
 var rng := RandomNumberGenerator.new()
 var shift_takings := 0
@@ -30,6 +33,9 @@ var shift_sold := 0
 var bought := 0
 ## Pieces the second buying trip takes home at most.
 var ant_n := 3
+## rw5: what you've bought off June's shop this week (her stock turns over on Mondays, not daily) and
+## the Swapline listings you've already answered (keys of both)
+var june_bought: Dictionary = {}
 var sim_seed := 99
 ## rw4: six seeds (was three): weekly market trends added another dice roll, and with three the
 ## Dot-vs-no-Dot gain sat within noise of its bounds. Each seed also picks its own run of trends
@@ -373,12 +379,14 @@ func run() -> void:
 	# --- economy ------------------------------------------------------------------------------------
 	var two_off := run_profile("two", false, 21)
 	var two_on := run_profile("two", true, 21)
-	var one_off := run_profile("one", false, 21)
-	var one_on := run_profile("one", true, 21)
+	# rw5: one shift with and without Dot is within a few percent either way, so it's averaged over the
+	# six seeds too (a single seed's dice decided it)
+	var one_off := avg_profile("one", false)
+	var one_on := avg_profile("one", true)
 	var away := run_profile("away", true, 21)
 	# one evening shift with the lunch hours spent on a second buying trip: six seeds (the dice of
 	# your own shifts and the week's market trends), compared on book worth (cash + stock at cost) so selling off stock isn't a gain
-	var trip_off := {"money": 0, "worth": 0, "dot": 0, "cut": 0, "shift": 0}
+	var trip_off := {"money": 0, "worth": 0, "dot": 0, "cut": 0, "shift": 0, "bought": 0, "inv": 0}
 	var trip_on := trip_off.duplicate()
 	var trip_rows: Array = []
 	for sd in SIM_SEEDS:
@@ -392,10 +400,10 @@ func run() -> void:
 	sim_seed = 99
 	print("three weeks (cash at the end; book worth = cash + unsold stock at cost):")
 	for e in [["expert, 2 rush shifts, Dot off", two_off], ["expert, 2 rush shifts, Dot on", two_on],
-			["1 evening shift, Dot off", one_off], ["1 evening shift, Dot on", one_on],
+			["1 evening shift, Dot off (avg)", one_off], ["1 evening shift, Dot on (avg)", one_on],
 			["2nd buying trip + 1 shift, Dot off (avg)", trip_off], ["2nd buying trip + 1 shift, Dot on (avg)", trip_on],
 			["2 buying trips, no shifts, Dot on", away]]:
-		print("  %-42s $%5d  worth $%5d  (Dot sold $%d, her cut $%d; your shifts sold $%d)" % [e[0], int(e[1].money), int(e[1].worth), int(e[1].dot), int(e[1].cut), int(e[1].shift)])
+		print("  %-42s $%5d  worth $%5d  (Dot sold $%d, her cut $%d; your shifts sold $%d; bought %d)" % [e[0], int(e[1].money), int(e[1].worth), int(e[1].dot), int(e[1].cut), int(e[1].shift), int(e[1].get("bought", 0))])
 	for r in trip_rows:
 		print(r[0])
 	check(int(two_on.money) >= int(two_off.money), "two rush shifts + Dot is no worse than without: she only gets what you didn't sell ($%d vs $%d)" % [two_on.money, two_off.money])
@@ -411,10 +419,13 @@ func run() -> void:
 # --- three-week sims (as tests/integration_weeks_test.gd's expert) -------------------------------------
 func thrift() -> void:
 	var d := GameState.day
+	# rw5: a floor you were on yesterday is picked over (no new racks till Tue / Fri): give it a day
+	if VR.picked_over("thrift", d):
+		return
 	GameState.begin_trip("thrift")
 	GameState.advance_time(30 + 45)
 	var deal := TData.deal_for_day(d)
-	var stk: Dictionary = TData.stock(d)
+	var stk: Dictionary = TData.floor_now()
 	var sc: Array = []
 	if backlog() > MAX_BACKLOG:
 		GameState.advance_time(30)
@@ -434,6 +445,7 @@ func thrift() -> void:
 		if GameState.money - p < GameState.next_rent() * 0.5:
 			break
 		GameState.spend(p, "Bought at thrift")
+		TData.take(e)
 		bought += 1
 		var inst: Dictionary = e.inst.duplicate(true)
 		inst["paid"] = p
@@ -496,6 +508,17 @@ func shift() -> void:
 	if DM.is_on():
 		DM.state()["upto"] = clampi(GameState.minute, GameState.DAY_START, GameState.DAY_END)
 
+## run_profile averaged over SIM_SEEDS (sim_seed back to 99 after).
+func avg_profile(p: String, dot: bool) -> Dictionary:
+	var out := {"money": 0, "worth": 0, "dot": 0, "cut": 0, "shift": 0, "bought": 0, "inv": 0}
+	for sd in SIM_SEEDS:
+		sim_seed = sd
+		var r := run_profile(p, dot, 21)
+		for k in out:
+			out[k] += int(r[k]) / SIM_SEEDS.size()
+	sim_seed = 99
+	return out
+
 ## A full Thursday-to-Sunday of Dot minding with every tag at `k` x market value.
 func _day_with_tags(k: float) -> Dictionary:
 	var sales := 0
@@ -515,6 +538,63 @@ func _day_with_tags(k: float) -> Dictionary:
 		lst.append_array(lg.get("walkouts", []))
 	return {"sales": sales, "walks": walks, "list": lst}
 
+## rw5: a Swapline pickup or two from the latest batch (the expert reads value and walks from scammers;
+## a flaky seller sometimes doesn't show).
+func swapline() -> void:
+	GameState.begin_trip("online")
+	if backlog() > MAX_BACKLOG:
+		GameState.advance_time(30)
+		return
+	var n := 0
+	for l in SData.listings(GameState.day):
+		if n >= ant_n:
+			break
+		if str(l.persona) == "scammer" or june_bought.has(str(l.id)):
+			continue
+		var pay := int(lerpf(SData.floor_price(l), int(l.price), 0.3))
+		var v := float(ItemDB.market_value(l.inst))
+		if v < pay * 1.3 or GameState.money - pay < GameState.next_rent() * 0.5:
+			continue
+		june_bought[str(l.id)] = true
+		GameState.advance_time(SData.PICKUP_MIN + 15)
+		if str(l.persona) == "flaky" and rng.randf() < 0.35:
+			continue
+		GameState.spend(pay, "Swapline pickup")
+		bought += 1
+		n += 1
+		var inst: Dictionary = l.inst.duplicate(true)
+		inst["paid"] = pay
+		GameState.add_item(inst)
+
+## rw5: Gus's storage auction (Wed, Sat): one unit, won over the strongest rival's ceiling when the
+## expert's read of the doorway says it pays (as integration_economy_test's bidder, with a sharper eye).
+func auction() -> void:
+	GameState.begin_trip("auction")
+	GameState.advance_time(60 + 120)
+	if backlog() > MAX_BACKLOG:
+		return
+	var day_d: Dictionary = AuData.make_day(GameState.day)
+	for u in day_d.units:
+		var tv := float(u.get("visible_value", u.true_value))
+		var top := 0.0
+		for id in day_d.rivals:
+			var rd: Dictionary = AuData.RIVALS[id]
+			var like := 1.15 if (rd.likes as Array).has(u.theme) else 0.85
+			top = maxf(top, minf(tv * rng.randf_range(0.38, 0.64) * like, float(rd.budget)))
+		var win := AuData.nice(top) + AuData.increment(AuData.nice(top))
+		var guess := tv * rng.randf_range(0.8, 1.2)
+		if win > guess * 0.65 or GameState.money - win < GameState.next_rent() * 0.5:
+			continue
+		GameState.spend(win, "Won a storage unit")
+		var share := float(win) / maxf(1.0, float(u.true_value))
+		for it in u.items:
+			var inst: Dictionary = it.duplicate(true)
+			inst["paid"] = int(round(ItemDB.market_value(inst) * share))
+			inst["source"] = "auction"
+			GameState.add_item(inst)
+			bought += 1
+		break
+
 ## A second buying trip (the antique store), for the player who leaves the booth to Dot.
 func antique() -> void:
 	var d := GameState.day
@@ -527,6 +607,8 @@ func antique() -> void:
 		return
 	for k in stk:
 		for e in stk[k]:
+			if june_bought.has(str(e.key)):
+				continue
 			var v := float(ItemDB.market_value(e.inst))
 			var pay := int(round(float(e.price) * lerpf(AntData.floor_frac(GameState.rel("june")), 1.0, 0.4)))
 			if v >= pay * 1.3:
@@ -536,6 +618,7 @@ func antique() -> void:
 		if GameState.money - int(c[2]) < GameState.next_rent() * 0.5:
 			break
 		GameState.spend(int(c[2]), "Bought at Albright's")
+		june_bought[str(c[1].key)] = true
 		bought += 1
 		var inst: Dictionary = c[1].inst.duplicate(true)
 		inst["paid"] = int(c[2])
@@ -552,18 +635,32 @@ func run_profile(p: String, dot: bool, days: int) -> Dictionary:
 	shift_takings = 0
 	shift_sold = 0
 	bought = 0
+	june_bought = {}
 	if dot:
 		DM.set_on(true)
 	for d in range(1, days + 1):
 		if GameState.flag("game_over"):
 			break
-		thrift()
+		# rw5: thrift when the floor's worth it (not picked over); otherwise the morning goes to Albright's
+		var went_june := false
+		if VR.picked_over("thrift", GameState.day):
+			antique()
+			went_june = true
+		else:
+			thrift()
 		workshop()
 		if p == "trip" or p == "away":
 			# the hours you don't spend behind the counter go on a second buying trip
 			if p == "trip" and GameState.minute < 11 * 60:
 				GameState.advance_time(11 * 60 - GameState.minute)
-			antique()
+			# rw5: June's shop turns over on Mondays (early in the week it's worth the drive), and
+			# Swapline's latest batch: the long middle of the day covers both
+			if not went_june and (GameState.weekday_index() <= 1 or p == "away"):
+				antique()
+			elif p == "trip" and GameState.venue_open("auction"):
+				auction()
+			elif p == "trip":
+				swapline()
 			workshop()
 		stock()
 		if p == "away":

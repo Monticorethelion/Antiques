@@ -23,8 +23,9 @@ const PLAN := {
 
 const SHOWCASE_SETS := ["hollis_bluebird", "whirligig", "odette", "meadowlark", "merriweather"]
 
+## rw5: June turns the shop over once a week, on Monday mornings with the Gazette (was every third day).
 static func cycle(day: int) -> int:
-	return (day - 1) / 3
+	return (maxi(1, day) - 1) / 7
 
 ## {vitrine:[entry], wall:[...], case:[...], floor:[...], back:[...]}; entry = {key, display, inst, price}
 static func stock(day: int) -> Dictionary:

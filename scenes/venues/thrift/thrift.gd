@@ -18,6 +18,8 @@ const Inspect := preload("res://scenes/venues/thrift/thrift_inspect.gd")
 const Lookup := preload("res://scenes/venues/thrift/thrift_lookup.gd")
 const Hotspot := preload("res://scenes/venues/thrift/p6_hotspot.gd")
 
+const VR := preload("res://scenes/hub/venue_rhythm.gd")
+
 const TRAVEL_MIN := 30
 
 var stock: Dictionary = {}
@@ -44,6 +46,7 @@ var _tray_deal: Label
 var _checkout_b: BrassButton
 var _closing := false
 var bought_now: Array = []
+var rhythm: Dictionary = {}   # VR.status("thrift"): new racks / picked over / settled
 
 func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -55,13 +58,9 @@ func _ready() -> void:
 		_st["bought"] = []
 	deal = TData.deal_for_day(GameState.day)
 	VenueGate.note_trip("thrift")
-	stock = TData.stock(GameState.day)
-	for st in TData.STATIONS:
-		var keep: Array = []
-		for e in stock[st]:
-			if not (_st.bought as Array).has(e.key):
-				keep.append(e)
-		stock[st] = keep
+	# rw5: the floor carries over between rack days (Tue, Fri); what you bought earlier stays bought
+	stock = TData.floor_now()
+	rhythm = VR.status("thrift")
 	_bg = Kit.bg("res://art/backgrounds/thrift_store.svg")
 	add_child(_bg)
 	_floor = Control.new()
@@ -112,6 +111,10 @@ func _arrive() -> void:
 	if k == "color":
 		line = line % str(deal.color)
 	await VN.say("ike", line, "thinking" if k == "none" else "smile")
+	# rw5: the floor's rhythm, in Ike's words
+	var rl: Array = TData.rhythm_line(str(rhythm.get("kind", "")), GameState.day, rng)
+	if not rl.is_empty():
+		await VN.say("ike", str(rl[0]), str(rl[1]))
 	await VN.finish()
 	busy = false
 	_check_time()
@@ -147,6 +150,14 @@ func _build_floor() -> void:
 	sign.color = TData.TAG_COLORS.get(str(deal.get("color", "yellow")), Palette.BRASS)
 	sign.position = Vector2(24, 104)
 	_floor.add_child(sign)
+	# rw5: the floor's rhythm on a second card (new racks today / picked over / when the next racks go out)
+	var rs := RhythmSign.new()
+	rs.kind = str(rhythm.get("kind", ""))
+	var nr: int = VR.next_rack_day(GameState.day)
+	rs.next_txt = "tomorrow" if nr == GameState.day + 1 else Palette.weekday(nr)
+	rs.since_txt = Palette.weekday(VR.rack_day(GameState.day))
+	rs.position = Vector2(30, 216)
+	_floor.add_child(rs)
 
 func _on_spot(id: String) -> void:
 	if busy:
@@ -179,6 +190,8 @@ func open_station(id: String) -> void:
 			"bin":
 				view = BinView.new()
 		view.setup(_free(id), deal, GameState.day)
+		if id == "shelves":
+			view.sparse = str(rhythm.get("kind", "")) == "picked"
 		view.item_tapped.connect(_on_item_tapped)
 		if view.has_signal("time_spent"):
 			view.time_spent.connect(func(m):
@@ -453,7 +466,7 @@ func checkout() -> void:
 			e.inst["source"] = "thrift"
 			GameState.add_item(e.inst)
 			ItemDB.record_price(str(e.inst.id), p, "thrift")
-			(_st.bought as Array).append(e.key)
+			TData.take(e)
 			any_sleeper = any_sleeper or bool(e.get("lure", false))
 		PSfx.play("coin", 1.0, -4.0)
 		var n := basket.size()
@@ -570,6 +583,43 @@ func _on_back() -> void:
 	Router.goto("hub")
 
 # ------------------------------------------------------------------------------------------ widgets
+class RhythmSign extends Control:
+	## rw5: when the racks went out, pinned under the deal sign.
+	var kind := ""
+	var next_txt := ""
+	var since_txt := ""
+
+	func _init() -> void:
+		size = Vector2(270, 72)
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+		rotation = 0.02
+
+	func _draw() -> void:
+		var r := Rect2(0, 0, 262, 64)
+		var head := "RACKS OUT %s" % since_txt.to_upper()
+		var line := "new racks %s" % next_txt
+		var col := Palette.WOOD
+		match kind:
+			"rack":
+				head = "NEW RACKS TODAY"
+				line = "fresh in this morning!"
+				col = Palette.TEAL
+			"picked":
+				head = "PICKED OVER"
+				line = "new racks %s" % next_txt
+				col = Palette.ROSE.darkened(0.1)
+		Palette.draw_paper(self, r, 91, Palette.PAPER_LIGHT, {"shadow": 4.0})
+		draw_rect(Rect2(0, 0, 262, 8), col)
+		draw_circle(Vector2(131, 4), 6, Palette.BRASS_DARK)
+		draw_circle(Vector2(131, 4), 3.5, Palette.BRASS_LIGHT)
+		draw_string(Palette.font_ui_black, Vector2(16, 30), head, HORIZONTAL_ALIGNMENT_LEFT, 200, 16, col.darkened(0.15))
+		draw_string(Palette.font_hand, Vector2(16, 55), line, HORIZONTAL_ALIGNMENT_LEFT, 236, 23, Palette.INK)
+		if kind == "picked":
+			# a pencilled empty hanger: the good stuff's gone
+			var o := Vector2(230, 30)
+			draw_arc(o + Vector2(0, -12), 5, PI, TAU * 0.9, 10, Color(Palette.INK, 0.6), 2.0, true)
+			draw_polyline(PackedVector2Array([o + Vector2(0, -7), o + Vector2(-18, 8), o + Vector2(18, 8), o + Vector2(0, -7)]), Color(Palette.INK, 0.6), 2.0, true)
+
 class DealSign extends Control:
 	## Today's deal, hand-lettered on a sheet of paper taped to the wall.
 	var text := ""
