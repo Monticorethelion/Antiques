@@ -1445,6 +1445,7 @@ func _connect_vn() -> void:
 ##   lose_piece <id>                   removes one owned instance of id (story trade/sale)
 ##   sell_piece <id> <price>           removes one owned instance and pays
 ##   buy_back <id> [source]            rw8: a Larkspur piece back from its holder at the registry price
+##   rw9 <what> [arg]                  rw9: sketchbook hunt stages, the trade / wager / proof / partner hand-overs
 ##   starter_stock                     Rosalind's six unpriced pieces (give_starter_stock, once a run)
 func _on_vn_hook(name: String, args: Array) -> void:
 	match name:
@@ -1463,6 +1464,9 @@ func _on_vn_hook(name: String, args: Array) -> void:
 			# price (lark_chains.gd recover: vouched for by the holder, so it comes in as the genuine piece)
 			if args.size() >= 1:
 				LK.chains().recover(str(args[0]), -1, str(args[1]) if args.size() > 1 else "")
+		"rw9":
+			# rw9: Vivian's ways back and the sketchbook hunt (autoload/vivian_hunt.gd hook): call rw9 <what> [arg]
+			LK.chains().vivian().hook(args)
 		"rep":
 			if args.size() >= 1:
 				add_reputation(int(str(args[0])))

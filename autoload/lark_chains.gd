@@ -40,7 +40,15 @@ extends RefCounted
 
 const LK := preload("res://autoload/larkspur.gd")
 
-const PLAN_V := 2
+## 3 (rw9): Vivian's clock folded into the chain (vivian_hunt.gd fold), her own price base (v_base).
+const PLAN_V := 3
+
+## rw9: Vivian's clock, her price, the cashless ways back (autoload/vivian_hunt.gd), loaded once.
+static var _vh: GDScript = null
+static func vivian() -> GDScript:
+	if _vh == null:
+		_vh = load("res://autoload/vivian_hunt.gd")
+	return _vh
 
 ## What getting a piece back starts at (with a holder who'll part with it at a fair price, before any moves):
 ## a little over a genuine piece's book value (a one-of-one with a story is worth more to its holder).
@@ -166,6 +174,8 @@ static func plan(id: String, prev_price := 0, prev_moves := -1) -> void:
 		e["next_at"] = 0
 		e["heard"] = false
 		e["holder_paid"] = 0
+		e["v_clock"] = false
+		e["v_base"] = 0
 		if str(e.get("state", "")) == "yours":
 			e["sold_for"] = 0
 		return
@@ -190,16 +200,27 @@ static func plan(id: String, prev_price := 0, prev_moves := -1) -> void:
 	e["price"] = p
 	e["pitched"] = 0
 	e["warned"] = 0
+	# rw9: what Vivian set when she got it (her weekly climb and quiet-month dips start from here)
+	e["v_base"] = p if kind_of(who) == "vivian" else 0
 	var nx := next_of(id, who)
 	e["next"] = nx
 	e["heard"] = false
 	if nx == "":
 		e["next_at"] = 0
+		e["v_clock"] = false
 		return
 	var at := int(e.get("since", GameState.day)) + hold_days(id, who, moves)
-	if id == "larkspur_creamer" and who == "reyes_family" and bool(GameState.flags.get("creamer_left_with_family", false)) \
-			and not bool(GameState.flags.get("beat_w10_marisol_letter", false)):
+	var kept := id == "larkspur_creamer" and who == "reyes_family" and bool(GameState.flags.get("creamer_left_with_family", false)) \
+			and not bool(GameState.flags.get("beat_w10_marisol_letter", false))
+	if not kept:
+		# rw9: Vivian's own clock: she reaches the piece first if she's quicker than the holder's next move
+		var fv: Array = vivian().fold(id, who, moves, nx, at)
+		nx = str(fv[0])
+		at = int(fv[1])
+		e["next"] = nx
+	else:
 		# kept "for when it's needed": the family holds it at least until Marisol's letter has had its day
+		e["v_clock"] = false
 		at = maxi(at, LETTER_UNTIL + 1)
 	e["next_at"] = maxi(at, GameState.day + 1)
 
@@ -208,7 +229,11 @@ static func ensure() -> void:
 	for id in LK.PIECES:
 		var e := LK.entry(id)
 		if str(e.get("state", "")) == "elsewhere" and int(e.get("plan_v", 0)) < PLAN_V:
-			plan(id)
+			if int(e.get("plan_v", 0)) >= 2:
+				# a step-8 save (rw9 re-plan: Vivian's clock): never cheaper than it was
+				plan(id, int(e.get("price", 0)), int(e.get("moves", 0)))
+			else:
+				plan(id)
 
 ## Moves pieces whose time is up, hop by hop (several hops if days went by). Runs at every new morning
 ## (GameState.end_day) and on load. Returns the moves made [{id, from, to, day}].
@@ -241,6 +266,9 @@ static func tick() -> Array:
 			out.append({"id": id, "from": from, "to": nx, "day": at})
 			if nx == "vivian" and id == "larkspur_cake_stand":
 				GameState.flags["vivian_has_stand"] = 1
+		# rw9: Vivian's price climbs weekly while she holds it (dips in a quiet month)
+		if str(LK.entry(id).get("state", "")) == "elsewhere" and kind_of(LK.holder(id)) == "vivian":
+			LK.entry(id)["price"] = vivian().price_now(id)
 	return out
 
 # =============================================================================================
@@ -336,6 +364,10 @@ static func routes(id: String) -> Array:
 	var price := int(e.get("price", 0))
 	if price <= 0:
 		price = price_for(id, who, int(e.get("moves", 0)), int(e.get("sold", 0)))
+	if kd == "vivian":
+		# rw9: her price today (climbs weekly, dips in a quiet month)
+		price = vivian().price_now(id)
+		e["price"] = price
 	var k: Dictionary = KINDS[kd]
 	var r := {"kind": "buy", "where": str(k.where), "who": str(k.get("who", "")), "price": price, "holder": who}
 	match kd:
@@ -383,8 +415,8 @@ static func route(id: String) -> Dictionary:
 ## Step 9 hook: the cashless ways back (Agnes Thorne's sketchbook traded to Vivian, the dealer's wager,
 ## proving a fake / provenance leverage, partnership). Each a route {kind: "trade" | "wager" | "proof",
 ## where, who, price: 0, holder, label}; routes() lists them after the buy-back. None yet.
-static func cashless_routes(_id: String) -> Array:
-	return []
+static func cashless_routes(id: String) -> Array:
+	return vivian().cashless(id)
 
 ## June's back room is open to you (antique_store.gd: spend or friendship).
 static func backroom_open() -> bool:
@@ -409,6 +441,10 @@ static func clock_line(id: String) -> String:
 	var w := clock_word(id)
 	if w == "":
 		return ""
+	# rw9: Vivian's racing you to it: her countdown
+	var vl: String = vivian().clock_line(id)
+	if vl != "":
+		return vl
 	var who := LK.holder(id)
 	var hl := "June" if who == "june" else LK.cap(LK.holder_label(who))
 	match w:
@@ -421,7 +457,9 @@ static func clock_line(id: String) -> String:
 ## The notebook's lines for an elsewhere piece: [next-hop line + the clock, way-back line] ("" when none).
 static func notebook_lines(id: String) -> Array:
 	if LK.state(id) != "elsewhere":
-		return ["", ""]
+		# rw9: an authored race (the cake stand on the hill, Unit 31C): Vivian's countdown, in pencil
+		var sc: Dictionary = vivian().story_clock(id)
+		return [str(sc.get("line", "")), "", []]
 	var e := LK.entry(id)
 	var nx := ""
 	if str(e.get("next", "")) != "":
@@ -436,7 +474,11 @@ static func notebook_lines(id: String) -> Array:
 		if int(r.price) > 0:
 			var mv := int(e.get("moves", 0))
 			back += "  %s%s" % [Palette.money_str(int(r.price)), "" if mv <= 0 else (" (moved on once)" if mv == 1 else " (moved on %d times)" % mv)]
-	return [nx, back]
+	# rw9: Vivian's asks (her price and the cashless ways back) for a piece she holds
+	var asks: Array = vivian().asks_lines(id)
+	if not asks.is_empty():
+		back = "Way back: Vivian's table at Pellerin's (Wed & Sat), once a week."
+	return [nx, back, asks]
 
 ## Someone told you where a piece is headed: the notebook writes the hint down.
 static func hear(id: String) -> void:
@@ -478,6 +520,8 @@ static func morning_news(moves: Array) -> Array:
 			continue
 		e["warned"] = int(e.next_at)
 		out.append(warn_line(id))
+	# rw9: Vivian seen asking (her clock), the authored races, her quiet month, the sketchbook hunt
+	out.append_array(vivian().morning_news())
 	return out
 
 static func _piece(id: String) -> String:
@@ -727,31 +771,13 @@ static func vivian_pieces(affordable := false) -> Array:
 
 ## Vivian sets out her table at most once a week, and only with something you could buy.
 static func vivian_table_due() -> bool:
-	return int(GameState.flags.get("lk_vtable_week", 0)) != week() and not vivian_pieces(true).is_empty()
+	return vivian().table_due()
 
 ## One opt-in topic for everything Vivian holds: "Vivian's table" or "Not today" (either way, that's the
 ## week's table). Step 9 adds her clock and the cashless ways back (cashless_routes) here.
 static func vivian_table(host: Node = null) -> void:
-	if not vivian_table_due():
-		return
-	GameState.flags["lk_vtable_week"] = week()
-	var ids := vivian_pieces(true)
-	var names: Array = []
-	for id in ids:
-		names.append(str(LK.SHORT[id]).to_lower())
-	VN.begin()
-	VN.hide_char("gus")   # her table, her scene
-	VN.show_char("vivian", "smile", "center")
-	await VN.say("vivian", "I've a little table by the gate this week, darling. Agnes's work. Since you're here.", "smile")
-	var ch: int = await VN.ask("On Vivian's table: the Larkspur %s." % " and ".join(names) if names.size() <= 2 else "On Vivian's table: Larkspur pieces, %d of them." % names.size(),
-		["See Vivian's table", "Not today"], "")
-	if ch != 0:
-		await VN.say("vivian", "Next week, then. Don't expect the prices to wait for you.", "smile")
-	else:
-		for id in ids:
-			if LK.state(str(id)) == "elsewhere" and GameState.money >= int(route(str(id)).get("price", 0)):
-				await offer_scene(str(id), host)
-	await VN.finish()
+	# rw9: her table now carries the cashless ways back too (vivian_hunt.gd table)
+	await vivian().table(host)
 
 ## Plays every buy-back offer waiting at a venue (once a day each), and passes on the next-hop rumours its
 ## person knows; at Pellerin's, Vivian's table when it's due. Await it from the venue's arrival.

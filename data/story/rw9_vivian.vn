@@ -1,0 +1,112 @@
+# rw9 (rework step 9): Vivian's table at Pellerin's and the ways back from her (autoload/vivian_hunt.gd).
+# The table's menu is played from code; these are the scenes. {v_piece} = the piece on the table.
+#   table_open / table_quiet (her quiet month) ; trade ; wager_intro -> wager_win | wager_lose ; proof ; partner
+
+label table_open
+show vivian smile center
+vivian: My little table by the gate, darling. Agnes's work, and one or two things I'm prepared to discuss.
+end
+
+label table_quiet
+show vivian worried center
+vivian[worried]: Don't look at the tags like that. It's been a quiet month. Even Thorne Fine Antiques has quiet months.
+vivian[smile]: Prices are down, for now. Do try not to tell anyone. I have a reputation for being unbearable.
+end
+
+# ------------------------------------------------------------------ the trade: Agnes Thorne's sketchbook
+label trade
+show vivian neutral center
+"You set the little green sketchbook on her table. She doesn't touch it at first."
+call show_piece sketchbook
+vivian[surprised]: Where did you...
+vivian[thinking]: That's her hand. That's her *hand.* The threes. She always drew the violets first and the stems after. Backwards. Like a child.
+show vivian thinking center close
+"She turns the pages with one fingertip. A cake stand in pencil. A girl at a basin, washing brushes."
+vivian[worried]: Inés. At the basin. My grandmother wrote about her in her diary. I never thought I'd see her face.
+show vivian neutral farleft normal
+vivian: ...You didn't have to bring this to me. The Historical Society would have paid you very nicely for it.
+choice "She closes the cover and keeps her hand flat on it."
+  "It's hers. It belongs with you." -> trade_warm  [rel vivian+1]
+  "And in return, the {v_piece}." -> trade_plain
+label trade_warm
+show vivian smile center
+vivian[smile]: Don't be sentimental, darling. It doesn't suit you. It suits me even less.
+vivian: But you'll have the {v_piece} all the same. I don't take gifts. They give people ideas.
+jump trade_deal
+label trade_plain
+show vivian laugh center
+vivian[laugh]: There she is. I was starting to worry you'd gone soft.
+vivian: The {v_piece}, then. A fair trade. I'll deny I said that.
+label trade_deal
+call rw9 trade
+vivian[smile]: Look after it. She painted every one of those violets. And she'd have liked you, I suspect. Annoyingly.
+end
+
+# ------------------------------------------------------------------ the dealer's wager
+label wager_intro
+show gus laugh right
+show vivian smile left
+gus: A wager! At my gate! Folks, gather round, the dealers are fighting!
+vivian: Nothing so vulgar, Augustin. A little contest. You have a lot you haven't put on the sheet yet.
+gus[smile]: Consigned this morning. Paperwork's in my shirt pocket and I ain't telling a soul what it says.
+vivian[thinking]: We each take a look and write down a figure. Closest to Gus's paperwork wins.
+vivian[smile]: You win, the {v_piece} goes home with you. I win, you buy the room coffee and I'm insufferable for a week.
+gus[laugh]: She's insufferable anyway. Saves me noticing.
+"Gus sets the lot on an upturned crate and hands you a loupe."
+end
+
+label wager_win
+show vivian annoyed left
+show gus laugh right
+gus[laugh]: Closest figure is... the heir! Pay up, Miss Thorne!
+vivian: I can count, Augustin.
+vivian[thinking]: ...You saw the thing I didn't. Rosalind used to do that, smugly. You're less smug. Give it time.
+show vivian smile left
+vivian[smile]: The {v_piece}. Take it before I remember I'm a businesswoman.
+call rw9 wager_win
+end
+
+label wager_lose
+show vivian laugh left
+show gus thinking right
+gus[thinking]: Closest figure is... Miss Thorne. By a whisker.
+vivian[laugh]: Don't sulk, darling. I've been doing this since you were in nappies.
+vivian[smile]: Coffee for the room, then. And come back next week. I'm always generous when I'm winning. Careless, even.
+call rw9 wager_lose
+gus[smile]: She means it, too. Winning makes her sloppy. I've seen it.
+end
+
+# ------------------------------------------------------------------ proof: the window creamer
+label proof
+show vivian neutral center
+you: The creamer in your shop window. The one with Agnes's name on the card.
+vivian[thinking]: My pride and joy. I bought it in the city when I was twenty-six. Why?
+show vivian thinking farleft
+choice "You've had real Larkspur under the loupe. You know what you're about to say."
+  "Can we talk somewhere quieter?" -> proof_quiet  [rel vivian+1]
+  "It's a later copy, Vivian." -> proof_plain
+label proof_quiet
+show vivian neutral center
+"She looks at you for a long moment. Then she walks you to the end of the gate, away from Gus and his clipboard."
+label proof_plain
+show vivian neutral center
+"You tell her what you'd tell anyone. Two violets to a spike, not three. A spur mark printed on, not pressed in. A glaze too even for a coal kiln."
+show vivian worried center close
+vivian[worried]: ...Two to a spike.
+vivian: She never painted two. Not once. I've *read* that. I've read it a hundred times, and I looked at that creamer every morning for twenty years.
+show vivian thinking center normal
+vivian[thinking]: You could have said it in front of the whole gate. Gus would have dined out on it till Christmas.
+vivian: I don't like owing people, darling. It gives them ideas.
+vivian[smile]: The {v_piece}. Take it. And the copy comes out of my window tonight. Her name goes on the real ones or on nothing.
+call rw9 proof
+end
+
+# ------------------------------------------------------------------ partners (w9's ally route)
+label partner
+show vivian smile center
+vivian: Partner. You have that look. The one that wants something.
+you: The case at the Historical Society. Both names on the card. It needs the {v_piece}.
+vivian[thinking]: ...It does, doesn't it.
+vivian[smile]: Take it. Partners don't invoice each other. Much.
+call rw9 partner
+end

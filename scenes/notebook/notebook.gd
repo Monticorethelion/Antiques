@@ -760,6 +760,10 @@ func _right_sets(root: Control) -> void:
 		sc.add_row(_section("Where each piece is"))
 		for pid in pieces:
 			sc.add_row(_lark_row(str(pid)))
+		# rw9: the side hunt for Agnes Thorne's sketchbook (Vivian would trade a piece for it)
+		var hunt: String = LK_VH().hunt_line()
+		if hunt != "":
+			sc.add_row(_wrap_hand(hunt, 450, 21, Palette.PLUM))
 		sc.add_row(_wrap_hand("Pencil: Rosalind's notes and hearsay.  Ink: what I've seen myself. One of each in the world.", 450, 21, PENCIL))
 		sc.add_spacer(10)
 	sc.add_row(_set_slip(sd, tally))
@@ -783,6 +787,9 @@ func _right_sets(root: Control) -> void:
 	for l in lines:
 		sc.add_row(_wrap_hand("•  " + l, 450, 24, Palette.INK))
 	sc.add_spacer(30)
+
+func LK_VH() -> GDScript:
+	return GameState.lark().chains().vivian()
 
 ## One Larkspur piece in the registry (autoload/larkspur.gd): its name, a stamp for its state and the
 ## last known holder, in Rosalind's pencil (unknown / rumoured) or your blue pen (seen, yours, elsewhere).
@@ -816,7 +823,9 @@ func _lark_row(id: String) -> Control:
 	# rw8: a piece held elsewhere: where it may go next (pencil, once someone's said) and the way back
 	# (red pen, with what it costs now)
 	var chain: Array = LK.chains().notebook_lines(id)
-	if str(chain[0]) == "" and str(chain[1]) == "":
+	# rw9: Vivian's asks for a piece she holds (her price, then trade / wager / proof / partners)
+	var asks: Array = chain[2] if chain.size() > 2 and chain[2] is Array else []
+	if str(chain[0]) == "" and str(chain[1]) == "" and asks.is_empty():
 		mc.add_child(_wrap_hand(line, 430, 23, col))
 	else:
 		var vb := VBoxContainer.new()
@@ -827,6 +836,8 @@ func _lark_row(id: String) -> Control:
 			vb.add_child(_wrap_hand(str(chain[0]), 430, 21, PENCIL))
 		if str(chain[1]) != "":
 			vb.add_child(_wrap_hand(str(chain[1]), 430, 21, RED_PEN))
+		for i in asks.size():
+			vb.add_child(_wrap_hand(("" if i == 0 else "–  ") + str(asks[i]), 416 if i > 0 else 430, 20, RED_PEN if i == 0 else BLUE_PEN))
 		mc.add_child(vb)
 	c.add_child(mc)
 	var fu: Font = Palette.font_ui_bold

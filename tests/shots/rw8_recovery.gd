@@ -211,14 +211,18 @@ func _vivian(tag: String) -> void:
 	LK.move("larkspur_cake_stand", "elsewhere", "vivian", "test")
 	GameState.force_open("auction")
 	await goto("venue_auction")
-	await _pump(func(): return _choice_open() and find_button("See Vivian's table") != null, 30.0)
+	# rw9: her table is a menu now (buy / trade / wager / ...); "See what's for sale" is the buy-back
+	await _pump(func(): return _choice_open() and find_button("See what's for sale") != null, 30.0)
 	await wait(1.0)
 	await shot(tag + "_vivian_table_topic")
-	await press_button("See Vivian's table")
+	await press_button("See what's for sale")
 	await _pump(func(): return _choice_open() and find_button("Not today") != null and find_button("Buy it back") != null, 25.0)
 	await wait(1.2)
 	await shot(tag + "_vivian_table_offer")
 	await press_button("Not today")
+	await _pump(func(): return (_choice_open() and find_button("That's all") != null) or not VN.active, 20.0)
+	if _choice_open() and find_button("That's all") != null:
+		await press_button("That's all")
 	await _pump(func(): return not VN.active, 20.0)
 	await wait(0.4)
 

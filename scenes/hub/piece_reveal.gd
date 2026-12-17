@@ -1,7 +1,7 @@
 extends CanvasLayer
 ## Story close-ups (P8): a full-screen "CG" for the season's key objects, drawn over the VN stage.
 ## A warm spotlight on velvet, the piece (or the crate lid) large, a title, and a handwritten card.
-##   await PieceReveal.present("vase")        # also: "sugar_bowl", "crate_lid", "creamer", "set"
+##   await PieceReveal.present("vase")        # also: "sugar_bowl", "crate_lid", "creamer", "set", "sketchbook"
 ## From .vn scripts: `call show_piece <kind>` (GameState opens it; the VN line underneath waits for it).
 
 signal closed
@@ -19,6 +19,10 @@ const KINDS := {
 	"vase": {"items": ["larkspur_vase"], "cap": "UNIT 31C · THE L.P.W. CRATE", "title": "Larkspur Iris-Neck Vase",
 		"sub": "Under thirty years of newspaper. Not a chip on it.",
 		"note": "FOR DOT.\nI WAS ALWAYS GOING\nTO GIVE IT BACK.\n— K."},
+	# rw9: the side hunt's find (data/story/rw9_sketchbook.vn) and the trade (rw9_vivian.vn)
+	"sketchbook": {"items": ["agnes_sketchbook"], "cap": "RUTH BELLWEATHER'S SEWING ROOM", "title": "Agnes Thorne's Sketchbook",
+		"sub": "Pencil and watercolour, 1927. The Larkspur shapes, a girl at a basin, violets in threes.",
+		"note": "A.T.\n1927"},
 	"set": {"items": ["larkspur_teapot", "larkspur_creamer", "larkspur_sugar_bowl", "larkspur_cake_stand", "larkspur_vase"],
 		"cap": "ONE TABLE · FIRST TIME IN NINETY-SIX YEARS", "title": "The Larkspur Set",
 		"sub": "Teapot, creamer, sugar bowl, cake stand, vase. Painted by Agnes Thorne.",

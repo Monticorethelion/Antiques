@@ -103,6 +103,8 @@ func _intro() -> void:
 	await VN.say("marisol", "So be gentle with the tags, and if something speaks to you, ask me about it. I know where most of it came from.", "smile")
 	# rw8: Marisol's word on the Reyes creamer (her family, her cousin Inés): what's next for it, and a way back
 	await GameState.lark().chains().venue_offers("estate", self)
+	# rw9: the sketchbook hunt: Ruth Bellweather's box (on a Bellweather day, or kept back for you)
+	await GameState.lark().chains().vivian().estate_find(self)
 	var opts: Array = []
 	if GameState.has_perk("early_bird"):
 		opts.append("Knock on the side door (Early Bird)")

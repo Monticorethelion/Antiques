@@ -1,0 +1,13 @@
+# rw9: June's note: Agnes Thorne lodged at the Bellweather cottage by the falls (flags.sk_stage 2).
+label start
+bg mall_interior 0.9
+"A cream envelope under the mall door, addressed in fountain pen. Dot hands it over without a word, which for Dot is a whole speech."
+show june thinking center
+june: Dorothea tells me you're looking for Agnes Thorne's things. Good. Somebody ought to.
+june: Agnes lodged with the Bellweathers by the falls, nineteen twenty-six to 'twenty-eight. Two rooms over the sewing room.
+june[smile]: Ruth Bellweather was a baby then. Her mother kept everything, and Ruth kept everything her mother kept.
+june[thinking]: Ruth passed last winter. Marisol has the house now. When she opens it, look in the sewing room, in the boxes nobody's bothered to label.
+june[annoyed]: And don't tell Miss Thorne I helped. She'd only thank me, and I couldn't bear it.
+"Signed with two initials and a full stop, like a door closing. J.A."
+call rw9 sk_stage 2
+end
