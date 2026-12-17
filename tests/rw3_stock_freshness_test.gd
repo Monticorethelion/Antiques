@@ -45,6 +45,7 @@ func set_age(uids: Array, days: int) -> void:
 		it.erase("off_shelf_day")
 		it.erase("was_shelved_day")
 		it.erase("marked_down_day")
+		it.erase("marked_down_price")
 
 ## A piece in the stockroom that fits an open spot (making room if needed).
 func stock_piece() -> String:
@@ -213,12 +214,41 @@ func run() -> void:
 	var tag := BL.ask_of(mk)
 	check(not SA.note_price_change(mk, tag, int(tag * 0.95)), "a 5% trim doesn't count as a mark-down")
 	check(SA.is_stale(mk), "...still stale")
+	mk["ask_price"] = int(floor(tag * 0.9))
 	check(SA.note_price_change(mk, tag, int(floor(tag * 0.9))), "a 10% cut on a stale tag counts")
 	check(not SA.is_stale(mk) and SA.state_of(mk) == "" and SA.days_to_stale(mk) == SA.STALE_DAYS, "marked down: another week before it's stale (not new, though)")
 	var fresh_it := GameState.get_item(str(uids[1]))
 	set_age([uids[1]], 2)
 	check(not SA.note_price_change(fresh_it, 100, 50), "a mark-down on a piece that isn't stale changes nothing")
 	check(not fresh_it.has("marked_down_day"), "...no mark-down day on it")
+	# the price sheet's −10% button always makes a real 10% cut (rounds down), and it counts
+	for pair in [[105, 90], [115, 100], [175, 155], [14, 12], [200, 180], [240, 210]]:
+		eq(SA.markdown_price(int(pair[0])), int(pair[1]), "−10%% on $%d gives $%d" % [int(pair[0]), int(pair[1])])
+	for p0 in [105, 115, 175, 14]:
+		set_age([uids[2]], 8)
+		var bi := GameState.get_item(str(uids[2]))
+		bi.erase("marked_down_price")
+		bi["ask_price"] = p0
+		var p1 := SA.markdown_price(p0)
+		bi["ask_price"] = p1
+		check(SA.note_price_change(bi, p0, p1) and not SA.is_stale(bi), "the −10%% button on a stale $%d tag ($%d) counts as a mark-down" % [p0, p1])
+	# marking down then putting the tag back up is no refresh
+	set_age([uids[0]], 8)
+	mk.erase("marked_down_price")
+	mk["ask_price"] = 200
+	mk["ask_price"] = 180
+	check(SA.note_price_change(mk, 200, 180) and not SA.is_stale(mk), "marked down $200 -> $180: fresh for a week")
+	mk["ask_price"] = 200
+	SA.note_price_change(mk, 180, 200)
+	check(SA.is_stale(mk) and not mk.has("marked_down_day"), "tag raised back to $200: stale again")
+	mk["ask_price"] = 190
+	check(not SA.note_price_change(mk, 200, 180 + 10) and SA.is_stale(mk), "...a cut back to $190 (above the last mark-down) buys nothing")
+	mk["ask_price"] = 180
+	check(not SA.note_price_change(mk, 190, 180) and SA.is_stale(mk), "...nor back to $180 (the old mark-down: needs 10% under it)")
+	mk["ask_price"] = 160
+	check(SA.note_price_change(mk, 180, 160) and not SA.is_stale(mk), "...$160 (10%+ under the last mark-down) counts")
+	mk["ask_price"] = 175
+	check(SA.is_stale(mk), "a tag raised above the mark-down any other way (not via the sheet) loses it too")
 
 	# --- customers' remarks --------------------------------------------------------------------------
 	setup_booth()
@@ -258,6 +288,7 @@ func run() -> void:
 	GameState.advance_time(5)
 	var md := GameState.get_item(str(uids[6]))
 	set_age([uids[6]], 8)
+	md["ask_price"] = 80
 	SA.note_price_change(md, 100, 80)
 	var before := SA.summary()
 	var snap_down := [int(down.get("off_shelf_day", -1)), int(down.get("was_shelved_day", -1))]
@@ -286,3 +317,90 @@ func run() -> void:
 	check(BL.booth_uids().all(func(x): return int(GameState.get_item(str(x)).get("shelved_day", -1)) == GameState.day - 2), "...stamped as up since the day before yesterday")
 	check(BL.booth_uids().all(func(x): return not DM.is_new_arrival(GameState.get_item(str(x)))), "...and all Dot's to sell")
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(GameState.SAVE_PATH % 7))
+
+	# --- an rw2 save: shelf stamps weeks old, no rw3 flag: brought up to day-2, once -------------------
+	setup_booth()
+	uids = BL.booth_uids()
+	set_age(uids, 20)
+	var rest_it := GameState.get_item(str(uids[0]))
+	GameState.save_game(7)
+	var f2 := FileAccess.open(GameState.SAVE_PATH % 7, FileAccess.READ)
+	var raw2: Dictionary = JSON.parse_string(f2.get_as_text())
+	f2.close()
+	(raw2.flags as Dictionary).erase(SA.MIGRATED_FLAG)
+	var w2 := FileAccess.open(GameState.SAVE_PATH % 7, FileAccess.WRITE)
+	w2.store_string(JSON.stringify(raw2))
+	w2.close()
+	check(GameState.load_game(7), "an rw2 save loads")
+	var mig := SA.summary()
+	check(int(mig.stale) == 0 and int(mig.fresh) == 0 and int(mig.penalty) == 0, "an rw2 save with 20-day-old stamps loads with nothing stale (%d stale)" % int(mig.stale))
+	check(BL.booth_uids().all(func(x): return int(GameState.get_item(str(x)).get("shelved_day", -1)) == GameState.day - 2), "...stamped the day before yesterday")
+	check(bool(GameState.flags.get(SA.MIGRATED_FLAG, false)), "...and marked as brought up to date")
+	# a later save keeps its real ages (migrated once only)
+	set_age(BL.booth_uids().slice(0, 2), 9)
+	GameState.save_game(7)
+	check(GameState.load_game(7) and int(SA.summary().stale) == 2, "a save after that keeps real stale pieces (%d)" % int(SA.summary().stale))
+	GameState.new_game()
+	check(bool(GameState.flags.get(SA.MIGRATED_FLAG, false)), "a new game starts on the rw3 rules")
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(GameState.SAVE_PATH % 7))
+
+	# --- the load-time stamp (yesterday-but-one) and the rest rule ------------------------------------
+	setup_booth()
+	uids = BL.booth_uids()
+	var lr := GameState.get_item(str(uids[0]))
+	var lslot := BL.slot_of(str(uids[0]))
+	# came down stale four days ago (rested enough), back on a slot with no stamp, then a load stamps
+	lr.erase("shelved_day")
+	lr["was_shelved_day"] = GameState.day - 20
+	lr["off_shelf_day"] = GameState.day - 4
+	SA.stamp(GameState.day - 2)
+	check(int(lr.get("shelved_day", -1)) == GameState.day - 2 and not SA.is_stale(lr), "rested 4 days, stamped at load: counts from the load day, not its old stale day")
+	lr.erase("shelved_day")
+	lr["was_shelved_day"] = GameState.day - 20
+	lr["off_shelf_day"] = GameState.day - 1
+	SA.stamp(GameState.day - 2)
+	check(int(lr.get("shelved_day", -1)) == GameState.day - 20 and SA.is_stale(lr), "rested one day, stamped at load: still its old (stale) day")
+	check(lslot >= 0, "test set-up: it was on a slot")
+
+	# --- the workshop taking a piece off the shelf starts its rest at once ------------------------------
+	setup_booth()
+	uids = BL.booth_uids()
+	var wk_it := GameState.get_item(str(uids[0]))
+	set_age([uids[0]], 9)
+	var ws = load("res://scenes/workshop/workshop.gd").new()
+	check(ws._pull_from_booth(str(uids[0])), "the workshop pulls it off the shelf")
+	check(not wk_it.has("shelved_day") and int(wk_it.get("off_shelf_day", -1)) == GameState.day and int(wk_it.get("was_shelved_day", -1)) == GameState.day - 9, "...and its rest starts today (off-shelf day stamped)")
+	ws.free()
+
+	# --- the booth's pull: every appeal point counts; a stale booth loses lookers ----------------------
+	var rep0 := GameState.reputation
+	GameState.reputation = 0
+	check(BL.base_visitors(49) > BL.base_visitors(26) + 0.5, "appeal counts continuously, not in steps of 25 (26 -> %.2f, 49 -> %.2f)" % [BL.base_visitors(26), BL.base_visitors(49)])
+	GameState.reputation = rep0
+	setup_booth()
+	uids = BL.booth_uids()
+	var cids2: Array = BL.defs().keys()
+	var looks := [0, 0]
+	for pass_i in 2:
+		set_age(uids, 3 if pass_i == 0 else 10)
+		var r2 := RandomNumberGenerator.new()
+		r2.seed = 11
+		for k in 600:
+			if BL.pick_item(str(cids2[k % cids2.size()]), r2, 70) != "":
+				looks[pass_i] += 1
+	check(float(looks[1]) <= float(looks[0]) * 0.75, "a booth stale throughout: far fewer browsers pick anything up (%d -> %d of 600, same appeal)" % [looks[0], looks[1]])
+	eq(snappedf(SA.keep_factor(), 0.01), snappedf(1.0 - SA.STALE_KEEP, 0.01), "all stale: keep x%.2f" % (1.0 - SA.STALE_KEEP))
+
+	# --- a walk-in who only looks gets no customer record -----------------------------------------------
+	setup_booth()
+	var wid := str(BL.walkin_ids()[0])
+	var had := BL._walkin_state.size()
+	var r3 := RandomNumberGenerator.new()
+	r3.seed = 3
+	for k in 20:
+		BL.pick_item(wid, r3, 70)
+	eq(BL._walkin_state.size(), had, "pick_item makes no record for a walk-in")
+	var nc := str(BL.defs().keys()[0])
+	GameState.customers.erase(nc)
+	BL.pick_item(nc, r3, 70)
+	check(not GameState.customers.has(nc), "...nor for a regular-to-be who only looks")

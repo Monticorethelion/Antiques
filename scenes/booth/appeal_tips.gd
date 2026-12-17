@@ -129,7 +129,7 @@ func _build() -> void:
 	if int(fr.get("stale", 0)) > 0 and allow_rotate:
 		# rw3: take the stale pieces down to rest (booth.gd rotate_stale)
 		var rb := BrassButton.make("Rest %d stale in the stockroom" % int(fr.stale) if int(fr.stale) > 1 else "Rest it in the stockroom", "paper", 360, 66)
-		rb.icon_name = "back"
+		rb.icon_name = "stow"
 		rb.font_size = 19
 		rb.pressed.connect(func(): close("rotate"))
 		c.add_child(rb)

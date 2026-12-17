@@ -135,7 +135,8 @@ func _build() -> void:
 	bp.pressed.connect(func(): _set_price(BL.nice(price * 1.1)))
 	var bmn := BrassButton.make("−10%", "paper", 104, 64)
 	bmn.font_size = 19
-	bmn.pressed.connect(func(): _set_price(BL.nice(price * 0.9)))
+	# rounds down, so it's always a real 10%+ cut (what a stale piece's "Reduced!" needs; rw3)
+	bmn.pressed.connect(func(): _set_price(SA.markdown_price(price)))
 	qrow.add_child(bm)
 	qrow.add_child(bp)
 	qrow.add_child(bmn)

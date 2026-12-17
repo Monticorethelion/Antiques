@@ -112,6 +112,10 @@ static func today() -> Dictionary:
 static func stamp_shelf(d: int) -> void:
 	SA.stamp(d)
 
+## Once per save: brings shelf stamps from before rw3 up to date (stock_age.gd migrate_save).
+static func migrate_shelf_days() -> void:
+	SA.migrate_save()
+
 ## True if a piece went on the shelf too recently for Dot to sell (it's yours to show first).
 static func is_new_arrival(it: Dictionary, d: int = -1) -> bool:
 	if d < 0:

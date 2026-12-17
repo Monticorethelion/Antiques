@@ -173,6 +173,7 @@ func _build() -> void:
 	add_child(drawer)
 	drawer.fill_pressed.connect(fill_shelves)
 	drawer.rotate_pressed.connect(rotate_stale)
+	drawer.refill_pressed.connect(fill_shelves)
 	drawer.fill_pressed_filter_changed.connect(func(): drawer.fill_btn.disabled = _fillable().is_empty())
 	# bottom bar
 	bottom_bar = HBoxContainer.new()
@@ -285,6 +286,11 @@ func _refresh_all(instant := false) -> void:
 	order.sort_custom(func(a, b): return int(BL.SLOTS[a].layer) < int(BL.SLOTS[b].layer) or (int(BL.SLOTS[a].layer) == int(BL.SLOTS[b].layer) and int(BL.SLOTS[a].x) < int(BL.SLOTS[b].x)))
 	for k in order.size():
 		item_layer.move_child(items[order[k]], k)
+	# rw3: the refill offer after resting stale stock stands while there are gaps it can fill
+	var gaps := refill_count()
+	if gaps == 0:
+		_refill_offer = false
+	drawer.refill_n = gaps
 	drawer.refresh()
 	drawer.fill_btn.disabled = _fillable().is_empty()
 	appeal_card.refresh(instant)
@@ -328,11 +334,11 @@ func _fillable() -> Array:
 			out.append(u)
 	return out
 
-## "Fill the shelves": dress every open spot from the stockroom — set pieces first so they land
-## side by side, then the most valuable pieces. Each goes to the spot that suits it best.
-func fill_shelves() -> void:
-	if _blocked():
-		return
+## What "Fill the shelves" would put out right now, without moving anything: {placed: [[slot, uid]],
+## held: pieces kept back for requests, resting: stale pieces left to rest, fresh: how many of the
+## placed pieces go up as new arrivals}. Set pieces first so they land side by side, then pieces that
+## go up as new arrivals (rw3), then the most valuable. Each goes to the spot that suits it best.
+func _fill_plan() -> Dictionary:
 	var cand: Array = []
 	var held := BL.reserved_for_requests()
 	var n_held := 0
@@ -360,31 +366,73 @@ func fill_shelves() -> void:
 		var sb := 0 if ["", "null"].has(str(ItemDB.get_def(str(b.id)).get("set_id", ""))) else 1
 		if sa != sb:
 			return sa > sb
+		var na := 1 if SA.would_be_new(a) else 0
+		var nb := 1 if SA.would_be_new(b) else 0
+		if na != nb:
+			return na > nb
 		return ItemDB.market_value(a) > ItemDB.market_value(b))
-	var n := 0
+	var saved := GameState.booth.duplicate()
+	var placed: Array = []
+	var fresh := 0
 	for it in cand:
 		var i := BL.best_free_slot(it)
 		if i < 0:
 			continue
 		GameState.booth[i] = str(it.uid)
+		placed.append([i, str(it.uid)])
+		if SA.would_be_new(it):
+			fresh += 1
+	for i in saved.size():
+		GameState.booth[i] = saved[i]
+	return {"placed": placed, "held": n_held, "resting": n_resting, "fresh": fresh}
+
+## "Fill the shelves": dress every open spot from the stockroom (see _fill_plan).
+func fill_shelves() -> void:
+	if _blocked():
+		return
+	_refill_offer = false
+	var plan := _fill_plan()
+	var n_held := int(plan.held)
+	var n := 0
+	for pl in plan.placed:
+		var it: Dictionary = GameState.get_item(str(pl[1]))
+		GameState.booth[int(pl[0])] = str(pl[1])
 		if int(it.get("ask_price", 0)) <= 0:
 			it.ask_price = BL.default_ask(it)
 		n += 1
 	if n == 0:
 		BL.note("Nothing in the stockroom fits the open spots." + (" (Pieces kept for requests stay put.)" if n_held > 0 else "")
-			+ (" (Stale pieces are resting.)" if n_resting > 0 else ""), "info")
+			+ (" (Stale pieces are resting.)" if int(plan.resting) > 0 else ""), "info")
+		_refresh_all()
 		return
 	set_selected("")
 	_refresh_all()
 	for k in items:
 		items[k].pop()
 	PSfx.play("chime", 1.0, -6)
-	BL.note("Put out %d piece%s — tap any of them to adjust its tag." % [n, "" if n == 1 else "s"], "good", "sparkle")
+	var fresh := int(plan.fresh)
+	if fresh > 0 and fresh == n:
+		BL.note("Put out %d new arrival%s. Tap any of them to adjust its tag." % [n, "" if n == 1 else "s"], "good", "sparkle")
+	elif fresh > 0:
+		BL.note("Put out %d pieces, %d new arrival%s. Tap any of them to adjust its tag." % [n, fresh, "" if fresh == 1 else "s"], "good", "sparkle")
+	else:
+		BL.note("Put out %d piece%s — tap any of them to adjust its tag." % [n, "" if n == 1 else "s"], "good", "sparkle")
 	if n_held > 0:
 		BL.note("Kept %d piece%s back for your regulars' requests." % [n_held, "" if n_held == 1 else "s"], "story", "note")
 
+## rw3: after "Rest N stale", the drawer offers a one-tap refill of the gaps with stockroom pieces that
+## go up as new arrivals (till it's taken, nothing fits, or you leave the booth).
+var _refill_offer := false
+
+## How many gaps a refill would fill right now (0 when there's no offer standing).
+func refill_count() -> int:
+	if not _refill_offer:
+		return 0
+	return (_fill_plan().placed as Array).size()
+
 ## rw3: "Rest N stale": every piece that's sat a week or more comes down to the stockroom. Back up
 ## after SA.REST_DAYS days it counts as a new arrival again; Fill the shelves leaves it be till then.
+## Then the drawer offers to fill the gaps with fresh stock in one tap.
 func rotate_stale(from_tips := false) -> void:
 	if mode != "curate" or (_blocked() and not from_tips):
 		return
@@ -392,10 +440,16 @@ func rotate_stale(from_tips := false) -> void:
 	if n == 0:
 		return
 	set_selected("")
+	_refill_offer = true
 	_refresh_all()
 	PSfx.play("page")
-	BL.note("%s resting in the stockroom. Put back out in %d days, %s count as new arrivals." % [
-		"1 stale piece is" if n == 1 else "%d stale pieces are" % n, SA.REST_DAYS, "it'll" if n == 1 else "they'll"], "good", "sparkle", 4.0)
+	var gaps := refill_count()
+	var what := "1 stale piece is" if n == 1 else "%d stale pieces are" % n
+	if gaps > 0:
+		BL.note("%s resting in the stockroom. Fill the gaps with new stock from the button over your stockroom." % what, "good", "sparkle", 4.5)
+	else:
+		BL.note("%s resting in the stockroom. Put back out in %d days, %s count as new arrivals." % [
+			what, SA.REST_DAYS, "it'll" if n == 1 else "they'll"], "good", "sparkle", 4.0)
 
 func _free_slot_for(it: Dictionary) -> int:
 	return BL.best_free_slot(it)

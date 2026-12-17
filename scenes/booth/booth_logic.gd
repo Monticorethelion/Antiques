@@ -279,6 +279,14 @@ const GENERIC_LINES := {
 }
 
 ## Ensures and returns GameState.customers[cid] with the shared shape.
+## True if `cid` is one of your regulars. Reads without cstate(), so a browser who only looks (a
+## walk-in above all) doesn't get a customer record made for them.
+static func is_regular(cid: String) -> bool:
+	if is_walkin(cid):
+		return false
+	var st = GameState.customers.get(cid, null)
+	return typeof(st) == TYPE_DICTIONARY and bool(st.get("regular", false))
+
 static func cstate(cid: String) -> Dictionary:
 	if is_walkin(cid):
 		var k := "%s@%d" % [cid, GameState.day]
@@ -730,8 +738,7 @@ static func valuation(cid: String, inst: Dictionary, appeal_score: int) -> Dicti
 		v *= 0.97
 	if GameState.has_perk("silver_tongue"):
 		v *= 1.08
-	var st := cstate(cid)
-	if bool(st.get("regular", false)):
+	if is_regular(cid):
 		v *= 1.06
 	# a booth with a name: as your reputation grows, people trust your tags (up to +25% at 100)
 	v *= 1.0 + 0.25 * clampf(float(GameState.reputation) / 100.0, 0.0, 1.0)
@@ -750,6 +757,7 @@ static func valuation(cid: String, inst: Dictionary, appeal_score: int) -> Dicti
 static func pick_item(cid: String, rng: RandomNumberGenerator, appeal_score: int, exclude: Array = []) -> String:
 	var best: Array = []
 	var total := 0.0
+	var regular := is_regular(cid)
 	for u in booth_uids():
 		if exclude.has(u):
 			continue
@@ -757,7 +765,7 @@ static func pick_item(cid: String, rng: RandomNumberGenerator, appeal_score: int
 		var val := valuation(cid, it, appeal_score)
 		var ask := float(ask_of(it))
 		# rw3: a new arrival catches the eye (a regular's most of all); a stale piece gets passed over
-		var w: float = val.interest * float(stock_age().eye(it, bool(cstate(cid).get("regular", false))))
+		var w: float = val.interest * float(stock_age().eye(it, regular))
 		var ratio := ask / float(maxi(1, val.max))
 		if ratio > 1.9:
 			w *= 0.15
@@ -776,6 +784,9 @@ static func pick_item(cid: String, rng: RandomNumberGenerator, appeal_score: int
 	# a low-appeal booth sometimes loses people before they pick anything up
 	var keep := 0.55 + 0.45 * clampf(total / 2.0, 0.0, 1.0)
 	keep *= 0.75 + 0.25 * float(appeal_score) / 100.0
+	# rw3: a booth where much of the stock has sat a week or more feels picked over: people leave
+	# without picking anything up (on top of the stale pieces being passed over one by one)
+	keep *= float(stock_age().keep_factor())
 	if rng.randf() > keep:
 		return ""
 	var r := rng.randf() * total
@@ -946,7 +957,10 @@ static func worked_hour(h: int, d: int = -1) -> bool:
 ## REACH_KNEE it grows more slowly.
 static func base_visitors(appeal_score: int) -> float:
 	# a well-dressed, well-stocked booth with a good name draws a crowd; word gets round
-	var n := 3.0 + float(appeal_score / 25) + float(GameState.reputation / 18)
+	# rw3: appeal counts continuously (every point helps; a stale booth's lost points cost browsers).
+	# Offset so the overall level stays about where the old steps of 25 had it (appeal 10 + 25k gives
+	# what 25k used to; integration_weeks / rw2 economy checks unchanged).
+	var n := 3.0 + maxf(0.0, float(appeal_score) - 10.0) / 25.0 + float(GameState.reputation / 18)
 	if booth_uids().size() >= 14:
 		n += 1.0
 	if GameState.bonus("booth_appeal") >= 6.0:

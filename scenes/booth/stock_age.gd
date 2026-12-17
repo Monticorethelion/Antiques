@@ -41,6 +41,12 @@ const STALE_EYE := 0.65
 ## New arrivals bring browsers in: + this many to the booth's pull when MIN_BUZZ or more are new.
 const BUZZ_VISITORS := 0.5
 const MIN_BUZZ := 3
+## A booth that's gone stale feels picked over: browsers walk on without picking anything up. The
+## chance someone stops at all (pick_item's `keep`) is cut by this times the stale share of the booth
+## (a booth stale throughout loses about a third of its lookers, on top of the appeal drop).
+const STALE_KEEP := 0.35
+## Flag set once a save's shelf stamps have been brought up to rw3 (see migrate_save).
+const MIGRATED_FLAG := "rw3_shelf_days"
 
 # ---------------------------------------------------------------------------------------- stamps
 ## Stamps every piece on the shelves with the day it went up, and takes the stamp off anything that's
@@ -54,7 +60,14 @@ static func stamp(d: int) -> void:
 		var u := str(it.get("uid", ""))
 		if on_show.has(u):
 			if not it.has("shelved_day"):
-				it["shelved_day"] = shelf_day_of(it, d)
+				# the rest rule counts from today, whatever day a new stamp counts from
+				var back: bool = it.has("off_shelf_day") and it.has("was_shelved_day") \
+					and GameState.day - int(it["off_shelf_day"]) < REST_DAYS
+				it["shelved_day"] = mini(int(it["was_shelved_day"]), d) if back else d
+				if not back:
+					# back up as a new arrival: an old mark-down is history
+					it.erase("marked_down_day")
+					it.erase("marked_down_price")
 				it.erase("off_shelf_day")
 				it.erase("was_shelved_day")
 		elif it.has("shelved_day"):
@@ -87,7 +100,16 @@ static func is_fresh(it: Dictionary, d: int = -1) -> bool:
 static func stale_age(it: Dictionary, d: int = -1) -> int:
 	if d < 0:
 		d = GameState.day
-	return maxi(0, d - maxi(shelf_day_of(it, d), int(it.get("marked_down_day", -999))))
+	return maxi(0, d - maxi(shelf_day_of(it, d), marked_down_day(it)))
+
+## The day of a mark-down that still holds: -999 if none, or if the tag has since gone back up above
+## the marked-down price (marking down then raising it again is no refresh).
+static func marked_down_day(it: Dictionary) -> int:
+	if not it.has("marked_down_day"):
+		return -999
+	if it.has("marked_down_price") and BL.ask_of(it) > int(it["marked_down_price"]):
+		return -999
+	return int(it["marked_down_day"])
 
 static func is_stale(it: Dictionary, d: int = -1) -> bool:
 	return stale_age(it, d) >= STALE_DAYS
@@ -95,13 +117,37 @@ static func is_stale(it: Dictionary, d: int = -1) -> bool:
 ## A tag cut by MARKDOWN or more on a piece that's gone stale ("Reduced!") wins it another week before
 ## it counts as stale again (it isn't new, though). Returns true if it counted. Call with the old and
 ## new tag whenever the player changes one.
+## A mark-down counts from the lower of the old tag and the last marked-down price, so raising a
+## tag and cutting it back to where it was buys nothing.
 static func note_price_change(it: Dictionary, old_price: int, new_price: int) -> bool:
-	if old_price <= 0 or new_price <= 0 or not is_stale(it):
+	if new_price <= 0:
 		return false
-	if float(new_price) > float(old_price) * (1.0 - MARKDOWN) + 0.001:
+	# raised back above a mark-down: the mark-down no longer holds
+	if it.has("marked_down_price") and new_price > int(it["marked_down_price"]):
+		it.erase("marked_down_day")
+	if old_price <= 0 or not is_stale(it):
+		return false
+	var ref := old_price
+	if it.has("marked_down_price"):
+		ref = mini(ref, int(it["marked_down_price"]))
+	if new_price > markdown_price(ref):
 		return false
 	it["marked_down_day"] = GameState.day
+	it["marked_down_price"] = new_price
 	return true
+
+## The tag after a MARKDOWN cut of `price`, rounded DOWN to a tidy figure (the price sheet's −10%
+## button), so it's always a real 10%+ cut: $105 -> $90, $115 -> $100, $175 -> $155, $14 -> $12.
+static func markdown_price(price: int) -> int:
+	var v := float(price) * (1.0 - MARKDOWN) + 0.0001
+	var out: int
+	if v < 20.0:
+		out = int(floor(v))
+	elif v < 200.0:
+		out = int(floor(v / 5.0)) * 5
+	else:
+		out = int(floor(v / 10.0)) * 10
+	return maxi(1, out)
 
 ## "new", "stale" or "" for a piece on show.
 static func state_of(it: Dictionary, d: int = -1) -> String:
@@ -149,6 +195,15 @@ static func summary(d: int = -1) -> Dictionary:
 	return {"n": n, "fresh": fresh.size(), "stale": stale.size(), "fresh_uids": fresh, "stale_uids": stale,
 		"bonus": int(round(bonus)), "penalty": int(round(pen))}
 
+## The share (0..1) of what's on show that's stale.
+static func stale_share() -> float:
+	var s := summary()
+	return float(s.stale) / float(s.n) if int(s.n) > 0 else 0.0
+
+## pick_item's `keep` multiplier: a booth that's gone stale loses lookers.
+static func keep_factor() -> float:
+	return 1.0 - STALE_KEEP * stale_share()
+
 ## How much a browser's eye is drawn to a piece for being new or stale (1.0 = neither).
 static func eye(it: Dictionary, regular: bool) -> float:
 	match state_of(it):
@@ -161,6 +216,30 @@ static func eye(it: Dictionary, regular: bool) -> float:
 ## Extra browsers a booth full of new arrivals pulls in.
 static func buzz_visitors() -> float:
 	return BUZZ_VISITORS if int(summary().fresh) >= MIN_BUZZ else 0.0
+
+## A piece off the shelf that would go up as a new arrival today (rested, or never shown).
+static func would_be_new(it: Dictionary) -> bool:
+	if it.has("shelved_day"):
+		return false
+	return shelf_day_of(it) >= GameState.day
+
+## Brings an older save's shelf stamps up to date, once: a save from before fresh and stale stock
+## (rw2 stamped shelf days without these rules) could hold stamps weeks old, which would land the
+## player with a stale booth the moment they load. Anything on show counts from the day before
+## yesterday at the earliest (neither new nor stale); resting notes are dropped. Called by
+## GameState.load_game after the stamps are read.
+static func migrate_save() -> void:
+	if bool(GameState.flags.get(MIGRATED_FLAG, false)):
+		return
+	var floor_day := GameState.day - FRESH_DAYS
+	for it in GameState.inventory:
+		if it.has("shelved_day"):
+			it["shelved_day"] = maxi(int(it["shelved_day"]), floor_day)
+		it.erase("off_shelf_day")
+		it.erase("was_shelved_day")
+		it.erase("marked_down_day")
+		it.erase("marked_down_price")
+	GameState.flags[MIGRATED_FLAG] = true
 
 ## Stale pieces on show (uids), oldest first.
 static func stale_uids() -> Array:

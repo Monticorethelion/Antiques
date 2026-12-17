@@ -4,7 +4,8 @@ extends "res://tools/shot_script_base.gd"
 ## "N new arrivals +X" / "N stale pieces −Y" rows and the stockroom's "Rest N stale" button; the appeal
 ## breakdown (New & stale row, Dot's tip, "Rest 3 stale in the stockroom"); a stale piece's price sheet
 ## ("Stale · on the shelf 9 days"); a returning customer's remark ("Still got the ..., I see"); the
-## booth after resting the stale stock (toast, RESTING cards in the stockroom).
+## booth after resting the stale stock (toast, the "Fill N gaps: new stock" offer, REST cards in the
+## stockroom) and after taking the offer (the gaps filled with NEW pieces).
 
 const BL := preload("res://scenes/booth/booth_logic.gd")
 const SA := preload("res://scenes/booth/stock_age.gd")
@@ -77,9 +78,23 @@ func _states(w: int) -> void:
 	await wait(0.8)
 	check(int(SA.summary().stale) == 0 and BL.booth_uids().size() == uids.size() - 3, "'Rest 3 stale' takes the stale pieces down")
 	check(not b.drawer.rotate_btn.visible, "the button goes once nothing is stale")
+	# right after resting, the same spot offers to fill the gaps with new stock (one tap)
+	check(b.drawer.refill_btn.visible and b.drawer.refill_btn.size.y >= 64.0, "after resting, the stockroom offers a touch-sized one-tap refill (%s)" % b.drawer.refill_btn.text)
+	var gaps: int = b.drawer.refill_n
+	check(gaps > 0, "...for %d gaps" % gaps)
+	await shot("rw3_%d_rested" % w)
 	b.drawer.scroll_to(str(stale[0]))
 	await wait(0.3)
-	await shot("rw3_%d_rested" % w)
+	await shot("rw3_%d_rested_cards" % w)
+	Toast.clear_all(true)
+	var before := BL.booth_uids().size()
+	await tap(b.drawer.refill_btn.get_global_rect().get_center())
+	await wait(1.0)
+	var s2 := SA.summary()
+	check(BL.booth_uids().size() == before + gaps, "the refill puts out %d pieces (%d -> %d)" % [gaps, before, BL.booth_uids().size()])
+	check(int(s2.stale) == 0 and int(s2.fresh) > 4, "...as new arrivals (%d new on show)" % int(s2.fresh))
+	check(not b.drawer.refill_btn.visible, "the refill offer goes once it's taken")
+	await shot("rw3_%d_refilled" % w)
 
 func run() -> void:
 	for w in [1280, 1560]:

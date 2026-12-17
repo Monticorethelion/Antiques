@@ -136,7 +136,10 @@ func set_age_state(st: String) -> void:
 	age_state = st
 	if art:
 		# a stale piece looks tired: a touch faded and dusty
-		art.self_modulate = Color(0.86, 0.82, 0.76) if st == "stale" else Color.WHITE
+		art.self_modulate = Color(0.8, 0.74, 0.66) if st == "stale" else Color.WHITE
+		# ...and greyed (the condition shader's `stale` wash)
+		if art.material is ShaderMaterial:
+			(art.material as ShaderMaterial).set_shader_parameter("stale", 1.0 if st == "stale" else 0.0)
 	if _mark:
 		_mark.queue_redraw()
 
@@ -239,59 +242,67 @@ func _draw_margin() -> void:
 	_pill.draw_rect(r, Color(Palette.PAPER_LIGHT, 0.85), false, 1.5)
 	_pill.draw_string(f, Vector2(r.position.x + 6, r.position.y + 15.5), txt, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Palette.PAPER_LIGHT)
 
-## rw3: a little NEW ribbon on a fresh piece's top corner; dust and a corner cobweb on a stale one.
+## rw3: a NEW ribbon by a fresh piece's top corner; a stale one is washed out (set_age_state), dusty,
+## with a filled cobweb in its top corner and a small "9d" dust chip at its foot. All on the side away
+## from the price tag.
 func _draw_age() -> void:
 	if age_state == "" or sold:
 		return
 	var lift := 26.0 * lifted
 	var c := content
 	c.position.y -= lift
-	# the corner away from the price tag
 	var left := tag_side == "r"
 	if age_state == "new":
 		var f: Font = Palette.font_ui_black
 		var txt := "NEW"
-		var fs := 14
-		var w := f.get_string_size(txt, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x + 14.0
-		var h := 20.0
-		var px := c.position.x - 4.0 if left else c.end.x - w + 4.0
+		var fs := 17
+		var w := f.get_string_size(txt, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x + 16.0
+		var h := 24.0
+		# hung off the art's outer top corner: mostly clear of the piece itself
+		var px := c.position.x - w * 0.55 if left else c.end.x - w * 0.45
 		px = clampf(px, 0.0, maxf(0.0, size.x - w))
-		var py := maxf(0.0, c.position.y - 6.0)
-		var rot := -0.14 if left else 0.14
+		var py := c.position.y - h + 8.0
+		py = clampf(py, 0.0, maxf(0.0, size.y - h))
+		var rot := -0.12 if left else 0.12
 		var ctr := Vector2(px + w * 0.5, py + h * 0.5)
 		_mark.draw_set_transform(ctr, rot, Vector2.ONE)
 		var r := Rect2(-w * 0.5, -h * 0.5, w, h)
 		_mark.draw_rect(Rect2(r.position + Vector2(1.5, 2.5), r.size), Color(Palette.INK, 0.3))
 		_mark.draw_rect(r, Palette.TEAL)
 		_mark.draw_rect(r, Palette.PAPER_LIGHT, false, 1.5)
-		_mark.draw_string(f, Vector2(r.position.x + 7, 5.5), txt, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Palette.PAPER_LIGHT)
+		_mark.draw_string(f, Vector2(r.position.x + 8, 6.5), txt, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Palette.PAPER_LIGHT)
 		_mark.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 		return
-	# stale: a dusting along the top and a cobweb in the corner
-	var dust := Color(0.93, 0.9, 0.84, 0.75)
+	# stale: a dusting along the top
+	var dust := Color(0.93, 0.9, 0.84, 0.8)
 	var seed_i := absi(uid.hash())
-	for k in 9:
-		var fx := float((seed_i >> (k * 3)) % 97) / 97.0
-		var p := Vector2(c.position.x + c.size.x * (0.12 + 0.76 * fx), c.position.y + 3.0 + float(k % 3) * 2.5)
-		_mark.draw_circle(p, 1.6 + float(k % 2) * 0.6, dust)
+	for k in 12:
+		var fx := float((seed_i >> (k * 2)) % 97) / 97.0
+		var p := Vector2(c.position.x + c.size.x * (0.1 + 0.8 * fx), c.position.y + 3.0 + float(k % 3) * 2.5)
+		_mark.draw_circle(p, 1.7 + float(k % 2) * 0.7, dust)
+	# a cobweb across the corner, filled with a gauzy veil
 	var corner := Vector2(c.position.x - 2.0, c.position.y - 4.0) if left else Vector2(c.end.x + 2.0, c.position.y - 4.0)
 	corner.x = clampf(corner.x, 1.0, size.x - 1.0)
 	corner.y = maxf(1.0, corner.y)
 	var sx := 1.0 if left else -1.0
-	var web := Color(0.96, 0.95, 0.92, 0.9)
-	var shadow := Color(Palette.INK, 0.35)
-	var rad := 30.0
+	var web := Color(0.97, 0.96, 0.93, 0.95)
+	var shadow := Color(Palette.INK, 0.4)
+	var rad := 44.0
 	var spokes: Array = []
-	for i in 5:
-		var a := (PI * 0.5) * float(i) / 4.0
+	for i in 6:
+		var a := (PI * 0.5) * float(i) / 5.0
 		spokes.append(Vector2(cos(a) * sx, sin(a)))
+	var veil := PackedVector2Array([corner])
+	for d in spokes:
+		veil.append(corner + (d as Vector2) * rad)
+	_mark.draw_colored_polygon(veil, Color(0.96, 0.95, 0.92, 0.32))
 	for pass_i in 2:
 		var col := shadow if pass_i == 0 else web
 		var off := Vector2(0.8, 1.2) if pass_i == 0 else Vector2.ZERO
-		var wdt := 2.2 if pass_i == 0 else 1.3
+		var wdt := 2.4 if pass_i == 0 else 1.5
 		for d in spokes:
 			_mark.draw_line(corner + off, corner + off + d * rad, col, wdt, true)
-		for ring in [0.4, 0.7, 1.0]:
+		for ring in [0.3, 0.55, 0.78, 1.0]:
 			var pts := PackedVector2Array()
 			for d in spokes:
 				pts.append(corner + off + d * rad * ring)
@@ -299,13 +310,27 @@ func _draw_age() -> void:
 			var sag := PackedVector2Array()
 			for i in pts.size() - 1:
 				sag.append(pts[i])
-				sag.append((pts[i] + pts[i + 1]) * 0.5 - (pts[i] + pts[i + 1] - corner * 2.0).normalized() * 2.5 * ring)
+				sag.append((pts[i] + pts[i + 1]) * 0.5 - (pts[i] + pts[i + 1] - corner * 2.0).normalized() * 3.0 * ring)
 			sag.append(pts[pts.size() - 1])
 			_mark.draw_polyline(sag, col, wdt, true)
 	# a tiny spider, for character
-	var sp: Vector2 = corner + spokes[2] * rad * 0.82
-	_mark.draw_line(sp, corner + (spokes[2] as Vector2) * rad * 0.55, Color(Palette.INK, 0.6), 1.0, true)
-	_mark.draw_circle(sp, 2.6, Palette.INK)
+	var sp: Vector2 = corner + spokes[3] * rad * 0.82
+	_mark.draw_line(sp, corner + (spokes[3] as Vector2) * rad * 0.5, Color(Palette.INK, 0.6), 1.0, true)
+	_mark.draw_circle(sp, 3.0, Palette.INK)
+	# a dust chip with its days on the shelf, at the piece's foot (away from the tag)
+	var f2: Font = Palette.font_ui_black
+	var dtxt := "%dd" % SA.age(GameState.get_item(uid))
+	var fs2 := 14
+	var w2 := f2.get_string_size(dtxt, HORIZONTAL_ALIGNMENT_LEFT, -1, fs2).x + 14.0
+	var h2 := 20.0
+	var cx := c.position.x + 2.0 if left else c.end.x - w2 - 2.0
+	cx = clampf(cx, 0.0, maxf(0.0, size.x - w2))
+	var cy := clampf(c.end.y - h2 - 4.0, 0.0, maxf(0.0, size.y - h2))
+	var cr := Rect2(cx, cy, w2, h2)
+	_mark.draw_rect(Rect2(cr.position + Vector2(1, 2), cr.size), Color(Palette.INK, 0.3))
+	_mark.draw_rect(cr, Color("#8a7d6c"))
+	_mark.draw_rect(cr, Color(0.93, 0.9, 0.84, 0.9), false, 1.5)
+	_mark.draw_string(f2, Vector2(cr.position.x + 7, cr.position.y + 15.0), dtxt, HORIZONTAL_ALIGNMENT_LEFT, -1, fs2, Palette.PAPER_LIGHT)
 
 func _ellipse(c: Vector2, r: Vector2, col: Color) -> void:
 	var pts := PackedVector2Array()
