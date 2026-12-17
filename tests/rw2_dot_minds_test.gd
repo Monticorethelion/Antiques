@@ -26,23 +26,32 @@ const AntData := preload("res://scenes/venues/antique_store/antique_data.gd")
 const VR := preload("res://scenes/hub/venue_rhythm.gd")
 const SData := preload("res://scenes/venues/online/swap_data.gd")
 const AuData := preload("res://scenes/venues/auction/auction_data.gd")
+const EData := preload("res://scenes/venues/estate/estate_data.gd")
 
 var rng := RandomNumberGenerator.new()
 var shift_takings := 0
 var shift_sold := 0
 var bought := 0
 ## Pieces the second buying trip takes home at most.
-var ant_n := 3
+var ant_n := 9
 ## rw5: what you've bought off June's shop this week (her stock turns over on Mondays, not daily) and
 ## the Swapline listings you've already answered (keys of both)
 var june_bought: Dictionary = {}
 var sim_seed := 99
+## rw5 round 2: booth pieces left on show when your last shift of the day closes (summed, and days)
+var eod_stock := 0
+var eod_days := 0
 ## rw4: six seeds (was three): weekly market trends added another dice roll, and with three the
 ## Dot-vs-no-Dot gain sat within noise of its bounds. Each seed also picks its own run of trends
 ## (the same for Dot on and off, so the pair is compared like for like).
 const SIM_SEEDS := [7, 2024, 31337, 11, 404, 8675]
 ## A sensible player stops buying with this many unsold pieces waiting in the stockroom.
 const MAX_BACKLOG := 8
+## The expert takes home up to this many pieces from one thrift floor, or from June's on a morning
+## when the thrift's picked over.
+const THRIFT_CAP := 8
+const MORNING_JUNE := 3
+const LUNCH_SWAP := true
 
 ## Midgame booth, every open spot filled from the stock, all tagged at the default ask.
 func setup_booth() -> void:
@@ -377,8 +386,10 @@ func run() -> void:
 	DM.take_log()
 
 	# --- economy ------------------------------------------------------------------------------------
-	var two_off := run_profile("two", false, 21)
-	var two_on := run_profile("two", true, 21)
+	# rw5 round 2: the two-shift expert is averaged over the six seeds too: Dot sells a piece or two
+	# before lunch and the rest of a single seed's three weeks of dice drift apart from there
+	var two_off := avg_profile("two", false)
+	var two_on := avg_profile("two", true)
 	# rw5: one shift with and without Dot is within a few percent either way, so it's averaged over the
 	# six seeds too (a single seed's dice decided it)
 	var one_off := avg_profile("one", false)
@@ -386,7 +397,7 @@ func run() -> void:
 	var away := run_profile("away", true, 21)
 	# one evening shift with the lunch hours spent on a second buying trip: six seeds (the dice of
 	# your own shifts and the week's market trends), compared on book worth (cash + stock at cost) so selling off stock isn't a gain
-	var trip_off := {"money": 0, "worth": 0, "dot": 0, "cut": 0, "shift": 0, "bought": 0, "inv": 0}
+	var trip_off := {"money": 0, "worth": 0, "dot": 0, "cut": 0, "shift": 0, "bought": 0, "inv": 0, "eod": 0}
 	var trip_on := trip_off.duplicate()
 	var trip_rows: Array = []
 	for sd in SIM_SEEDS:
@@ -399,11 +410,11 @@ func run() -> void:
 			trip_on[k] += int(b[k]) / SIM_SEEDS.size()
 	sim_seed = 99
 	print("three weeks (cash at the end; book worth = cash + unsold stock at cost):")
-	for e in [["expert, 2 rush shifts, Dot off", two_off], ["expert, 2 rush shifts, Dot on", two_on],
+	for e in [["expert, 2 rush shifts, Dot off (avg)", two_off], ["expert, 2 rush shifts, Dot on (avg)", two_on],
 			["1 evening shift, Dot off (avg)", one_off], ["1 evening shift, Dot on (avg)", one_on],
 			["2nd buying trip + 1 shift, Dot off (avg)", trip_off], ["2nd buying trip + 1 shift, Dot on (avg)", trip_on],
 			["2 buying trips, no shifts, Dot on", away]]:
-		print("  %-42s $%5d  worth $%5d  (Dot sold $%d, her cut $%d; your shifts sold $%d; bought %d)" % [e[0], int(e[1].money), int(e[1].worth), int(e[1].dot), int(e[1].cut), int(e[1].shift), int(e[1].get("bought", 0))])
+		print("  %-42s $%5d  worth $%5d  (Dot sold $%d, her cut $%d; your shifts sold $%d; bought %d; on show after your last shift %.1f)" % [e[0], int(e[1].money), int(e[1].worth), int(e[1].dot), int(e[1].cut), int(e[1].shift), int(e[1].get("bought", 0)), float(e[1].get("eod", 0)) / 10.0])
 	for r in trip_rows:
 		print(r[0])
 	check(int(two_on.money) >= int(two_off.money), "two rush shifts + Dot is no worse than without: she only gets what you didn't sell ($%d vs $%d)" % [two_on.money, two_off.money])
@@ -439,7 +450,7 @@ func thrift() -> void:
 			if v >= p * 1.8 and v - p >= 6:
 				sc.append([v / p, e])
 	sc.sort_custom(func(a, b): return a[0] > b[0])
-	for s in sc.slice(0, 8):
+	for s in sc.slice(0, THRIFT_CAP):
 		var e = s[1]
 		var p := TData.effective_price(e, deal)
 		if GameState.money - p < GameState.next_rent() * 0.5:
@@ -475,7 +486,14 @@ func stock() -> void:
 		it["ask_price"] = BL.default_ask(it)
 		GameState.booth[s] = str(it.uid)
 
+## rw5 round 2: each sim step rolls its own dice (the seed, the day, the hour, the step), so with Dot
+## on and off the same day's browsers and the same seller's whims come up: what differs is what Dot
+## did, not one sale early in week one sending three weeks of dice down another road.
+func dice(step: String) -> void:
+	rng.seed = hash("%d|%d|%d|%s" % [sim_seed, GameState.day, GameState.minute, step])
+
 func shift() -> void:
+	dice("shift")
 	GameState.dot_catch_up(true)
 	GameState.tending_booth = true
 	if BL.booth_uids().is_empty():
@@ -484,7 +502,10 @@ func shift() -> void:
 		return
 	var ap := int(BL.appeal().score)
 	var vis: Array = BL.shift_visitors(rng, ap)
-	for cid in vis:
+	for vi in vis.size():
+		var cid = vis[vi]
+		# (each browser rolls their own dice: one piece gone doesn't reshuffle the whole shift)
+		dice("shift%d" % vi)
 		var u := BL.pick_item(str(cid), rng, ap)
 		if u == "":
 			continue
@@ -510,7 +531,7 @@ func shift() -> void:
 
 ## run_profile averaged over SIM_SEEDS (sim_seed back to 99 after).
 func avg_profile(p: String, dot: bool) -> Dictionary:
-	var out := {"money": 0, "worth": 0, "dot": 0, "cut": 0, "shift": 0, "bought": 0, "inv": 0}
+	var out := {"money": 0, "worth": 0, "dot": 0, "cut": 0, "shift": 0, "bought": 0, "inv": 0, "eod": 0}
 	for sd in SIM_SEEDS:
 		sim_seed = sd
 		var r := run_profile(p, dot, 21)
@@ -541,6 +562,7 @@ func _day_with_tags(k: float) -> Dictionary:
 ## rw5: a Swapline pickup or two from the latest batch (the expert reads value and walks from scammers;
 ## a flaky seller sometimes doesn't show).
 func swapline() -> void:
+	dice("swapline")
 	GameState.begin_trip("online")
 	if backlog() > MAX_BACKLOG:
 		GameState.advance_time(30)
@@ -569,6 +591,7 @@ func swapline() -> void:
 ## rw5: Gus's storage auction (Wed, Sat): one unit, won over the strongest rival's ceiling when the
 ## expert's read of the doorway says it pays (as integration_economy_test's bidder, with a sharper eye).
 func auction() -> void:
+	dice("auction")
 	GameState.begin_trip("auction")
 	GameState.advance_time(60 + 120)
 	if backlog() > MAX_BACKLOG:
@@ -595,8 +618,61 @@ func auction() -> void:
 			bought += 1
 		break
 
-## A second buying trip (the antique store), for the player who leaves the booth to Dot.
-func antique() -> void:
+## rw5 round 2: Marisol's estate sale (Fri, Sat): the expert's basket of the best few deals, haggled
+## to a little above her floor.
+func estate() -> void:
+	GameState.begin_trip("estate")
+	GameState.advance_time(60 + 90)
+	if backlog() > MAX_BACKLOG:
+		return
+	var d := GameState.day
+	var stk: Dictionary = EData.stock(d, EData.family_for_day(d))
+	var cands: Array = []
+	for e in stk.all:
+		if bool(e.attached):
+			continue
+		var v := float(ItemDB.market_value(e.inst))
+		if v >= float(e.price) * 1.3:
+			cands.append([v / float(e.price), e])
+	cands.sort_custom(func(a, b): return a[0] > b[0])
+	var basket: Array = []
+	for c in cands.slice(0, ant_n + 1):
+		basket.append(c[1])
+	while not basket.is_empty():
+		var pay := int(lerpf(EData.basket_floor(basket), EData.basket_ask(basket), 0.3))
+		if GameState.money - pay >= GameState.next_rent() * 0.5:
+			var tot := 0
+			for e in basket:
+				tot += int(e.price)
+			GameState.spend(pay, "Bought at the estate sale")
+			for e in basket:
+				var inst: Dictionary = e.inst.duplicate(true)
+				inst["paid"] = int(round(pay * float(e.price) / float(maxi(1, tot))))
+				GameState.add_item(inst)
+				bought += 1
+			break
+		basket.pop_back()
+
+## rw5 round 2: a buying trip to wherever the stock is fresh today (not `skip`, where you've been):
+## June's new stock (Monday) and her top-up (Thursday), Gus's units (Wed, Sat), Marisol's sale (Fri,
+## Sat), otherwise the Swapline batch you haven't seen. Returns the venue.
+func fresh_outing(skip: String) -> String:
+	var wd := GameState.weekday_index()
+	if skip != "antique" and (wd == 0 or wd == AntData.TOPUP_WEEKDAY):
+		antique()
+		return "antique"
+	if skip != "auction" and GameState.venue_open("auction"):
+		auction()
+		return "auction"
+	if skip != "estate" and GameState.venue_open("estate"):
+		estate()
+		return "estate"
+	swapline()
+	return "online"
+
+## A buying trip to Albright's: the second trip of the day (up to ant_n pieces), or the morning one
+## when the thrift's picked over (up to `cap`).
+func antique(cap: int = -1) -> void:
 	var d := GameState.day
 	GameState.begin_trip("antique")
 	GameState.advance_time(30 + 60)
@@ -614,7 +690,7 @@ func antique() -> void:
 			if v >= pay * 1.3:
 				best.append([v - pay, e, pay])
 	best.sort_custom(func(a, b): return a[0] > b[0])
-	for c in best.slice(0, ant_n):
+	for c in best.slice(0, ant_n if cap < 0 else cap):
 		if GameState.money - int(c[2]) < GameState.next_rent() * 0.5:
 			break
 		GameState.spend(int(c[2]), "Bought at Albright's")
@@ -636,16 +712,18 @@ func run_profile(p: String, dot: bool, days: int) -> Dictionary:
 	shift_sold = 0
 	bought = 0
 	june_bought = {}
+	eod_stock = 0
+	eod_days = 0
 	if dot:
 		DM.set_on(true)
 	for d in range(1, days + 1):
 		if GameState.flag("game_over"):
 			break
 		# rw5: thrift when the floor's worth it (not picked over); otherwise the morning goes to Albright's
-		var went_june := false
+		var first := "thrift"
 		if VR.picked_over("thrift", GameState.day):
-			antique()
-			went_june = true
+			antique(MORNING_JUNE)
+			first = "antique"
 		else:
 			thrift()
 		workshop()
@@ -653,14 +731,17 @@ func run_profile(p: String, dot: bool, days: int) -> Dictionary:
 			# the hours you don't spend behind the counter go on a second buying trip
 			if p == "trip" and GameState.minute < 11 * 60:
 				GameState.advance_time(11 * 60 - GameState.minute)
-			# rw5: June's shop turns over on Mondays (early in the week it's worth the drive), and
-			# Swapline's latest batch: the long middle of the day covers both
-			if not went_june and (GameState.weekday_index() <= 1 or p == "away"):
-				antique()
-			elif p == "trip" and GameState.venue_open("auction"):
-				auction()
-			elif p == "trip":
-				swapline()
+			# rw5 round 2: the second outing goes where the stock is fresh today: June's new stock (Monday)
+			# and her top-up (Thursday), Gus's units (Wed, Sat), Marisol's sale (Fri), and otherwise the
+			# Swapline batch you haven't seen (last night's, or Sunday morning's)
+			if p == "away":
+				if first != "antique":
+					antique()
+			else:
+				var second := fresh_outing(first)
+				# (and the phone's lunchtime look at last night's Swapline batch, if that wasn't the outing)
+				if second != "online" and LUNCH_SWAP:
+					swapline()
 			workshop()
 		stock()
 		if p == "away":
@@ -673,9 +754,15 @@ func run_profile(p: String, dot: bool, days: int) -> Dictionary:
 					GameState.advance_time(at - GameState.minute)
 				stock()
 				shift()
+			eod_stock += BL.booth_uids().size()
+			eod_days += 1
+			if p == "trip":
+				# rw5 round 2: and after closing, the evening's Swapline batch (posted at 5): a pickup or
+				# two on the way home, for tomorrow's shelves
+				swapline()
 		GameState.end_day()
 		DM.take_log()
 	return {"money": GameState.money, "over": GameState.flag("game_over") == true, "shift": shift_takings,
 		"worth": GameState.book_worth(), "inv": GameState.inventory.size(), "bought": bought, "shift_n": shift_sold,
-		"dot_n": int(GameState.stats.get("dot_sales", 0)),
+		"dot_n": int(GameState.stats.get("dot_sales", 0)), "eod": eod_stock * 10 / maxi(1, eod_days),
 		"dot": int(GameState.stats.get("dot_takings", 0)), "cut": int(GameState.stats.get("dot_cut", 0))}

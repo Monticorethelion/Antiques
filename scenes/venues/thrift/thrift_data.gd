@@ -37,18 +37,28 @@ static func deal_text(deal: Dictionary) -> String:
 ## entry = {key, station, inst, price, color, sleeper, out_day, lure, hidden_tag, clues, flipped, jackpot?}
 ## New racks go out on Tuesdays and Fridays (VR.rack_day): the full rack, the best odds of the week. Other
 ## days it's what's left: other shoppers buy it down (the good pieces go first), you've taken what you
-## bought (VR.taken, from earlier days; today's buys are filtered by the caller with `taken_today`), a few
-## plain front-door donations trickle in, and a floor you were on yesterday is picked over (VR.picked_over:
-## the better pieces gone for good). Today's sleeper (GameState.jackpot_at) is planted last.
+## bought (VR.taken, from earlier days; today's buys are filtered by floor_now), front-door donations
+## trickle in (TRICKLE a day, now and then a better piece), and a floor you were on yesterday is picked over
+## (VR.picked_over: the better pieces gone for good). The jackpot curve's sleepers (GameState.jackpot_at,
+## VR.jackpot_days) are planted on the day they were found and stay on the floor until somebody buys them.
 static func stock(day: int) -> Dictionary:
 	var rd: int = VR.rack_day(day)
 	var built := _rack(rd)
 	var out: Dictionary = built.out
 	var used: Array = built.used
-	for t in range(rd + 1, day + 1):
-		_trickle(t, out, used)
-	# what's gone by today: other shoppers, the pickers on a picked-over day, and what you bought before
 	var tk: Dictionary = VR.taken() if VR.rack_day(GameState.day) == rd else {}
+	# the sleepers found on this floor so far (each on its own day; a sleeper you left there stays one)
+	var jdays: Array = VR.jackpot_days("thrift", rd, day)
+	if GameState.jackpot_at("thrift", day) and not jdays.has(day):
+		jdays.append(day)
+	# day by day, so the floor of any day reads the same whichever later day you look from: that day's
+	# donations, then the sleeper found that day
+	for t in range(rd, day + 1):
+		if t > rd:
+			_trickle(t, out, used)
+		if jdays.has(t):
+			_plant_jackpot(t, out, used, tk)
+	# what's gone by today: other shoppers, the pickers on a picked-over day, and what you bought before
 	for st in STATIONS:
 		var keep: Array = []
 		for e in out[st]:
@@ -58,7 +68,6 @@ static func stock(day: int) -> Dictionary:
 				continue
 			keep.append(e)
 		out[st] = keep
-	_plant_jackpot(day, out, used)
 	for st in out:
 		for e in out[st]:
 			# "lure": looks worth a second glance (keen_eye glints on these). Sleepers AND reproductions.
@@ -112,7 +121,8 @@ static func _desire(e: Dictionary) -> float:
 ## Gone from the floor by day d: bought by another shopper on some day after it went out, or taken by
 ## the pickers on a picked-over day.
 static func _gone(e: Dictionary, d: int) -> bool:
-	var out_day := int(e.out_day)
+	# (a planted sleeper is only a sleeper from the day it was found: the shoppers' dice run from then)
+	var out_day := int(e.get("jackpot_day", e.out_day))
 	var des := _desire(e)
 	var p := OTHER_SHOPPERS + OTHER_SHOPPERS_KEEN * des
 	for t in range(out_day + 1, d + 1):
@@ -126,12 +136,16 @@ static func _gone(e: Dictionary, d: int) -> bool:
 	return false
 
 ## Other shoppers: the chance a piece goes on any day after it's out (plus more for a wanted piece).
-const OTHER_SHOPPERS := 0.12
+## (rw5 round 2: 0.12 -> 0.08, so a spaced Thursday or Sunday trip still finds a floor worth the drive)
+const OTHER_SHOPPERS := 0.08
 const OTHER_SHOPPERS_KEEN := 0.33
 ## The pickers on a picked-over day: the chance a piece is gone (plus more for a wanted one).
 const PICKERS := 0.22
 const PICKERS_KEEN := 0.7
-const TRICKLE := 2
+## Front-door donations a day between rack days (rw5 round 2: 2 -> 4), and the chance each one is a
+## better piece (scarce, priced fairly by Linda: never a sleeper).
+const TRICKLE := 4
+const TRICKLE_GOOD := 0.15
 
 ## The racks as they went out on rack day rd: {out, used}.
 static func _rack(rd: int) -> Dictionary:
@@ -208,16 +222,20 @@ static func _rack(rd: int) -> Dictionary:
 
 const SHELF_CATS := ["glass_ceramics", "trinkets", "toys", "books_paper", "kitchenware", "tools_signs", "clocks_tech", "art", "jewelry", "furniture"]
 ## New racks: the chance of a real find planted in the dig bin / on the shelves.
-const RACK_BIN_FIND := 0.85
-const RACK_SHELF_FIND := 0.5
+const RACK_BIN_FIND := 0.95
+const RACK_SHELF_FIND := 1.0
 
-## Front-door donations on an ordinary day t: a few plain pieces, no sleepers.
+## Front-door donations on an ordinary day t: TRICKLE pieces, mostly plain; now and then (TRICKLE_GOOD) a
+## better one that Linda priced fairly: worth taking home, never a sleeper.
 static func _trickle(t: int, out: Dictionary, used: Array) -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = t * 4241 + 29
 	for i in TRICKLE:
-		var st: String = ["shelves", "bin", "shelves", "rack"][(t + i) % 4]
+		var st: String = ["shelves", "bin", "shelves", "rack", "bin"][(t + i) % 5]
+		var good := rng.randf() < TRICKLE_GOOD
 		var f := {"exclude": used.duplicate(), "max_rarity": 2, "quality_bias": -0.1}
+		if good:
+			f = {"exclude": used.duplicate(), "min_rarity": 3, "max_rarity": 3, "no_story": true}
 		if st == "shelves":
 			f["category"] = SHELF_CATS
 			f["size"] = ["s", "m"]
@@ -232,25 +250,32 @@ static func _trickle(t: int, out: Dictionary, used: Array) -> void:
 		var price := clampi(ItemDB.suggested_price(inst, "thrift"), 1, 40)
 		if price > 12:
 			price = int(round(price / 2.0) * 2)
-		# (the shelf view places a piece by the key's last number: rack pieces use 0-8, donations 9-17)
+		if Kit.is_sleeper(inst, price):
+			# Linda knows a good piece when it comes through the front door: priced to sell, not given away
+			price = int(ceil(float(ItemDB.market_value(inst)) / 3.5 / 2.0)) * 2
+		# (the shelf view places a piece by the key's last number: rack pieces use 0-8, donations 9-17;
+		# it moves a piece along if two donations share a spot)
 		out[st].append({"key": "t%d_%s_%d" % [t, st, 9 + (t * TRICKLE + i) % 9], "station": st, "inst": inst, "price": price,
 			"color": TAG_ORDER[rng.randi() % 4], "sleeper": Kit.is_sleeper(inst, price), "out_day": t, "trickle": true})
 
 ## The jackpot curve (GameState.begin_trip): on a good day one real sleeper hides in what's on the floor,
-## stickered like the junk around it. Its marks, weight and wear read true for anyone who looks.
-static func _plant_jackpot(day: int, out: Dictionary, used: Array) -> void:
-	if not GameState.jackpot_at("thrift", day):
-		return
+## stickered like the junk around it. Its marks, weight and wear read true for anyone who looks. Planted
+## on day jd (the trip that found it) among the ordinary pieces still out then; it stays a sleeper on
+## later days until you or another shopper buys it.
+static func _plant_jackpot(jd: int, out: Dictionary, used: Array, tk: Dictionary = {}) -> void:
 	var jr := RandomNumberGenerator.new()
-	jr.seed = day * 9157 + 5
+	jr.seed = jd * 9157 + 5
 	var cands: Array = []
 	var jst := ""
 	# the dig bin most days, the shelves every third; whichever still has an ordinary piece to swap
-	for st in (["bin", "shelves"] if day % 3 != 1 else ["shelves", "bin"]):
+	for st in (["bin", "shelves"] if jd % 3 != 1 else ["shelves", "bin"]):
 		cands = []
 		for e in out[st]:
-			if bool(e.inst.get("authentic", true)) and not bool(e.sleeper):
-				cands.append(e)
+			if int(e.out_day) > jd or not bool(e.inst.get("authentic", true)) or bool(e.sleeper):
+				continue
+			if (tk.has(e.key) and int(tk[e.key]) < jd) or _gone(e, jd):
+				continue
+			cands.append(e)
 		if not cands.is_empty():
 			jst = st
 			break
@@ -262,11 +287,13 @@ static func _plant_jackpot(day: int, out: Dictionary, used: Array) -> void:
 	var jinst := ItemDB.roll_jackpot("thrift", jr, jf)
 	if jinst.is_empty():
 		return
+	used.append(jinst.id)
 	var je: Dictionary = cands[jr.randi() % cands.size()]
 	je.inst = jinst
 	je.price = ItemDB.jackpot_price(jinst, jr, 3, 40)
 	je.sleeper = true
 	je["jackpot"] = true
+	je["jackpot_day"] = jd
 
 static func effective_price(e: Dictionary, deal: Dictionary) -> int:
 	if str(deal.get("kind", "")) == "color" and str(e.color) == str(deal.color):
@@ -347,10 +374,10 @@ static func rhythm_line(kind: String, day: int, rng: RandomNumberGenerator) -> A
 				["Rack day. Everything on the floor is fresh in. Best you'll see it all week.", "smile"]][rng.randi() % 2]
 		"picked":
 			return [["Floor's picked over, friend. Same pickers as yesterday, and they had first go. Give it a couple of days, or come %s when the new racks go out." % when, "annoyed"],
-				["Back already? It's picked over, I'm afraid. The early birds cleaned me out yesterday. New racks %s." % when, "thinking"]][rng.randi() % 2]
+				["Back already? You and the early birds had the good stuff yesterday. What's left is picked over. New racks %s." % when, "thinking"]][rng.randi() % 2]
 		"settled":
 			if rng.randf() < 0.5:
-				return ["Racks went out %s. What's left is what's left, but people miss things. New stuff %s." % [Palette.weekday(VR.rack_day(day)), when], "neutral"]
+				return ["Racks went out %s, and the front door's been busy since. Linda's put the donations out as they came. New racks %s." % [Palette.weekday(VR.rack_day(day)), when], "neutral"]
 	return []
 
 const CLOSING := "Lights are going off in five. Bring it up or put it back, friend."

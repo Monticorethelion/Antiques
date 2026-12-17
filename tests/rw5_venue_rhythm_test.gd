@@ -13,11 +13,12 @@ const SData := preload("res://scenes/venues/online/swap_data.gd")
 const AData := preload("res://scenes/venues/antique_store/antique_data.gd")
 
 ## What an expert sees on a floor: [pieces, margin of the genuine finds (value - sticker, 2x+ pieces),
-## sleepers]
+## sleepers, worthwhile pieces (genuine, 2x+ and at least $6 in it)]
 func read_floor(stk: Dictionary) -> Array:
 	var n := 0
 	var margin := 0
 	var sl := 0
+	var good := 0
 	for st in TData.STATIONS:
 		for e in stk[st]:
 			n += 1
@@ -26,9 +27,11 @@ func read_floor(stk: Dictionary) -> Array:
 			var mv := ItemDB.market_value(e.inst)
 			if mv >= int(e.price) * 2:
 				margin += mv - int(e.price)
+				if mv - int(e.price) >= 6:
+					good += 1
 			if bool(e.sleeper):
 				sl += 1
-	return [n, margin, sl]
+	return [n, margin, sl, good]
 
 func fresh() -> void:
 	GameState.new_game()
@@ -143,6 +146,7 @@ func run() -> void:
 	# --- picked over --------------------------------------------------------------------------------------
 	var po := [0, 0, 0]
 	var sp := [0, 0, 0]
+	var thu_sun := [0, 0]
 	for d in range(8, 64):
 		if VR.is_rack_day(d):
 			continue
@@ -158,9 +162,16 @@ func run() -> void:
 		var b := read_floor(TData.stock(d))
 		sp[0] += a[0]; sp[1] += a[1]; sp[2] += 1
 		po[0] += b[0]; po[1] += b[1]; po[2] += 1
+		if GameState.weekday_index(d) in [3, 6]:
+			thu_sun[0] += a[3]; thu_sun[1] += 1
 	print("spaced floor: %.1f pieces, $%.0f margin; picked over: %.1f pieces, $%.0f margin" % [float(sp[0]) / sp[2], float(sp[1]) / sp[2], float(po[0]) / po[2], float(po[1]) / po[2]])
 	check(po[0] < sp[0] * 0.85, "a picked-over floor has fewer pieces")
 	check(po[1] < sp[1] * 0.6, "...and poorer ones (margin $%d vs $%d)" % [po[1], sp[1]])
+	# rw5 round 2: a spaced trip between the racks is worth the drive (the donations trickle in, fewer
+	# other shoppers): a Thursday or Sunday two days after your last visit has 6-8 pieces worth taking
+	var ts := float(thu_sun[0]) / maxf(1.0, thu_sun[1])
+	print("spaced Thursday / Sunday: %.1f pieces worth taking (2x+, $6+ in it)" % ts)
+	check(ts >= 6.0 and ts <= 10.0, "a spaced Thursday or Sunday trip finds 6-8 pieces worth taking (%.1f)" % ts)
 	fresh()
 	VR.record_visit("thrift", 8)
 	check(not VR.picked_over("thrift", 9), "new racks are never picked over, even the day after a visit")
@@ -229,6 +240,104 @@ func run() -> void:
 		for e in TData.stock(1)[st]:
 			jfound = jfound or bool(e.get("jackpot", false))
 	check(jfound, "...and it's on the floor")
+
+	# --- rw5 round 2: one sleeper per venue per day ---------------------------------------------------------
+	# a Swapline sleeper this morning doesn't use up the thrift's rack-day sleeper (and the other way round)
+	fresh()
+	GameState.day = 9   # Tuesday: new racks
+	GameState.minute = 8 * 60 + 30
+	GameState.begin_trip("online")
+	check(GameState.jackpot_at("online", 9, VR.wave_now()), "test set-up: the phone's first look at a wave finds a sleeper")
+	GameState.minute = 10 * 60
+	GameState.begin_trip("thrift")
+	check(GameState.jackpot_at("thrift", 9), "...and the rack day still plants the thrift's own sleeper")
+	check(GameState.jackpot_at("online", 9, VR.wave_key(9, 8 * 60 + 30)), "...without taking the Swapline one away")
+	var jk := false
+	for st in TData.STATIONS:
+		for e in TData.floor_now()[st]:
+			jk = jk or bool(e.get("jackpot", false))
+	check(jk, "...and it's on the floor")
+	# a sleeper you leave on the floor stays one (until somebody buys it)
+	fresh()
+	GameState.day = 9
+	GameState.begin_trip("thrift")
+	var sleeper_e := {}
+	for st in TData.STATIONS:
+		for e in TData.floor_now()[st]:
+			if bool(e.get("jackpot", false)):
+				sleeper_e = e
+	check(not sleeper_e.is_empty(), "test set-up: Tuesday's rack hides a sleeper")
+	var kept_days := 0
+	var reverted := false
+	for dd in [10, 11]:
+		GameState.day = dd
+		for st in TData.STATIONS:
+			for e in TData.stock(dd)[st]:
+				if str(e.key) == str(sleeper_e.get("key", "")):
+					kept_days += 1
+					if str(e.inst.id) != str(sleeper_e.inst.id) or not bool(e.sleeper):
+						reverted = true
+	check(not reverted, "a sleeper left on the floor doesn't turn back into junk the next day")
+	# over many trips: whenever a sleeper you left is still on the floor on a later day of the same racks,
+	# it's the same sleeper (the pickers who follow you in the next day usually find it first)
+	var present_n := 0
+	var same_n := 0
+	var tries := 0
+	for jd0 in [12, 14, 16, 19, 21, 23, 26, 28, 30, 33, 35, 37, 40, 42, 44, 47]:
+		fresh()
+		GameState.day = jd0
+		VR.record_visit("thrift", jd0 - 3)
+		GameState.begin_trip("thrift")
+		var sk := ""
+		var sid := ""
+		for st in TData.STATIONS:
+			for e in TData.floor_now()[st]:
+				if bool(e.get("jackpot", false)):
+					sk = str(e.key)
+					sid = str(e.inst.id)
+		if sk == "":
+			continue
+		tries += 1
+		# (you don't go back the next day: the floor isn't picked over, only the other shoppers browse)
+		for dd in [jd0 + 2, jd0 + 3]:
+			if VR.rack_day(dd) != VR.rack_day(jd0):
+				break
+			GameState.day = dd
+			for st in TData.STATIONS:
+				for e in TData.stock(dd)[st]:
+					if str(e.key) == sk:
+						present_n += 1
+						if str(e.inst.id) == sid and bool(e.sleeper) and bool(e.get("jackpot", false)):
+							same_n += 1
+	print("a sleeper left on the floor: %d trips found one; on a later day it was still out %d times, the same sleeper %d" % [tries, present_n, same_n])
+	check(tries >= 10, "test set-up: rack days and spaced trips find sleepers (%d)" % tries)
+	check(present_n >= 1 and same_n == present_n, "a sleeper left on the floor stays that sleeper on later days (%d of %d)" % [same_n, present_n])
+	# front-door donations: now and then a better piece, but Linda never gives one away
+	var good_n := 0
+	var trickle_sleepers := 0
+	var trickle_n := 0
+	for dd in range(8, 64):
+		if VR.is_rack_day(dd):
+			continue
+		var outd := {"shelves": [], "rack": [], "bin": []}
+		TData._trickle(dd, outd, [])
+		for st in TData.STATIONS:
+			for e in outd[st]:
+				trickle_n += 1
+				if int(ItemDB.get_def(str(e.inst.id)).get("rarity", 1)) >= 3:
+					good_n += 1
+				if bool(e.sleeper):
+					trickle_sleepers += 1
+	print("donations: %d pieces, %d scarce, %d sleepers" % [trickle_n, good_n, trickle_sleepers])
+	check(trickle_n >= TData.TRICKLE * 30, "%d donations a day between the racks (%d)" % [TData.TRICKLE, trickle_n])
+	check(good_n * 100 >= trickle_n * 8 and good_n * 100 <= trickle_n * 25, "about one donation in seven is a better piece (%d of %d)" % [good_n, trickle_n])
+	eq(trickle_sleepers, 0, "a donation is never a sleeper")
+	# Ike on a picked-over floor you were on yesterday: no blaming the early birds for what you bought
+	for k in 8:
+		var rr := RandomNumberGenerator.new()
+		rr.seed = k
+		var ln := str(TData.rhythm_line("picked", 10, rr)[0])
+		check(not ln.contains("cleaned me out"), "Ike's picked-over line knows you were in yesterday (%s)" % ln)
 
 	# --- determinism -----------------------------------------------------------------------------------------
 	fresh()
@@ -316,8 +425,37 @@ func run() -> void:
 	check(AData.cycle(15) != AData.cycle(14), "...and turns it over on Monday")
 	GameState.day = 9
 	var a9 := june_keys(9)
+	GameState.day = 10
+	eq(june_keys(10), a9, "the shop on Wednesday is Tuesday's")
 	GameState.day = 12
-	eq(june_keys(12), a9, "the vitrine on Friday is Tuesday's")
+	eq(june_keys(12, ["vitrine", "wall"]), june_keys(9, ["vitrine", "wall"]), "the vitrine and the wall on Friday are Tuesday's")
+	# rw5 round 2: Thursday's top-up: 3-4 new pieces in the case and on the floor, the back room re-looked
+	GameState.day = 11
+	var thu := june_keys(11)
+	var new_front := 0
+	var new_back := 0
+	for k in thu:
+		if not a9.has(k):
+			if str(k).begins_with("back"):
+				new_back += 1
+			else:
+				new_front += 1
+			check(str(k).begins_with("case") or str(k).begins_with("floor") or str(k).begins_with("back"), "the top-up is in the case, on the floor or in the back room (%s)" % k)
+	check(new_front >= 3 and new_front <= 4, "Thursday: June tops up the case and the floor with 3-4 new pieces (%d)" % new_front)
+	check(new_back <= 1, "...and has another look in the back room (%d new)" % new_back)
+	eq(june_keys(12), thu, "Friday's shop is Thursday's")
+	check(VR.june_topup_today(11) and not VR.june_topup_today(12), "the hub knows Thursday is top-up day")
+	check(str(VR.status("antique", 11).badge) == "TOP-UP TODAY", "the map says so")
+	# the top-up brings the back room's Larkspur odds back to about twice a week (one chance in two)
+	var lark := 0
+	for c in range(0, 40):
+		var dd := c * 7 + 4   # each week's Thursday
+		GameState.day = dd
+		for e in AData.stock(dd).back:
+			if str(e.key).contains("t_") and str(ItemDB.get_def(str(e.inst.id)).get("set_id", "")) == "larkspur":
+				lark += 1
+	print("Thursday back room: a Larkspur piece in %d of 40 weeks" % lark)
+	check(lark >= 8 and lark <= 32, "Thursday's back-room look turns up Larkspur in some weeks (%d of 40)" % lark)
 	check(VR.june_new_today(15) and not VR.june_new_today(16), "the hub knows Monday is June's new-stock day")
 	# not an every-day source: the same week's shop has less to offer each day you go back
 	june_week()
@@ -328,10 +466,12 @@ func ids(ls: Array) -> Array:
 		out.append(str(l.id))
 	return out
 
-func june_keys(d: int) -> Array:
+func june_keys(d: int, only: Array = []) -> Array:
 	var out: Array = []
 	var stk := AData.stock(d)
 	for k in stk:
+		if not only.is_empty() and not only.has(k):
+			continue
 		for e in stk[k]:
 			out.append(str(e.key))
 	out.sort()

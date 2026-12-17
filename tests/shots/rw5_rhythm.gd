@@ -5,8 +5,9 @@ extends "res://tools/shot_script_base.gd"
 ## Tue / Fri, today ringed); Wednesday after a Tuesday visit (the "PICKED OVER" ribbon, "New racks Fri",
 ## the trip card with "picked over" and "Last in yesterday"); the thrift on that picked-over morning (Ike
 ## says so; the floor's sign), the thinner housewares; Monday (Albright's "NEW STOCK", Second Chances
-## "LAST IN 2 DAYS AGO"); at 1280 the rack-day thrift floor for comparison and a Friday evening's
-## Swapline batch (phone badge, trip card).
+## "2 DAYS SINCE YOUR VISIT", the settled-day trip card); Thursday (Albright's "TOP-UP TODAY"); the
+## rack-day thrift floor (hotspots on the art at 1560 too); at 1280 the rack-day shelves and a Friday
+## evening's Swapline batch (phone badge, trip card).
 
 const VR := preload("res://scenes/hub/venue_rhythm.gd")
 const MT := preload("res://scenes/hub/market_trends.gd")
@@ -105,17 +106,29 @@ func _states(w: int) -> void:
 	await goto("hub", {"skip_flow": true})
 	await wait(1.2)
 	check(_pin_badge("antique") == "NEW STOCK", "Monday: Albright's new stock (%s)" % _pin_badge("antique"))
-	check(_pin_badge("thrift") == "LAST IN 2 DAYS AGO", "Monday after Saturday: last in 2 days ago (%s)" % _pin_badge("thrift"))
+	check(_pin_badge("thrift") == "2 DAYS SINCE YOUR VISIT", "Monday after Saturday: 2 days since your visit (%s)" % _pin_badge("thrift"))
 	await shot("rw5_%d_hub_monday_new_stock_last_in" % w)
+	# round 2: the trip card on a settled day (the floor's had two days of donations)
+	scene()._on_pin("thrift")
+	await wait(0.9)
+	await shot("rw5_%d_trip_card_settled" % w)
+	await _close_card()
+	# --- Thursday: June's top-up -----------------------------------------------------------------------------
+	await _setup(w, 18)
+	VR.record_visit("thrift", 16)
+	await goto("hub", {"skip_flow": true})
+	await wait(1.2)
+	check(_pin_badge("antique") == "TOP-UP TODAY", "Thursday: Albright's top-up (%s)" % _pin_badge("antique"))
+	await shot("rw5_%d_hub_thursday_topup" % w)
+	# the rack-day floor for comparison (Friday; at 1560 the hotspots follow the wider art)
+	await _setup(w, 19)
+	GameState.flags["p6_met_ike"] = true
+	await goto("venue_thrift", {"no_travel": true})
+	await wait(1.4)
+	await _skip_vn()
+	await wait(0.6)
+	await shot("rw5_%d_thrift_floor_rack_day" % w)
 	if w == 1280:
-		# the rack-day floor for comparison (Friday)
-		await _setup(w, 19)
-		GameState.flags["p6_met_ike"] = true
-		await goto("venue_thrift", {"no_travel": true})
-		await wait(1.4)
-		await _skip_vn()
-		await wait(0.6)
-		await shot("rw5_%d_thrift_floor_rack_day" % w)
 		var s2 = scene()
 		s2.open_station("shelves")
 		await wait(1.0)

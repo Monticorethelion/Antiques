@@ -839,8 +839,8 @@ const REFILL_HOURS := 2.0
 ## The booth's own pull grows with appeal and reputation, but past this many browsers a shift word
 ## of mouth flattens out (each extra counts REACH_SLOPE), so the hour and the weekday still matter
 ## late in the game. A shift never brings more than MAX_VISITORS.
-const REACH_KNEE := 7.0
-const REACH_SLOPE := 0.4
+const REACH_KNEE := 5.0
+const REACH_SLOPE := 0.3
 const MAX_VISITORS := 16
 ## A visitor already seen today is this much less likely to wander back in.
 const SEEN_TODAY_W := 0.3

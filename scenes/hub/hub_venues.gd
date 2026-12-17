@@ -136,12 +136,16 @@ static func pin_teaser(key: String) -> String:
 		"antique":
 			if VR.june_new_today(GameState.day):
 				return "New stock in the vitrine"
+			if VR.june_topup_today(GameState.day):
+				return "New in the case and on the floor"
 			return "New stock %s" % Palette.weekday_short(GameState.day + (7 - (GameState.day - 1) % 7))
 		"thrift":
 			# rw5: on a picked-over day the hook is when to come back
 			if VR.picked_over("thrift", GameState.day):
 				var nr := VR.next_rack_day(GameState.day)
 				return "New racks %s" % ("tomorrow" if nr == GameState.day + 1 else Palette.weekday_short(nr))
+			if not VR.is_rack_day(GameState.day) and VR.gap("thrift", GameState.day) < 999 and not VR.visited_on("thrift", GameState.day):
+				return "Floor's settled: worth a look"
 			var s2 := _try("res://scenes/venues/thrift/thrift_data.gd")
 			if s2:
 				var t := str(s2.call("deal_text", s2.call("deal_for_day", GameState.day)))
@@ -166,9 +170,10 @@ static func badge(key: String) -> Array:
 			var st := VR.status("thrift")
 			if str(st.badge) != "":
 				return [str(st.badge), st.col]
+			# (rw5 round 2: say what the gap means: a floor that's settled since you were in)
 			var g := VR.gap("thrift", GameState.day)
 			if g < 999:
-				return ["LAST IN %d DAYS AGO" % g, Palette.WOOD]
+				return ["%d DAYS SINCE YOUR VISIT" % g, Palette.WOOD]
 		"antique":
 			var st2 := VR.status("antique")
 			if str(st2.badge) != "" and not VR.visited_on("antique", GameState.day):

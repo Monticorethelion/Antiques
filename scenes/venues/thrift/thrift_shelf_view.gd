@@ -148,7 +148,14 @@ func _build_bay(by: Control, stock: Array, fills: Array) -> void:
 	var taken := {}
 	var stock_pos: Array = []
 	for pair in stock:
-		var pos: int = perm[mini(int(pair[0]), perm.size() - 1)]
+		var r0 := mini(int(pair[0]), perm.size() - 1)
+		var pos: int = perm[r0]
+		# (rw5 round 2: two donations can share a rank over a long weekend: the later one moves along)
+		var tries := 0
+		while taken.has(pos) and tries < perm.size():
+			r0 = (r0 + 1) % perm.size()
+			pos = perm[r0]
+			tries += 1
 		taken[pos] = true
 		stock_pos.append([pos, pair[1]])
 	# reserve the stock positions even for pieces already bought (an empty gap where it stood)
@@ -160,10 +167,13 @@ func _build_bay(by: Control, stock: Array, fills: Array) -> void:
 			free.append(i)
 	_shuffle(free, rng)
 	if sparse:
-		# the pickers have been through: about half the spots stand empty, a clean ring in the dust
-		for i in int(free.size() * 0.55):
+		# the pickers have been through: most of the spots stand empty, a clean ring in the dust, and
+		# even the junk's thinned out (rw5 round 2: no worn-out catalogue filler, two bits of junk at most)
+		var keep_n := mini(2, free.size())
+		while free.size() > keep_n:
 			var gp: int = free.pop_back()
 			by.gaps.append({"sh": gp / SLOTS, "x": xs[gp] + rng.randf_range(-10, 10), "w": rng.randf_range(44, 70)})
+		fills = []
 	var kinds: Array = Junk.SHELF_KINDS.duplicate()
 	_shuffle(kinds, rng)
 	# catalogue filler first (worn-out pieces), then procedural junk; no kind twice in a bay
@@ -189,7 +199,7 @@ func _build_bay(by: Control, stock: Array, fills: Array) -> void:
 	# front clutter parked in front of some of the stock (kinds not used at the back of this bay)
 	var n_front := 0
 	for sp in stock_pos:
-		if kinds.is_empty() or n_front >= 2:
+		if kinds.is_empty() or n_front >= (1 if sparse else 2):
 			break
 		if rng.randf() < 0.7:
 			var k: String = kinds.pop_back()

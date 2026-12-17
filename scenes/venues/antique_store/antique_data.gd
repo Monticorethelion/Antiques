@@ -1,5 +1,6 @@
 extends RefCounted
-## P6 Albright's Antiques: June's curated stock (restocked every 3 days), the back room, June's lines.
+## P6 Albright's Antiques: June's curated stock (rw5: turned over on Mondays, a top-up of the jewelry case,
+## the parlour floor and the back room on Thursdays), the back room, June's lines.
 
 const Kit := preload("res://scenes/venues/thrift/p6_kit.gd")
 
@@ -26,6 +27,17 @@ const SHOWCASE_SETS := ["hollis_bluebird", "whirligig", "odette", "meadowlark", 
 ## rw5: June turns the shop over once a week, on Monday mornings with the Gazette (was every third day).
 static func cycle(day: int) -> int:
 	return (maxi(1, day) - 1) / 7
+
+## rw5 round 2: on Thursdays June tops up mid-week: new pieces in the jewelry case and on the parlour
+## floor (what was in those spots has sold), and a fresh look in the back room.
+const TOPUP_WEEKDAY := 3
+const TOPUP := {"case": 3, "floor": 1}
+
+static func topped_up(day: int) -> bool:
+	return (maxi(1, day) - 1) % 7 >= TOPUP_WEEKDAY
+
+static func topup_today(day: int) -> bool:
+	return (maxi(1, day) - 1) % 7 == TOPUP_WEEKDAY
 
 ## {vitrine:[entry], wall:[...], case:[...], floor:[...], back:[...]}; entry = {key, display, inst, price}
 static func stock(day: int) -> Dictionary:
@@ -88,7 +100,62 @@ static func stock(day: int) -> Dictionary:
 		_certify(inst, rng, false)
 		used.append(inst.id)
 		out.back.append({"key": "back_%d_%d" % [cyc, i], "display": "back", "inst": inst, "price": price_for(inst)})
+	if topped_up(day):
+		_topup(cyc, out, used)
 	return out
+
+## Thursday's top-up (see TOPUP): fresh pieces take over a few spots in the case and on the floor (the
+## pieces that stood there have sold), and the back room's last place gets another look (Larkspur odds
+## as on Monday). Top-up keys carry a "t" after the cycle; the last number is still the display slot.
+static func _topup(cyc: int, out: Dictionary, used: Array) -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = cyc * 6007 + 41
+	for d in TOPUP:
+		var n: int = PLAN[d][0]
+		var spots: Array = []
+		for i in n:
+			spots.append(i)
+		for i in range(n - 1, 0, -1):
+			var j := rng.randi() % (i + 1)
+			var t = spots[i]
+			spots[i] = spots[j]
+			spots[j] = t
+		for k in int(TOPUP[d]):
+			var si: int = spots[k]
+			var f: Dictionary = PLAN[d][1].duplicate()
+			f["exclude"] = used.duplicate()
+			f["no_story"] = true
+			f["quality_bias"] = 0.08
+			var inst := ItemDB.roll_item("antique", rng, f)
+			if inst.is_empty():
+				continue
+			used.append(inst.id)
+			_certify(inst, rng, false)
+			var e := {"key": "%s_%dt_%d" % [d, cyc, si], "display": d, "inst": inst, "price": price_for(inst), "topup": true}
+			var at := -1
+			for x in (out[d] as Array).size():
+				if str(out[d][x].key).get_slice("_", 2) == str(si):
+					at = x
+			if at >= 0:
+				out[d][at] = e
+			else:
+				out[d].append(e)
+	# the back room: a fresh look at its last place
+	var f2 := {"set_id": "larkspur", "allow_story": true, "exclude": used.duplicate(), "quality_bias": 0.2}
+	if rng.randf() >= 0.5:
+		f2 = {"min_rarity": 3, "min_value": 90, "exclude": used.duplicate(), "quality_bias": 0.25, "no_story": true}
+	var inst2 := ItemDB.roll_item("antique", rng, f2)
+	if inst2.is_empty() or int(ItemDB.get_def(str(inst2.id)).get("base_value", 0)) < 90:
+		return
+	inst2["authentic"] = true
+	inst2["condition"] = maxi(int(inst2.condition), 84)
+	inst2["dirt"] = mini(int(inst2.dirt), 12)
+	_certify(inst2, rng, false)
+	var be := {"key": "back_%dt_3" % cyc, "display": "back", "inst": inst2, "price": price_for(inst2), "topup": true}
+	if (out.back as Array).size() >= 4:
+		out.back[3] = be
+	else:
+		out.back.append(be)
 
 ## Integration economy pass 2: June is the premium source. Her tickets sit near 0.65 of market (ItemDB's
 ## antique markup 1.15 x 0.56): she prices to move and to keep dealers coming back. Every piece is genuine,
@@ -123,7 +190,7 @@ const PROVENANCE := [
 
 ## June's finder service, the store's exclusive: when you've started a set (own at least one genuine
 ## piece but not all), she sets aside a piece you're missing for the next restock. Larkspur stays the
-## story's. Chosen once per 3-day cycle so the vitrine doesn't change under you. "" = nothing to find.
+## story's. Chosen once per weekly cycle (rw5) so the vitrine doesn't change under you. "" = nothing to find.
 static func june_find(cyc: int) -> String:
 	var key := "june_find_%d" % cyc
 	if GameState.stats.has(key):

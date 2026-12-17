@@ -2,7 +2,8 @@ extends RefCounted
 ## Venue rhythm (rw5): when sourcing pays. Static helpers only; state lives in GameState.venue_log:
 ##   {visits: {venue: [day, ...]} (last few days you set out there), waves: {venue: last wave key seen},
 ##    thrift_taken: {key: day} (pieces you bought off the current racks), thrift_rack: int,
-##    j_last: {venue: day of that venue's last jackpot}, j_since: {venue: trips since it}}
+##    j_last: {venue: day of that venue's last jackpot}, j_since: {venue: trips since it},
+##    j_days: {venue: [days a trip there found its sleeper]} (the last few)}
 ##
 ## - Second Chances puts out NEW RACKS on Tuesdays and Fridays (and on day 1, the store's first morning
 ##   for you): the full rack with the best odds. Other days the floor is what's left of it (stock carries
@@ -11,7 +12,8 @@ extends RefCounted
 ##   through and the better pieces are gone for good. Spacing visits pays.
 ## - Swapline posts in waves: each evening at 5 PM, and weekend mornings at 8 AM. Looking again before the
 ##   next wave shows the same listings.
-## - Albright's turns over its vitrine (the whole shop) on Mondays, with the Gazette's trend.
+## - Albright's turns over its vitrine (the whole shop) on Mondays, with the Gazette's trend, and tops up
+##   the jewelry case, the parlour floor and the back room on Thursdays.
 ## - Estate sales and auctions keep their own schedule (GameState.VENUE_SCHEDULE).
 ## The jackpot curve (GameState.begin_trip) follows the same rhythm; see jackpot_for().
 
@@ -91,11 +93,14 @@ static func picked_over(venue: String, d: int) -> bool:
 		return false
 	return visited_on(venue, d - 1)
 
-## How many picked-over days the current racks have been through by day d (they stay picked over).
+## How many picked-over days the current racks have been through by day d (they stay picked over):
+## days you came back to the very next day (today counts if you were in yesterday). A day you stayed
+## away isn't one (rw5 round 2): the pickers only beat you to it when you come in day after day, so
+## Tuesday and Thursday is a spaced habit, not a picked-over one.
 static func picked_days(d: int, from_day: int) -> int:
 	var n := 0
 	for t in range(maxi(from_day, rack_day(d) + 1), d + 1):
-		if picked_over("thrift", t):
+		if picked_over("thrift", t) and (t == d or visited_on("thrift", t)):
 			n += 1
 	return n
 
@@ -159,6 +164,10 @@ static func june_cycle(d: int) -> int:
 static func june_new_today(d: int) -> bool:
 	return d > 1 and (d - 1) % 7 == 0
 
+## ...and tops up the case and the floor on Thursdays (antique_data.gd TOPUP).
+static func june_topup_today(d: int) -> bool:
+	return (maxi(1, d) - 1) % 7 == 3
+
 # ------------------------------------------------------------------------------------------ jackpot curve
 ## Called by GameState.begin_trip once per trip (before the visit is recorded). Returns true if this trip
 ## hides today's sleeper.
@@ -196,8 +205,32 @@ static func note_jackpot(venue: String, d: int, hit: bool) -> void:
 	if hit:
 		_sub("j_last")[venue] = d
 		js[venue] = 0
+		var jd: Array = []
+		for x in _sub("j_days").get(venue, []):
+			jd.append(int(x))
+		if not jd.has(d):
+			jd.append(d)
+		if jd.size() > KEEP_VISITS:
+			jd = jd.slice(jd.size() - KEEP_VISITS)
+		_sub("j_days")[venue] = jd
 	else:
 		js[venue] = int(js.get(venue, 0)) + 1
+
+## The days in [from_day, to_day] whose trip to `venue` found a sleeper (rw5 round 2: a thrift sleeper
+## you leave on the floor stays there, a sleeper, until somebody buys it).
+static func jackpot_days(venue: String, from_day: int, to_day: int) -> Array:
+	var out: Array = []
+	for x in _sub("j_days").get(venue, []):
+		if int(x) >= from_day and int(x) <= to_day and not out.has(int(x)):
+			out.append(int(x))
+	return out
+
+## Did a trip to `venue` on day d already turn up its sleeper?
+static func jackpot_on(venue: String, d: int) -> bool:
+	for x in _sub("j_days").get(venue, []):
+		if int(x) == d:
+			return true
+	return false
 
 # ------------------------------------------------------------------------------------------ labels
 ## The rhythm at a venue on day d, for the map and the trip card:
@@ -217,12 +250,14 @@ static func status(venue: String, d: int = -1) -> Dictionary:
 			if picked_over("thrift", d):
 				return {"kind": "picked", "badge": "PICKED OVER", "short": "Picked over", "col": Palette.ROSE.darkened(0.15),
 					"line": "Picked over: you were in yesterday, and so were the other pickers. New racks %s." % nr_txt}
-			var ago := "" if g >= 999 else ("last in %d days ago" % g)
 			var rd := rack_day(d)
 			var since := d - rd
 			var racks := "Racks went out %s" % ("yesterday" if since == 1 else Palette.weekday(rd))
+			var ago := ""
+			if g < 999 and not visited_on("thrift", d):
+				ago = " %d days since your last visit: the floor's settled, and fresh donations have come in. Worth a look." % g
 			return {"kind": "settled", "badge": "", "short": "Racks out %s" % Palette.weekday_short(rd), "col": Palette.WOOD,
-				"line": "%s; what's left is what's left. New racks %s%s." % [racks, nr_txt, (", " + ago) if ago != "" else ""]}
+				"line": "%s; donations trickle in daily. New racks %s.%s" % [racks, nr_txt, ago]}
 		"online":
 			var w := wave_now() if d == GameState.day else wave_key(d, WAVE_MORNING)
 			var nw := next_wave(GameState.day, GameState.minute)
@@ -237,12 +272,16 @@ static func status(venue: String, d: int = -1) -> Dictionary:
 			if june_new_today(d):
 				return {"kind": "new", "badge": "NEW STOCK", "short": "New in the vitrine", "col": Palette.PLUM,
 					"line": "New stock in the vitrine today: June turns the shop over on Mondays."}
+			if june_topup_today(d):
+				return {"kind": "topup", "badge": "TOP-UP TODAY", "short": "Thursday top-up", "col": Palette.PLUM,
+					"line": "June's Thursday top-up: new pieces in the jewelry case and on the floor, and the back room's had another look."}
 			var nm := d + (7 - (d - 1) % 7)
+			var tu := "" if (d - 1) % 7 >= 3 else " (top-up %s)" % ("tomorrow" if (d - 1) % 7 == 2 else "Thursday")
 			return {"kind": "week", "badge": "", "short": "", "col": Palette.PLUM,
-				"line": "June turns the shop over on Mondays; next new stock %s. What sells this week is gone till then." % Palette.weekday(nm)}
+				"line": "June turns the shop over on Mondays%s; next new stock %s. What sells is gone till then." % [tu, Palette.weekday(nm)]}
 	return {"kind": "", "badge": "", "short": "", "col": Palette.INK_SOFT, "line": ""}
 
-## "Last in: today / yesterday / N days ago / not yet" for the trip card.
+## "Been today / Last visit: yesterday / Last visit: N days ago / Not been yet" for the trip card.
 static func last_visit_text(venue: String, d: int = -1) -> String:
 	if d < 0:
 		d = GameState.day
@@ -252,5 +291,5 @@ static func last_visit_text(venue: String, d: int = -1) -> String:
 	if g >= 999:
 		return "Not been yet"
 	if g == 1:
-		return "Last in yesterday"
-	return "Last in %d days ago" % g
+		return "Last visit: yesterday"
+	return "Last visit: %d days ago" % g

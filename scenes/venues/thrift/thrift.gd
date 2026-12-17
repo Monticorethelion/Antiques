@@ -47,6 +47,7 @@ var _checkout_b: BrassButton
 var _closing := false
 var bought_now: Array = []
 var rhythm: Dictionary = {}   # VR.status("thrift"): new racks / picked over / settled
+var _story_arrival := false   # a story beat played on the way in (Ike skips his rhythm line)
 
 func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -82,6 +83,8 @@ func _ready() -> void:
 	if GameState.minutes_left_today() <= 0:
 		_closed()
 		return
+	# rw5 round 2: a story scene on arrival (Ike's cart, ...) has the floor to itself: no rhythm chat after
+	_story_arrival = not VenueGate.SD.arrival_beat("thrift").is_empty()
 	if await VenueGate.gate(self, "thrift", false):
 		return
 	if not Router.params.get("no_travel", false):
@@ -112,7 +115,7 @@ func _arrive() -> void:
 		line = line % str(deal.color)
 	await VN.say("ike", line, "thinking" if k == "none" else "smile")
 	# rw5: the floor's rhythm, in Ike's words
-	var rl: Array = TData.rhythm_line(str(rhythm.get("kind", "")), GameState.day, rng)
+	var rl: Array = [] if _story_arrival else TData.rhythm_line(str(rhythm.get("kind", "")), GameState.day, rng)
 	if not rl.is_empty():
 		await VN.say("ike", str(rl[0]), str(rl[1]))
 	await VN.finish()
@@ -140,7 +143,7 @@ func _build_floor() -> void:
 		var h = Hotspot.new()
 		h.caption = s[2]
 		h.glyph = s[3]
-		h.position = s[1] - Vector2(80, 44)
+		h.position = _bg_point(s[1]) - Vector2(80, 44)
 		h.pressed.connect(_on_spot.bind(s[0]))
 		_floor.add_child(h)
 	# today's deal: a hand-lettered sign taped to the wall
@@ -158,6 +161,15 @@ func _build_floor() -> void:
 	rs.since_txt = Palette.weekday(VR.rack_day(GameState.day))
 	rs.position = Vector2(30, 216)
 	_floor.add_child(rs)
+
+## A point on the 1280x720 background art, where it lands on screen: the art covers a wider screen
+## (1560 x 720 phones) scaled up and centred, so the hotspots follow the shelves and the bin they mark.
+func _bg_point(p: Vector2) -> Vector2:
+	var vs := get_viewport_rect().size
+	if vs.x <= 0.0 or vs.y <= 0.0:
+		return p
+	var k := maxf(vs.x / 1280.0, vs.y / 720.0)
+	return p * k + (vs - Vector2(1280, 720) * k) * 0.5
 
 func _on_spot(id: String) -> void:
 	if busy:

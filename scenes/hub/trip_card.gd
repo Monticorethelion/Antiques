@@ -102,6 +102,11 @@ func _build() -> void:
 	# rw5: the thrift's week at a glance (new racks Tue / Fri, your visits, today)
 	if key == "thrift":
 		body.add_child(_rack_week())
+		# rw5 round 2: what today's trip costs tomorrow
+		if open and not HV.done_today(key) and not VR.is_rack_day(GameState.day + 1):
+			var nr := VR.next_rack_day(GameState.day)
+			var w := para("[color=#9a3f4f]Go today and tomorrow's floor will be picked over. Next new racks: %s.[/color]" % Palette.weekday(nr), 18, 600)
+			body.add_child(w)
 	# info chips
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 10)
@@ -205,14 +210,14 @@ func _add_odds() -> void:
 ## days you went, today ringed, a picked-over day hatched.
 func _rack_week() -> Control:
 	var c := Control.new()
-	c.custom_minimum_size = Vector2(608, 84)
+	c.custom_minimum_size = Vector2(608, 100)
 	c.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var mon := GameState.day - GameState.weekday_index()
 	c.draw.connect(func():
 		var cw := c.size.x / 7.0
 		for i in 7:
 			var d := mon + i
-			var r := Rect2(Vector2(i * cw + 3, 4), Vector2(cw - 6, 76))
+			var r := Rect2(Vector2(i * cw + 3, 4), Vector2(cw - 6, 92))
 			var rack := VR.is_rack_day(d) and d >= 1
 			var fill := Color(Palette.TEAL, 0.16) if rack else Color(Palette.PAPER_DARK, 0.55)
 			var edge := Color(Palette.TEAL, 0.7) if rack else Color(Palette.INK, 0.18)
@@ -232,8 +237,12 @@ func _rack_week() -> Control:
 			elif d <= GameState.day and VR.picked_over("thrift", d):
 				sub = "picked over"
 				sc = Palette.ROSE.darkened(0.15)
-			if sub != "":
-				c.draw_string(Palette.font_ui_black if rack else Palette.font_hand, Vector2(r.position.x, r.position.y + 42), sub, HORIZONTAL_ALIGNMENT_CENTER, r.size.x, 12 if rack else 17, sc)
+			if rack:
+				# (two lines at 15 px: readable on a phone)
+				c.draw_string(Palette.font_ui_black, Vector2(r.position.x, r.position.y + 41), "NEW", HORIZONTAL_ALIGNMENT_CENTER, r.size.x, 15, sc)
+				c.draw_string(Palette.font_ui_black, Vector2(r.position.x, r.position.y + 57), "RACKS", HORIZONTAL_ALIGNMENT_CENTER, r.size.x, 15, sc)
+			elif sub != "":
+				c.draw_string(Palette.font_hand, Vector2(r.position.x, r.position.y + 46), sub, HORIZONTAL_ALIGNMENT_CENTER, r.size.x, 17, sc)
 			if VR.visited_on("thrift", d):
 				HubGlyphs.draw(c, "check", Vector2(r.get_center().x, r.end.y - 14), 18, Palette.MONEY.darkened(0.1))
 			elif today:

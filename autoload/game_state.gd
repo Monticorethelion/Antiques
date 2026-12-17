@@ -431,15 +431,21 @@ func begin_trip(venue: String) -> void:
 		seen = seen.slice(seen.size() - 16)
 	stats["trip_keys"] = seen
 	stats["trips"] = int(stats.get("trips", 0)) + 1
-	if JACKPOT_VENUES.has(venue) and int(stats.get("jackpot_day", -1)) != day:
+	# (one sleeper per venue per day: a Swapline find this morning doesn't use up the thrift's rack day)
+	if JACKPOT_VENUES.has(venue) and not _jackpot_rec_on(venue, day):
 		var eligible: bool = venue != "online" or bool(VR.wave_unseen())
 		if eligible:
 			var hit: bool = VR.jackpot_for(venue, day)
 			VR.note_jackpot(venue, day, hit)
 			if hit:
+				var wv: int = int(VR.wave_now()) if venue == "online" else -1
+				var jp: Dictionary = stats.get("jp", {}) if stats.get("jp", {}) is Dictionary else {}
+				jp[venue] = {"day": day, "wave": wv}
+				stats["jp"] = jp
+				# (the latest find, any venue: what saves from before rw5 round 2 kept)
 				stats["jackpot_day"] = day
 				stats["jackpot_venue"] = venue
-				stats["jackpot_wave"] = int(VR.wave_now()) if venue == "online" else -1
+				stats["jackpot_wave"] = wv
 				stats["trips_since_jackpot"] = 0
 				stats["jackpots"] = int(stats.get("jackpots", 0)) + 1
 			else:
@@ -451,14 +457,32 @@ func begin_trip(venue: String) -> void:
 ## Does `venue`'s stock for day `d` carry today's guaranteed sleeper? (Swapline: pass the wave key as
 ## `wave` to ask about one wave of listings.)
 func jackpot_at(venue: String, d: int, wave: int = -1) -> bool:
-	if str(stats.get("jackpot_venue", "")) != venue:
-		return false
-	# (a Swapline sleeper belongs to the wave it was found in; a jackpot set some other way, by day)
-	var jw := int(stats.get("jackpot_wave", -1))
-	var jd := int(stats.get("jackpot_day", -1))
-	if wave >= 0 and jw >= 0 and (jw / 2 == jd or jw / 2 == jd - 1):
-		return jw == wave
-	return int(stats.get("jackpot_day", -1)) == d
+	# rw5 round 2: each venue keeps its own latest find (stats.jp); the single latest-find record is
+	# still read (old saves, and the shot scripts set it directly)
+	var recs: Array = []
+	var jp = stats.get("jp", {})
+	if jp is Dictionary and (jp as Dictionary).get(venue, null) is Dictionary:
+		var r: Dictionary = jp[venue]
+		recs.append([int(r.get("day", -1)), int(r.get("wave", -1))])
+	if str(stats.get("jackpot_venue", "")) == venue:
+		recs.append([int(stats.get("jackpot_day", -1)), int(stats.get("jackpot_wave", -1))])
+	for r in recs:
+		var jd: int = r[0]
+		var jw: int = r[1]
+		# (a Swapline sleeper belongs to the wave it was found in; a jackpot set some other way, by day)
+		if wave >= 0 and jw >= 0 and (jw / 2 == jd or jw / 2 == jd - 1):
+			if jw == wave:
+				return true
+		elif jd == d:
+			return true
+	return false
+
+## A trip to `venue` on day d already decided today's sleeper there (found one).
+func _jackpot_rec_on(venue: String, d: int) -> bool:
+	var jp = stats.get("jp", {})
+	if jp is Dictionary and (jp as Dictionary).get(venue, null) is Dictionary:
+		return int((jp[venue] as Dictionary).get("day", -1)) == d
+	return str(stats.get("jackpot_venue", "")) == venue and int(stats.get("jackpot_day", -1)) == d
 
 func week() -> int:
 	return (day - 1) / 7 + 1
