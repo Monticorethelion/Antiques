@@ -8,7 +8,7 @@ marisol: *Hon. My brothers and I talked. Well, I talked. They nodded.*
 marisol[thinking]: *Abuela kept this "for when it's needed." I think it's needed now. You knew to leave it, so you're the one to have it.*
 marisol[laugh]: *The roof will be fine. It's held up for ninety years out of spite.*
 marisol[smile]: *Bring the whole set to the house when it's done. Abuela would want to see it. So would I. — M.*
-call give_item larkspur_creamer estate 0
+call give_item larkspur_creamer estate 0 reyes_family
 set creamer_gift=1
 rel marisol+2
 call rep 2

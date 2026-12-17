@@ -64,12 +64,19 @@ func run() -> void:
 		var tot := 0.0; var junk := 0; var rare := 0; var fakes := 0; var q := 0.0; var cond := 0.0; var prov := 0; var setp := 0
 		var n := 1500
 		var sq := 0.0
+		var tot_ns := 0.0
+		var n_ns := 0
 		for i in n:
 			var it := ItemDB.roll_item(src, r)
 			var d: Dictionary = ItemDB.get_def(it.id)
 			var mv0 := float(ItemDB.market_value(it))
 			tot += mv0
 			sq += mv0 * mv0
+			# rw7: Larkspur rolls are always later copies now (one-of-one registry); the value shape of a
+			# source is compared without them
+			if str(d.set_id) != "larkspur":
+				tot_ns += mv0
+				n_ns += 1
 			if d.base_value <= 15: junk += 1
 			if d.rarity >= 4: rare += 1
 			if not it.authentic: fakes += 1
@@ -79,7 +86,7 @@ func run() -> void:
 			cond += it.condition
 		stats[src] = {"avg": tot / n, "junk": float(junk) / n, "rare": float(rare) / n, "fake": float(fakes) / n,
 			"q": q / n, "cond": cond / n, "prov": float(prov) / n, "set": float(setp) / n,
-			"cv": sqrt(maxf(sq / n - (tot / n) * (tot / n), 0.0)) / maxf(tot / n, 1.0)}
+			"cv": sqrt(maxf(sq / n - (tot / n) * (tot / n), 0.0)) / maxf(tot / n, 1.0), "avg_ns": tot_ns / maxf(1.0, float(n_ns))}
 		print(src, " ", stats[src])
 	check(stats.thrift.avg < stats.estate.avg, "thrift cheaper than estate")
 	check(stats.estate.avg < stats.antique.avg, "estate cheaper than antique store")
@@ -95,7 +102,9 @@ func run() -> void:
 	check(stats.thrift.set < 0.25, "set pieces are uncommon in thrift bins (%.2f)" % stats.thrift.set)
 	check(stats.antique.rare > stats.estate.rare * 1.25, "antique store has the best rare odds (%.2f vs estate %.2f)" % [stats.antique.rare, stats.estate.rare])
 	check(stats.auction.cond < stats.antique.cond, "auction lots are rougher")
-	check(stats.estate.avg > stats.antique.avg * 0.55, "estates are mid-to-high value")
+	# rw7: estates no longer roll genuine Larkspur pieces ($220-560 each), so their average sits ~13% lower
+	# than before (0.60 -> ~0.51 of June's); still mid-to-high value
+	check(stats.estate.avg_ns > stats.antique.avg_ns * 0.48, "estates are mid-to-high value (%d vs %d, Larkspur copies aside)" % [int(stats.estate.avg_ns), int(stats.antique.avg_ns)])
 	check(stats.estate.avg > stats.auction.avg * 2.0, "estates beat random auction lots on value")
 	check(stats.online.cv > stats.auction.cv * 1.1 and stats.online.rare > stats.auction.rare * 2.5, "online listings vary more widely than auction lots")
 	check(stats.online.avg > stats.auction.avg * 1.2, "online averages above auction junk")

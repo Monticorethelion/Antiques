@@ -53,6 +53,10 @@ static func run(host: Node, b: Dictionary, travel := 0, morning := false, opts :
 		GameState.flags.erase("beat_" + str(b.id))
 	return next
 
+const LK := preload("res://autoload/larkspur.gd")
+## Who each set piece's genuine Larkspur comes from (the registry holder while the encounter runs).
+const STORY_FROM := {"larkspur_creamer": "reyes_family", "larkspur_cake_stand": "june", "larkspur_teapot": "swapline_seller", "larkspur_vase": "kessler_unit"}
+
 ## A story piece as a real item instance (ItemDB.roll_item with allow_story, so it's the catalogue's
 ## own piece with its rolled quality/condition), authentic unless told otherwise.
 static func story_inst(id: String, source: String, seed: int, genuine := true) -> Dictionary:
@@ -64,6 +68,14 @@ static func story_inst(id: String, source: String, seed: int, genuine := true) -
 	if inst.is_empty():
 		return {}
 	inst["authentic"] = genuine
+	# rw7: roll_item makes every Larkspur roll a later copy (with a copy's tell and an easier appraisal).
+	# The story's own piece is the real one; its decoys are the encounter's own fakes with their own
+	# tells, tuned as before (no later-copy bonus), so neither keeps the roll's copy flag.
+	inst.erase("later_copy")
+	inst["provenance"] = ""
+	if genuine:
+		# vouched for: it comes from whoever the registry says has it (the gate in larkspur.gd)
+		LK.mark_from(inst, str(STORY_FROM.get(id, "")))
 	inst["condition"] = clampi(int(inst.get("condition", 80)), 72 if genuine else 88, 96)
 	inst["dirt"] = clampi(int(inst.get("dirt", 20)), 8, 40)
 	inst["source"] = source

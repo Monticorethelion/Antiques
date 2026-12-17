@@ -93,7 +93,7 @@ choice "Benny holds the phone out at arm's length."
   "One-sixty. Send it." -> buy  [if money>=160]
   "Let it go to the city." -> lose
 label buy
-call buy_piece larkspur_teapot 160 online
+call buy_piece larkspur_teapot 160 online swapline_seller
 benny[smile]: The nephew says it's "a teapot". Very literal. It's the real one. Pressed mark.
 set teapot_found=1
 end

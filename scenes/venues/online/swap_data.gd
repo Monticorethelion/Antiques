@@ -9,6 +9,7 @@ extends RefCounted
 
 const Kit := preload("res://scenes/venues/thrift/p6_kit.gd")
 const VR := preload("res://scenes/hub/venue_rhythm.gd")
+const LK := preload("res://autoload/larkspur.gd")
 
 const PERSONAS := ["clueless", "savvy", "flaky", "scammer", "sentimental"]
 const PER_DAY := 8
@@ -176,7 +177,8 @@ static func wave_listings(w: int) -> Array:
 				photo.flash = false
 		var title := _title(persona, shown, rng)
 		# the piece's story is the listing itself (not ItemDB's generic online provenance)
-		inst["provenance"] = "From a Swapline listing by %s: \"%s\"." % ["%s %s" % [first, last], title]
+		# rw7: a later Larkspur copy keeps its tell after the listing line
+		inst["provenance"] = LK.with_tell(inst, "From a Swapline listing by %s: \"%s\"." % ["%s %s" % [first, last], title])
 		var l := {
 			"id": "L%d_%d" % [w, i], "wave": w, "inst": inst, "shown_id": shown, "persona": persona, "price": price,
 			"title": title, "desc": _desc(persona, shown, inst, rng),

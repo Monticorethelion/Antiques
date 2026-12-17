@@ -127,6 +127,9 @@ var market: Dictionary = {}
 ## Venue rhythm (rw5): visits per venue, Swapline waves seen, thrift pieces taken off the current racks,
 ## the jackpot curve's per-venue counters — see scenes/hub/venue_rhythm.gd.
 var venue_log: Dictionary = {}
+## rw7: the Larkspur registry (autoload/larkspur.gd): where each of the five one-of-one pieces is.
+var larkspur: Dictionary = {}
+const LK := preload("res://autoload/larkspur.gd")
 ## True while you run a booth shift yourself (not saved): Dot has nothing to mind then.
 var tending_booth := false
 var _dm: GDScript = null
@@ -197,6 +200,8 @@ func new_game() -> void:
 	foot_traffic = {}
 	dot_minding = {}
 	venue_log = {}
+	larkspur = {}
+	LK.data()
 	# rw4: each save gets its own run of market trends; under the test/screenshot harness a fixed seed
 	# keeps the sims repeatable
 	market = {"seed": (randi() % 1000000007) if autosave_enabled else 20261217}
@@ -766,6 +771,8 @@ func add_item(inst: Dictionary) -> void:
 		inst.erase("spec_read")   # a venue preview: the real read (tight appraisal, fake exposed) happens now
 	if not inst.has("spec_read") and not inst.has("hustle"):
 		_apply_read(inst)
+	# rw7: a genuine Larkspur piece becomes "yours" in the registry (a second genuine copy can't exist)
+	LK.on_added(inst)
 	inventory_changed.emit()
 
 ## True while a piece sits on the workshop bench (cleaning / repair / restore job running). Pieces on the
@@ -794,10 +801,14 @@ func pad_booth() -> void:
 		if booth[i] == null:
 			booth[i] = ""
 
-func remove_item(uid: String) -> void:
+## `to`: who takes it (rw7: a genuine Larkspur piece moves to them in the registry, see larkspur.gd
+## holder ids: "customer:<cid>", "swapline:<handle>", "vivian"...). Nothing is ever lost from the registry.
+func remove_item(uid: String, to: String = "", note: String = "") -> void:
 	for i in inventory.size():
 		if inventory[i].get("uid", "") == uid:
+			var gone: Dictionary = inventory[i]
 			inventory.remove_at(i)
+			LK.on_removed(gone, to, note)
 			break
 	for s in booth.size():
 		if booth[s] == uid:
@@ -819,14 +830,11 @@ func get_item(uid: String) -> Dictionary:
 ## Story flags mirroring what the player holds: has_teapot, has_creamer, has_sugar_bowl, has_cake_stand,
 ## has_vase (0/1) and larkspur_count. Called before every story beat.
 func refresh_story_flags() -> void:
+	# rw7: the registry is the truth (reconciled with your stock and the story first)
+	LK.sync()
 	for p in ["teapot", "creamer", "sugar_bowl", "cake_stand", "vase"]:
-		var owned := 0
-		for it in inventory:
-			if str(it.get("id", "")) == "larkspur_" + p and bool(it.get("authentic", true)):
-				owned = 1
-				break
-		flags["has_" + p] = owned
-	flags["larkspur_count"] = larkspur_count()
+		flags["has_" + p] = 1 if LK.state("larkspur_" + p) == "yours" else 0
+	flags["larkspur_count"] = LK.count_yours()
 	# the Order of the Quiet Lantern regalia (#36)
 	var lan := {}
 	for it in inventory:
@@ -839,15 +847,15 @@ func refresh_story_flags() -> void:
 	for pk in perks:
 		flags["perk_" + str(pk)] = 1
 
-## How many distinct Larkspur pieces the player holds right now.
+## How many distinct Larkspur pieces the player holds right now (rw7: read from the registry;
+## reproductions, the gift-shop creamer and the dealer's teapot, never count toward the set).
 func larkspur_count() -> int:
-	var seen := {}
-	for it in inventory:
-		var id := str(it.get("id", ""))
-		# reproductions (the gift-shop creamer, the dealer's teapot) don't count toward the set
-		if id.begins_with("larkspur_") and bool(it.get("authentic", true)):
-			seen[id] = true
-	return seen.size()
+	LK.sync()
+	return LK.count_yours()
+
+## rw7: the Larkspur registry helper (autoload/larkspur.gd).
+func lark() -> GDScript:
+	return LK
 
 # --- flags & relationships -------------------------------------------
 func set_flag(k: String, v: Variant = true) -> void:
@@ -1249,7 +1257,10 @@ func todays_call() -> Dictionary:
 			else:
 				var inst := ItemDB.roll_item("estate", r, {"category": cats, "no_story": true, "min_rarity": 2, "min_value": 40})
 				if not inst.is_empty():
-					inst["authentic"] = true
+					# rw7: never a Larkspur piece (no_story, and the roll's fallback keeps it): a copy can't be
+					# revived as genuine here
+					if not LK.is_piece(str(inst.id)):
+						inst["authentic"] = true
 					inst["dirt"] = mini(int(inst.get("dirt", 30)), 40)
 					# rw4: a picker reads the paper like the dealers do (a share of the trend on the price)
 					var price := ItemDB._nice(ItemDB.market_value(inst) * 0.68 * ItemDB.trend_factor(inst, "buy"))
@@ -1291,7 +1302,7 @@ func accept_call() -> String:
 			return "It's on the workshop bench"
 		var nm := str(ItemDB.get_def(str(it.id)).get("name", "piece"))
 		ItemDB.record_price(str(it.id), int(c.price), "network")
-		remove_item(str(it.uid))
+		remove_item(str(it.uid), "collector:" + str(c.branch))
 		add_money(int(c.price), "Sold %s to %s" % [nm, str(cd.get("name", "a collector"))])
 		stats["network_sales"] = int(stats.get("network_sales", 0)) + int(c.price)
 		add_reputation(1)
@@ -1415,8 +1426,10 @@ func _connect_vn() -> void:
 		vn.hook.connect(_on_vn_hook)
 
 ## Story hooks (from `call <name> args` in data/story/*.vn):
-##   give_item <id> [source] [paid]   adds a fresh instance (authentic, decent condition)
-##   buy_piece <id> <price> [source]  pays and adds (skipped if money is short)
+##   give_item <id> [source] [paid] [from]   adds a fresh instance (authentic, decent condition)
+##   buy_piece <id> <price> [source] [from]  pays and adds (skipped if money is short)
+##     rw7: `from` names the Larkspur registry holder the piece comes from (vivian, reyes_family...): the
+##     registry's gate (larkspur.gd on_added) lets a genuine piece in only from whoever holds it
 ##   rep <+n|-n>                       reputation
 ##   perk_point [n]                    bonus perk points
 ##   force_open <venue> [day_offset]   opens a venue on a non-schedule day
@@ -1427,14 +1440,14 @@ func _on_vn_hook(name: String, args: Array) -> void:
 	match name:
 		"give_item":
 			if args.size() >= 1:
-				story_give(str(args[0]), str(args[1]) if args.size() > 1 else "estate", int(args[2]) if args.size() > 2 else 0)
+				story_give(str(args[0]), str(args[1]) if args.size() > 1 else "estate", int(args[2]) if args.size() > 2 else 0, str(args[3]) if args.size() > 3 else "")
 		"buy_piece":
 			if args.size() >= 2:
 				var price := int(args[1])
 				if money >= price:
 					add_money(-price, "Story: " + str(ItemDB.get_def(str(args[0])).get("name", args[0])))
 					stats["story_spent"] = int(stats.get("story_spent", 0)) + price
-					story_give(str(args[0]), str(args[2]) if args.size() > 2 else "estate", price)
+					story_give(str(args[0]), str(args[2]) if args.size() > 2 else "estate", price, str(args[3]) if args.size() > 3 else "")
 		"rep":
 			if args.size() >= 1:
 				add_reputation(int(str(args[0])))
@@ -1444,11 +1457,16 @@ func _on_vn_hook(name: String, args: Array) -> void:
 			if args.size() >= 1:
 				force_open(str(args[0]), day + (int(args[1]) if args.size() > 1 else 0))
 		"lose_piece", "sell_piece":
+			# lose_piece <id> [to] ; sell_piece <id> <price> [to]  (rw7: `to` is the registry holder)
 			if args.size() >= 1:
+				var to_i := 1 if name == "lose_piece" else 2
+				var to := str(args[to_i]) if args.size() > to_i else ""
+				var pick := {}
 				for it in inventory:
-					if str(it.get("id", "")) == str(args[0]):
-						remove_item(str(it.uid))
-						break
+					if str(it.get("id", "")) == str(args[0]) and (pick.is_empty() or LK.is_genuine(it)):
+						pick = it
+				if not pick.is_empty():
+					remove_item(str(pick.uid), to)
 				if name == "sell_piece" and args.size() > 1:
 					add_money(int(args[1]), "Sold " + str(ItemDB.get_def(str(args[0])).get("name", args[0])))
 				refresh_story_flags()
@@ -1586,7 +1604,9 @@ func give_starter_stock() -> Array:
 		out.append(inst)
 	return out
 
-func story_give(id: String, source: String = "estate", paid: int = 0) -> Dictionary:
+## rw7: `from` vouches for a Larkspur piece (the registry holder it comes from; see LK.mark_from). Without
+## it a genuine piece is accepted only while the registry hasn't placed it yet.
+func story_give(id: String, source: String = "estate", paid: int = 0, from: String = "") -> Dictionary:
 	var r := RandomNumberGenerator.new()
 	r.seed = hash(id) + day * 31
 	var inst: Dictionary = ItemDB.make_instance(id, source, r, 0.3)
@@ -1598,6 +1618,7 @@ func story_give(id: String, source: String = "estate", paid: int = 0) -> Diction
 	inst["paid"] = paid
 	inst["source"] = source
 	inst["story"] = true
+	LK.mark_from(inst, from)
 	add_item(inst)
 	refresh_story_flags()
 	return inst
@@ -1611,7 +1632,7 @@ func _to_dict() -> Dictionary:
 		"decor": decor, "decor_owned": decor_owned, "notebook": notebook, "workshop_jobs": workshop_jobs,
 		"listings": listings, "ledger": ledger, "stats": stats, "rent_log": rent_log, "rent_owed": rent_owed,
 		"rent_strikes": rent_strikes, "rent_grace_until": rent_grace_until, "perk_points_spent": perk_points_spent,
-		"acquired_log": acquired_log, "pending_events": pending_events, "foot_traffic": foot_traffic, "dot_minding": dot_minding, "market": market, "venue_log": venue_log, "uid": _uid_counter, "seed": rng.seed, "rng_state": rng.state,
+		"acquired_log": acquired_log, "pending_events": pending_events, "foot_traffic": foot_traffic, "dot_minding": dot_minding, "market": market, "venue_log": venue_log, "larkspur": larkspur, "uid": _uid_counter, "seed": rng.seed, "rng_state": rng.state,
 		"saved_at": Time.get_datetime_string_from_system(),
 	}
 
@@ -1709,6 +1730,12 @@ func load_game(slot: int = 0) -> bool:
 	market = d.get("market", {}) if d.get("market", {}) is Dictionary else {}
 	# rw5: a save from before the venue rhythm has no visits on record: nothing reads as picked over
 	venue_log = d.get("venue_log", {}) if d.get("venue_log", {}) is Dictionary else {}
+	# rw7: the Larkspur registry; a save from before it builds one from its stock and story flags
+	larkspur = d.get("larkspur", {}) if d.get("larkspur", {}) is Dictionary else {}
+	if larkspur.has("pieces"):
+		LK.sync()
+	else:
+		LK.migrate()
 	tending_booth = false
 	# a save from before fresh and stale stock (rw3) may carry rw2 shelf stamps weeks old: bring them
 	# up to the day before yesterday at the earliest, once, so nothing loads stale out of the blue
@@ -1779,9 +1806,18 @@ func load_preset(name: String) -> void:
 			# The opening scene hands over Rosalind's sugar bowl; the rich preset has found the creamer too.
 			var story_pieces := ["larkspur_sugar_bowl"] + (["larkspur_creamer"] if name == "rich" else [])
 			for pid in story_pieces:
-				if _find_by_id(pid).is_empty():
+				var had := _find_by_id(pid)
+				if not had.is_empty() and LK.is_piece(pid):
+					# the stock spread already rolled it: that one stands in for the story's piece
+					had["authentic"] = true
+					had.erase("later_copy")
+					had["story"] = true
+				if had.is_empty():
 					var sp: Dictionary = ItemDB.make_instance(pid, "estate", r)
 					if not sp.is_empty():
+						# the story's own pieces (rw7: the notebook reads them as "Mine", not "real?")
+						sp["authentic"] = true
+						sp["story"] = true
 						add_item(sp)
 			_preset_history(name == "rich")
 			acquired_log = []

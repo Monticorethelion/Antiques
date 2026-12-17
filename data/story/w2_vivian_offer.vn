@@ -38,7 +38,7 @@ label sell
 show vivian surprised center normal
 vivian: Six-fifty.
 vivian[laugh]: Oh, she'd *hate* this. Done.
-call sell_piece larkspur_sugar_bowl 650
+call sell_piece larkspur_sugar_bowl 650 vivian
 set sold_bowl_to_vivian=1
 rel vivian+2
 rel dot-2

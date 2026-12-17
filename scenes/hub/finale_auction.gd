@@ -251,6 +251,7 @@ static func make_unit_31c() -> Dictionary:
 	vase["condition"] = maxi(int(vase.get("condition", 80)), 84)
 	vase["dirt"] = 38
 	vase["story"] = true
+	vase["lk_from"] = "kessler_unit"   # rw7: the registry's holder (larkspur.gd gate)
 	vase["provenance"] = "Unit 31C, Pellerin Storage. Packed in Karl Kessler's L.P.W. crate and locked away for thirty years."
 	u.items.append(vase)
 	var vi: int = u.items.size() - 1
