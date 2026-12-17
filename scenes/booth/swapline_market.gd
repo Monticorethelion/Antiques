@@ -166,7 +166,8 @@ static func _tick(l: Dictionary, it: Dictionary, at: int, r: RandomNumberGenerat
 	for t in l.threads:
 		if str(t.state) in ["open", "countered", "asked", "new_ask"]:
 			open_threads += 1
-	var p := 0.12 * a * a * pro * busy
+	# rw10: Benny's Swapline following grows with the mall's standing
+	var p := 0.12 * a * a * pro * busy * float(load("res://autoload/mall_standing.gd").swapline_factor())
 	if open_threads >= 3:
 		p *= 0.3
 	if r.randf() < p:

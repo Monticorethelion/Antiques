@@ -23,6 +23,8 @@ const DotLedger := preload("res://scenes/booth/dot_ledger.gd")
 const TrendCard := preload("res://scenes/hub/trend_card.gd")
 const TrendChip := preload("res://scenes/hub/trend_chip.gd")
 const RumourCard := preload("res://scenes/hub/rumour_card.gd")
+const StandingScenes := preload("res://scenes/hub/standing_scenes.gd")
+const StandingChip := preload("res://scenes/hub/standing_chip.gd")
 
 const MAP_SIZE := Vector2(1280, 720) * HV.MAP_SCALE
 
@@ -44,6 +46,8 @@ var end_btn: BrassButton
 var hint_l: Label
 ## rw4: this week's hot/cold chip, a Gazette clipping on the map's top-left corner (tap: the column)
 var trend_chip
+## rw10: the Mall Standing chip, bottom-left of the map (tap: the Mall Standing card)
+var standing_chip
 var _t := 0.0
 var _clouds: Array = []
 
@@ -60,6 +64,10 @@ func _ready() -> void:
 	# on the map's left edge, under the Estate Sale pin and above Second Chances (clear of both)
 	trend_chip.position = Vector2(HV.MAP_ORIGIN.x + 12, HV.MAP_ORIGIN.y + 144)
 	add_child(trend_chip)
+	standing_chip = StandingChip.new()
+	# on the map's bottom-left, under Second Chances, clear of the phone
+	standing_chip.position = Vector2(HV.MAP_ORIGIN.x + 150, HV.MAP_ORIGIN.y + 478)
+	add_child(standing_chip)
 	top = TopBar.new()
 	top.title = ""
 	add_child(top)
@@ -352,6 +360,8 @@ func _refresh_all() -> void:
 	planner.rebuild()
 	if trend_chip:
 		trend_chip.refresh()
+	if standing_chip:
+		standing_chip.refresh()
 	dock["office"].badge = GameState.perk_points()
 	dock["office"].queue_redraw()
 	_swap_new = 0
@@ -422,6 +432,9 @@ func _enter_flow() -> void:
 		_refresh_all()
 		await get_tree().create_timer(0.2).timeout
 	await _flush_quiet_toasts()
+	# rw10: the mall's standing rose overnight: the tier's scene, the card (and the Gazette's feature)
+	if GameState.minutes_left_today() > 0 and await StandingScenes.present_if_due():
+		_refresh_all()
 	# rw4: Monday's Gazette: this week's hot and cold categories (once a week, from week 2), with the
 	# re-tag offer; from Thursday, word about next week's hot category (once a week)
 	if GameState.minutes_left_today() > 0:

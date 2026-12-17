@@ -178,6 +178,12 @@ static func badge(key: String) -> Array:
 			var st2 := VR.status("antique")
 			if str(st2.badge) != "" and not VR.visited_on("antique", GameState.day):
 				return [str(st2.badge), st2.col]
+		"mall":
+			# rw10: the mall's standing, once it's more than sleepy
+			var MS = load("res://autoload/mall_standing.gd")
+			var t: int = MS.tier()
+			if t > 0:
+				return [str(MS.tier_name(t)).to_upper(), load("res://scenes/hub/standing_card.gd").TIER_COLS[t].darkened(0.15)]
 	return ["", Palette.TEAL]
 
 static func _sd() -> Script:

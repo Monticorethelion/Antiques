@@ -73,8 +73,10 @@ static func is_on() -> bool:
 	return bool(state().get("on", false))
 
 ## Dot's commission rate (a favour later can lower it).
+## rw10: from Destination, Mall Standing has Dot hire help (Pearl): her cut comes down a little.
 static func rate() -> float:
-	return clampf(float(state().get("rate", COMMISSION)), 0.0, 0.5)
+	var base := clampf(float(state().get("rate", COMMISSION)), 0.0, 0.5)
+	return clampf(base - float(load("res://autoload/mall_standing.gd").dot_rate_off()), 0.05, 0.5)
 
 ## Dot's cut of a sale: the rate, rounded down to the dollar (a $5 sale costs you nothing).
 static func cut_of(price: int) -> int:
@@ -237,7 +239,7 @@ static func sellable(d: int = -1) -> Array:
 ## trickle, DOT_TRICKLE of the booth's hourly pull per traffic-hour. Doesn't depend on (or use up)
 ## the day's crowd.
 static func expected(appeal_score: int, d: int, start: int, end: int) -> float:
-	return BL.base_visitors(appeal_score) * 0.5 * DOT_TRICKLE * BL.window_hours(d, start, end)
+	return BL.base_visitors(appeal_score) * BL.mall_factor(d) * 0.5 * DOT_TRICKLE * BL.window_hours(d, start, end)
 
 ## One batch: [start, end) of day `d`.
 static func _mind(d: int, start: int, end: int) -> void:

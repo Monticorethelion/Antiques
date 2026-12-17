@@ -1591,6 +1591,9 @@ func _sell_set(cid: String, so: Dictionary) -> void:
 		(report.sales as Array).append({"cid": cid, "id": str(it.id), "price": share, "paid": paid, "set": str(so.set_id)})
 		if r.new_regular and not (report.new_regulars as Array).has(cid):
 			(report.new_regulars as Array).append(cid)
+	# rw10: a complete set sold whole counts toward the mall's standing (good trading)
+	if not bool(so.get("partial", false)):
+		GameState.stats["sets_sold"] = int(GameState.stats.get("sets_sold", 0)) + 1
 	_refresh_shift_bar()
 
 func _celebrate_set(so: Dictionary) -> void:

@@ -20,6 +20,8 @@ extends RefCounted
 #   shelf_mid  stands on the middle board (surface 418), headroom up to the top lip's card lane
 #   table      the display table (surface 606), clear of the drawer
 # =============================================================================================
+## rw10: Mall Standing (visitors, walk-ins)
+const MS := preload("res://autoload/mall_standing.gd")
 const HOOK_Y := 118.0
 const SLOTS := [
 	{"kind": "shelf_mid", "x": 358, "y": 418, "w": 132, "h": 126, "tag": "r", "layer": 2},
@@ -148,8 +150,15 @@ static func walkin_def(cid: String) -> Dictionary:
 			if not styl.has(st):
 				styl.append(st)
 	var budget_max := int([90, 140, 220, 320, 480][r.randi() % 5])
-	var d := {"name": nm[0], "full_name": nm[1], "age": r.randi_range(int(slot.age[0]), int(slot.age[1])),
-		"color": WALKIN_COLORS[r.randi() % WALKIN_COLORS.size()], "who": WALKIN_WHO[r.randi() % WALKIN_WHO.size()],
+	# (same dice order as before rw10: age, colour, who)
+	var age := r.randi_range(int(slot.age[0]), int(slot.age[1]))
+	var colr: String = WALKIN_COLORS[r.randi() % WALKIN_COLORS.size()]
+	var who: String = WALKIN_WHO[r.randi() % WALKIN_WHO.size()]
+	# rw10: a few of them Ike sent over from Second Chances (the mall's talked about)
+	if MS.ike_sent(key):
+		who = "sent over by Ike from Second Chances"
+	var d := {"name": nm[0], "full_name": nm[1], "age": age,
+		"color": colr, "who": who,
 		"favourites": favs, "traits": traits, "styles": styl, "budget": 1 if budget_max < 200 else 2,
 		"budget_max": budget_max, "patience": r.randi_range(3, 6), "walkin": true,
 		"note": "A walk-in. Never seen them before."}
@@ -1054,7 +1063,11 @@ static func expected_visitors(appeal_score: int, start: int, end: int, d: int = 
 	if d < 0:
 		d = GameState.day
 	var ordinary := POOL_HOURS * (1.0 - exp(-2.0 / POOL_HOURS))
-	return minf(float(MAX_VISITORS), base_visitors(appeal_score) * crowd_draw(d, start, end) / ordinary)
+	return minf(float(MAX_VISITORS), base_visitors(appeal_score) * mall_factor(d) * crowd_draw(d, start, end) / ordinary)
+
+## rw10: the mall's standing brings more people through the doors (weekends more so): 1.0 when Sleepy.
+static func mall_factor(d: int = -1) -> float:
+	return float(MS.visitor_factor(d))
 
 ## Expected browsers for a shift opened now (to SHIFT_MINUTES later, or closing).
 static func expected_now(appeal_score: int) -> float:
@@ -1070,7 +1083,7 @@ static func best_shift_visitors(appeal_score: int, d: int = -1) -> Array:
 	for h in range(GameState.DAY_START / 60, GameState.DAY_END / 60 - 1):
 		var ordinary := POOL_HOURS * (1.0 - exp(-2.0 / POOL_HOURS))
 		var p := pool_size(d)
-		var v := base_visitors(appeal_score) * p * (1.0 - exp(-window_hours(d, h * 60, h * 60 + SHIFT_MINUTES) / p)) / ordinary
+		var v := base_visitors(appeal_score) * mall_factor(d) * p * (1.0 - exp(-window_hours(d, h * 60, h * 60 + SHIFT_MINUTES) / p)) / ordinary
 		if v > float(best[0]):
 			best = [minf(v, float(MAX_VISITORS)), h * 60]
 	return best
@@ -1123,6 +1136,8 @@ static func draw_visitors(rng: RandomNumberGenerator, n: int, d: int) -> Array:
 			pool.append(cid)
 	# walk-ins (#29): a few strangers drift in each shift; more on weekends
 	var walk_w := 0.5 if is_weekend(d) else 0.35
+	# rw10: with the mall talked about, Ike sends shoppers over from Second Chances
+	walk_w *= float(MS.walkin_weight())
 	pool.append_array(walkin_ids())
 	# a complete set on show is talked about: the collectors who want it come running
 	var whole := whole_sets_shown()

@@ -118,6 +118,8 @@ var pending_events: Array = []
 ## Today's foot traffic already drawn into the booth (rw1): {day:int, used:float (traffic-hours),
 ## shifts:int, seen:Array[cid]}. A stale day reads as fresh; see booth_logic.gd "Foot traffic".
 var foot_traffic: Dictionary = {}
+## rw10: Mall Standing state (autoload/mall_standing.gd): credited pieces, tier, scenes seen, exhibitions.
+var standing: Dictionary = {}
 ## Dot minding the booth while you're away (rw2): {on:bool, day:int, upto:int (minute settled to),
 ## log:{sales, walkouts, visitors, asked, from_day, from, to_day, to}} — see scenes/booth/dot_minder.gd.
 var dot_minding: Dictionary = {}
@@ -130,6 +132,8 @@ var venue_log: Dictionary = {}
 ## rw7: the Larkspur registry (autoload/larkspur.gd): where each of the five one-of-one pieces is.
 var larkspur: Dictionary = {}
 const LK := preload("res://autoload/larkspur.gd")
+## rw10: Mall Standing (the mall's shared name: Sleepy -> Talked about -> Destination -> Landmark)
+const MS := preload("res://autoload/mall_standing.gd")
 ## True while you run a booth shift yourself (not saved): Dot has nothing to mind then.
 var tending_booth := false
 var _dm: GDScript = null
@@ -202,6 +206,8 @@ func new_game() -> void:
 	venue_log = {}
 	larkspur = {}
 	LK.data()
+	standing = {}
+	MS.data()
 	# rw4: each save gets its own run of market trends; under the test/screenshot harness a fixed seed
 	# keeps the sims repeatable
 	market = {"seed": (randi() % 1000000007) if autosave_enabled else 20261217}
@@ -369,6 +375,8 @@ func end_day() -> void:
 	var lk_news: Array = lc.morning_news(lc.tick())
 	if not lk_news.is_empty():
 		pending_events.append({"type": "lark_news", "lines": lk_news})
+	# rw10: the mall's standing (a new tier's scene plays at the hub this morning)
+	MS.refresh()
 	var rd := int(decor_bonus("rep_daily"))
 	if rd > 0 and day % 2 == 0:
 		add_reputation(rd)
@@ -1454,6 +1462,7 @@ func _connect_vn() -> void:
 ##   buy_back <id> [source]            rw8: a Larkspur piece back from its holder at the registry price
 ##   rw9 <what> [arg]                  rw9: sketchbook hunt stages, the trade / wager / proof / partner hand-overs
 ##   starter_stock                     Rosalind's six unpriced pieces (give_starter_stock, once a run)
+##   standing <kind> <n> [key]         rw10: Mall Standing points for an exhibition / mall event (add_standing)
 func _on_vn_hook(name: String, args: Array) -> void:
 	match name:
 		"give_item":
@@ -1474,6 +1483,10 @@ func _on_vn_hook(name: String, args: Array) -> void:
 		"rw9":
 			# rw9: Vivian's ways back and the sketchbook hunt (autoload/vivian_hunt.gd hook): call rw9 <what> [arg]
 			LK.chains().vivian().hook(args)
+		"standing":
+			# rw10: call standing <kind> <points> [key]: an exhibition (or other mall event) for Mall Standing
+			if args.size() >= 2:
+				add_standing(str(args[0]), int(str(args[1])), str(args[2]) if args.size() > 2 else "")
 		"rep":
 			if args.size() >= 1:
 				add_reputation(int(str(args[0])))
@@ -1651,6 +1664,15 @@ func story_give(id: String, source: String = "estate", paid: int = 0, from: Stri
 	refresh_story_flags()
 	return inst
 
+# --- Mall Standing (rw10) --------------------------------------------------
+## The hook for exhibitions and other mall events (step 11's Founders' Day): `kind` "exhibit..." records
+## an exhibition; one entry per key (the same key twice counts once, at its best). See mall_standing.gd.
+func add_standing(kind: String, n: int, key: String = "") -> void:
+	MS.add_standing(kind, n, key)
+
+func mall_tier() -> int:
+	return MS.tier()
+
 # --- save/load ---------------------------------------------------------
 func _to_dict() -> Dictionary:
 	return {
@@ -1660,7 +1682,7 @@ func _to_dict() -> Dictionary:
 		"decor": decor, "decor_owned": decor_owned, "notebook": notebook, "workshop_jobs": workshop_jobs,
 		"listings": listings, "ledger": ledger, "stats": stats, "rent_log": rent_log, "rent_owed": rent_owed,
 		"rent_strikes": rent_strikes, "rent_grace_until": rent_grace_until, "perk_points_spent": perk_points_spent,
-		"acquired_log": acquired_log, "pending_events": pending_events, "foot_traffic": foot_traffic, "dot_minding": dot_minding, "market": market, "venue_log": venue_log, "larkspur": larkspur, "uid": _uid_counter, "seed": rng.seed, "rng_state": rng.state,
+		"acquired_log": acquired_log, "pending_events": pending_events, "foot_traffic": foot_traffic, "dot_minding": dot_minding, "market": market, "venue_log": venue_log, "larkspur": larkspur, "standing": standing, "uid": _uid_counter, "seed": rng.seed, "rng_state": rng.state,
 		"saved_at": Time.get_datetime_string_from_system(),
 	}
 
@@ -1770,6 +1792,12 @@ func load_game(slot: int = 0) -> bool:
 		LK.migrate()
 	# rw8: a save from before holder chains gets its prices and next stops; anything overdue moves on
 	LK.chains().tick()
+	# rw10: Mall Standing; a save from before it works its standing out from what it has already done
+	standing = d.get("standing", {}) if d.get("standing", {}) is Dictionary else {}
+	if standing.has("v"):
+		MS.refresh()
+	else:
+		MS.migrate()
 	tending_booth = false
 	# a save from before fresh and stale stock (rw3) may carry rw2 shelf stamps weeks old: bring them
 	# up to the day before yesterday at the earliest, once, so nothing loads stale out of the blue
@@ -1873,6 +1901,9 @@ func load_preset(name: String) -> void:
 	if name != "new":
 		stats["pace_log"] = [60, 95, 80] if name == "midgame" else [240, 310, 280]
 	refresh_story_flags()
+	# rw10: the preset's standing as it stands, its scenes taken as told (shots don't meet a surprise scene)
+	MS.refresh()
+	MS.mark_scene(MS.tier())
 	money_changed.emit(money)
 	inventory_changed.emit()
 	reputation_changed.emit(reputation)
