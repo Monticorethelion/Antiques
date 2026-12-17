@@ -1,4 +1,5 @@
-# Rent scenes (P8), played by the hub the morning after rent night. Labels: paid_first, missed, gameover.
+# Rent scenes (P8), played by the hub the morning after rent night. Labels: paid_first, missed, gameover,
+# loan (rw6: Dot's loan instead of a game over in weeks 1-5).
 label paid_first
 bg mall_interior 0.8
 show dot smile center
@@ -36,6 +37,32 @@ show dot center
 dot: Sell. Mark a few things down, put out what's been sitting in the stockroom, list something on Swapline.
 dot: Money moves when stock moves.
 dot[thinking]: And don't buy anything you can't flip by Wednesday.
+end
+
+label loan
+bg office 0.8
+show dot thinking center
+"Dot is at Rosalind's desk again. The rent book is open, and this time there's a second page clipped to it."
+dot: Short again, kiddo. By rights, that's the lease.
+dot[worried]: But you've been here five minutes, and Rosalind would haunt me.
+show dot neutral center close
+dot: So here's what we'll do. I've paid the rest myself. It's a loan, it's in the book, and it's between us.
+dot: No interest. You pay me back on a rent night when the till covers both. Not before.
+dot[thinking]: The late mark stays, though. And once the first month or so is behind you, the old rule's back.
+# staged: keeps the face clear of the choice menu
+show dot farleft
+choice "She tears off the clipped page and hands it to you."
+  "Thank you, Dot. I won't forget it." -> thanks  [rel dot+1]
+  "What am I doing wrong?" -> advice
+label thanks
+show dot center
+dot[smile]: I know you won't. I've got it in writing.
+end
+label advice
+show dot center
+dot: Buy fewer things, better. Check what you're buying before you pay for it.
+dot: Put out what's been sitting in the stockroom, mark down what nobody's touched, and be at the booth when the crowd is.
+dot[smile]: And leave me in charge when you're out. I don't haggle, but I don't take lunch breaks either.
 end
 
 label gameover

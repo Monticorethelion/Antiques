@@ -16,12 +16,15 @@ const BL := preload("res://scenes/booth/booth_logic.gd")
 const SA := preload("res://scenes/booth/stock_age.gd")
 const DM := preload("res://scenes/booth/dot_minder.gd")
 const RB := preload("res://scenes/booth/requests_board.gd")
+const StockDrawer := preload("res://scenes/booth/stock_drawer.gd")
 
 const ROW_H := 50.0
 const WALK_H := 70.0
 const WALK_ROWS := 2
 
 var lg: Dictionary = {}
+## rw6: Dot's mark-down plan (DM.markdown_plan), offered as one tap.
+var plan: Array = []
 ## "hub" | "booth" | "night": where the card was opened (the hub offers "Go to booth").
 var where := "hub"
 
@@ -30,10 +33,18 @@ var where := "hub"
 static func present(at := "hub") -> String:
 	GameState.dot_catch_up(true)
 	var l: Dictionary = DM.take_log()
+	var plan: Array = DM.markdown_plan()
 	if l.is_empty():
-		return ""
+		# rw6: no news, but at lock-up Dot still offers her mark-downs (once for each new plan)
+		if at != "night" or plan.is_empty() or not DM.is_on() or str(GameState.flags.get("dot_md_seen", "")) == plan_key(plan):
+			return ""
+		l = DM.summary({"sales": [], "walkouts": [], "visitors": 0, "from_day": GameState.day, "to_day": GameState.day,
+			"from": GameState.DAY_START, "to": GameState.DAY_END, "quiet": true})
+	if not plan.is_empty():
+		GameState.flags["dot_md_seen"] = plan_key(plan)
 	var m = load("res://scenes/booth/dot_ledger.gd").new()
 	m.lg = l
+	m.plan = plan
 	m.where = at
 	PModal.root_add(m)
 	var r = await m.closed
@@ -62,6 +73,12 @@ static func arrive(at: String, go_booth: Callable = Callable()) -> String:
 		if r2 == "booth" and go_booth.is_valid():
 			go_booth.call())
 	return ""
+
+static func plan_key(p: Array) -> String:
+	var bits: Array = []
+	for e in p:
+		bits.append("%s>%d" % [str(e.uid), int(e.to)])
+	return ",".join(bits)
 
 func _init() -> void:
 	super()
@@ -141,16 +158,25 @@ func _build() -> void:
 	var rows := 5
 	if not balked.is_empty():
 		rows = 3 if balked.size() >= 2 else 4
+	var walk_rows := WALK_ROWS
+	if not plan.is_empty():
+		# the mark-down strip takes a ledger line (or a walk-out row)
+		if balked.size() >= 2:
+			walk_rows = 1
+		else:
+			rows -= 1
 	right.add_child(_page(sales, rows))
 	if balked.is_empty():
 		right.add_child(_quiet_note())
 	else:
-		right.add_child(_walk_head(balked))
-		for e in balked.slice(0, WALK_ROWS):
+		right.add_child(_walk_head(balked, walk_rows))
+		for e in balked.slice(0, walk_rows):
 			right.add_child(_walk_row(e))
 		var asked := _asked_text()
 		if asked != "":
 			right.add_child(_small(asked))
+	if not plan.is_empty():
+		right.add_child(_markdown_row())
 
 ## Dot's bust in a wooden frame with her name on a plum ribbon.
 func _portrait(expr: String) -> Control:
@@ -313,6 +339,8 @@ func _small(txt: String) -> RichTextLabel:
 func _quiet_note() -> Control:
 	var vis := int(lg.get("visitors", 0))
 	var txt := "%d browser%s came by. Nobody walked out over a tag." % [vis, "" if vis == 1 else "s"]
+	if bool(lg.get("quiet", false)):
+		txt = "Nothing new since you looked. Dot has a few tags she'd like a word about."
 	var asked := _asked_text()
 	if asked != "":
 		txt += " " + asked
@@ -321,10 +349,10 @@ func _quiet_note() -> Control:
 	return _small(txt)
 
 ## "WALKED OUT OVER THE TAG" header with the count.
-func _walk_head(balked: Array) -> Control:
+func _walk_head(balked: Array, shown: int = WALK_ROWS) -> Control:
 	var n := (lg.get("walkouts", []) as Array).size()
 	var vis := int(lg.get("visitors", 0))
-	var more := balked.size() - WALK_ROWS
+	var more := balked.size() - shown
 	var c := Control.new()
 	c.custom_minimum_size = Vector2(690, 26)
 	c.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -388,6 +416,8 @@ func _walk_row(e: Dictionary) -> Control:
 			var was := BL.ask_of(i2)
 			i2["ask_price"] = to
 			i2.erase("tag_auto")   # rw4: a tag you chose: Monday's re-tag leaves it alone
+			i2.erase("balk_offer")
+			i2.erase("balk_n")
 			# rw3: a real cut on a stale tag buys it another week, the same as on the price sheet
 			if BL.slot_of(str(e.uid)) >= 0:
 				SA.note_price_change(i2, was, to)
@@ -401,6 +431,55 @@ func _walk_row(e: Dictionary) -> Control:
 		gone.position = Vector2(520, 20)
 		c.add_child(gone)
 	return c
+
+## rw6: Dot's mark-downs in one strip: the pieces and the new tags in her hand, and one button that
+## takes them all (DM.apply_markdowns).
+func _markdown_row() -> Control:
+	var c := Control.new()
+	c.custom_minimum_size = Vector2(690, WALK_H + 12)
+	var bits: Array = []
+	var why := {"offer": 0, "stale": 0, "clear": 0}
+	for e in plan:
+		why[str(e.why)] = int(why[str(e.why)]) + 1
+	for e in plan.slice(0, 3):
+		bits.append("%s %s→%s" % [_short_name(str(e.id)), Palette.money_str(int(e.from)), Palette.money_str(int(e.to))])
+	var more := plan.size() - 3
+	var line := ", ".join(bits) + ("  +%d more" % more if more > 0 else "")
+	var reasons: Array = []
+	if int(why.offer) > 0:
+		reasons.append("%d to offers" % int(why.offer))
+	if int(why.stale) > 0:
+		reasons.append("%d stale −10%%" % int(why.stale))
+	if int(why.clear) > 0:
+		reasons.append("%d two weeks: let go" % int(why.clear))
+	c.draw.connect(func():
+		var r := Rect2(Vector2.ZERO, c.size)
+		Palette.draw_round_rect(c, r.grow(-1), 8, Color("#eef3e4"), Color(Palette.TEAL, 0.55), 1.5)
+		var head := "DOT'S MARK-DOWNS"
+		c.draw_string(Palette.font_ui_black, Vector2(14, 24), head, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Palette.TEAL.darkened(0.25))
+		var hx := 14.0 + Palette.font_ui_black.get_string_size(head, HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x + 10.0
+		c.draw_string(Palette.font_ui_semibold, Vector2(hx, 24), " · ".join(reasons), HORIZONTAL_ALIGNMENT_LEFT, 484.0 - hx, 14, Palette.INK_SOFT)
+		var lines := StockDrawer.wrap2(Palette.font_hand, line, 19, 470)
+		c.draw_string(Palette.font_hand, Vector2(14, 52), str(lines[0]), HORIZONTAL_ALIGNMENT_LEFT, 480, 19, Color("#2b4a7a"))
+		if lines.size() > 1:
+			c.draw_string(Palette.font_hand, Vector2(14, 72), str(lines[1]), HORIZONTAL_ALIGNMENT_LEFT, 480, 19, Color("#2b4a7a")))
+	var b := BrassButton.make("Mark down %d" % plan.size(), "teal", 184, 64)
+	b.font_size = 18
+	b.position = Vector2(500, 7)
+	b.pressed.connect(func():
+		var n := DM.apply_markdowns(plan)
+		b.text = "Done: %d" % n if n > 0 else "Already done"
+		b.disabled = true
+		PSfx.play("click", 1.0, -6.0))
+	c.add_child(b)
+	return c
+
+func _short_name(id: String) -> String:
+	var nm := str(ItemDB.get_def(id).get("name", id))
+	for pre in ["The ", "A ", "An "]:
+		if nm.begins_with(pre):
+			nm = nm.substr(pre.length())
+	return nm
 
 func _fit_t(t: String, fs: int, w: float) -> String:
 	var f: Font = Palette.font_ui_bold

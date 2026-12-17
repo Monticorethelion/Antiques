@@ -51,6 +51,8 @@ extends Node
 ##   market (rw4)                         weekly trends: seed, the weeks read so far, card_week (see
 ##                                        scenes/hub/market_trends.gd; prices via ItemDB.trend_factor)
 ##   PARTIAL_RENT_FLOAT                   a short rent night takes the till down to $40, the rest is owed
+##   RESCUE_WEEKS (rw6)                   weeks 1-5: a closing rent night is Dot's loan instead (flags.dot_loan,
+##                                        event "dot_loan"; repaid with a later rent the till covers: "loan_repaid")
 
 signal money_changed(v: int)
 signal time_changed(day: int, minute: int)
@@ -70,6 +72,12 @@ const SEASON_DAYS := 84  # 12 weeks
 const GRACE_DAYS := 3
 const PARTIAL_RENT_FLOAT := 40   # a short rent night: Dot takes the till down to this and books the rest
 const STRIKE_CLEAR_WEEKS := 4   # weeks of on-time rent that wipe a late mark
+## rw6: no game over in the first weeks. A rent night that would close the booth in weeks 1..RESCUE_WEEKS
+## (a second miss, or back rent still owed when the grace runs out) is Dot's loan instead: she covers
+## what the till can't, writes it in the book (flags.dot_loan) and keeps your one late mark. You pay her
+## back with a later rent when the till covers both; she never closes you over it. From week 6 on the
+## old rule stands (a second miss closes the booth).
+const RESCUE_WEEKS := 5
 
 ## Reputation milestones and sales milestones that each award one perk point.
 ## Perk points: 1 to start + 4 reputation + 5 sales milestones + 2 story beats = 12 at most over the
@@ -546,6 +554,7 @@ func _collect_rent(w: int) -> void:
 		stats["rent_paid"] = int(stats.get("rent_paid", 0)) + amt
 		rent_log.append({"week": w, "amount": amt, "day": day, "paid": true, "late": false})
 		pending_events.append({"type": "rent_paid", "amount": amt, "week": w})
+		_repay_dot_loan(w)
 		# a late mark is forgiven after four straight weeks paid on time
 		if rent_strikes > 0 and rent_owed <= 0:
 			flags["clean_weeks"] = int(flags.get("clean_weeks", 0)) + 1
@@ -559,6 +568,8 @@ func _collect_rent(w: int) -> void:
 	rent_log.append({"week": w, "amount": amt, "day": day, "paid": false, "late": true})
 	if rent_strikes >= 2 or rent_owed > 0:
 		rent_owed += amt
+		if _dot_rescue(w):
+			return
 		_game_over("rent")
 		return
 	# Dot takes what's in the till toward it (leaving a little float for tomorrow's buying), so a
@@ -591,8 +602,48 @@ func _grace_expired() -> void:
 		pay_rent_arrears()
 		pending_events.append({"type": "arrears_paid"})
 		return
+	if _dot_rescue((day - 1) / 7 + 1):
+		return
 	rent_strikes = maxi(rent_strikes, 2)
 	_game_over("rent")
+
+## rw6: Dot's loan. In weeks 1..RESCUE_WEEKS, instead of closing the booth over `rent_owed`, Dot takes
+## what's in the till (down to the float) and lends the rest. Your one late mark stays (it's still the
+## warning); the loan waits until a rent night the till covers both. Returns true if she stepped in.
+func _dot_rescue(w: int) -> bool:
+	if w > RESCUE_WEEKS or rent_owed <= 0:
+		return false
+	var owed := rent_owed
+	var part := clampi(money - PARTIAL_RENT_FLOAT, 0, owed)
+	if part > 0:
+		add_money(-part, "Rent: week %d (part)" % w)
+		stats["rent_paid"] = int(stats.get("rent_paid", 0)) + part
+	var lent := owed - part
+	flags["dot_loan"] = int(flags.get("dot_loan", 0)) + lent
+	flags["dot_loans"] = int(flags.get("dot_loans", 0)) + 1
+	stats["rent_paid"] = int(stats.get("rent_paid", 0)) + lent
+	for r in rent_log:
+		if not bool(r.get("paid", false)):
+			r["paid"] = true
+			r["loan"] = true
+	rent_owed = 0
+	rent_grace_until = 0
+	rent_strikes = 1
+	flags["clean_weeks"] = 0
+	pending_events.append({"type": "dot_loan", "amount": lent, "paid": part, "week": w, "loan": int(flags.dot_loan)})
+	return true
+
+## Dot's loan comes back with a rent the till covers both (keeping the float): all of it, no interest.
+func _repay_dot_loan(w: int) -> void:
+	var loan := int(flags.get("dot_loan", 0))
+	if loan <= 0 or w <= RESCUE_WEEKS:
+		return
+	if money - loan < PARTIAL_RENT_FLOAT:
+		return
+	add_money(-loan, "Paid Dot back: her loan")
+	flags["dot_loan"] = 0
+	flags["dot_loan_repaid"] = true
+	pending_events.append({"type": "loan_repaid", "amount": loan})
 
 func _game_over(why: String) -> void:
 	flags["game_over"] = true

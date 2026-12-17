@@ -783,6 +783,10 @@ const BROWSE_KEEP := 0.7
 ## past a point, more pieces don't make more buyers.
 const SATED_DAYS := 3
 const SATED_KEEP := 0.55
+## rw6 round 2: a regular is only half as sated (each recent purchase costs half as much of the chance):
+## they come by more often (drawn 1.7x) and are the people friendships grow from, so they shouldn't be
+## the ones who feel the town's limit most.
+const SATED_KEEP_REGULAR := 0.775
 
 static func recent_buys(cid: String, d: int = -1) -> int:
 	if d < 0:
@@ -796,7 +800,28 @@ static func recent_buys(cid: String, d: int = -1) -> int:
 	return n
 
 static func sated_keep(cid: String) -> float:
-	return pow(SATED_KEEP, float(recent_buys(cid)))
+	return pow(SATED_KEEP_REGULAR if is_regular(cid) else SATED_KEEP, float(recent_buys(cid)))
+
+## rw6 round 2: what a recently-sated customer says when nothing tempts them ("" if they haven't bought
+## from you in the last SATED_DAYS days): the piece they got and when.
+static func sated_line(cid: String, d: int = -1) -> String:
+	if d < 0:
+		d = GameState.day
+	if recent_buys(cid, d) <= 0:
+		return ""
+	var last: Dictionary = {}
+	for b in cstate(cid).get("bought", []):
+		if b is Dictionary and int(b.get("day", -99)) > d - SATED_DAYS and int(b.get("day", -99)) <= d:
+			if last.is_empty() or int(b.day) >= int(last.day):
+				last = b
+	var words := item_words(str(last.get("id", "")))
+	var what: String = str(words.get("the_item", "the piece"))
+	var bd := int(last.get("day", d))
+	var when := "this morning" if bd == d else ("yesterday" if bd == d - 1 else "on " + Palette.weekday(bd))
+	var opts := ["Still enjoying %s I got %s. Just looking today." % [what, when],
+		"I'm still finding a spot for %s from %s. Nothing more just yet!" % [what, when],
+		"Just saying hello. %s from %s is already the talk of my kitchen." % [str(words.get("The_item", what)), when]]
+	return opts[absi(("%s%d" % [cid, d]).hash()) % opts.size()]
 
 ## Which booth piece a customer picks up (uid) or "" if nothing appeals. Weighted by interest
 ## and by how the tag compares to what they'd pay.
@@ -1529,6 +1554,20 @@ const REP_WORD_BASE := 2.0
 const REP_WORD_STEP := 25.0
 static func rep_sales_per_point() -> float:
 	return REP_WORD_BASE + float(GameState.reputation) / REP_WORD_STEP
+
+## rw6 round 2: the shift report's "Word is spreading" bar: {progress 0..1 toward the next reputation
+## point, sales: happy sales still needed, text}.
+static func word_of_mouth() -> Dictionary:
+	if GameState.reputation >= 100:
+		return {"progress": 1.0, "sales": 0, "text": "Everybody in town knows your name."}
+	var per := rep_sales_per_point()
+	var have := clampf(float(GameState.stats.get("rep_word", 0.0)), 0.0, 1.0)
+	var need := maxi(1, int(ceil((1.0 - have) * per - 0.001)))
+	var t := "%d more happy sale%s to reputation %d" % [need, "" if need == 1 else "s", GameState.reputation + 1]
+	if GameState.reputation >= 25:
+		# a known name takes more talking about (REP_WORD_STEP)
+		t += " · slower as your name grows"
+	return {"progress": have, "sales": need, "text": t}
 
 # =============================================================================================
 # Requests

@@ -255,7 +255,9 @@ static func _mind_at(d: int, start: int, end: int) -> void:
 		# nothing she's allowed to sell yet: she keeps the booth tidy and waits
 		return
 	var rng := RandomNumberGenerator.new()
-	rng.seed = hash("dot:%d:%d:%d:%d" % [d, start, end, avail.size()])
+	# rw6: the run's own dice (the market seed: random per new game, fixed per seed in the sims), so two
+	# runs don't meet the same browsers at the same hour
+	rng.seed = hash("dot:%d:%d:%d:%d:%d" % [run_seed(), d, start, end, avail.size()])
 	var ap := int(BL.appeal().score)
 	var expect := expected(ap, d, start, end)
 	var n := int(floor(expect + rng.randf()))
@@ -290,6 +292,9 @@ static func _mind_at(d: int, start: int, end: int) -> void:
 			wk.append({"cid": cid, "name": BL.cname(cid), "id": str(inst.get("id", "")), "uid": u, "ask": ask,
 				"offer": clampi(BL.round_offer(float(lim) * 0.95), 1, maxi(1, ask - 1)), "minute": start})
 			lg["walkouts"] = wk
+			# rw6: the piece remembers the best offer anyone made over its tag (Dot's mark-down plan)
+			inst["balk_offer"] = maxi(int(inst.get("balk_offer", 0)), int((wk[-1] as Dictionary).offer))
+			inst["balk_n"] = int(inst.get("balk_n", 0)) + 1
 			continue
 		var sale := sell(cid, inst, ask)
 		sale["minute"] = start
@@ -322,6 +327,75 @@ static func sell(cid: String, inst: Dictionary, price: int) -> Dictionary:
 	td["net"] = int(td.net) + price - cut
 	state()["today"] = td
 	return {"cid": cid, "name": BL.cname(cid), "id": id, "price": price, "cut": cut, "paid": paid, "day": GameState.day}
+
+static func run_seed() -> int:
+	var m = GameState.market
+	return int(m.get("seed", 0)) if m is Dictionary else 0
+
+# ---------------------------------------------------------------------------------------- mark-downs
+## rw6: Dot's mark-down plan, offered on her ledger card as one tap ("Take Dot's mark-downs"). For each
+## piece on show that she'd sell (not held back), at most one suggestion:
+##   - someone walked out over the tag: lower it to the best offer she heard, but not below cost plus
+##     the margin (BL.cost_floor) unless the piece has sat CLEAR_DAYS on the shelf ("let it go");
+##   - stale (7+ days without a sale or a mark-down): the price sheet's -10% (SA.markdown_price), again
+##     not below cost unless it has sat CLEAR_DAYS, when she says halve it.
+## She judges by what happened at the booth (walk-outs, days on the shelf), never by what a piece is
+## really worth. [{uid, id, from, to, why ("offer"|"stale"|"clear"), days}], biggest tag first.
+const CLEAR_DAYS := 14
+const CLEAR_CUT := 0.5
+
+static func markdown_plan(d: int = -1) -> Array:
+	if d < 0:
+		d = GameState.day
+	var out: Array = []
+	var hb := held_back()
+	for u in BL.booth_uids():
+		if hb.has(u):
+			continue
+		var it: Dictionary = GameState.get_item(u)
+		var tag := BL.ask_of(it)
+		var days := d - SA.shelf_day_of(it, d)
+		var floor_p := BL.cost_floor(it)
+		var clear := days >= CLEAR_DAYS
+		var to := tag
+		var why := ""
+		var offer := int(it.get("balk_offer", 0))
+		if offer > 0 and offer < tag:
+			to = offer if clear else maxi(offer, floor_p)
+			why = "clear" if clear and offer < floor_p else "offer"
+		if to >= tag and SA.is_stale(it, d):
+			if clear:
+				to = mini(SA.markdown_price(tag), BL.nice(float(tag) * CLEAR_CUT))
+				why = "clear"
+			else:
+				to = maxi(SA.markdown_price(tag), floor_p)
+				why = "stale"
+		if to < tag and to >= 1:
+			out.append({"uid": u, "id": str(it.get("id", "")), "from": tag, "to": to, "why": why, "days": days})
+	out.sort_custom(func(a, b): return int(a.from) > int(b.from))
+	return out
+
+## Applies a mark-down plan (all of it): new tags, hand-set (Monday's re-tag leaves them alone), each
+## counted as a mark-down on a stale piece the same as the price sheet's. Returns how many changed.
+static func apply_markdowns(plan: Array) -> int:
+	var n := 0
+	for p in plan:
+		var it: Dictionary = GameState.get_item(str(p.uid))
+		if it.is_empty() or BL.slot_of(str(p.uid)) < 0:
+			continue
+		var was := BL.ask_of(it)
+		var to := int(p.to)
+		if to >= was:
+			continue
+		it["ask_price"] = to
+		it.erase("tag_auto")
+		it.erase("balk_offer")
+		it.erase("balk_n")
+		SA.note_price_change(it, was, to)
+		n += 1
+	if n > 0:
+		GameState.inventory_changed.emit()
+	return n
 
 # ---------------------------------------------------------------------------------------- the log
 static func _log() -> Dictionary:

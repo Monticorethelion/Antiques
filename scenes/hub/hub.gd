@@ -458,6 +458,12 @@ func _present_events() -> void:
 			"rent_missed":
 				await VN.play("rent_scenes", "missed")
 				Toast.show_toast("Pay %s back rent by %s. A second missed rent closes the booth; four on-time weeks clear the mark." % [Palette.money_str(GameState.rent_owed), Palette.weekday(GameState.rent_grace_until)], "bad", "rent", 6.0)
+			"dot_loan":
+				# rw6: no game over in the first weeks: Dot lends what the till can't cover
+				await VN.play("rent_scenes", "loan")
+				Toast.show_toast("Dot lent you %s for the rent. Pay her back on a rent night the till covers both. Your late mark stays." % Palette.money_str(int(e.amount)), "info", "rent", 6.0)
+			"loan_repaid":
+				_quiet_toasts.append(["Paid Dot back %s. She tore up the page." % Palette.money_str(int(e.amount)), "good", "coin"])
 			"strike_cleared":
 				_quiet_toasts.append(["Four weeks on time: Dot crossed out your late mark.", "good", "rent"])
 			"arrears_paid":

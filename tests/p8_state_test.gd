@@ -35,18 +35,42 @@ func run() -> void:
 	check(GS.pay_rent_arrears(), "arrears paid")
 	eq(GS.rent_owed, 0, "nothing owed")
 
-	# second miss -> game over
+	# second miss in weeks 1-5 -> Dot's loan instead of game over (cozy rescue, RESCUE_WEEKS)
 	GS.money = 0
 	_sleep_to(22)
-	check(bool(GS.flags.get("game_over", false)), "game over on second miss")
+	check(GS.flags.get("game_over") != true, "no game over on an early second miss")
+	check(int(GS.flags.get("dot_loans", 0)) == 1, "Dot lends the rent instead")
+	eq(GS.rent_owed, 0, "the loan covers what was owed")
 
-	# grace expiry -> game over
+	# from week 6 on the old rule stands: second miss -> game over
+	GS.new_game()
+	GS.money = 100000
+	_sleep_to(6 * 7)
+	GS.money = 0
+	_sleep_to(6 * 7 + 1)
+	eq(GS.rent_strikes, 1, "week 6: first miss")
+	GS.money = 100000
+	check(GS.pay_rent_arrears(), "week 6 arrears paid")
+	GS.money = 0
+	_sleep_to(7 * 7 + 1)
+	check(GS.flags.get("game_over") == true, "game over on second miss (week 6+)")
+
+	# grace expiry: early -> Dot's loan; week 6+ -> game over
 	GS.new_game()
 	GS.money = 0
 	_sleep_to(8)
 	eq(GS.rent_strikes, 1, "first miss")
 	_sleep_to(GS.rent_grace_until + 1)
-	check(bool(GS.flags.get("game_over", false)), "game over when grace runs out unpaid")
+	check(GS.flags.get("game_over") != true, "early grace runs out: Dot's loan, no game over")
+	check(int(GS.flags.get("dot_loans", 0)) == 1, "early grace: loan taken")
+	GS.new_game()
+	GS.money = 100000
+	_sleep_to(6 * 7)
+	GS.money = 0
+	_sleep_to(6 * 7 + 1)
+	eq(GS.rent_strikes, 1, "week 6: first miss")
+	_sleep_to(GS.rent_grace_until + 1)
+	check(GS.flags.get("game_over") == true, "game over when grace runs out unpaid (week 6+)")
 
 	# a short rent night is a partial payment: the till goes down to the float, the rest is owed
 	GS.new_game()

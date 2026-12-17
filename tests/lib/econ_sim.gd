@@ -8,11 +8,17 @@ extends RefCounted
 ##   var S := preload("res://tests/lib/econ_sim.gd").new()
 ##   var r := S.play("mixed", 21, 7)   # routine, days, seed -> {money, worth, weeks: [...], hours, ...}
 ##
-## Routines (ROUTINES): the three integration players (naive, average, expert) and the guardrail set
-## (old_loop, june_only, swap_only, dot_only, mixed). "expert" and "mixed" are the same planner.
+## Routines (ROUTINES): the integration players (naive, careless, average, expert) and the guardrail set
+## (old_loop, june_only, swap_only, dot_only, mixed, mixed_racks, mixed_june_gus). "expert" and "mixed"
+## are the same planner.
 ## The eye decides how a player reads value: naive (the cheapest things), average (the notebook guide,
 ## +-30% by feel), expert (true value). Each step rolls its own dice from (seed, day, minute, step), so
 ## two routines meeting the same browser at the same hour see the same whims.
+## rw6 round 2: no perfect information outside the expert's eye for value. Nobody sees the rivals'
+## limits at Gus's auction (you bid to your own read of the doorway and can be outbid); Swapline and
+## estate haggles land anywhere between the seller's floor and the ask, and some sellers won't budge;
+## the guide eye spots about half the reproductions (FAKE_SPOT) and sometimes sends a scammer a
+## deposit (SCAM_FALL); booth haggles vary with the player (how far they push, how soon they settle).
 
 const BL := preload("res://scenes/booth/booth_logic.gd")
 const DM := preload("res://scenes/booth/dot_minder.gd")
@@ -25,7 +31,13 @@ const SData := preload("res://scenes/venues/online/swap_data.gd")
 const AuData := preload("res://scenes/venues/auction/auction_data.gd")
 const EData := preload("res://scenes/venues/estate/estate_data.gd")
 
-const ROUTINES := ["naive", "average", "expert", "old_loop", "june_only", "swap_only", "dot_only", "mixed", "planner_avg", "trip"]
+const ROUTINES := ["naive", "careless", "average", "expert", "old_loop", "june_only", "swap_only", "dot_only", "mixed",
+	"mixed_racks", "mixed_june_gus", "planner_avg", "trip"]
+## Share of reproductions each eye sees through (the thrift's clues, the seller's story): the guide eye
+## reads the clues about half the time (a careless player a quarter); the naive eye never looks.
+const FAKE_SPOT := {"naive": 0.0, "average": 0.5, "expert": 1.0}
+## Chance a scammer's too-good listing gets a deposit sent (lost: the seller never shows).
+const SCAM_FALL := {"naive": 0.7, "average": 0.3, "expert": 0.0}
 
 var rng := RandomNumberGenerator.new()
 var sim_seed := 99
@@ -40,7 +52,16 @@ var trip_cap := 9
 var max_backlog := 10
 ## Keeps a reserve of this share of the next rent when buying.
 var reserve := 0.5
-
+## Takes Dot's mark-downs off her ledger card (rw6: DM.markdown_plan, one tap).
+var reads_ledger := true
+## "" or an eye that replaces the routine's own (the guardrails run every plan with the guide eye too).
+var eye_override := ""
+## A rush shift is skipped (Dot minds instead) with fewer than this many pieces on show (planners only).
+var min_show := 0
+## -1: the eye's FAKE_SPOT; else this player's own share of reproductions seen through.
+var fake_spot := -1.0
+var scams := 0
+var outbid := 0
 # --- tallies ---------------------------------------------------------------------------------------
 var hours := {"source": 0.0, "shift": 0.0, "workshop": 0.0}
 var shift_takings := 0
@@ -49,6 +70,11 @@ var shift_sold := 0
 var shift_vis := 0
 var shift_picks := 0
 var shift_walks := 0
+## Dot's browsers and walk-outs over the run (from her ledger, read each morning).
+var dot_vis := 0
+var dot_walks := 0
+## Tags changed by Dot's mark-downs.
+var marked := 0
 var bought := 0
 var spent := 0
 var eod_stock := 0
@@ -85,13 +111,22 @@ func can_pay(p: int) -> bool:
 	return GameState.money - p >= GameState.next_rent() * reserve
 
 ## What this player thinks a piece is worth (expert: true value cleaned up; average: the guide by feel).
+## A reproduction the eye sees through is worth its fake value; one it misses reads as the real thing.
 func value_of(inst: Dictionary) -> float:
 	if eye == "expert":
 		var c: Dictionary = inst.duplicate()
 		if clean:
 			c["dirt"] = mini(int(c.get("dirt", 0)), 8)
 		return float(ItemDB.market_value(c))
+	if not bool(inst.get("authentic", true)) and spots_fake(inst):
+		return float(ItemDB.market_value(inst))
 	return float(BL.known_value(inst).value) * rng.randf_range(0.75, 1.3)
+
+## Whether this eye sees through this reproduction (the same answer every time it looks at the piece).
+func spots_fake(inst: Dictionary) -> bool:
+	var h := absi(hash("%d|fake|%s|%s" % [sim_seed, str(inst.get("uid", "")), str(inst.get("id", ""))])) % 1000
+	var p := float(FAKE_SPOT.get(eye, 0.5)) if fake_spot < 0.0 else fake_spot
+	return float(h) < p * 1000.0
 
 func take_home(inst0: Dictionary, paid: int, why: String) -> void:
 	GameState.spend(paid, why)
@@ -178,9 +213,21 @@ func swapline(cap: int = -1) -> void:
 	for l in SData.listings(GameState.day):
 		if n >= (trip_cap if cap < 0 else cap):
 			break
-		if str(l.persona) == "scammer" or bought_keys.has("s:" + str(l.id)):
+		if bought_keys.has("s:" + str(l.id)):
 			continue
-		var pay := int(lerpf(SData.floor_price(l), int(l.price), 0.3))
+		if str(l.persona) == "scammer":
+			# too good to be true: the guide eye sometimes sends the deposit anyway (and never sees the piece)
+			bought_keys["s:" + str(l.id)] = true
+			var dep := SData.deposit_for(l)
+			if rng.randf() < float(SCAM_FALL.get(eye, 0.3)) and value_of(l.inst) >= float(l.price) * 1.3 and can_pay(dep):
+				GameState.spend(dep, "Swapline deposit")
+				spent += dep
+				scams += 1
+				go(SData.PICKUP_MIN, "source")
+			continue
+		# the haggle lands somewhere between the seller's floor and the ask; a firm seller won't budge
+		var firm := str(l.persona) in ["savvy", "sentimental"] and rng.randf() < 0.3
+		var pay := int(l.price) if firm else int(lerpf(SData.floor_price(l), int(l.price), haggle_frac()))
 		var v := value_of(l.inst)
 		if v < pay * 1.3 or not can_pay(pay):
 			continue
@@ -191,7 +238,8 @@ func swapline(cap: int = -1) -> void:
 		take_home(l.inst, pay, "Swapline pickup")
 		n += 1
 
-## Gus's storage auction (Wed, Sat): one unit, when the read of the doorway says it pays.
+## Gus's storage auction (Wed, Sat): bids on units in turn up to its own read of the doorway (it can't
+## see how far the rivals will go), and takes home the first unit it wins.
 func auction() -> void:
 	dice("auction")
 	GameState.begin_trip("auction")
@@ -201,14 +249,20 @@ func auction() -> void:
 	var day_d: Dictionary = AuData.make_day(GameState.day)
 	for u in day_d.units:
 		var tv := float(u.get("visible_value", u.true_value))
+		# your read of the doorway, and how far you'll go on it
+		var guess := tv * (rng.randf_range(0.85, 1.15) if eye == "expert" else rng.randf_range(0.6, 1.4))
+		var my_max := guess * (0.62 if eye == "expert" else rng.randf_range(0.5, 0.72))
+		# the room: each rival bids to their own read (hidden from you)
 		var top := 0.0
 		for id in day_d.rivals:
 			var rd: Dictionary = AuData.RIVALS[id]
 			var like := 1.15 if (rd.likes as Array).has(u.theme) else 0.85
 			top = maxf(top, minf(tv * rng.randf_range(0.38, 0.64) * like, float(rd.budget)))
 		var win := AuData.nice(top) + AuData.increment(AuData.nice(top))
-		var guess := tv * rng.randf_range(0.8, 1.2)
-		if win > guess * 0.65 or not can_pay(win):
+		if float(win) > my_max:
+			outbid += 1
+			continue
+		if not can_pay(win):
 			continue
 		GameState.spend(win, "Won a storage unit")
 		spent += win
@@ -244,8 +298,17 @@ func estate() -> void:
 	var basket: Array = []
 	for c in cands.slice(0, trip_cap + 1):
 		basket.append(c[1])
+	# Marisol meets you somewhere between her floor and the ask, unless she's holding firm today
+	var firm := rng.randf() < 0.15
+	var frac := haggle_frac()
 	while not basket.is_empty():
-		var pay := int(lerpf(EData.basket_floor(basket), EData.basket_ask(basket), 0.3))
+		var pay := EData.basket_ask(basket) if firm else int(lerpf(EData.basket_floor(basket), EData.basket_ask(basket), frac))
+		var worth := 0.0
+		for e in basket:
+			worth += value_of(e.inst)
+		if worth < float(pay) * 1.3:
+			basket.pop_back()
+			continue
 		if can_pay(pay):
 			var tot := 0
 			for e in basket:
@@ -260,6 +323,15 @@ func estate() -> void:
 				bought += 1
 			break
 		basket.pop_back()
+
+## Where a buying haggle lands between the seller's floor (0) and the ask (1) for this player.
+func haggle_frac() -> float:
+	match eye:
+		"expert":
+			return rng.randf_range(0.1, 0.5)
+		"naive":
+			return rng.randf_range(0.6, 1.0)
+	return rng.randf_range(0.2, 0.85)
 
 ## The second trip of a planner's day: wherever the stock is fresh today (not `skip`).
 func fresh_outing(skip: String) -> String:
@@ -338,17 +410,9 @@ func shift() -> void:
 		shift_picks += 1
 		var it := GameState.get_item(u)
 		var neg := BL.neg_start(str(cid), it, ap, rng)
-		var price := 0
-		if str(neg.state) == "instant":
-			price = int(neg.offer)
-		elif int(neg.offer) >= int(neg.ask) * 0.85:
-			price = int(neg.offer)
-		else:
-			var r := BL.neg_counter(neg, BL.round_offer(lerpf(float(neg.offer), float(neg.ask), 0.6)), rng)
-			if str(r.result) != "walk":
-				price = int(r.offer)
-			else:
-				shift_walks += 1
+		var price := haggle(neg)
+		if price <= 0:
+			shift_walks += 1
 		if price > 0:
 			var src := str(it.get("sim_src", it.get("source", "?")))
 			if not by_src.has(src):
@@ -364,30 +428,68 @@ func shift() -> void:
 	if DM.is_on():
 		DM.state()["upto"] = clampi(GameState.minute, GameState.DAY_START, GameState.DAY_END)
 
+## A booth haggle the way this player haggles: settles once the offer is close enough to the tag (the
+## expert at 85%, the guide eye somewhere from 72 to 92%, the naive player at 60%), otherwise counters
+## part of the way to the tag (once; the guide eye sometimes twice) and takes their counter or final
+## offer. Returns the price, or 0 if they walked.
+func haggle(neg: Dictionary) -> int:
+	if str(neg.state) == "instant":
+		return int(neg.offer)
+	var ask := float(neg.ask)
+	var take_at := 0.85
+	var pushes := 1
+	match eye:
+		"naive":
+			take_at = 0.6
+		"average":
+			take_at = rng.randf_range(0.72, 0.92)
+			pushes = 2 if rng.randf() < 0.4 else 1
+	for k in pushes:
+		if float(neg.offer) >= ask * take_at:
+			return int(neg.offer)
+		var frac := 0.6
+		match eye:
+			"naive":
+				frac = rng.randf_range(0.25, 0.5)
+			"average":
+				frac = rng.randf_range(0.3, 0.95)
+			_:
+				frac = rng.randf_range(0.55, 0.65)
+		var c := BL.round_offer(lerpf(float(neg.offer), ask, frac))
+		if c <= int(neg.offer):
+			return int(neg.offer)
+		var r := BL.neg_counter(neg, c, rng)
+		match str(r.result):
+			"accept":
+				return c
+			"walk":
+				return 0
+			"final":
+				return int(r.offer)
+	return int(neg.offer)
+
 ## A shift at `at` (minutes) if the day still has it.
 func rush(at: int) -> void:
 	wait_until(at)
 	if GameState.minute + 60 > GameState.DAY_END:
 		return
 	stock()
+	# a planner doesn't stand behind a near-empty booth: with only a few pieces out, Dot minds it
+	if BL.booth_uids().size() < min_show:
+		return
 	shift()
 
 ## The morning read of Dot's "While you were out" card: the average and the expert take her "Lower to
 ## $X" on a balked piece when it still covers what they paid (the naive player never reads it).
+## rw6: the card also carries her mark-down plan (balked pieces to what folks offered, stale ones -10%,
+## two weeks on the shelf: let it go); a player who reads her card takes it in one tap.
 func read_ledger() -> void:
 	var lg := DM.take_log()
-	if eye == "naive" or lg.is_empty():
+	dot_vis += int(lg.get("visitors", 0))
+	dot_walks += (lg.get("walkouts", []) as Array).size()
+	if eye == "naive" or not reads_ledger or not DM.is_on():
 		return
-	for wk in lg.get("walkouts", []):
-		var it := GameState.get_item(str(wk.get("uid", "")))
-		if it.is_empty() or BL.slot_of(str(it.uid)) < 0:
-			continue
-		var x := int(wk.get("offer", 0))
-		if x >= int(it.get("paid", 0)) and x < BL.ask_of(it):
-			var was := BL.ask_of(it)
-			it["ask_price"] = x
-			it.erase("tag_auto")
-			SA.note_price_change(it, was, x)
+	marked += DM.apply_markdowns(DM.markdown_plan())
 
 func close_shop() -> void:
 	eod_stock += BL.booth_uids().size()
@@ -407,6 +509,18 @@ func day_plan() -> void:
 			stock()
 			shift()
 			close_shop()
+		"careless":
+			# careless but trying: fills the booth and cleans, but never reads the map or Dot's card. The
+			# thrift every morning (picked over or not), then two shifts straight after, whatever the hour;
+			# says yes when Dot offers to mind the booth (and leaves her card at "Thanks, Dot")
+			thrift(false)
+			workshop()
+			stock()
+			shift()
+			stock()
+			shift()
+			close_shop()
+			stock()
 		"average":
 			# some timing: the thrift unless the map says it's picked over (then the phone), June on her
 			# new-stock Monday, lunch and after-work shifts; leaves Dot in charge when she offers
@@ -420,6 +534,11 @@ func day_plan() -> void:
 			rush(12 * 60)
 			rush(17 * 60)
 			close_shop()
+			# a look at the phone's evening batch on the way home; what it finds goes out tonight for Dot
+			if not full():
+				wait_until(VR.WAVE_EVENING + 120)
+				swapline(3)
+			stock()
 		"old_loop":
 			# the pre-rework habit: thrift every morning, then back-to-back shifts until closing
 			thrift(false)
@@ -457,6 +576,52 @@ func day_plan() -> void:
 			workshop()
 			stock()
 			close_shop()
+		"mixed_racks":
+			# another planner, no dealers: the thrift on a floor worth walking (rack days Tue / Fri, spaced
+			# trips), else the phone; the lunch rush; the afternoon at Marisol's estate sale (Fri, Sat) or a
+			# look at the phone; the after-work rush, the evening batch. Dot minds the rest
+			chores(true, true)
+			if not thrift():
+				swapline()
+			workshop()
+			rush(12 * 60)
+			if GameState.venue_open("estate"):
+				estate()
+			else:
+				swapline()
+			workshop()
+			rush(17 * 60)
+			close_shop()
+			if not full():
+				wait_until(VR.WAVE_EVENING + 120)
+				swapline(3)
+			stock()
+		"mixed_june_gus":
+			# and another, no thrift: June's (Mon new stock, Thu top-up) in the morning, else the phone; the
+			# lunch rush; Gus's auction in the afternoon (Wed, Sat), else June's again for what's left (or the
+			# phone); the after-work rush, the evening batch. Dot minds the rest
+			chores(true, true)
+			var am := "online"
+			if wd == 0 or wd == AntData.TOPUP_WEEKDAY:
+				antique()
+				am = "antique"
+			else:
+				swapline()
+			workshop()
+			rush(12 * 60)
+			if GameState.venue_open("auction"):
+				auction()
+			elif am != "antique" and (wd == 1 or wd == 4):
+				antique(4)
+			else:
+				swapline()
+			workshop()
+			rush(17 * 60)
+			close_shop()
+			if not full():
+				wait_until(VR.WAVE_EVENING + 120)
+				swapline(3)
+			stock()
 		"trip":
 			# rw2's "one shift + a second buying trip": the thrift (or June's on a picked-over morning), the
 			# lunch hours on a second trip where it's fresh, the after-work rush, the evening batch
@@ -501,10 +666,25 @@ func configure(r: String) -> void:
 	thrift_cap = 8
 	trip_cap = 9
 	max_backlog = 10
+	reads_ledger = true
+	reserve = 0.5
+	fake_spot = -1.0
+	min_show = 5 if r in ["expert", "mixed", "mixed_racks", "mixed_june_gus", "planner_avg"] else 0
 	match r:
 		"naive":
 			eye = "naive"
 			clean = false
+			reads_ledger = false
+			# spends what's in the till: no reserve kept back for the rent
+			reserve = 0.0
+		"careless":
+			eye = "average"
+			# skims the clue sheets
+			fake_spot = 0.25
+			thrift_cap = 5
+			trip_cap = 4
+			max_backlog = 14
+			reads_ledger = false
 		"average":
 			eye = "average"
 			thrift_cap = 5
@@ -512,6 +692,8 @@ func configure(r: String) -> void:
 			max_backlog = 14
 		"planner_avg":
 			eye = "average"
+	if eye_override != "":
+		eye = eye_override
 
 ## -1: the routine decides whether Dot minds the booth (dot_for); 0: never; 1: always.
 var dot_override := -1
@@ -519,7 +701,7 @@ var dot_override := -1
 func dot_for(r: String) -> bool:
 	if dot_override >= 0:
 		return dot_override == 1
-	return r in ["average", "june_only", "swap_only", "dot_only", "mixed", "expert", "planner_avg", "trip"]
+	return r in ["careless", "average", "june_only", "swap_only", "dot_only", "mixed", "mixed_racks", "mixed_june_gus", "expert", "planner_avg", "trip"]
 
 ## Plays routine `r` for `days` from a new game. Returns the end state and a row per week.
 func play(r: String, days: int, seed_i: int = 99) -> Dictionary:
@@ -535,6 +717,11 @@ func play(r: String, days: int, seed_i: int = 99) -> Dictionary:
 	shift_vis = 0
 	shift_picks = 0
 	shift_walks = 0
+	dot_vis = 0
+	dot_walks = 0
+	marked = 0
+	scams = 0
+	outbid = 0
 	bought = 0
 	spent = 0
 	eod_stock = 0
@@ -564,6 +751,7 @@ func _week_row(w: int) -> void:
 	var m := _mark()
 	weeks.append({"week": w, "money": GameState.money, "worth": GameState.book_worth(), "rent": GameState.rent_for_week(w),
 		"strikes": GameState.rent_strikes, "over": GameState.flag("game_over") == true, "rep": GameState.reputation,
+		"loan": int(GameState.flags.get("dot_loan", 0)), "loans": int(GameState.flags.get("dot_loans", 0)),
 		"shift": int(m.shift) - int(_week_mark.shift), "dot": int(m.dot) - int(_week_mark.dot),
 		"sold": int(m.sold) - int(_week_mark.sold), "vis": int(m.vis) - int(_week_mark.vis), "picks": int(m.picks) - int(_week_mark.picks), "dot_n": int(m.dot_n) - int(_week_mark.dot_n),
 		"bought": int(m.bought) - int(_week_mark.bought), "hours": float(m.hours) - float(_week_mark.hours),
@@ -580,7 +768,14 @@ func result() -> Dictionary:
 		"source_h": float(hours.source), "shift": shift_takings, "sold": shift_sold, "vis": shift_vis, "picks": shift_picks, "walks": shift_walks, "bought": bought, "spent": spent,
 		"dot": int(GameState.stats.get("dot_takings", 0)), "dot_n": int(GameState.stats.get("dot_sales", 0)),
 		"cut": int(GameState.stats.get("dot_cut", 0)), "eod": float(eod_stock) / maxf(1.0, float(eod_days)),
-		"inv": GameState.inventory.size(), "rep": GameState.reputation, "day": GameState.day}
+		"inv": GameState.inventory.size(), "rep": GameState.reputation, "day": GameState.day,
+		"dot_vis": dot_vis, "dot_walks": dot_walks, "marked": marked, "scams": scams, "outbid": outbid,
+		"loan": int(GameState.flags.get("dot_loan", 0)), "loans": int(GameState.flags.get("dot_loans", 0)),
+		"dot_share": dot_share_of(int(GameState.stats.get("dot_sales", 0)), shift_sold)}
+
+## Dot's share of the pieces sold (hers over hers + your shifts').
+static func dot_share_of(dot_n: int, sold: int) -> float:
+	return float(dot_n) / maxf(1.0, float(dot_n + sold))
 
 ## Book worth gained per active hour (worth over the $400 start, the starter stock counted at nothing).
 static func per_hour(r: Dictionary) -> float:
@@ -592,5 +787,5 @@ static func table(r: Dictionary) -> String:
 	for w in r.weeks:
 		out.append("  %2d  %4d  %5d  %5d   %5d  %3d/%3d/%3d  %5d  %3d    %3d    %4.1f    %3d   %4.1f  %3d  %d%s" % [int(w.week), int(w.rent),
 			int(w.money), int(w.worth), int(w.shift), int(w.sold), int(w.picks), int(w.vis), int(w.dot), int(w.dot_n), int(w.bought), float(w.eod), int(w.stock),
-			float(w.hours), int(w.rep), int(w.strikes), " GAME OVER" if bool(w.over) else ""])
+			float(w.hours), int(w.rep), int(w.strikes), (" GAME OVER" if bool(w.over) else "") + ((" (Dot's loan $%d)" % int(w.loan)) if int(w.get("loan", 0)) > 0 else "")])
 	return "\n".join(out)

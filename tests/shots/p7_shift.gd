@@ -35,8 +35,16 @@ func _stage(insts: Array, pick_for := "") -> void:
 		b.forced_picks[pick_for] = str(insts[0].uid)
 	b._refresh_all(true)
 	var keep := 0
+	# set pieces stay in the stockroom: a staged piece plus a dressed one would make a part-set offer
+	# that hijacks the scene being shot
+	var set_ids := {}
+	for sid in ItemDB.sets():
+		for pc in ItemDB.get_set(str(sid)).get("pieces", []):
+			set_ids[str(pc)] = true
 	for it in GameState.inventory:
 		if BL.slot_of(str(it.uid)) >= 0 or BL.is_listed(str(it.uid)):
+			continue
+		if set_ids.has(str(it.id)):
 			continue
 		var j := BL.best_free_slot(it)
 		if j >= 0 and keep < 9:
