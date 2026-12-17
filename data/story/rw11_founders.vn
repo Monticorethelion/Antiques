@@ -1,0 +1,118 @@
+# rw11: Founders' Day and the Larkspur case by the Nest's front door (scenes/hub/founders_day.gd).
+# notice: Dot's word on the Wednesday before the first Founders' Day (later years: a toast).
+# day: the day itself, after the case card. Flags set by FD.hold: fd_lark (Larkspur pieces in the case),
+#   fd_show (showcase pieces / sets), fd_fine, fd_set, fd_year, fd_pts.
+# whole_offer / whole_auto: the whole set on show (Landmark's exhibition), a weekend after it's complete,
+#   or on the season's end morning if it was made whole on the last day. The choice sets fd_whole_yes.
+
+label notice
+bg mall_interior 0.9
+show dot smile left
+dot: Look what the council sent round. FOUNDERS' DAY, this Sunday. Larkspur Falls turns a hundred and ninety-something. Nobody's sure. The plaque on the bridge disagrees with the one at the library.
+dot[thinking]: The whole town walks Main Street, and every shop's asked to put something on show. We've got the glass case by the front door. Rosalind kept umbrellas in it.
+show benny smile right
+benny: Put the Larkspur in it! Whatever you've got. And your best finds beside it. People will come to see a case. Nobody comes to see umbrellas.
+dot: He's right, for once. A good showing and the town talks. Talk is how a mall gets its name back.
+call check_pieces
+if flag:larkspur_count>=3 -> notice_many
+dot[smile]: Whatever Larkspur you've got by Sunday goes in. If there are gaps, well. Gaps tell a story too.
+jump notice_end
+label notice_many
+dot[laugh]: Three pieces or more in one case? Folks will drive in for that. The Gazette might even send somebody with a camera.
+label notice_end
+benny[laugh]: I'll make a sign. A tasteful sign. Mostly tasteful.
+end
+
+label day
+bg mall_exterior 1.0
+"Founders' Day. Bunting across Main Street, a brass band that knows four songs, and by ten o'clock, a line at the Nest's front door."
+show dot smile left
+show benny laugh right
+benny: There's a line. Dot. There's a LINE. For a mall!
+dot[smile]: Don't jinx it, Benedict. Doors, kiddo.
+bg mall_interior 0.9
+hide benny
+if flag:fd_lark>=5 -> day_whole
+if flag:fd_lark>=3 -> day_many
+if flag:fd_lark>=1 -> day_few
+jump day_none
+
+label day_whole
+"All five Larkspur pieces stand in the case by the door. People go quiet when they reach it."
+show marisol smile right
+marisol: My abuela always said that set was meant to stay apart. I'll have to tell her she was wrong. She'd like that, actually.
+jump day_show
+
+label day_many
+"The Larkspur pieces stand together in the case by the door, painted larkspurs on cream, an empty velvet place for each one still missing."
+show june smile right
+june: I came to see if it was true. It's true. I haven't seen this much of Agnes Thorne's work in one place in my life.
+june[thinking]: Don't let it go to your head, dear. Let it go to your prices.
+jump day_show
+
+label day_few
+"Your Larkspur stands in the case by the door, with an empty velvet place for each piece still missing."
+show ike smile right
+ike: Folks keep asking what goes in the empty spots. That's a good question to have folks asking.
+jump day_show
+
+label day_none
+"There's no Larkspur in the case this year: just a hand-lettered card, STILL LOOKING, and a sketch of the set copied out of Rosalind's notebook."
+show ike thinking right
+ike: Empty case, and folks still stop to read the card. People like a story. You've got one.
+
+label day_show
+if flag:fd_show>=1 -> day_showcase
+jump day_gus
+label day_showcase
+dot[laugh]: And your showcase is earning its keep. Somebody's asked about every piece in it. Twice.
+
+label day_gus
+hide all
+show dot smile left
+show gus laugh right
+gus: Ladies and gentlemen, the Magpie's Nest! Free admission, no reserve, everything's for looking at! Kidding. Some of it's for buying.
+hide gus
+show vivian thinking right
+vivian: I came to see the case. Professional curiosity, nothing more.
+if flag:fd_lark>=3 -> viv_many
+vivian[smile]: A brave showing, darling. Empty velvet is very honest. It suits you.
+jump day_end
+label viv_many
+vivian[smile]: Very well done. I'd have lit it from the left. Don't tell anyone I said so.
+label day_end
+hide vivian
+dot[smile]: Half the town came through our doors today. Every one of them goes home and tells somebody. That's how it starts.
+end
+
+label whole_offer
+bg mall_interior 0.9
+show dot smile left
+dot: All five, kiddo. Teapot, creamer, sugar bowl, cake stand, vase. In your stockroom, wrapped in newspaper like they're nothing.
+dot[thinking]: It's the weekend. The town's out. I could have the case by the front door cleared in ten minutes.
+choice "Put the whole Larkspur set on show today?"
+  "Open the case. All five, together." -> whole_yes  [set flag:fd_whole_yes=1]
+  "Not this weekend." -> whole_no
+label whole_no
+dot: Next weekend, then. They've waited since 1927. They'll wait a few more days.
+end
+label whole_yes
+dot[laugh]: Ten minutes. Make it five.
+jump whole_show
+
+label whole_auto
+bg mall_interior 0.9
+show dot smile left
+dot: I didn't wait for a weekend. Came in at six, cleared the case, put them in. All five. Don't you dare tell me to take them out.
+
+label whole_show
+"Teapot, creamer, sugar bowl, cake stand, vase. Agnes Thorne's larkspurs, together in one case for the first time since 1927."
+show marisol smile right
+marisol: There's an old man outside who says he hasn't seen all five since he was a boy. Mr. Abernathy. He's crying a little. So am I.
+hide marisol
+show vivian smile right
+vivian: I came. Obviously I came.
+vivian[thinking]: She'd have liked the light in here. Agnes, I mean. She always painted by a window.
+hide vivian
+dot[smile]: Word'll be round the county by Monday. You watch.
+end

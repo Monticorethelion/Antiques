@@ -79,6 +79,10 @@ func _ready() -> void:
 	_build_logo()
 	_build_menu()
 	_intro()
+	# rw11: "Start over" on the season's end card comes here to sign a new bequest
+	if Router.current_key == "title" and bool(Router.params.get("new_game", false)):
+		Router.params = {}
+		open_name_entry.call_deferred()
 
 func _tex_rect(t: Texture2D) -> TextureRect:
 	var tr := TextureRect.new()

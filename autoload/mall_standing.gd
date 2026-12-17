@@ -55,9 +55,14 @@ const DEST := 70
 const DEST_ALT := 95
 const LANDMARK := 110
 const DEST_MIN_PIECES := 3
-## TODO(step 11): once Founders' Day exists, set this false: Destination then needs an exhibition.
-const DEST_ALT_ON := true
+## Step 11: Founders' Day exists (scenes/hub/founders_day.gd), so Destination needs an exhibition; the
+## pre-step-11 route (DEST_ALT points, no exhibition) is off. (Kept as a switch for the sims.)
+const DEST_ALT_ON := false
 const FULL_SET_KEY := "full_set"
+## Step 11: Founders' Day, the Sunday of week 11, and every 84 days after in continue mode (the next
+## year's). founders_day.gd owns the day; the standing only names it in what the next tier needs.
+const FOUNDERS_FIRST := 77
+const FOUNDERS_EVERY := 84
 
 const PIECE_HELD := 18
 const PIECE_GONE := 9
@@ -268,8 +273,10 @@ static func next_hint() -> String:
 		return "%s needs %s in hand" % [str(ng.name), ("%d Larkspur pieces" % DEST_MIN_PIECES) if int(ng.tier) == 2 else "the whole Larkspur set"]
 	if left > 0:
 		return "%d to %s" % [left, str(ng.name)]
-	if int(ng.tier) == 3 or (not DEST_ALT_ON and not has_exhibit()):
-		return "%s needs an exhibition" % str(ng.name)
+	if int(ng.tier) == 3:
+		return "%s needs the whole set on show" % str(ng.name)
+	if not DEST_ALT_ON and not has_exhibit():
+		return "%s needs an exhibition: Founders' Day, %s" % [str(ng.name), founders_when()]
 	return "%s by morning" % str(ng.name)
 
 static func tier() -> int:
@@ -390,7 +397,7 @@ static func next_goal() -> Dictionary:
 			if p < goal:
 				needs.append("%d more points" % (goal - p))
 			if not DEST_ALT_ON and not has_exhibit():
-				needs.append("an exhibition at the mall")
+				needs.append("an exhibition at the mall: Founders' Day, %s" % founders_when())
 		3:
 			goal = LANDMARK
 			if pieces_held() < 5:
@@ -410,6 +417,20 @@ static func add_standing(kind: String, n: int, key := "") -> void:
 	d.extra[key] = maxi(int(d.extra.get(key, 0)), n)
 	if kind.begins_with("exhibit") and not d.exhibits.has(key):
 		d.exhibits[key] = GameState.day
+
+## The next Founders' Day (step 11), in words: "Sunday, day 77" / "today".
+static func founders_next(d := -1) -> int:
+	if d < 0:
+		d = GameState.day
+	if d <= FOUNDERS_FIRST:
+		return FOUNDERS_FIRST
+	return FOUNDERS_FIRST + ((d - FOUNDERS_FIRST - 1) / FOUNDERS_EVERY + 1) * FOUNDERS_EVERY
+
+static func founders_when() -> String:
+	var fd := founders_next()
+	if fd == GameState.day:
+		return "today"
+	return "%s, day %d" % [Palette.weekday(fd), fd]
 
 # =============================================================================================
 # Scenes

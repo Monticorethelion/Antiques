@@ -258,6 +258,8 @@ func _states() -> void:
 	GameState.stats["best_rep"] = 90
 	GameState.stats["sold_total"] = 26000
 	GameState.customers["mabel"] = {"purchases": 5, "regular": true, "request": null, "requests_done": 3}
+	# (step 11: Destination needs an exhibition: a Founders' Day showing)
+	GameState.add_standing("exhibit", 12, "founders_1")
 	GameState.day = 46
 	await _tier_morning(2, true)
 	await _pearl_ledger()

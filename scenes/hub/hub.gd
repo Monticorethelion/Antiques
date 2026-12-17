@@ -25,6 +25,9 @@ const TrendChip := preload("res://scenes/hub/trend_chip.gd")
 const RumourCard := preload("res://scenes/hub/rumour_card.gd")
 const StandingScenes := preload("res://scenes/hub/standing_scenes.gd")
 const StandingChip := preload("res://scenes/hub/standing_chip.gd")
+const FD := preload("res://scenes/hub/founders_day.gd")
+const SE := preload("res://scenes/hub/season_end.gd")
+const MSRef := preload("res://autoload/mall_standing.gd")
 
 const MAP_SIZE := Vector2(1280, 720) * HV.MAP_SCALE
 
@@ -424,7 +427,7 @@ func _enter_flow() -> void:
 	busy = true
 	await get_tree().create_timer(0.35).timeout
 	await _present_events()
-	if GameState.flag("game_over"):
+	if GameState.flag("game_over") or _leaving:
 		return
 	for b in SD.morning_beats():
 		if await _play_beat(b, 0, str(b.get("when", "")) == "arrival"):
@@ -441,6 +444,13 @@ func _enter_flow() -> void:
 		# rw10 round 2: what moved the mall's name overnight (the card says it on a tier morning)
 		Toast.show_toast(_standing_news, "good" if _standing_delta > 0 else "info", "sparkle", 5.0, "standing_news")
 	_standing_news = ""
+	# rw11: Founders' Day (the case by the door), Dot's weekend offer to show the whole set, the late
+	# "set is whole" epilogue, or the notice of Founders' Day: one at most, and the Gazette waits
+	if await _founders_flow():
+		tier_morning = true
+		_refresh_all()
+		if _leaving:
+			return
 	# rw4: Monday's Gazette: this week's hot and cold categories (once a week, from week 2), with the
 	# re-tag offer; from Thursday, word about next week's hot category (once a week). Round 2: not on a
 	# morning the standing's scene played (one big moment a morning): they wait for the next hub entry.
@@ -508,8 +518,7 @@ func _present_events() -> void:
 				await _end_run("game_over")
 				return
 			"season_end":
-				await VN.play("ending")
-				await _end_run("season")
+				await _season_end()
 				return
 	# the morning autosave kept these events in case the app died; now they've been seen
 	if not evs.is_empty() and GameState.autosave_enabled and not GameState.flag("game_over"):
@@ -527,12 +536,55 @@ func _present_call() -> void:
 	_refresh_all()
 
 var skip_call := false
+var _leaving := false   # rw11: the end card sent us to the title (Start over)
+
+## rw11: Founders' Day and the whole set at the hub (scenes/hub/founders_day.gd). True when one played.
+func _founders_flow() -> bool:
+	if GameState.flag("game_over"):
+		return false
+	if FD.late_due():
+		await FD.play_late()
+		await _end_run("late")
+		return true
+	if FD.due_today():
+		await FD.present_day()
+		return true
+	if GameState.minutes_left_today() <= 0:
+		return false
+	if FD.whole_due():
+		await FD.present_whole(false)
+		return true
+	if FD.notice_due():
+		await FD.present_notice()
+		return true
+	return false
+
+## rw11: the season's end (season_end.gd): a whole set not yet shown goes in the case, the standing's
+## scenes catch up, then the epilogue by pieces, finale and the mall's tier, then Continue or Start over.
+func _season_end() -> void:
+	if FD.whole_ready():
+		await FD.present_whole(true)
+	MSRef.refresh()
+	while MSRef.scene_due() > 0:
+		await StandingScenes.present_if_due()
+	SE.prepare()
+	await VN.play("ending")
+	await _end_run("season")
 
 func _end_run(kind: String) -> void:
 	var verdict := ""
-	if kind == "season":
+	if kind == "season" or kind == "late":
 		verdict = str(GameState.flag("ending_verdict") if GameState.flag("ending_verdict") != null else "")
 	var r := await EndCard.present(kind, verdict)
+	if r == "start_over":
+		var ok: bool = await ConfirmDialog.ask("Start over?", "A new season from day one, with a new bequest to sign. This booth, its stock and its story are left behind.", "Start over", "Keep this booth", "rose")
+		if not ok:
+			await _end_run(kind)
+			return
+		SE.start_over()
+		_leaving = true
+		Router.goto("title", {"new_game": true})
+		return
 	match r:
 		"load", "load_rent", "load_auto":
 			var slot := GameState.RENT_DAY_SLOT if r == "load_rent" else GameState.MORNING_SLOT
@@ -546,7 +598,9 @@ func _end_run(kind: String) -> void:
 			else:
 				Router.goto("title")
 		"continue":
-			GameState.set_flag("free_play")
+			SE.continue_year()
+			if GameState.autosave_enabled:
+				GameState.save_game(0)
 			_refresh_all()
 		_:
 			Router.goto("title")
