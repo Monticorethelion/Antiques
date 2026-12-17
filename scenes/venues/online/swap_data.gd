@@ -106,7 +106,8 @@ static func listings(day: int) -> Array:
 				var flat: float = {"s": 15.0, "m": 35.0, "l": 70.0}.get(str(ItemDB.get_def(str(inst.id)).get("size", "m")), 30.0)
 				price = Kit.nice(flat * rng.randf_range(0.6, 1.6) + mv * rng.randf_range(0.05, 0.2))
 			"savvy":
-				price = Kit.nice(mv * rng.randf_range(0.95, 1.2))
+				# rw4: savvy sellers follow the market (a share of this week's trend)
+				price = Kit.nice(mv * rng.randf_range(0.95, 1.2) * ItemDB.trend_factor(inst, "buy"))
 			"flaky":
 				price = Kit.nice(mv * rng.randf_range(0.55, 0.85))
 			"scammer":

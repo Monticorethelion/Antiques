@@ -494,9 +494,14 @@ static func cost_floor(inst: Dictionary) -> int:
 	return maxi(paid + 1, nice(float(paid) * COST_MARGIN))
 
 ## The tag a piece gets when it's put out without one (Fill the shelves, drag from the stockroom):
-## what you think it's worth, but never less than cost plus a margin.
+## what you think it's worth, moved with this week's market trend (rw4), but never less than cost plus
+## a margin.
 static func default_ask(inst: Dictionary) -> int:
-	return maxi(int(known_value(inst).value), cost_floor(inst))
+	var kv := int(known_value(inst).value)
+	var f := ItemDB.trend_factor(inst)
+	if not is_equal_approx(f, 1.0):
+		kv = maxi(1, nice(float(kv) * f))
+	return maxi(kv, cost_floor(inst))
 
 ## Notebook hint for the price sheet: {low, high, n, last_booth}
 static func seen_hint(id: String) -> Dictionary:
@@ -540,7 +545,8 @@ static func appeal() -> Dictionary:
 		if dv > wd:
 			wd = dv
 			worst_dirty = str(def.get("name", ""))
-		var mv := float(maxi(1, ItemDB.market_value(it)))
+		# rw4: a fair tag is fair by this week's market (a hot piece can carry a higher tag)
+		var mv := float(maxi(1, ItemDB.street_value(it)))
 		var r := float(ask_of(it)) / mv
 		var f := 1.0 if r <= 1.12 else clampf(1.0 - (r - 1.12) / 0.9, 0.0, 1.0)
 		fair += f
@@ -678,7 +684,8 @@ static func style_matches(cid: String, inst: Dictionary) -> int:
 static func valuation(cid: String, inst: Dictionary, appeal_score: int) -> Dictionary:
 	var d := cdef(cid)
 	var def: Dictionary = ItemDB.get_def(str(inst.get("id", "")))
-	var mv := float(maxi(1, ItemDB.market_value(inst)))
+	# rw4: what people pay follows this week's market (the Gazette's hot and cold categories)
+	var mv := float(maxi(1, ItemDB.street_value(inst)))
 	var v := mv
 	var interest := 0.35
 	var notes: Array = []
@@ -766,6 +773,8 @@ static func pick_item(cid: String, rng: RandomNumberGenerator, appeal_score: int
 		var ask := float(ask_of(it))
 		# rw3: a new arrival catches the eye (a regular's most of all); a stale piece gets passed over
 		var w: float = val.interest * float(stock_age().eye(it, regular))
+		# rw4: this week's hot category draws the eye; the cold one gets passed over a little
+		w *= ItemDB.trend_factor(it, "eye")
 		var ratio := ask / float(maxi(1, val.max))
 		if ratio > 1.9:
 			w *= 0.15

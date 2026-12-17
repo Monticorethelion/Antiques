@@ -1,0 +1,102 @@
+{
+  "_comment": "Rework step 4: weekly market trends (scenes/hub/market_trends.gd). Each Monday the Larkspur Falls Gazette's market column names one category UP and one DOWN, with a reason from these lists. 'icon' is the catalogue piece drawn for the category on the card, the hub chip and the notebook. 'forced' lets the story fix a week's trend: {\"<week>\": {\"up\": cat, \"down\": cat, \"up_reason\": i, \"down_reason\": i}} (any key may be left out); GameState.flags.trend_force does the same at run time.",
+  "icons": {
+    "furniture": "rocking_chair", "art": "river_landscape", "glass_ceramics": "hollis_bluebird_teacup",
+    "trinkets": "music_box", "jewelry": "cameo_pendant", "clothing": "cloche_hat", "toys": "tin_robot",
+    "books_paper": "merriweather_vol1", "clocks_tech": "mantel_clock", "kitchenware": "enamel_coffee_pot",
+    "tools_signs": "crestline_oil_sign"
+  },
+  "up": {
+    "furniture": [
+      {"head": "Young families move onto Orchard Hill", "text": "Three couples closed on old houses up the hill this month. Empty rooms need chairs and tables, and they'd rather have solid old wood."},
+      {"head": "Home makeover show films in Ashby", "text": "Since the TV crew came through, everyone wants a 'statement piece' by the fireplace."}
+    ],
+    "art": [
+      {"head": "Gallery walk brings the city crowd", "text": "First Friday drew two buses from the city. Anything in a frame is walking out of the door."},
+      {"head": "County museum opens its river painters show", "text": "Folks came home from the museum wanting a landscape of their own over the sofa."}
+    ],
+    "glass_ceramics": [
+      {"head": "Wedding season is here", "text": "Brides want mismatched china and old glass for the tables. The registries can't keep up."},
+      {"head": "A tea room opens on Main Street", "text": "The new tea room is buying cups and saucers by the dozen, and its customers want to take some home."}
+    ],
+    "trinkets": [
+      {"head": "Summer visitors are back for the falls", "text": "Tourists want something small to take home. Curios and keepsakes go first."},
+      {"head": "Grandmother's dressing table is back in style", "text": "A magazine spread on old vanity tables has people hunting hand mirrors, jars and music boxes."}
+    ],
+    "jewelry": [
+      {"head": "Anniversary and prom season", "text": "An old brooch or pendant is the gift this month. Nobody wants shiny new mall gold."},
+      {"head": "A film star wears a cameo", "text": "One red-carpet photo and every jewelry box in the county is being opened and looked through."}
+    ],
+    "clothing": [
+      {"head": "Swing dance night at the Grange", "text": "Hats, scarves and two-tone shoes: the dancers want the real thing, not costume-shop copies."},
+      {"head": "A costume drama airs on Sundays", "text": "Half the county wants to dress like 1925. Cloche hats and beaded bags are gone by noon."}
+    ],
+    "toys": [
+      {"head": "Toy collectors' fair in the city", "text": "Tin-toy buyers are driving the back roads looking for anything with a wind-up key."},
+      {"head": "Grandparents shop early for the holidays", "text": "Wind-ups and teddy bears for the grandkids, just like the ones they had."}
+    ],
+    "books_paper": [
+      {"head": "History night at the library", "text": "Old postcards and local books are suddenly worth reading twice. The historical society is buying."},
+      {"head": "Book club picks a forgotten classic", "text": "Everyone wants an old edition, ideally with somebody's name written inside the cover."}
+    ],
+    "clocks_tech": [
+      {"head": "TV detective show makes clocks hot", "text": "The inspector solves every case by a mantel clock. Now everyone wants one ticking at home."},
+      {"head": "The radio club restores old sets", "text": "The ham radio club is rebuilding old radios and paying fair money for anything with valves."}
+    ],
+    "kitchenware": [
+      {"head": "County fair bake-off week", "text": "Cast iron and enamel are back on every stove in town, and the bakers are shopping."},
+      {"head": "Farmhouse kitchens are all the rage", "text": "Open shelves need old canisters and coffee pots. Decorators are buying them in sets."}
+    ],
+    "tools_signs": [
+      {"head": "Barn wedding season", "text": "Old signs and lanterns for the barn walls. Decorators will buy anything with chipped paint."},
+      {"head": "A brewery opens on Mill Street", "text": "The new brewery wants old signs and tools on every wall, and pays to get them."}
+    ]
+  },
+  "down": {
+    "furniture": [
+      {"head": "A big estate floods the market", "text": "The Hadley place cleared forty rooms at once. Every dealer in the county is full of chairs."},
+      {"head": "Flat-pack store opens on the highway", "text": "Cheap new shelving at the edge of town has buyers holding off on the big pieces."}
+    ],
+    "art": [
+      {"head": "A city dealer dumps his paintings", "text": "A hundred canvases sold for a song at the Ashby rooms. Walls are full, prices have sagged."},
+      {"head": "The print shop copies anything for $20", "text": "With a good copy that cheap, originals are sitting a little longer."}
+    ],
+    "glass_ceramics": [
+      {"head": "Three dinner services hit the market", "text": "Three estates' worth of china came out in one week. Plates are everywhere."},
+      {"head": "Department store dish sale", "text": "New dishwasher-safe sets at half price have folks thinking new, not old."}
+    ],
+    "trinkets": [
+      {"head": "Spring cleaning season", "text": "Everyone's decluttering. Curio shelves are going out of houses, not in."},
+      {"head": "'Less is more', says the Sunday column", "text": "The Gazette's home page told folks to clear the mantel, and half the town listened."}
+    ],
+    "jewelry": [
+      {"head": "Gold prices dip", "text": "With gold down, folks would rather wait a while before buying old jewelry."},
+      {"head": "The Ashby pawnshop clears its cases", "text": "Rings and pendants are cheap all over the county this week."}
+    ],
+    "clothing": [
+      {"head": "Heat wave", "text": "Nobody wants to try on wool coats and felt hats in this weather."},
+      {"head": "Church rummage sale", "text": "Racks of old coats at a dollar each. Vintage clothes are slow this week."}
+    ],
+    "toys": [
+      {"head": "Back-to-school budgets", "text": "Families are spending on shoes and pencils, not tin robots."},
+      {"head": "Look-alike tin toys in the gift shops", "text": "New toys made to look old are in every gift shop, and buyers have gone wary."}
+    ],
+    "books_paper": [
+      {"head": "Library basement sale: a dollar a bag", "text": "The library cleared out its basement. Paper is cheap all week."},
+      {"head": "A damp month", "text": "A wet spell has buyers worried about mildew and foxing. Old paper sits."}
+    ],
+    "clocks_tech": [
+      {"head": "Old Mr. Haas retires from clock repair", "text": "The repair shop on Bridge Street closed. Nobody wants a clock that can't be fixed."},
+      {"head": "A warehouse of old radios turns up", "text": "A storage clear-out put fifty radios on Swapline at once. Prices dropped."}
+    ],
+    "kitchenware": [
+      {"head": "The old diner sells its whole kitchen", "text": "Pots, pans and coffee urns everywhere. Kitchenware is a buyer's market."},
+      {"head": "Everyone's eating at the new supper club", "text": "Nobody's cooking this week, and nobody's buying pots."}
+    ],
+    "tools_signs": [
+      {"head": "Halvorsen's Hardware closing sale", "text": "Forty years of stock out the door. Old tools are cheap all over town."},
+      {"head": "'Barn chic is over', says a magazine", "text": "Decorators have gone cool on old signs, at least for a week or two."}
+    ]
+  },
+  "forced": {}
+}

@@ -19,6 +19,8 @@ const FinaleAuction := preload("res://scenes/hub/finale_auction.gd")
 const ContactCall := preload("res://scenes/hub/contact_call.gd")
 const SetPieces := preload("res://scenes/hub/set_pieces.gd")
 const DotLedger := preload("res://scenes/booth/dot_ledger.gd")
+const TrendCard := preload("res://scenes/hub/trend_card.gd")
+const TrendChip := preload("res://scenes/hub/trend_chip.gd")
 
 const MAP_SIZE := Vector2(1280, 720) * HV.MAP_SCALE
 
@@ -37,6 +39,8 @@ var dock := {}
 var phone: Control
 var end_btn: BrassButton
 var hint_l: Label
+## rw4: this week's hot/cold chip, a Gazette clipping on the map's top-left corner (tap: the column)
+var trend_chip
 var _t := 0.0
 var _clouds: Array = []
 
@@ -49,6 +53,9 @@ func _ready() -> void:
 	_build_map()
 	_build_side()
 	_build_phone()
+	trend_chip = TrendChip.new()
+	trend_chip.position = Vector2(HV.MAP_ORIGIN.x + 14, HV.MAP_ORIGIN.y + 16)
+	add_child(trend_chip)
 	top = TopBar.new()
 	top.title = ""
 	add_child(top)
@@ -335,6 +342,8 @@ func _refresh_all() -> void:
 	if GameState.venue_open("auction") and GameState.minutes_left_today() > 0 and not HV.done_today("auction"):
 		pins["auction"].highlight = true
 	planner.rebuild()
+	if trend_chip:
+		trend_chip.refresh()
 	dock["office"].badge = GameState.perk_points()
 	dock["office"].queue_redraw()
 	_refresh_light()
@@ -398,6 +407,10 @@ func _enter_flow() -> void:
 		_refresh_all()
 		await get_tree().create_timer(0.2).timeout
 	await _flush_quiet_toasts()
+	# rw4: Monday's Gazette: this week's hot and cold categories (once a week, from week 2)
+	if GameState.minutes_left_today() > 0:
+		await TrendCard.present_if_due()
+		_refresh_all()
 	await _present_call()
 	# rw2: what Dot sold while you were out: a toast (tap it for her ledger); the card itself only when
 	# someone walked out over a tag, with "Go to booth" to fix the tag

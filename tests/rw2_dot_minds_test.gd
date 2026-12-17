@@ -31,7 +31,10 @@ var bought := 0
 ## Pieces the second buying trip takes home at most.
 var ant_n := 3
 var sim_seed := 99
-const SIM_SEEDS := [7, 2024, 31337]
+## rw4: six seeds (was three): weekly market trends added another dice roll, and with three the
+## Dot-vs-no-Dot gain sat within noise of its bounds. Each seed also picks its own run of trends
+## (the same for Dot on and off, so the pair is compared like for like).
+const SIM_SEEDS := [7, 2024, 31337, 11, 404, 8675]
 ## A sensible player stops buying with this many unsold pieces waiting in the stockroom.
 const MAX_BACKLOG := 8
 
@@ -373,8 +376,8 @@ func run() -> void:
 	var one_off := run_profile("one", false, 21)
 	var one_on := run_profile("one", true, 21)
 	var away := run_profile("away", true, 21)
-	# one evening shift with the lunch hours spent on a second buying trip: three seeds (the dice of
-	# your own shifts), compared on book worth (cash + stock at cost) so selling off stock isn't a gain
+	# one evening shift with the lunch hours spent on a second buying trip: six seeds (the dice of
+	# your own shifts and the week's market trends), compared on book worth (cash + stock at cost) so selling off stock isn't a gain
 	var trip_off := {"money": 0, "worth": 0, "dot": 0, "cut": 0, "shift": 0}
 	var trip_on := trip_off.duplicate()
 	var trip_rows: Array = []
@@ -543,6 +546,7 @@ func antique() -> void:
 ## trip over lunch, one shift at 5), "away" (two buying trips, no shifts: Dot minds all day).
 func run_profile(p: String, dot: bool, days: int) -> Dictionary:
 	GameState.new_game()
+	GameState.market = {"seed": 20261217 + sim_seed * 7919}
 	GameState.give_starter_stock()
 	rng.seed = sim_seed
 	shift_takings = 0

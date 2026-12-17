@@ -79,6 +79,9 @@ func _build() -> void:
 	var age_t := shelf_note(inst, on_display)
 	if age_t != "":
 		t += "\n" + age_t
+	var tr_t := trend_note(inst)
+	if tr_t != "":
+		t += "\n" + tr_t
 	know.text = t
 	col.add_child(know)
 	# notebook hint (handwritten slip)
@@ -129,7 +132,8 @@ func _build() -> void:
 	qrow.add_theme_constant_override("separation", 8)
 	var bm := BrassButton.make("Market", "sage", 136, 64)
 	bm.font_size = 19
-	bm.pressed.connect(func(): _set_price(int(kv.value)))
+	# rw4: "Market" means this week's market (the Gazette's hot / cold categories move it)
+	bm.pressed.connect(func(): _set_price(week_market(inst, int(kv.value))))
 	var bp := BrassButton.make("+10%", "paper", 104, 64)
 	bp.font_size = 19
 	bp.pressed.connect(func(): _set_price(BL.nice(price * 1.1)))
@@ -181,15 +185,20 @@ func _set_price(p: int) -> void:
 		_tag._kick = 0.6
 	var kv: Dictionary = BL.known_value(inst)
 	var r := float(price) / float(maxi(1, int(kv.value)))
+	# the word compares with this week's market (rw4); the percentage stays against the guide
+	var tf := ItemDB.trend_factor(inst)
+	var rw := r / tf
 	var word := "about market"
-	if r > 1.45:
+	if rw > 1.45:
 		word = "steep — folks will balk"
-	elif r > 1.15:
+	elif rw > 1.15:
 		word = "on the high side"
-	elif r < 0.75:
+	elif rw < 0.75:
 		word = "a real bargain"
-	elif r < 0.92:
+	elif rw < 0.92:
 		word = "a little under market"
+	if not is_equal_approx(tf, 1.0):
+		word += " this week"
 	if _ratio:
 		_ratio.text = "%d%% of %s · %s" % [int(round(r * 100)), "estimate" if str(kv.src) == "appraised" else "guide", word]
 	var paid := int(inst.get("paid", 0))
@@ -209,6 +218,22 @@ static func open(it: Dictionary, displayed: bool, displayable := true) -> Dictio
 	PModal.root_add(m)
 	var res = await m.closed
 	return res if typeof(res) == TYPE_DICTIONARY else {"action": "", "price": -1}
+
+## rw4: what the guide / estimate comes to in this week's market.
+static func week_market(it: Dictionary, kv_value: int) -> int:
+	var f := ItemDB.trend_factor(it)
+	return kv_value if is_equal_approx(f, 1.0) else maxi(1, BL.nice(float(kv_value) * f))
+
+## rw4: this week's market trend for the piece, as a line for the sheet ("" if it's not in the news).
+static func trend_note(it: Dictionary) -> String:
+	var MT = load("res://scenes/hub/market_trends.gd")
+	var t: Dictionary = MT.current()
+	match str(MT.heat(it)):
+		"up":
+			return "[color=#3f7a45][b]Hot this week[/b] · the Gazette says buyers pay about %d%% more[/color]" % int(t.up_pct)
+		"down":
+			return "[color=#b0493a][b]Cold this week[/b] · buyers pay about %d%% less; it'll pass[/color]" % int(t.down_pct)
+	return ""
 
 ## rw3: how long it's been on the shelf (or resting), as a line for the sheet ("" if nothing to say).
 static func shelf_note(it: Dictionary, shown: bool) -> String:

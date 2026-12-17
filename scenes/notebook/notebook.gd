@@ -4,18 +4,21 @@ extends Control
 ##   Sets    — set checklists: owned pieces ticked, silhouettes for missing ones, set value
 ##   Folks   — customer notes (GameState.customers), placeholder entries when empty
 ##   Notes   — Rosalind's diary snippets about the Larkspur set (several spreads)
+##   Market  — (rw4) this week's Gazette trend, the past weeks, your stock in the news (market_page.gd)
 ## Page-turn animation between tabs/spreads, drag-to-scroll lists, Back -> Router.goto("hub").
-## Router params (optional): {"tab": "prices"|"sets"|"customers"|"notes", "item": id, "set": set_id}
+## Router params (optional): {"tab": "prices"|"sets"|"customers"|"notes"|"market", "item": id, "set": set_id}
 
 const TouchScroll := preload("res://scenes/notebook/touch_scroll.gd")
 const Diary := preload("res://scenes/notebook/diary.gd")
 const Folks := preload("res://scenes/notebook/folks.gd")
+const MarketPage := preload("res://scenes/notebook/market_page.gd")
 
 const TABS := [
 	{"key": "prices", "label": "Prices", "color": Color("#c46a5a")},
 	{"key": "sets", "label": "Sets", "color": Color("#2f6f73")},
 	{"key": "customers", "label": "Folks", "color": Color("#8fa58a")},
 	{"key": "notes", "label": "Notes", "color": Color("#6b4a6e")},
+	{"key": "market", "label": "Market", "color": Color("#9a7428")},
 ]
 const COVER := Rect2(92, 26, 1078, 672)
 const LEFT := Rect2(116, 44, 520, 636)
@@ -213,6 +216,7 @@ func _build_left(root: Control) -> void:
 		"sets": _left_sets(root)
 		"customers": _left_customers(root)
 		"notes": _diary_page(root, 0)
+		"market": MarketPage.left(self, root)
 
 func _build_right(root: Control) -> void:
 	match TABS[tab].key:
@@ -220,6 +224,7 @@ func _build_right(root: Control) -> void:
 		"sets": _right_sets(root)
 		"customers": _right_customers(root)
 		"notes": _diary_page(root, 1)
+		"market": MarketPage.right(self, root)
 
 func _swap_right() -> void:
 	var tw := create_tween()
@@ -1469,7 +1474,7 @@ func _draw_props() -> void:
 	draw_colored_polygon(PackedVector2Array([Vector2(-18, -2.5), Vector2(-28, 0), Vector2(-18, 2.5)]), ink)
 	draw_set_transform(Vector2.ZERO, 0, Vector2.ONE)
 	# price tag on a string, hanging off the right edge
-	draw_set_transform(Vector2(1244, 640), 0.35, Vector2.ONE)
+	draw_set_transform(Vector2(1254, 676), 0.35, Vector2.ONE)   # rw4: lower, clear of the Market tab
 	draw_line(Vector2(0, -60), Vector2(0, -22), Color("#efe2c4"), 2.0, true)
 	var tag := PackedVector2Array([Vector2(-18, -16), Vector2(0, -28), Vector2(18, -16), Vector2(18, 40), Vector2(-18, 40)])
 	draw_colored_polygon(tag, Palette.MANILA)
@@ -1495,7 +1500,7 @@ func _draw_book(ci: CanvasItem = null) -> void:
 		Palette.draw_round_rect(ci, tr, 10, col if active else col.darkened(0.18), Palette.INK, 3)
 		ci.draw_rect(Rect2(x0 + 6, ty + 8, 10, 92), Color(1, 1, 1, 0.12))
 		var label: String = TABS[i].label
-		var icon: String = ["tag", "check", "speech", "note"][i]
+		var icon: String = ["tag", "check", "speech", "note", "coin"][i]
 		PIcons.draw(ci, icon, Vector2(x0 + 30 + w * 0.5 - 2, ty + 38), 30, Palette.PAPER_LIGHT)
 		ci.draw_string(Palette.font_hand, Vector2(x0 + 30, ty + 88), label, HORIZONTAL_ALIGNMENT_CENTER, w - 34, 24, Palette.PAPER_LIGHT)
 	# leather cover
