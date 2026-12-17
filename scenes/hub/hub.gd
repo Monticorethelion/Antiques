@@ -18,6 +18,7 @@ const MapPin := preload("res://scenes/hub/map_pin.gd")
 const FinaleAuction := preload("res://scenes/hub/finale_auction.gd")
 const ContactCall := preload("res://scenes/hub/contact_call.gd")
 const SetPieces := preload("res://scenes/hub/set_pieces.gd")
+const DotLedger := preload("res://scenes/booth/dot_ledger.gd")
 
 const MAP_SIZE := Vector2(1280, 720) * HV.MAP_SCALE
 
@@ -398,8 +399,14 @@ func _enter_flow() -> void:
 		await get_tree().create_timer(0.2).timeout
 	await _flush_quiet_toasts()
 	await _present_call()
+	# rw2: what Dot sold while you were out: a toast (tap it for her ledger); the card itself only when
+	# someone walked out over a tag, with "Go to booth" to fix the tag
+	var dr := await DotLedger.arrive("hub", _dot_go_booth)
 	busy = false
 	_refresh_all()
+	if dr == "booth":
+		_go_place("booth")
+		return
 	if GameState.minutes_left_today() <= 0:
 		Toast.show_toast("The day is over. Time to lock up.", "info", "clock", 3.0)
 		await get_tree().create_timer(0.6).timeout
@@ -613,8 +620,19 @@ func morning_headline() -> String:
 		return "%s  ·  Storage auction at ten" % wd
 	return "%s  ·  Rent in %d days" % [wd, dr]
 
+## "Go to booth" on Dot's ledger card (rw2).
+func _dot_go_booth() -> void:
+	busy = false
+	_refresh_all()
+	_go_place("booth")
+
 func _night() -> void:
 	busy = true
+	# rw2: Dot keeps the booth open until nine, then hands over the day's ledger
+	if bool(GameState.dot_minding.get("on", false)):
+		GameState.dot_minder().close_day()
+		if await DotLedger.present("night") != "":
+			_refresh_all()
 	for b in SD.evening_beats():
 		await SD.play(b)
 	var n = NightLayer.new()

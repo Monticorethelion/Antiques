@@ -8,6 +8,7 @@ extends Control
 ##   Toast.show_toast(msg, kind, icon, secs, key)   a non-empty `key` replaces any live toast with that key
 ##   Toast.clear_all(immediate := false)            dismiss every toast on screen (any host)
 ##   Toast.clear_key(key, immediate := false)       dismiss only the toasts with that key
+##   Toast.show_toast(...).tapped.connect(cb)      run something when the player taps the slip (it still closes)
 ## Scenes with their own toast host can `Toast.new()`, set fields (incl. `key`) and add it to any
 ## container; it still joins the group "patina_toast", so clear_all()/clear_key() reach it.
 
@@ -18,6 +19,9 @@ const KINDS := {
 	"bad": {"color": Color("#b84a3a"), "icon": "close"},
 	"story": {"color": Color("#6b4a6e"), "icon": "sparkle"},
 }
+
+## Emitted when the player taps the slip (before it fades).
+signal tapped
 
 var message := ""
 var kind := "info"
@@ -179,6 +183,8 @@ func _count_lines(f: Font, width: float, fs: int) -> int:
 
 func _gui_input(e: InputEvent) -> void:
 	if e is InputEventMouseButton and e.pressed:
+		if not _gone:
+			tapped.emit()
 		dismiss()
 
 func dismiss() -> void:

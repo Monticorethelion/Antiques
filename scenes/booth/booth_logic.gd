@@ -883,6 +883,35 @@ static func record_shift(d: int, start: int, end: int, cids: Array) -> void:
 	t["seen"] = seen
 	GameState.foot_traffic = t
 
+## Books a stretch Dot minded the booth (rw2) for the planner's plum line ("dot" list, "minded"
+## count). It does NOT touch the day's crowd: Dot's browsers are her own trickle (her regulars, the
+## people she's told about you), not the lunch or after-work crowd your shifts draw on, so nothing she
+## does thins a rush (see dot_minder.gd). Kept apart from the hours you worked.
+static func record_minding(d: int, start: int, end: int) -> void:
+	end = maxi(end, start)
+	var t := traffic_today(d).duplicate(true)
+	t["day"] = d
+	t["minded"] = int(t.get("minded", 0)) + 1
+	var dot: Array = t.get("dot", [])
+	if not dot.is_empty() and int(dot[-1][1]) == start:
+		dot[-1] = [int(dot[-1][0]), end]
+	else:
+		dot.append([start, end])
+	t["dot"] = dot
+	for k in ["worked", "seen"]:
+		if not t.has(k):
+			t[k] = []
+	if not t.has("shifts"):
+		t["shifts"] = 0
+	GameState.foot_traffic = t
+
+## True if Dot minded the booth during part of hour `h` today.
+static func minded_hour(h: int, d: int = -1) -> bool:
+	for w in traffic_today(d).get("dot", []):
+		if int(w[0]) < (h + 1) * 60 and int(w[1]) > h * 60:
+			return true
+	return false
+
 ## True if the booth was open during part of hour `h` today.
 static func worked_hour(h: int, d: int = -1) -> bool:
 	for w in traffic_today(d).get("worked", []):
@@ -963,6 +992,15 @@ static func shift_visitors(rng: RandomNumberGenerator, appeal_score: int, record
 	if d == 1 and int(traffic_today(d).get("shifts", 0)) == 0:
 		# opening day: Dot has told her regulars, whatever the hour
 		n = maxi(n, 3)
+	var out := draw_visitors(rng, n, d)
+	if record:
+		record_shift(d, start, end, out)
+	return out
+
+## Picks `n` different browsers for the booth on day `d` (regulars, walk-ins, people with requests,
+## collectors drawn by a complete set), less likely someone already seen today. Shared by the
+## booth's own shifts and Dot minding the booth (dot_minder.gd).
+static func draw_visitors(rng: RandomNumberGenerator, n: int, d: int) -> Array:
 	var seen_today: Array = traffic_today(d).get("seen", [])
 	var pool: Array = []
 	for cid in defs():
@@ -1014,8 +1052,6 @@ static func shift_visitors(rng: RandomNumberGenerator, appeal_score: int, record
 				break
 		if out.size() <= k:
 			out.append(ws[-1][0])
-	if record:
-		record_shift(d, start, end, out)
 	return out
 
 # =============================================================================================

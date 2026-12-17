@@ -110,6 +110,8 @@ static func _cond_ok_soft(b: Dictionary) -> bool:
 
 static func mark(b: Dictionary) -> void:
 	GameState.set_flag("beat_" + str(b.id), true)
+	# when it played (day * 1440 + minute): Dot minding the booth (rw2) knows when a scene had her away
+	GameState.set_flag("beat_%s_at" % str(b.id), GameState.day * 1440 + GameState.minute)
 	if b.has("chapter"):
 		GameState.set_flag("chapter", int(b.chapter))
 

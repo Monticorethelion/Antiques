@@ -152,6 +152,8 @@ static func done_today(key: String) -> bool:
 ## Short status for the map tag: [text, colour].
 static func status(key: String) -> Array:
 	if key == "mall":
+		if bool(GameState.dot_minding.get("on", false)) and GameState.minutes_left_today() > 0:
+			return ["Dot's minding the booth", Palette.PLUM]
 		return ["Home base", Palette.WOOD]
 	if GameState.minutes_left_today() <= 0:
 		return ["Closed for the night", Palette.DANGER]

@@ -107,6 +107,12 @@ var pending_events: Array = []
 ## Today's foot traffic already drawn into the booth (rw1): {day:int, used:float (traffic-hours),
 ## shifts:int, seen:Array[cid]}. A stale day reads as fresh; see booth_logic.gd "Foot traffic".
 var foot_traffic: Dictionary = {}
+## Dot minding the booth while you're away (rw2): {on:bool, day:int, upto:int (minute settled to),
+## log:{sales, walkouts, visitors, asked, from_day, from, to_day, to}} — see scenes/booth/dot_minder.gd.
+var dot_minding: Dictionary = {}
+## True while you run a booth shift yourself (not saved): Dot has nothing to mind then.
+var tending_booth := false
+var _dm: GDScript = null
 var rng := RandomNumberGenerator.new()
 var _uid_counter: int = 0
 var autosave_enabled := true
@@ -171,6 +177,8 @@ func new_game() -> void:
 	acquired_log = []
 	pending_events = []
 	foot_traffic = {}
+	dot_minding = {}
+	tending_booth = false
 	_uid_counter = 0
 	rng.seed = 1337
 	_last_rep = reputation
@@ -224,7 +232,7 @@ static func _is_sale(reason: String) -> bool:
 
 static func _is_purchase(reason: String) -> bool:
 	var r := reason.to_lower()
-	if r.begins_with("rent") or r.begins_with("workshop") or r.begins_with("decor") or r.contains("fee") or r.contains("expansion") or r.contains("hauling") or r.contains("gas"):
+	if r.begins_with("rent") or r.begins_with("dot's cut") or r.begins_with("workshop") or r.begins_with("decor") or r.contains("fee") or r.contains("expansion") or r.contains("hauling") or r.contains("gas"):
 		return false
 	return true
 
@@ -243,7 +251,7 @@ static func ledger_kind(e: Dictionary) -> String:
 		return "sale" if _is_sale(str(e.get("reason", ""))) else "other_in"
 	if r.begins_with("workshop") or r.begins_with("decor") or r.contains("expansion"):
 		return "upgrade"
-	if r.contains("fee") or r.contains("hauling") or r.contains("gas") or r.contains("deposit"):
+	if r.begins_with("dot's cut") or r.contains("fee") or r.contains("hauling") or r.contains("gas") or r.contains("deposit"):
 		return "costs"
 	return "stock"
 
@@ -293,7 +301,19 @@ func day_start_minute() -> int:
 func advance_time(minutes: int) -> void:
 	minute += minutes
 	_check_jobs()
+	dot_minder().stamp_shelf(day)
+	dot_catch_up()
 	time_changed.emit(day, minute)
+
+## Dot minding the booth (rw2): settle the time that has passed while you were away.
+func dot_minder() -> GDScript:
+	if _dm == null:
+		_dm = load("res://scenes/booth/dot_minder.gd")
+	return _dm
+
+func dot_catch_up(force := false) -> void:
+	if bool(dot_minding.get("on", false)):
+		dot_minder().catch_up(force)
 
 ## Roll over to the next morning. Collects rent at the end of every 7th day, applies daily decor
 ## buffs, autosaves, and queues `pending_events` for the hub to present.
@@ -305,6 +325,9 @@ func end_day() -> void:
 		if SM:
 			SM.catch_up()
 		_hustle_check()
+	# Dot keeps the booth open until closing if she's minding it: her sales count toward the rent
+	if bool(dot_minding.get("on", false)):
+		dot_minder().close_day()
 	_log_pace()
 	if rent_owed > 0 and ending_day >= rent_grace_until:
 		_grace_expired()
@@ -1479,7 +1502,7 @@ func _to_dict() -> Dictionary:
 		"decor": decor, "decor_owned": decor_owned, "notebook": notebook, "workshop_jobs": workshop_jobs,
 		"listings": listings, "ledger": ledger, "stats": stats, "rent_log": rent_log, "rent_owed": rent_owed,
 		"rent_strikes": rent_strikes, "rent_grace_until": rent_grace_until, "perk_points_spent": perk_points_spent,
-		"acquired_log": acquired_log, "pending_events": pending_events, "foot_traffic": foot_traffic, "uid": _uid_counter, "seed": rng.seed, "rng_state": rng.state,
+		"acquired_log": acquired_log, "pending_events": pending_events, "foot_traffic": foot_traffic, "dot_minding": dot_minding, "uid": _uid_counter, "seed": rng.seed, "rng_state": rng.state,
 		"saved_at": Time.get_datetime_string_from_system(),
 	}
 
@@ -1571,6 +1594,10 @@ func load_game(slot: int = 0) -> bool:
 	# events queued at the night rollover survive an app kill between the autosave and the hub showing them
 	pending_events = d.get("pending_events", [])
 	foot_traffic = d.get("foot_traffic", {}) if d.get("foot_traffic", {}) is Dictionary else {}
+	dot_minding = d.get("dot_minding", {}) if d.get("dot_minding", {}) is Dictionary else {}
+	tending_booth = false
+	# pieces on show in a save from before shelf days were stamped went up before today (rw2)
+	dot_minder().stamp_shelf(day - 1)
 	_read_queue = []
 	_uid_counter = int(d.get("uid", 0))
 	rng.seed = int(d.get("seed", 1337)); rng.state = int(d.get("rng_state", 0))
@@ -1651,6 +1678,9 @@ func load_preset(name: String) -> void:
 		_:
 			push_warning("unknown preset " + name)
 	stats["worth_morning"] = book_worth()
+	dot_minder().stamp_shelf(day - 1)
+	if name != "new":
+		set_flag("dot_offer_seen", true)   # rw2: Dot's offer to mind the booth has been made
 	if name != "new":
 		stats["pace_log"] = [60, 95, 80] if name == "midgame" else [240, 310, 280]
 	refresh_story_flags()
