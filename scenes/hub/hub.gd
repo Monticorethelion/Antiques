@@ -21,6 +21,7 @@ const SetPieces := preload("res://scenes/hub/set_pieces.gd")
 const DotLedger := preload("res://scenes/booth/dot_ledger.gd")
 const TrendCard := preload("res://scenes/hub/trend_card.gd")
 const TrendChip := preload("res://scenes/hub/trend_chip.gd")
+const RumourCard := preload("res://scenes/hub/rumour_card.gd")
 
 const MAP_SIZE := Vector2(1280, 720) * HV.MAP_SCALE
 
@@ -54,7 +55,8 @@ func _ready() -> void:
 	_build_side()
 	_build_phone()
 	trend_chip = TrendChip.new()
-	trend_chip.position = Vector2(HV.MAP_ORIGIN.x + 14, HV.MAP_ORIGIN.y + 16)
+	# on the map's left edge, under the Estate Sale pin and above Second Chances (clear of both)
+	trend_chip.position = Vector2(HV.MAP_ORIGIN.x + 12, HV.MAP_ORIGIN.y + 144)
 	add_child(trend_chip)
 	top = TopBar.new()
 	top.title = ""
@@ -407,9 +409,11 @@ func _enter_flow() -> void:
 		_refresh_all()
 		await get_tree().create_timer(0.2).timeout
 	await _flush_quiet_toasts()
-	# rw4: Monday's Gazette: this week's hot and cold categories (once a week, from week 2)
+	# rw4: Monday's Gazette: this week's hot and cold categories (once a week, from week 2), with the
+	# re-tag offer; from Thursday, word about next week's hot category (once a week)
 	if GameState.minutes_left_today() > 0:
 		await TrendCard.present_if_due()
+		await RumourCard.present_if_due()
 		_refresh_all()
 	await _present_call()
 	# rw2: what Dot sold while you were out: a toast (tap it for her ledger); the card itself only when

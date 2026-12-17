@@ -92,8 +92,22 @@ static func _draw_clip(c: Control, t: Dictionary, w: Dictionary) -> void:
 
 static func right(nb, root: Control) -> void:
 	nb._header(root, "Past weeks", "what the column said before")
-	var hist := MT.history(6)
 	var y := 104.0
+	# rw4 round 2: from Thursday, the word about next week, pencilled in above the old columns
+	var rum := MT.rumour()
+	if not rum.is_empty():
+		var ic0 := Control.new()
+		ic0.position = Vector2(44, y + 4)
+		ic0.size = Vector2(28, 28)
+		ic0.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		ic0.draw.connect(func(): TrendCard.draw_arrow(ic0, Vector2(13, 14), 10.0, true, Color("#2b4a7a")))
+		root.add_child(ic0)
+		var who := "Gus" if str(rum.who) == "gus" else "Benny"
+		var rl: Label = nb._wrap_hand("Next week, %s says: %s will be wanted. Buy before Monday's paper!" % [who, MT.cat_name(str(rum.up)).to_lower()], 400, 23, Color("#2b4a7a"))
+		rl.position = Vector2(76, y)
+		root.add_child(rl)
+		y += rl.get_minimum_size().y + 14
+	var hist := MT.history(6 if rum.is_empty() else 5)
 	if hist.is_empty():
 		var l: Label = nb._wrap_hand("Nothing older yet. Each week's column will be noted here, so you can see what comes round again.", 430, 24, nb.PENCIL)
 		l.position = Vector2(44, y)

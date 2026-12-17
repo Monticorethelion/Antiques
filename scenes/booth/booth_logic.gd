@@ -503,6 +503,15 @@ static func default_ask(inst: Dictionary) -> int:
 		kv = maxi(1, nice(float(kv) * f))
 	return maxi(kv, cost_floor(inst))
 
+## Gives an untagged piece its auto tag (default_ask) and marks the tag as the market's
+## (`tag_auto`), so Monday's re-tag (scenes/booth/retag.gd) can move it with the week's trend. A tag
+## you set by hand drops the mark and is left alone. Does nothing to a piece that already has a tag.
+static func auto_tag(inst: Dictionary) -> void:
+	if int(inst.get("ask_price", 0)) > 0:
+		return
+	inst["ask_price"] = default_ask(inst)
+	inst["tag_auto"] = true
+
 ## Notebook hint for the price sheet: {low, high, n, last_booth}
 static func seen_hint(id: String) -> Dictionary:
 	var r: Vector2i = ItemDB.price_range(id)

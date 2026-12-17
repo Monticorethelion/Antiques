@@ -387,6 +387,7 @@ func _walk_row(e: Dictionary) -> Control:
 				return
 			var was := BL.ask_of(i2)
 			i2["ask_price"] = to
+			i2.erase("tag_auto")   # rw4: a tag you chose: Monday's re-tag leaves it alone
 			# rw3: a real cut on a stale tag buys it another week, the same as on the price sheet
 			if BL.slot_of(str(e.uid)) >= 0:
 				SA.note_price_change(i2, was, to)

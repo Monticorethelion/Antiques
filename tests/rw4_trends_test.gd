@@ -9,10 +9,20 @@ extends "res://tools/test_base.gd"
 ## - story weeks can force a trend (flags.trend_force / data "forced"), and the next week still won't repeat it
 ## - the card is due once a week; a matching specialty gets a word on the card
 ## - the trend, the card week and the seed survive save/load; a save from before rw4 loads with a trend
+## Round 2:
+## - market tags (auto tag, Swapline suggestion) are marked and move with Monday's re-tag in one tap;
+##   hand-set tags stay put, and only off-market ones in a moved category are listed (one tap each)
+## - Thursday's rumour names next week's hot category, right, once a week
+## - Dot's batches sell at their own day's week; collector offers and picker prices follow the trend
+## - raising a tag in a hot week and cutting it once stale isn't a mark-down (lowest shelf tag counts)
+## - trends.json: three reasons per category and direction, none tied to a season
 
 const MT := preload("res://scenes/hub/market_trends.gd")
 const BL := preload("res://scenes/booth/booth_logic.gd")
 const SW := preload("res://scenes/booth/swapline_market.gd")
+const SA := preload("res://scenes/booth/stock_age.gd")
+const DM := preload("res://scenes/booth/dot_minder.gd")
+const Retag := preload("res://scenes/booth/retag.gd")
 
 func run_weeks(s: int, n: int) -> Array:
 	GameState.market = {"seed": s}
@@ -231,3 +241,228 @@ func run() -> void:
 	check(MT.current() == o1, "...the same trend every time it's loaded (seeded from its run id)")
 	check(ItemDB.street_value(GameState.inventory[0]) > 0, "...and prices work")
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(GameState.SAVE_PATH % 7))
+	round2()
+
+func _find_row(rows: Array, uid: String) -> Dictionary:
+	for r in rows:
+		if str(r.uid) == uid:
+			return r
+	return {}
+
+## A booth piece in a sellable category worth $40-400 whose category isn't in `avoid`.
+func _booth_piece(avoid: Array = [], skip: Array = []) -> Dictionary:
+	for u in BL.booth_uids():
+		var x := GameState.get_item(str(u))
+		if MT.applies(x) and not avoid.has(MT.cat_of(x)) and not skip.has(str(u)) \
+				and ItemDB.market_value(x) >= 40 and ItemDB.market_value(x) <= 400:
+			return x
+	return {}
+
+func round2() -> void:
+	# --- data: three season-neutral reasons per category and direction -----------------------------------
+	var bad_n := 0
+	var seasonal: Array = []
+	var re := RegEx.new()
+	re.compile("(?i)summer|winter|spring|autumn|holiday|christmas|\\bprom\\b|season|school|heat wave|month")
+	for side in ["up", "down"]:
+		for c in MT.CATS:
+			var arr: Array = MT.data().get(side, {}).get(c, [])
+			if arr.size() < 3:
+				bad_n += 1
+			for e in arr:
+				if re.search(str(e.head) + " " + str(e.text)):
+					seasonal.append(str(e.head))
+	eq(bad_n, 0, "three reasons for every category, up and down")
+	eq(seasonal, [], "no reason is tied to a season")
+
+	# --- market tags vs hand-set tags -------------------------------------------------------------------
+	GameState.load_preset("midgame")   # week 3
+	GameState.market = {"seed": 99}
+	GameState.flags.erase("trend_force")
+	BL.ensure_booth()
+	var a := _booth_piece()
+	check(not a.is_empty(), "set-up: a booth piece")
+	var cat := MT.cat_of(a)
+	var others := other_cats([cat])
+	force(3, others[0], others[1])
+	# last week's column moved some categories too: the hand-set check uses this week's and last week's
+	var wk2 := MT.week_trend(2)
+	var b := _booth_piece([], [str(a.uid)])
+	for u in BL.booth_uids():
+		var x := GameState.get_item(str(u))
+		if str(u) != str(a.uid) and MT.cat_of(x) == cat and MT.applies(x) and ItemDB.market_value(x) >= 20:
+			b = x
+			break
+	var quiet := ""
+	for c2 in others.slice(2):
+		if c2 != str(wk2.get("up", "")) and c2 != str(wk2.get("down", "")):
+			quiet = c2
+			break
+	var cq := {}
+	for u in BL.booth_uids():
+		var x := GameState.get_item(str(u))
+		if MT.cat_of(x) == quiet and MT.applies(x):
+			cq = x
+			break
+	a.erase("ask_price")
+	a.erase("tag_auto")
+	BL.auto_tag(a)
+	check(bool(a.get("tag_auto", false)) and int(a.ask_price) == BL.default_ask(a), "the auto tag marks itself as the market's")
+	var a_neutral := int(a.ask_price)
+	BL.auto_tag(a)
+	eq(int(a.ask_price), a_neutral, "auto_tag leaves a tagged piece alone")
+	var same_cat := MT.cat_of(b) == cat
+	b["ask_price"] = BL.default_ask(b)
+	b.erase("tag_auto")
+	var b_tag := int(b.ask_price)
+	if not cq.is_empty():
+		cq["ask_price"] = BL.default_ask(cq) * 2
+		cq.erase("tag_auto")
+	check(_find_row(Retag.plan().auto, str(a.uid)).is_empty(), "a market tag already at this week's price isn't listed")
+	# Monday: the piece's category is hot
+	force(3, cat, others[0])
+	var p := Retag.plan()
+	var ra := _find_row(p.auto, str(a.uid))
+	check(not ra.is_empty() and int(ra.to) > int(ra.from), "hot week: the market tag is due to go up (%s)" % str(ra))
+	check(_find_row(p.auto, str(b.uid)).is_empty(), "a hand-set tag isn't moved with the market tags")
+	if same_cat:
+		var rb := _find_row(p.hand, str(b.uid))
+		check(not rb.is_empty() and str(rb.off) == "under", "...but a hand-set tag now well under the hot market is listed (%s)" % str(rb))
+	if not cq.is_empty():
+		check(_find_row(p.hand, str(cq.uid)).is_empty(), "a hand-set tag in a category that didn't move isn't listed, however high")
+	var n := Retag.apply_auto()
+	check(n >= 1, "one tap moves the market tags (%d)" % n)
+	eq(int(a.ask_price), BL.default_ask(a), "...to this week's tag")
+	check(int(a.ask_price) > a_neutral, "...up, in a hot week (%d -> %d)" % [a_neutral, int(a.ask_price)])
+	eq(int(b.ask_price), b_tag, "the hand-set tag stays as it was")
+	eq(Retag.plan().auto.size(), 0, "nothing left to move after the one tap")
+	if same_cat:
+		var rb2 := _find_row(Retag.plan().hand, str(b.uid))
+		check(Retag.apply(rb2), "a listed hand-set tag can be fixed with one tap")
+		eq(int(b.ask_price), BL.default_ask(b), "...to this week's market")
+		check(bool(b.get("tag_auto", false)), "...and from then on it follows the market")
+	# the next Monday: back to normal, the market tag comes back down
+	force(3, others[0], others[1])
+	var rd := _find_row(Retag.plan().auto, str(a.uid))
+	check(not rd.is_empty() and int(rd.to) < int(rd.from), "the week after: the market tag is due back down")
+	Retag.apply_auto()
+	eq(int(a.ask_price), a_neutral, "...to where it was")
+
+	# --- Swapline: a listing at the suggestion follows; one priced by hand doesn't ------------------------
+	var stock: Array = []
+	for x in GameState.inventory:
+		if BL.slot_of(str(x.uid)) < 0 and MT.applies(x) and not BL.is_listed(str(x.uid)) and not BL.on_bench(str(x.uid)) \
+				and ItemDB.market_value(x) >= 30:
+			stock.append(x)
+	check(stock.size() >= 2, "set-up: two stockroom pieces to list")
+	if stock.size() >= 2:
+		GameState.money += 500
+		var s1: Dictionary = stock[0]
+		var s2: Dictionary = stock[1]
+		force(3, others[0], others[1])
+		var l1 := SW.list_item(s1, SW.suggested(s1))
+		var l2 := SW.list_item(s2, SW.suggested(s2) + 37)
+		check(bool(l1.get("auto", false)) and bool(s1.get("tag_auto", false)), "listed at the suggestion: a market price")
+		check(not bool(l2.get("auto", false)) and not bool(s2.get("tag_auto", false)), "listed at your own price: yours")
+		force(3, MT.cat_of(s1), MT.cat_of(s2) if MT.cat_of(s2) != MT.cat_of(s1) else others[0])
+		var p2 := Retag.plan()
+		var r1 := _find_row(p2.auto, str(s1.uid))
+		check(not r1.is_empty() and str(r1.where) == "swapline", "Monday: the Swapline listing is due to follow the market")
+		check(_find_row(p2.auto, str(s2.uid)).is_empty(), "...the hand-priced one isn't")
+		Retag.apply_auto()
+		eq(int(l1.price), SW.suggested(s1), "...and moves to this week's suggestion")
+		eq(int(s1.ask_price), int(l1.price), "...with the piece's tag")
+		SW.reprice(l1, int(l1.price) - 5)
+		check(not bool(l1.get("auto", false)), "a hand re-price makes the listing yours")
+
+	# --- Thursday's rumour ------------------------------------------------------------------------------
+	GameState.load_preset("midgame")
+	GameState.flags.erase("trend_force")
+	GameState.market = {"seed": 4242}
+	GameState.day = 15   # Monday, week 3
+	check(MT.rumour().is_empty() and not MT.rumour_due(), "no word on Monday")
+	GameState.day = 17
+	check(MT.rumour().is_empty(), "...nor on Wednesday")
+	GameState.day = 18   # Thursday
+	var rm := MT.rumour()
+	check(not rm.is_empty() and int(rm.week) == 4, "Thursday: word about next week")
+	check(MT.rumour_due(), "...the rumour card is due")
+	MT.mark_rumour_seen()
+	check(not MT.rumour_due(), "...once a week")
+	check(str(rm.line).find(MT.cat_name(str(rm.up)).to_lower()) >= 0 and str(rm.who) in MT.RUMOUR_WHO, "...said by Gus or Benny, naming the category")
+	GameState.day = 22   # Monday, week 4
+	eq(str(MT.current().up), str(rm.up), "the word was right: next Monday's paper names the same hot category")
+	GameState.day = 25
+	check(MT.rumour_due() and int(MT.rumour().week) == 5, "the next Thursday, word about the week after")
+	GameState.load_preset("new")
+	GameState.day = 4
+	check(not MT.rumour().is_empty() and int(MT.rumour().week) == 2, "week 1 Thursday: word about the first column")
+
+	# --- Dot's batches sell at their own day's market --------------------------------------------------
+	GameState.load_preset("midgame")
+	GameState.market = {"seed": 99}
+	GameState.flags["trend_force"] = {"3": {"up": cat, "down": others[0]}, "4": {"up": others[1], "down": others[2]}}
+	var it3 := _booth_piece()
+	for u in BL.booth_uids():
+		if MT.cat_of(GameState.get_item(str(u))) == cat:
+			it3 = GameState.get_item(str(u))
+	GameState.day = 22   # Monday, week 4
+	eq(ItemDB.trend_factor(it3), 1.0, "week 4: the piece is out of the news")
+	MT.at_day(21)   # Sunday, week 3
+	check(ItemDB.trend_factor(it3) > 1.2, "a batch settled for Sunday sells at week 3's (hot) price")
+	MT.at_day(-1)
+	DM._mind(21, 600, 660)
+	eq(int(MT.current().week), 4, "after a batch, prices read today's week again")
+	GameState.flags.erase("trend_force")
+
+	# --- collector offers and picker prices ----------------------------------------------------------------
+	GameState.load_preset("midgame")
+	GameState.market = {"seed": 99}
+	GameState.perks.append("clock_network")
+	var found := {}
+	for dd in range(15, 21):
+		GameState.day = dd
+		for mode in ["neutral", "hot"]:
+			GameState.flags.erase("call")
+			GameState.market["weeks"] = {}
+			GameState.flags["trend_force"] = {"3": {"up": "clocks_tech" if mode == "hot" else "furniture", "down": "toys"}}
+			var c := GameState.todays_call()
+			var k := str(c.get("kind", ""))
+			if k != "":
+				found["%s_%s" % [k, mode]] = int(c.price)
+	print("calls (clocks): ", found)
+	if found.has("buyer_neutral") and found.has("buyer_hot"):
+		check(int(found.buyer_hot) > int(found.buyer_neutral) * 1.15, "a collector offers more for a hot piece")
+	if found.has("picker_neutral") and found.has("picker_hot"):
+		check(int(found.picker_hot) > int(found.picker_neutral), "a picker asks a little more for a hot piece")
+	check(found.has("buyer_hot") or found.has("picker_hot"), "set-up: a collector's call came in")
+	GameState.flags.erase("trend_force")
+
+	# --- the mark-down exploit -----------------------------------------------------------------------------
+	GameState.load_preset("midgame")
+	GameState.market = {"seed": 99}
+	BL.ensure_booth()
+	var e := _booth_piece()
+	e["ask_price"] = 100
+	e.erase("marked_down_day")
+	e.erase("marked_down_price")
+	e.erase("shelf_low")
+	SA.stamp(GameState.day)
+	e["shelved_day"] = GameState.day - 9
+	SA.stamp(GameState.day)
+	check(SA.is_stale(e), "set-up: the piece is stale")
+	# a hot week: raise it 30%, then 'cut' it 10%: still above where it was
+	SA.note_price_change(e, 100, 130)
+	e["ask_price"] = 130
+	eq(int(e.get("shelf_low", 0)), 100, "a raise remembers the tag it was raised from")
+	check(not SA.note_price_change(e, 130, 115), "raising a tag and cutting it back isn't a mark-down")
+	e["ask_price"] = 115
+	check(SA.is_stale(e), "...the piece is still stale")
+	check(SA.note_price_change(e, 115, 90), "a real cut below its lowest tag still is")
+	e["ask_price"] = 90
+	check(not SA.is_stale(e), "...and buys it another week")
+	# Monday's re-tag moving it up again doesn't undo the mark-down
+	SA.note_retag(e, 90, 110)
+	e["ask_price"] = 110
+	check(not SA.is_stale(e), "the market moving a marked-down tag doesn't undo the mark-down")
+	check(not SA.note_price_change(e, 110, 99), "...and a cut from the re-tag isn't a fresh mark-down")

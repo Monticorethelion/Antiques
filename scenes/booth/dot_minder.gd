@@ -38,6 +38,7 @@ extends RefCounted
 
 const BL := preload("res://scenes/booth/booth_logic.gd")
 const SA := preload("res://scenes/booth/stock_age.gd")
+const MT := preload("res://scenes/hub/market_trends.gd")
 
 ## Dot's cut of each sale she makes (favours in a later step lower it: GameState.dot_minding.rate).
 const COMMISSION := 0.15
@@ -242,6 +243,12 @@ static func expected(appeal_score: int, d: int, start: int, end: int) -> float:
 static func _mind(d: int, start: int, end: int) -> void:
 	if end <= start:
 		return
+	# rw4: the batch sells at its own day's market (the week's hot / cold categories), whenever it's settled
+	MT.at_day(d)
+	_mind_at(d, start, end)
+	MT.at_day(-1)
+
+static func _mind_at(d: int, start: int, end: int) -> void:
 	BL.record_minding(d, start, end)
 	var avail := sellable(d)
 	if avail.is_empty():

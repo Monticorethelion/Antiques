@@ -75,18 +75,35 @@ static func list_item(inst: Dictionary, price: int) -> Dictionary:
 	var l := {"lid": "L%d_%s" % [now, str(inst.uid)], "uid": str(inst.uid), "id": str(inst.id), "price": price, "fee": fee,
 		"listed_at": now, "last_check": now, "views": 0, "watchers": 0, "sold": false, "closed": false, "threads": [],
 		"seed": absi(str(inst.uid).hash()) % 100000}
+	# rw4: listed at the suggestion (or at the piece's market tag): Monday's re-tag may move it
+	var auto := price == suggested(inst) or (bool(inst.get("tag_auto", false)) and price == int(inst.get("ask_price", 0)))
+	if auto:
+		l["auto"] = true
 	inst["ask_price"] = price
+	if auto:
+		inst["tag_auto"] = true
+	else:
+		inst.erase("tag_auto")
 	GameState.listings.append(l)
 	return l
 
 static func delist(l: Dictionary) -> void:
 	l.closed = true
 
-static func reprice(l: Dictionary, price: int) -> void:
+## `auto`: the new price is this week's suggestion (Monday's re-tag); otherwise it's yours from now on.
+static func reprice(l: Dictionary, price: int, auto := false) -> void:
 	l.price = price
+	if auto:
+		l["auto"] = true
+	else:
+		l.erase("auto")
 	var it: Dictionary = GameState.get_item(str(l.uid))
 	if not it.is_empty():
 		it["ask_price"] = price
+		if auto:
+			it["tag_auto"] = true
+		else:
+			it.erase("tag_auto")
 
 static func unread_count() -> int:
 	var n := 0

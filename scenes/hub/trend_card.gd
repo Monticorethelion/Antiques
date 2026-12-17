@@ -5,6 +5,8 @@ extends PModal
 ## and a plain-English line on what it means at the booth and at the venues.
 ##   await TrendCard.present_if_due()   # the hub's morning flow: once a week (week 2 on)
 ##   await TrendCard.present()          # any time (the hub chip, the notebook)
+## Round 2: when tags are out of step with the week, the footer offers "Re-tag for this week": the
+## re-tag sheet (scenes/booth/retag_sheet.gd) moves market tags in one tap and lists hand-set ones.
 ## draw_arrow() is shared with the hub chip (trend_chip.gd) and the notebook's Market page.
 
 const MT := preload("res://scenes/hub/market_trends.gd")
@@ -31,7 +33,14 @@ static func present(tr: Dictionary = {}) -> void:
 	var m = load("res://scenes/hub/trend_card.gd").new()
 	m.t = tr
 	PModal.root_add(m)
-	await m.closed
+	var res = await m.closed
+	if str(res) == "retag":
+		await load("res://scenes/booth/retag_sheet.gd").open()
+
+## How many tags this week's re-tag would touch (market tags to move + hand-set ones off the market).
+static func retag_count() -> int:
+	var p: Dictionary = load("res://scenes/booth/retag.gd").plan()
+	return (p.auto as Array).size() + (p.hand as Array).size()
 
 func _init() -> void:
 	super()
@@ -59,13 +68,20 @@ func _build() -> void:
 	var foot := HBoxContainer.new()
 	foot.add_theme_constant_override("separation", 18)
 	body.add_child(foot)
+	var n_retag := retag_count() if int(t.get("week", 0)) == GameState.week() else 0
 	var info := Palette.label("All week, buyers pay more for %s and less for %s. June, Marisol and the auction crowd read the paper too; Ike's thrift doesn't. It's in your notebook under Market." % [MT.cat_name(str(t.up)).to_lower(), MT.cat_name(str(t.down)).to_lower()], Palette.font_ui_semibold, 16, Palette.INK_SOFT)
 	info.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	info.custom_minimum_size.x = 640
+	info.custom_minimum_size.x = 640 if n_retag == 0 else 396
 	info.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	foot.add_child(info)
-	var ok := BrassButton.make("Got it", "wood", 220, 66)
+	if n_retag > 0:
+		var rt := BrassButton.make("Re-tag for this week (%d)" % n_retag, "sage", 300, 66)
+		rt.icon_name = "tag"
+		rt.font_size = 19
+		rt.pressed.connect(func(): close("retag"))
+		foot.add_child(rt)
+	var ok := BrassButton.make("Got it", "wood", 220 if n_retag == 0 else 200, 66)
 	ok.icon_name = "check"
 	ok.pressed.connect(func(): close("ok"))
 	foot.add_child(ok)

@@ -20,6 +20,16 @@ extends RefCounted
 ## data/trends.json "forced" or GameState.flags.trend_force ({"<week>": {up, down, ...}}).
 ##   const MT := preload("res://scenes/hub/market_trends.gd")
 ##   MT.current() -> {week, up, down, up_pct, down_pct, up_head, up_text, down_head, down_text} | {}
+##
+## Round 2:
+##   - lead time: from Thursday (RUMOUR_DAY) word gets round about NEXT week's hot category (Gus at the
+##     sale barn on odd weeks, Benny's Swapline watchlists on even ones). The roll is already fixed by
+##     the seed, so the rumour is right: rumour() / rumour_due() / mark_rumour_seen(); the hub shows it
+##     once a week (rumour_card.gd), the chip and the notebook keep it. Sellers' tags only follow the
+##     paper on Monday, so the days in between are the time to source the coming category.
+##   - a batch of selling settled for an earlier day (Dot's catch-up) reads that day's week:
+##     at_day(d) ... at_day(-1) around it (current() follows).
+##   - re-tagging for the week: scenes/booth/retag.gd.
 
 const FIRST_WEEK := 2
 const CATS := ["furniture", "art", "glass_ceramics", "trinkets", "jewelry", "clothing", "toys",
@@ -33,6 +43,22 @@ const BUY_SHARE := 0.4
 ## Browsers favour the hot category (BL.pick_item weight) and pass over the cold one a little.
 const EYE_HOT := 1.3
 const EYE_COLD := 0.85
+## From this weekday (0 = Monday) word gets round about next week's hot category.
+const RUMOUR_DAY := 3
+## Who passes the word on: odd weeks Gus (the sale barn), even weeks Benny (Swapline).
+const RUMOUR_WHO := ["gus", "benny"]
+
+## The day prices are being read for (-1 = today): set around a batch of selling settled for an
+## earlier day, so it sells at that day's week's prices (dot_minder._mind).
+static var _at_day := -1
+
+static func at_day(d: int) -> void:
+	_at_day = d
+
+static func _week_now() -> int:
+	if _at_day < 1:
+		return GameState.week()
+	return (_at_day - 1) / 7 + 1
 
 static var _data: Dictionary = {}
 
@@ -108,7 +134,7 @@ static func _roll(w: int, prev: Dictionary) -> Dictionary:
 
 ## This week's trend ({} in week 1).
 static func current() -> Dictionary:
-	return week_trend(GameState.week())
+	return week_trend(_week_now())
 
 ## The text of a trend: {up_head, up_text, down_head, down_text}.
 static func words(t: Dictionary) -> Dictionary:
@@ -210,3 +236,35 @@ static func card_due() -> bool:
 
 static func mark_card_seen() -> void:
 	GameState.market["card_week"] = GameState.week()
+
+# ---------------------------------------------------------------------------------------- rumour
+## Has word got round about next week yet? (Thursday on)
+static func rumour_known() -> bool:
+	return GameState.weekday_index() >= RUMOUR_DAY and GameState.week() + 1 >= FIRST_WEEK
+
+## Next week's hot category, as word has it: {week, up, up_pct, who, line, tip} | {} (before Thursday).
+## The roll is fixed by the seed, so the word is right; the cold category and the numbers wait for
+## Monday's paper.
+static func rumour() -> Dictionary:
+	if not rumour_known():
+		return {}
+	var w := GameState.week() + 1
+	var t := week_trend(w)
+	if t.is_empty():
+		return {}
+	var who: String = RUMOUR_WHO[w % 2]
+	var c := cat_name(str(t.up)).to_lower()
+	var line := ""
+	if who == "gus":
+		line = "Heard it at the sale barn: the city buyers were all asking after %s. Come Monday they'll be wanted, you mark my words." % c
+	else:
+		line = "My watchlists are lighting up for %s. Everyone's saving searches. Next week's their week, I'd put money on it." % c
+	var tip := "June and Marisol only change their tags when Monday's paper comes out, so until then they still price %s the old way." % c
+	return {"week": w, "up": str(t.up), "who": who, "line": line, "tip": tip}
+
+## The rumour card is shown once a week, on the first morning at the hub from Thursday.
+static func rumour_due() -> bool:
+	return rumour_known() and int(GameState.market.get("rumour_week", 0)) < GameState.week()
+
+static func mark_rumour_seen() -> void:
+	GameState.market["rumour_week"] = GameState.week()

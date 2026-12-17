@@ -1144,7 +1144,8 @@ func todays_call() -> Dictionary:
 			var item := _buyer_pick(cats)
 			var want_buy := not item.is_empty() and (first or day % 2 == 0 or r.randf() < 0.35)
 			if want_buy:
-				var offer := ItemDB._nice(ItemDB.market_value(item) * 1.3)
+				# rw4: a collector pays by this week's market (the Gazette's hot / cold categories)
+				var offer := ItemDB._nice(ItemDB.market_value(item) * 1.3 * ItemDB.trend_factor(item, "sell"))
 				out = {"day": day, "kind": "buyer", "branch": br, "uid": str(item.uid), "price": offer, "done": false,
 					"line": r.randi() % maxi(1, (cd.get("buy", [""]) as Array).size())}
 			else:
@@ -1152,7 +1153,8 @@ func todays_call() -> Dictionary:
 				if not inst.is_empty():
 					inst["authentic"] = true
 					inst["dirt"] = mini(int(inst.get("dirt", 30)), 40)
-					var price := ItemDB._nice(ItemDB.market_value(inst) * 0.68)
+					# rw4: a picker reads the paper like the dealers do (a share of the trend on the price)
+					var price := ItemDB._nice(ItemDB.market_value(inst) * 0.68 * ItemDB.trend_factor(inst, "buy"))
 					out = {"day": day, "kind": "picker", "branch": br, "inst": inst, "price": price, "done": false}
 	if out.is_empty():
 		out = {"day": day, "kind": "", "done": true}

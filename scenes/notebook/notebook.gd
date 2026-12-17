@@ -1500,7 +1500,7 @@ func _draw_book(ci: CanvasItem = null) -> void:
 		Palette.draw_round_rect(ci, tr, 10, col if active else col.darkened(0.18), Palette.INK, 3)
 		ci.draw_rect(Rect2(x0 + 6, ty + 8, 10, 92), Color(1, 1, 1, 0.12))
 		var label: String = TABS[i].label
-		var icon: String = ["tag", "check", "speech", "note", "coin"][i]
+		var icon: String = ["tag", "check", "speech", "note", "trend"][i]
 		PIcons.draw(ci, icon, Vector2(x0 + 30 + w * 0.5 - 2, ty + 38), 30, Palette.PAPER_LIGHT)
 		ci.draw_string(Palette.font_hand, Vector2(x0 + 30, ty + 88), label, HORIZONTAL_ALIGNMENT_CENTER, w - 34, 24, Palette.PAPER_LIGHT)
 	# leather cover
