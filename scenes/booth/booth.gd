@@ -49,6 +49,8 @@ var _close_req := false
 var _shift_progress: Control
 var _shift_end := 0
 var _shift_start := 0
+var _booked := true
+var _asking_open := false   # today's crowd booked for the current shift (rw1)
 var _takings_l: Label
 var _visitors_l: Label
 var _cust: VNPortrait
@@ -92,7 +94,7 @@ func _ready() -> void:
 	elif p.get("requests", false):
 		open_requests()
 	elif p.get("open", false):
-		start_shift()
+		open_up()
 
 # =============================================================================================
 # build
@@ -164,7 +166,7 @@ func _build() -> void:
 	btn_open = BrassButton.make("Open the booth", "money", 330, 70)
 	btn_open.icon_name = "play"
 	btn_open.font_size = 23
-	btn_open.pressed.connect(func(): start_shift())
+	btn_open.pressed.connect(func(): open_up())
 	for b in [btn_requests, btn_swapline, btn_open]:
 		bottom_bar.add_child(b)
 	_build_shift_bar()
@@ -786,6 +788,54 @@ func open_swapline(uid: String = "") -> void:
 # =============================================================================================
 # SHIFT
 # =============================================================================================
+## The OPEN button (rw1): on a thin crowd (a quiet hour, or most of today's browsers already seen)
+## Dot's word comes first, with the browsers to expect and when the day's best stretch is, and the
+## player decides whether to open anyway.
+func open_up() -> void:
+	if mode != "curate" or _asking_open:
+		return
+	if GameState.minutes_left_today() >= 30 and not BL.booth_uids().is_empty():
+		var q := open_question()
+		if not q.is_empty():
+			_asking_open = true
+			var ok: bool = await ConfirmDialog.ask(str(q.title), str(q.body), "Open anyway", "Not now", "rose")
+			_asking_open = false
+			if not ok or not is_inside_tree():
+				return
+	start_shift()
+
+## {title, body} for the "open anyway?" question, or {} when the crowd's fine.
+func open_question() -> Dictionary:
+	var s := GameState.minute
+	var e := mini(s + BL.SHIFT_MINUTES, GameState.DAY_END)
+	var crowd: Array = BL.crowd_note(s, e)
+	if str(crowd[1]) != "bad":
+		return {}
+	var ap: int = BL.appeal().score
+	var n := maxi(1, roundi(BL.expected_visitors(ap, s, maxi(e, s + 30))))
+	var title := "Thin crowd: ~%d browser%s" % [n, "" if n == 1 else "s"]
+	var why := "Most of today's browsers have already been round." if BL.crowd_left(-1, s) < 0.6 else "It's a quiet hour at the mall."
+	var tip := ""
+	var best: Array = BL.best_shift_visitors(ap)
+	var later := _next_better(ap, n)
+	if not later.is_empty():
+		tip = " Open at [b]%s[/b] and you'd likely see [b]~%d[/b]." % [Palette.time_str(int(later[1])), int(later[0])]
+	elif int(best[1]) < s:
+		tip = " A fresh %s shift would bring about %d." % ["weekend midday" if BL.is_weekend(GameState.day) else "lunch-rush", roundi(float(best[0]))]
+	return {"title": title, "body": "%s A shift now should bring about [b]%d[/b] %s.%s Open anyway?" % [why, n, "person" if n == 1 else "people", tip]}
+
+## The best later start today (on the half hour), if it should bring clearly more browsers than now:
+## [n, minute] or [].
+func _next_better(ap: int, now_n: int) -> Array:
+	var best := []
+	var m := (GameState.minute / 30 + 1) * 30
+	while m + 60 <= GameState.DAY_END:
+		var v := roundi(BL.expected_visitors(ap, m, mini(m + BL.SHIFT_MINUTES, GameState.DAY_END)))
+		if v >= maxi(now_n + 2, int(now_n * 1.5)) and (best.is_empty() or v > int(best[0])):
+			best = [v, m]
+		m += 30
+	return best
+
 func start_shift(visitors: Array = []) -> void:
 	if mode != "curate":
 		return
@@ -800,13 +850,17 @@ func start_shift(visitors: Array = []) -> void:
 	_close_req = false
 	_shift_start = GameState.minute
 	_shift_end = mini(GameState.minute + BL.SHIFT_MINUTES, GameState.DAY_END)
+	_booked = false
 	var ap: int = BL.appeal().score
-	# how busy the mall is right now (rw1): said before the visitors are booked against the day
+	# how busy the mall is right now (rw1)
 	var crowd: Array = BL.crowd_note(_shift_start, _shift_end)
+	var expect := BL.expected_visitors(ap, _shift_start, maxi(_shift_end, _shift_start + 30))
 	if visitors.is_empty():
-		visitors = BL.shift_visitors(rng, ap)
-	if str(crowd[0]) != "":
-		BL.note(str(crowd[0]), str(crowd[1]), "clock", 3.4)
+		# the planned roster; the day's crowd is booked at closing with who actually came (_book_crowd)
+		visitors = BL.shift_visitors(rng, ap, false)
+	var cn := str(crowd[0])
+	var about := "About %d browser%s expected." % [maxi(1, roundi(expect)), "" if roundi(expect) == 1 else "s"]
+	BL.note(about if cn == "" else cn + " " + about, str(crowd[1]) if cn != "" else "info", "clock", 3.4)
 	report = {"start": _shift_start, "end": _shift_end, "sales": [], "visitors": [], "new_regulars": [],
 		"requests": [], "fulfilled": [], "money0": GameState.money, "appeal": ap, "walkouts": 0, "day": GameState.day}
 	_update_badges()
@@ -837,12 +891,22 @@ func start_shift(visitors: Array = []) -> void:
 			return
 		await _visit(str(cid))
 		if not is_inside_tree():
+			_book_crowd()
 			return
 		_refresh_shift_bar()
 	if not _close_req and GameState.minute < _shift_end:
 		GameState.advance_time(_shift_end - GameState.minute)
 	report["end"] = GameState.minute
+	_book_crowd()
 	await _end_shift()
+
+## Books the shift against today's crowd (rw1): only the minutes actually worked (closing early
+## leaves the rest of the crowd for later) and only the people who actually came in.
+func _book_crowd() -> void:
+	if _booked:
+		return
+	_booked = true
+	BL.record_shift(int(report.get("day", GameState.day)), _shift_start, mini(GameState.minute, _shift_end), report.get("visitors", []))
 
 ## A wooden OPEN sign swings down on its chains over the booth (the booth stays in view), rings the
 ## bell, hangs for a beat and is hauled back up.

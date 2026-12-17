@@ -11,6 +11,7 @@ var notes: Array = []   # [{text, col, icon}]
 var _seed := 77
 
 var chart_btn: Button
+const CHART_H := 122.0
 
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -23,18 +24,17 @@ func _ready() -> void:
 	for st in ["normal", "hover", "pressed", "hover_pressed", "disabled", "focus"]:
 		chart_btn.add_theme_stylebox_override(st, empty)
 	chart_btn.position = Vector2(8, 80)
-	chart_btn.size = Vector2(216, 104)
+	chart_btn.size = Vector2(216, CHART_H + 2)
 	chart_btn.pressed.connect(explain_traffic)
 	add_child(chart_btn)
 
 ## Toast: what the chart means and what's left of today's crowd.
 func explain_traffic() -> void:
-	var t := "Weekend: busy from late morning on." if BL.is_weekend(GameState.day) else "Busiest at lunch (11-2) and after work (5-7); quiet mornings and mid-afternoon."
-	var sh := int(BL.traffic_today().get("shifts", 0))
-	if sh > 0:
-		t += " You've had %d shift%s today: about %d%% of the crowd is left." % [sh, "" if sh == 1 else "s", int(round(BL.crowd_left() * 100.0))]
+	var t := "Weekends are busy from late morning on." if BL.is_weekend(GameState.day) else "Busy at lunch (11-2) and after work (5-7), quiet in between."
+	if int(BL.traffic_today().get("shifts", 0)) > 0:
+		t += " Rose line: when you were open. Pale tops: people you've met already; new faces drift in over a couple of hours."
 	else:
-		t += " Every shift you work today thins the crowd for the next."
+		t += " Selling thins the crowd for a couple of hours, so spread your shifts out."
 	Toast.show_toast(t, "info", "clock", 4.5)
 
 func _on_time(_d: int, _m: int) -> void:
@@ -103,9 +103,9 @@ func _draw() -> void:
 	draw_string(Palette.font_title_bold, Vector2(18, 48), wd, HORIZONTAL_ALIGNMENT_LEFT, -1, 30, ink)
 	draw_string(Palette.font_ui_bold, Vector2(19, 72), ("DAY %d  ·  WEEK %d of 12" % [GameState.day, GameState.week()]), HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Palette.INK_SOFT)
 	# today's foot traffic (rw1): the clock and the crowd in one chart
-	_draw_traffic(Rect2(14, 80, size.x - 28, 102))
+	_draw_traffic(Rect2(14, 80, size.x - 28, CHART_H))
 	# rent line
-	var y := 186.0
+	var y := 80.0 + CHART_H + 4.0
 	draw_line(Vector2(14, y), Vector2(size.x - 14, y), Color(Palette.TEAL, 0.2), 1.0)
 	var dl := GameState.days_until_rent()
 	var rent_txt := "Rent %s %s" % [Palette.money_str(GameState.next_rent()), "due TONIGHT" if dl == 0 else ("due tomorrow" if dl == 1 else "in %d days" % dl)]
@@ -140,9 +140,11 @@ func _draw() -> void:
 			y += 23
 		y += 6
 
-## Foot traffic, drawn into `r`: one bar per opening hour (rushes in brass, quiet hours pale), the hours
-## gone faded, what's left of today's crowd filled in under a ghost of the full bar, a "now" line with
-## the sun on it, the rushes labelled and the clock + daylight left on top.
+## Foot traffic, drawn into `r`: one bar per opening hour (rushes in brass, ordinary hours sage, quiet
+## hours a dusty brown), the hours gone faded. When you've sold today the crowd you'd already have met
+## shows as the pale top of each bar (it fills back in over a couple of hours) and a rose line under
+## the bars marks when the booth was open. A "now" line with the sun on it; rushes labelled; the clock
+## and daylight left on top.
 func _draw_traffic(r: Rect2) -> void:
 	var ink := Palette.INK
 	var d := GameState.day
@@ -158,11 +160,10 @@ func _draw_traffic(r: Rect2) -> void:
 	var h0 := GameState.day_start_minute() / 60
 	var h1 := GameState.DAY_END / 60   # exclusive
 	var nb := h1 - h0
-	var base_y := r.end.y - 20.0
-	var top_y := r.position.y + 44.0
+	var base_y := r.end.y - 22.0
+	var top_y := r.position.y + 46.0
 	var max_h := base_y - top_y
 	var slot := r.size.x / float(nb)
-	var crowd := BL.crowd_left(d)
 	var vmax := 2.0
 	# soft panel behind the chart
 	Palette.draw_round_rect(self, Rect2(r.position.x, r.position.y + 26, r.size.x, base_y - r.position.y - 26 + 2), 6, Color(Palette.PAPER_DARK, 0.55))
@@ -172,29 +173,31 @@ func _draw_traffic(r: Rect2) -> void:
 		var x := r.position.x + slot * i + 1.5
 		var w := slot - 3.0
 		var full := clampf(v / vmax, 0.05, 1.0) * max_h
-		var col := Palette.SAGE.darkened(0.05)
+		var col := Palette.SAGE.darkened(0.08)
 		if v >= 1.3:
 			col = Palette.BRASS
 		elif v < 0.75:
-			col = Palette.PAPER_SHADE.darkened(0.12)
+			col = Color("#a8906c")
 		var past := (h + 1) * 60 <= now
 		if past:
-			col = Color(col, 0.3)
-			draw_rect(Rect2(x, base_y - full, w, full), col)
+			draw_rect(Rect2(x, base_y - full, w, full), Color(col, 0.28))
 			continue
+		var crowd := BL.crowd_left(d, maxi(now, h * 60))
 		var fill := full * crowd
 		if crowd < 0.98:
-			# the full crowd as a ghost, what's left of it filled in
-			draw_rect(Rect2(x, base_y - full, w, full), Color(Palette.INK, 0.25), false, 1.0)
+			# the crowd you'd already have met: the pale top of the bar
+			draw_rect(Rect2(x, base_y - full, w, full - fill), col.lerp(Palette.PAPER, 0.62))
 		draw_rect(Rect2(x, base_y - fill, w, fill), col)
 		draw_rect(Rect2(x, base_y - fill, w, 2.0), col.lightened(0.3))
 	draw_line(Vector2(r.position.x, base_y + 1), Vector2(r.end.x, base_y + 1), Color(Palette.INK, 0.55), 1.5)
-	# now: a line through the bars with the sun sitting on the base line
-	var nx := -100.0
-	if now < GameState.DAY_END:
-		nx = r.position.x + slot * (float(now) / 60.0 - h0)
-		draw_line(Vector2(nx, top_y - 4), Vector2(nx, base_y), Palette.ROSE.darkened(0.15), 2.5, true)
-	# rush labels over their bars, on a scrap of paper so the now line never cuts through them
+	# when the booth was open today: a rose line under the bars
+	for wk in BL.traffic_today(d).get("worked", []):
+		var x0 := r.position.x + slot * (float(wk[0]) / 60.0 - h0)
+		var x1 := r.position.x + slot * (float(wk[1]) / 60.0 - h0)
+		if x1 - x0 >= 2.0:
+			Palette.draw_round_rect(self, Rect2(x0, base_y + 2, x1 - x0, 5), 2, Palette.ROSE.darkened(0.05))
+	# rush labels over their bars: [x, baseline y, width, text, colour]
+	var labels: Array = []
 	for ru in BL.traffic_rushes(d):
 		var a := int(ru[0])
 		var b := int(ru[1])
@@ -207,12 +210,22 @@ func _draw_traffic(r: Rect2) -> void:
 		var ly := base_y - clampf(peak / vmax, 0.05, 1.0) * max_h - 5.0
 		var txt := str(ru[2])
 		var gone := (b + 1) * 60 <= now
-		var col2 := Color(Palette.INK_SOFT, 0.7) if gone else Palette.BRASS_DARK
+		var col2 := Color(Palette.INK_SOFT, 0.75) if gone else Palette.BRASS_DARK
 		var tw := Palette.font_hand.get_string_size(txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 17).x
 		var tx := clampf(cx - tw * 0.5, r.position.x + 2, r.end.x - tw - 2)
-		if nx > tx - 4 and nx < tx + tw + 4:
-			draw_rect(Rect2(tx - 3, ly - 14, tw + 6, 18), Color(Palette.PAPER, 0.92))
-		draw_string(Palette.font_hand, Vector2(tx, ly), txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 17, col2)
+		labels.append([tx, ly, tw, txt, col2])
+	# now: a line through the bars with the sun sitting on the base line; it starts under a label
+	# rather than cutting through it (no paper patch over the bars)
+	var nx := -100.0
+	if now < GameState.DAY_END:
+		nx = r.position.x + slot * (float(now) / 60.0 - h0)
+		var ny := top_y - 4
+		for lb in labels:
+			if nx > float(lb[0]) - 3 and nx < float(lb[0]) + float(lb[2]) + 3:
+				ny = maxf(ny, float(lb[1]) + 4)
+		draw_line(Vector2(nx, ny), Vector2(nx, base_y), Palette.ROSE.darkened(0.15), 2.5, true)
+	for lb in labels:
+		draw_string(Palette.font_hand, Vector2(float(lb[0]), float(lb[1])), str(lb[3]), HORIZONTAL_ALIGNMENT_LEFT, -1, 17, lb[4])
 	# hour marks under the base line (the one under the sun steps aside)
 	for h: int in [9, 12, 15, 18]:
 		if h < h0 or h >= h1:
@@ -223,30 +236,33 @@ func _draw_traffic(r: Rect2) -> void:
 		draw_line(Vector2(hx, base_y + 1), Vector2(hx, base_y + 5), Color(Palette.INK, 0.5), 1.0)
 		if absf(hx - nx) < hw * 0.5 + 9:
 			continue
-		draw_string(Palette.font_ui_bold, Vector2(hx - hw * 0.5, base_y + 18), lab, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Palette.INK_SOFT)
+		draw_string(Palette.font_ui_bold, Vector2(hx - hw * 0.5, base_y + 20), lab, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Palette.INK_SOFT)
 	if nx > 0:
-		var sp := Vector2(nx, base_y + 6)
+		var sp := Vector2(nx, base_y + 7)
 		Palette.draw_glow(self, sp, 16, Color(Palette.GLOW, 0.7))
 		draw_circle(sp, 8, Palette.INK)
 		draw_circle(sp, 6.5, Color("#f2b84a"))
 		draw_circle(sp + Vector2(-2, -2), 2.5, Color(1, 1, 1, 0.6))
 
-## The planner's word on the crowd: thinning after shifts, else the next rush still ahead ({} = none).
+## The planner's word on the crowd: the next rush (or the one on now) with the browsers a two-hour
+## shift there should bring, else what opening now would bring ({} = day's over).
 func traffic_note() -> Dictionary:
-	if GameState.minutes_left_today() <= 0:
+	if GameState.minutes_left_today() < 30:
 		return {}
-	var t := BL.traffic_today()
-	var sh := int(t.get("shifts", 0))
-	if BL.crowd_left() < 0.85 and sh > 0:
-		return {"text": "%d shift%s in: the crowd's thinning" % [sh, "" if sh == 1 else "s"], "col": Palette.INK_SOFT, "icon": "clock"}
-	var hr := GameState.minute / 60
+	var ap: int = BL.appeal().score if not BL.booth_uids().is_empty() else 40
+	var now := GameState.minute
+	var hr := now / 60
 	for ru in BL.traffic_rushes(GameState.day):
 		if int(ru[1]) >= hr:
 			var a := int(ru[0]) * 60
 			var b := (int(ru[1]) + 1) * 60
-			var when := ("on till " + _hr(b)) if a <= GameState.minute else (_hr(a) + "-" + _hr(b))
-			return {"text": "%s %s" % [str(ru[2]), when], "col": Palette.BRASS_DARK, "icon": "clock"}
-	return {}
+			var s := maxi(a, now)
+			var n := roundi(BL.expected_visitors(ap, s, mini(s + BL.SHIFT_MINUTES, GameState.DAY_END)))
+			var when := ("on till " + _hr(b)) if a <= now else (_hr(a) + "-" + _hr(b))
+			var thin := BL.crowd_left(-1, s) < 0.6
+			return {"text": "%s %s: ~%d browser%s%s" % [str(ru[2]), when, n, "" if n == 1 else "s", " (thin)" if thin else ""], "col": Palette.INK_SOFT if thin else Palette.BRASS_DARK, "icon": "clock"}
+	var n2 := roundi(BL.expected_now(ap))
+	return {"text": "Open now: ~%d browser%s" % [n2, "" if n2 == 1 else "s"], "col": Palette.INK_SOFT, "icon": "clock"}
 
 ## 11am, noon, 5pm
 static func _hr(m: int) -> String:

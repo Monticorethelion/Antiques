@@ -216,21 +216,21 @@ func _draw_van() -> void:
 func _build_side() -> void:
 	planner = Planner.new()
 	planner.position = Vector2(1036, 104)
-	planner.size = Vector2(232, 342)
+	planner.size = Vector2(232, 370)
 	add_child(planner)
 	var grid := GridContainer.new()
 	grid.columns = 2
 	# rw1: the planner grew for the foot-traffic chart; the dock buttons are a little shorter (still >= 64)
-	grid.position = Vector2(1036, 452)
-	grid.size = Vector2(232, 172)
+	grid.position = Vector2(1036, 480)
+	grid.size = Vector2(232, 144)
 	grid.add_theme_constant_override("h_separation", 4)
 	grid.add_theme_constant_override("v_separation", 0)
 	add_child(grid)
 	for d in [["booth", "booth", "Booth", Palette.ROSE.darkened(0.1)], ["workshop", "wrench", "Workshop", Palette.WOOD], ["notebook", "book", "Notebook", Palette.PLUM], ["office", "door", "Office", Palette.TEAL]]:
-		var b := HubGlyphs.GlyphButton.mk(d[1], d[2], 54)
+		var b := HubGlyphs.GlyphButton.mk(d[1], d[2], 46)
 		b.face_color = d[3]
 		b.caption_color = Palette.PAPER
-		b.custom_minimum_size = Vector2(114, 86)
+		b.custom_minimum_size = Vector2(114, 72)
 		var key: String = d[0]
 		b.pressed.connect(func(): _go_place(key))
 		grid.add_child(b)
