@@ -444,9 +444,11 @@ func _enter_flow() -> void:
 		# rw10 round 2: what moved the mall's name overnight (the card says it on a tier morning)
 		Toast.show_toast(_standing_news, "good" if _standing_delta > 0 else "info", "sparkle", 5.0, "standing_news")
 	_standing_news = ""
-	# rw11: Founders' Day (the case by the door), Dot's weekend offer to show the whole set, the late
-	# "set is whole" epilogue, or the notice of Founders' Day: one at most, and the Gazette waits
-	if await _founders_flow():
+	# rw11: Founders' Day or the Window Walk (the case by the door), Dot's weekend offer to show the whole
+	# set, the late "set is whole" epilogue, or a notice: one at most, and the Gazette waits. Round 2: not
+	# on a morning the standing's scene played (one big moment a morning): the next hub entry, or the
+	# day's end, brings it.
+	if not tier_morning and await _founders_flow():
 		tier_morning = true
 		_refresh_all()
 		if _leaving:
@@ -477,6 +479,7 @@ func _enter_flow() -> void:
 func _present_events() -> void:
 	var evs: Array = GameState.pending_events.duplicate()
 	GameState.pending_events.clear()
+	var season := false
 	for e in evs:
 		match str(e.get("type", "")):
 			"rent_paid":
@@ -518,11 +521,13 @@ func _present_events() -> void:
 				await _end_run("game_over")
 				return
 			"season_end":
-				await _season_end()
-				return
+				# round 2: the rest of the morning's events first (a refund, the rent), then the ending
+				season = true
 	# the morning autosave kept these events in case the app died; now they've been seen
 	if not evs.is_empty() and GameState.autosave_enabled and not GameState.flag("game_over"):
 		GameState.save_game(0)
+	if season:
+		await _season_end()
 
 ## A trade-network contact rings (tier-2 specialties): a premium buyer or a picker's lead.
 func _present_call() -> void:
@@ -546,27 +551,30 @@ func _founders_flow() -> bool:
 		await FD.play_late()
 		await _end_run("late")
 		return true
-	if FD.due_today():
-		await FD.present_day()
+	var ev := FD.due_event()
+	if ev != "":
+		await FD.present_day(ev)
 		return true
 	if GameState.minutes_left_today() <= 0:
 		return false
 	if FD.whole_due():
-		await FD.present_whole(false)
+		await FD.present_whole()
 		return true
-	if FD.notice_due():
-		await FD.present_notice()
+	var nv := FD.notice_event()
+	if nv != "":
+		await FD.present_notice(nv)
 		return true
 	return false
 
 ## rw11: the season's end (season_end.gd): a whole set not yet shown goes in the case, the standing's
 ## scenes catch up, then the epilogue by pieces, finale and the mall's tier, then Continue or Start over.
 func _season_end() -> void:
-	if FD.whole_ready():
-		await FD.present_whole(true)
-	MSRef.refresh()
-	while MSRef.scene_due() > 0:
+	# round 2: the whole set goes in the case as part of the ending (no scene of its own), a lower tier's
+	# scene still plays, and a Landmark reached overnight is told inside the ending
+	SE.begin_end()
+	while MSRef.scene_due() > 0 and MSRef.scene_due() < 3:
 		await StandingScenes.present_if_due()
+	SE.fold_landmark()
 	SE.prepare()
 	await VN.play("ending")
 	await _end_run("season")
@@ -577,7 +585,7 @@ func _end_run(kind: String) -> void:
 		verdict = str(GameState.flag("ending_verdict") if GameState.flag("ending_verdict") != null else "")
 	var r := await EndCard.present(kind, verdict)
 	if r == "start_over":
-		var ok: bool = await ConfirmDialog.ask("Start over?", "A new season from day one, with a new bequest to sign. This booth, its stock and its story are left behind.", "Start over", "Keep this booth", "rose")
+		var ok: bool = await ConfirmDialog.ask("Start over?", SE.start_over_text(), "Start over", "Keep this booth", "rose")
 		if not ok:
 			await _end_run(kind)
 			return
@@ -702,6 +710,10 @@ func _on_end_day() -> void:
 	if busy or VN.active:
 		return
 	busy = true
+	# rw11 round 2: the town's day was put off this morning (a tier scene played): it happens now
+	if FD.due_event() != "":
+		await FD.present_day(FD.due_event())
+		_refresh_all()
 	var left := GameState.minutes_left_today()
 	if left > 240:
 		var hrs := int(round(left / 60.0))
@@ -729,7 +741,7 @@ func _on_end_day() -> void:
 
 ## One line for the next-morning card: the day's biggest news (story event, rent, sale days).
 func morning_headline() -> String:
-	var wd := "%s  ·  Week %d" % [Palette.weekday(GameState.day), GameState.week()]
+	var wd := "%s  ·  %s" % [Palette.weekday(GameState.day), SE.week_name()]
 	for k in ["auction", "estate", "thrift", "antique", "online"]:
 		var ev := GameState.venue_event(k)
 		if not ev.is_empty():

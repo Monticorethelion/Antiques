@@ -201,7 +201,7 @@ func refresh() -> void:
 	_money_chip.set_text(Palette.money_str(int(round(_shown_money))), "Cash")
 	var dd := GameState.day
 	# rw11: after the season, the free-play year counts its own weeks (matches the hub planner)
-	var wk := ("Week %d" % ((dd - 1) / 7 + 1)) if dd <= GameState.SEASON_DAYS else ("Y%d · Week %d" % [(dd - 1) / GameState.SEASON_DAYS + 1, ((dd - 1) % GameState.SEASON_DAYS) / 7 + 1])
+	var wk: String = load("res://scenes/hub/season_end.gd").week_name(dd)
 	_day_chip.set_text("Day %d" % dd, "%s · %s" % [Palette.weekday_short(dd), wk])
 	_clock_chip.set_text(Palette.time_str(GameState.minute), "Closes 9 PM")
 	_last_rep = GameState.reputation

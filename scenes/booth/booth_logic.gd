@@ -842,6 +842,8 @@ static func pick_item(cid: String, rng: RandomNumberGenerator, appeal_score: int
 		if exclude.has(u):
 			continue
 		var it: Dictionary = GameState.get_item(u)
+		if on_show(it):
+			continue
 		var val := valuation(cid, it, appeal_score)
 		var ask := float(ask_of(it))
 		# rw3: a new arrival catches the eye (a regular's most of all); a stale piece gets passed over
@@ -1066,8 +1068,16 @@ static func expected_visitors(appeal_score: int, start: int, end: int, d: int = 
 	return minf(float(MAX_VISITORS), base_visitors(appeal_score) * mall_factor(d) * crowd_draw(d, start, end) / ordinary)
 
 ## rw10: the mall's standing brings more people through the doors (weekends more so): 1.0 when Sleepy.
+## rw11 round 2: and the town's days bring more again (Founders' Day, the Window Walk: MS.event_factor).
 static func mall_factor(d: int = -1) -> float:
-	return float(MS.visitor_factor(d))
+	return float(MS.visitor_factor(d)) * float(MS.event_factor(d))
+
+## rw11 round 2: a piece in the Founders' Day showcase (or the Window Walk's) is on show all that day:
+## nobody can buy it off the shelf (founders_day.gd stamps `fd_show_day`).
+static func on_show(it: Dictionary, d: int = -1) -> bool:
+	if d < 0:
+		d = GameState.day
+	return int(it.get("fd_show_day", -1)) == d
 
 ## Expected browsers for a shift opened now (to SHIFT_MINUTES later, or closing).
 static func expected_now(appeal_score: int) -> float:

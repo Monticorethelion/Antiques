@@ -1,9 +1,50 @@
-# rw11: Founders' Day and the Larkspur case by the Nest's front door (scenes/hub/founders_day.gd).
+# rw11: the town's two days at the Nest (scenes/hub/founders_day.gd).
+# window_notice / window: the Window Walk, Sunday of week 7 (round 2): Main Street dresses its shop
+#   windows. Flags set by FD.hold(picks, "window"): fw_lark, fw_show, fw_themed, fw_pts.
 # notice: Dot's word on the Wednesday before the first Founders' Day (later years: a toast).
-# day: the day itself, after the case card. Flags set by FD.hold: fd_lark (Larkspur pieces in the case),
-#   fd_show (showcase pieces / sets), fd_fine, fd_set, fd_year, fd_pts.
-# whole_offer / whole_auto: the whole set on show (Landmark's exhibition), a weekend after it's complete,
-#   or on the season's end morning if it was made whole on the last day. The choice sets fd_whole_yes.
+# day: Founders' Day itself, after the case card. Flags set by FD.hold: fd_lark (Larkspur pieces in the
+#   case), fd_show (showcase pieces / sets), fd_themed (pieces that tell a story), fd_fine, fd_set, fd_pts.
+# whole_offer: the whole set on show (Landmark's exhibition), a weekend after it's complete (never the
+#   day it was made whole). The choice sets fd_whole_yes. (A set not shown by the season's end goes in
+#   the case as part of ending.vn: no scene of its own.)
+
+label window_notice
+bg mall_interior 0.9
+show dot smile left
+dot: Main Street's doing the Window Walk again on Sunday. Every shop dresses its front window, and after supper the whole town strolls up one side and down the other.
+dot[thinking]: Rosalind did ours every year. Crepe paper and one good piece. People still talk about the year she put a rocking horse in a wedding veil.
+show benny smile right
+benny: Larkspur in the window. Obviously. And something with a story. People stop for a story. They walk past a price.
+dot: A good window gets the town talking. And talk, kiddo, is how a mall gets its name back.
+end
+
+label window
+bg mall_exterior 1.0
+"That evening the streetlights come on early, and Main Street fills with people walking slowly, the way they only do on the Window Walk."
+show dot smile left
+if flag:fw_lark>=3 -> window_many
+if flag:fw_lark>=1 -> window_few
+"In the Nest's window: your best finds on a sheet of green velvet, and a hand-lettered card. LARKSPUR, STILL LOOKING."
+jump window_show
+label window_many
+"In the Nest's window: the Larkspur pieces on Rosalind's old green velvet, painted larkspurs glowing under one lamp."
+show june smile right
+june: Three Thorne pieces in a shop window on Main Street. I had to see it for myself, dear.
+hide june
+jump window_show
+label window_few
+"In the Nest's window: your Larkspur on Rosalind's old green velvet, with room left beside it for the rest."
+label window_show
+if flag:fw_themed>=1 -> window_story
+jump window_end
+label window_story
+show ike smile right
+ike: Folks are reading the little cards. Out loud, to each other. That's how you know a window's working.
+hide ike
+label window_end
+dot[smile]: Hardware store did lawnmowers again. We'll be fine.
+end
+
 
 label notice
 bg mall_interior 0.9
@@ -40,7 +81,7 @@ jump day_none
 label day_whole
 "All five Larkspur pieces stand in the case by the door. People go quiet when they reach it."
 show marisol smile right
-marisol: My abuela always said that set was meant to stay apart. I'll have to tell her she was wrong. She'd like that, actually.
+marisol: My abuela always said that set was meant to stay apart. I'll tell her she was wrong, when I take her flowers on Sunday. She'd have laughed.
 jump day_show
 
 label day_many
@@ -62,7 +103,11 @@ show ike thinking right
 ike: Empty case, and folks still stop to read the card. People like a story. You've got one.
 
 label day_show
+if flag:fd_themed>=1 -> day_story
 if flag:fd_show>=1 -> day_showcase
+jump day_gus
+label day_story
+dot[laugh]: Folks stand at the showcase reading the cards out loud. Pieces with a story, that's what stops a crowd. Somebody's already asked about every one.
 jump day_gus
 label day_showcase
 dot[laugh]: And your showcase is earning its keep. Somebody's asked about every piece in it. Twice.
@@ -100,15 +145,10 @@ label whole_yes
 dot[laugh]: Ten minutes. Make it five.
 jump whole_show
 
-label whole_auto
-bg mall_interior 0.9
-show dot smile left
-dot: I didn't wait for a weekend. Came in at six, cleared the case, put them in. All five. Don't you dare tell me to take them out.
-
 label whole_show
 "Teapot, creamer, sugar bowl, cake stand, vase. Agnes Thorne's larkspurs, together in one case for the first time since 1927."
 show marisol smile right
-marisol: There's an old man outside who says he hasn't seen all five since he was a boy. Mr. Abernathy. He's crying a little. So am I.
+marisol: There's a woman outside with a photograph. Her mother, at the 1924 centenary picnic, cutting cake off that very cake stand. She's showing everybody. I may cry.
 hide marisol
 show vivian smile right
 vivian: I came. Obviously I came.

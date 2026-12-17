@@ -18,9 +18,13 @@ extends RefCounted
 ##                     its best). Step 11 (Founders' Day) calls add_standing("exhibit", n, "founders_<year>")
 ##                     and add_standing("exhibit", n, FULL_SET_KEY) for the whole set on show.
 ## Tiers (tier_for()): Talked about at TALKED points (two pieces held, or a couple of weeks' fair trading
-## plus Rosalind's sugar bowl, or a month or so of trading alone); Destination at DEST points with DEST_MIN_PIECES pieces held and an
-## exhibition, or, until step 11 builds the exhibition, DEST_ALT points (about four pieces and a good
-## name); Landmark: the whole set held and exhibited (FULL_SET_KEY) at LANDMARK points.
+## plus Rosalind's sugar bowl, or a month or so of trading alone); Destination at DEST points with
+## DEST_MIN_PIECES pieces held and an exhibition (step 11: the Window Walk in week 7 or Founders' Day in
+## week 11; the old no-exhibition route, DEST_ALT, is off); Landmark: the whole set held and exhibited
+## (FULL_SET_KEY) at LANDMARK points, which takes the season's exhibitions and a big year's trade too.
+## Typical reach days (rw11 round 2 sims): Destination expert day 50 (week 8), average day 59 (week 9);
+## Landmark expert day 85 (the season's end morning), average in the free-play year, careless (whole
+## set back by week 19) at year 2's Founders' Day.
 ## A tier once reached is kept (word sticks): refresh() raises GameState.standing.tier, never lowers it.
 ## Each new tier plays a scene the next morning at the hub (scene_due(); standing_scenes.gd).
 ##
@@ -51,9 +55,14 @@ const TIER_LINES := [
 ## (round 2: Talked about at 30 with finer trading steps: an average trader gets there in week 2, a
 ## careless one around week 5, from trading alone; two pieces held still do it on their own.)
 const TALKED := 30
-const DEST := 70
+## Step 11 round 2: Destination and Landmark ask more than a few pieces and one showing. Destination
+## (DEST) is about three or four pieces, a good name and an exhibition (the Window Walk in week 7 or
+## Founders' Day): a strong trader lands it in week 8, a steady one in week 9. Landmark (LANDMARK) is
+## the whole set on show plus the season's exhibitions and a big year's trade (the top SALES_BIG
+## steps): an expert gets there at the season's end, an average trader in the free-play year.
+const DEST := 118
 const DEST_ALT := 95
-const LANDMARK := 110
+const LANDMARK := 208
 const DEST_MIN_PIECES := 3
 ## Step 11: Founders' Day exists (scenes/hub/founders_day.gd), so Destination needs an exhibition; the
 ## pre-step-11 route (DEST_ALT points, no exhibition) is off. (Kept as a switch for the sims.)
@@ -63,6 +72,13 @@ const FULL_SET_KEY := "full_set"
 ## year's). founders_day.gd owns the day; the standing only names it in what the next tier needs.
 const FOUNDERS_FIRST := 77
 const FOUNDERS_EVERY := 84
+## Step 11 round 2: the Window Walk, the Sunday of week 7 (and every 84 days after): Main Street's
+## shops dress their front windows and the town walks them after supper. The earlier, smaller
+## exhibition (founders_day.gd owns it too: key "window_<year>").
+const WINDOW_FIRST := 49
+## More people through the mall on Founders' Day (booth shifts and Dot's trickle): half the town. (The
+## Window Walk's crowd stays on Main Street, at the windows, after the mall has closed.)
+const EVENT_VISIT := {"founders": 1.5}
 
 const PIECE_HELD := 18
 const PIECE_GONE := 9
@@ -72,6 +88,10 @@ const REP_STEPS := [15, 25, 35, 45, 55, 65, 75, 90]
 const REP_PTS := 3
 const SALES_STEPS := [750, 2000, 4000, 7000, 12000, 25000]
 const SALES_PTS := 2
+## Step 11 round 2: a big year's trade, worth more each (what tells an expert's season from a steady
+## one by the end: Landmark's points).
+const SALES_BIG := [40000, 60000, 85000]
+const SALES_BIG_PTS := 5
 const REQ_PTS := 2
 const REQ_CAP := 10
 const SET_PTS := 4
@@ -271,12 +291,13 @@ static func next_hint() -> String:
 	var left := int(ng.goal) - int(ng.have)
 	if int(ng.tier) >= 2 and pieces_held() < (DEST_MIN_PIECES if int(ng.tier) == 2 else 5):
 		return "%s needs %s in hand" % [str(ng.name), ("%d Larkspur pieces" % DEST_MIN_PIECES) if int(ng.tier) == 2 else "the whole Larkspur set"]
+	# (round 2: the whole set on show first: it's the next thing to do, and worth WHOLE_PTS itself)
+	if int(ng.tier) == 3 and not has_exhibit(FULL_SET_KEY):
+		return "%s needs the whole set on show" % str(ng.name)
 	if left > 0:
 		return "%d to %s" % [left, str(ng.name)]
-	if int(ng.tier) == 3:
-		return "%s needs the whole set on show" % str(ng.name)
 	if not DEST_ALT_ON and not has_exhibit():
-		return "%s needs an exhibition: Founders' Day, %s" % [str(ng.name), founders_when()]
+		return "%s needs an exhibition: %s" % [str(ng.name), exhibit_when()]
 	return "%s by morning" % str(ng.name)
 
 static func tier() -> int:
@@ -325,6 +346,9 @@ static func trading_rows() -> Array:
 	for s in SALES_STEPS:
 		if sold >= int(s):
 			sales += SALES_PTS
+	for s in SALES_BIG:
+		if sold >= int(s):
+			sales += SALES_BIG_PTS
 	var req := mini(REQ_CAP, REQ_PTS * requests_done())
 	var sets := mini(SET_CAP, SET_PTS * int(GameState.stats.get("sets_sold", 0)))
 	return [["Your good name", rep], ["Sales over the counter", sales], ["Requests found for regulars", req], ["Complete sets sold", sets]]
@@ -397,7 +421,7 @@ static func next_goal() -> Dictionary:
 			if p < goal:
 				needs.append("%d more points" % (goal - p))
 			if not DEST_ALT_ON and not has_exhibit():
-				needs.append("an exhibition at the mall: Founders' Day, %s" % founders_when())
+				needs.append("an exhibition at the mall: %s" % exhibit_when())
 		3:
 			goal = LANDMARK
 			if pieces_held() < 5:
@@ -431,6 +455,36 @@ static func founders_when() -> String:
 	if fd == GameState.day:
 		return "today"
 	return "%s, day %d" % [Palette.weekday(fd), fd]
+
+## The next Window Walk (step 11 round 2) on or after day d.
+static func window_next(d := -1) -> int:
+	if d < 0:
+		d = GameState.day
+	if d <= WINDOW_FIRST:
+		return WINDOW_FIRST
+	return WINDOW_FIRST + ((d - WINDOW_FIRST - 1) / FOUNDERS_EVERY + 1) * FOUNDERS_EVERY
+
+## The town's day on day d: "founders", "window" or "".
+static func event_on(d := -1) -> String:
+	if d < 0:
+		d = GameState.day
+	if d == founders_next(d):
+		return "founders"
+	if d == window_next(d):
+		return "window"
+	return ""
+
+## The next exhibition, in words: "the Window Walk, Sunday, day 49" / "Founders' Day, today".
+static func exhibit_when() -> String:
+	var w := window_next()
+	var f := founders_next()
+	var d := mini(w, f)
+	var nm := "the Window Walk" if d == w else "Founders' Day"
+	return "%s, %s" % [nm, "today" if d == GameState.day else "%s, day %d" % [Palette.weekday(d), d]]
+
+## More browsers on the town's days (EVENT_VISIT), on top of the tier's visitor_factor.
+static func event_factor(d := -1) -> float:
+	return float(EVENT_VISIT.get(event_on(d), 1.0))
 
 # =============================================================================================
 # Scenes

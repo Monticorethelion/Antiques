@@ -2,9 +2,13 @@ extends RefCounted
 ## Rework step 11: the season's end and what comes after it.
 ##   const SE := preload("res://scenes/hub/season_end.gd")
 ##
-## The night of day 84 queues "season_end" (GameState.end_day). The hub (hub.gd _season_end):
-##   1. a set made whole on the last weekend but never shown goes in the case first (FD.present_whole(true))
-##   2. the standing is brought up to date (MS.refresh) and any tier scene still due plays now
+## The night of day 84 queues "season_end" (GameState.end_day). The hub (hub.gd _season_end), round 2
+## one big moment, not four:
+##   1. begin_end(): a set made whole but never shown goes in the case (FD.show_whole, no scene of its
+##      own: the ending says Dot put them in this morning, flag end_case_today); the standing is brought
+##      up to date (MS.refresh)
+##   2. a Talked about / Destination scene still due plays as ever; a Landmark reached overnight is told
+##      inside the ending instead of its own scene (fold_landmark: flag end_landmark_new)
 ##   3. prepare() sets the ending's flags; data/story/ending.vn plays:
 ##        the pieces and the finale (end_variant: complete | shared | shared_partial | close | modest),
 ##        then the mall by its standing (end_mall: sleepy | talked | destination | landmark),
@@ -19,6 +23,7 @@ extends RefCounted
 
 const MS := preload("res://autoload/mall_standing.gd")
 const LK := preload("res://autoload/larkspur.gd")
+const FD := preload("res://scenes/hub/founders_day.gd")
 
 const VARIANTS := ["complete", "shared", "shared_partial", "close", "modest"]
 const MALL := ["sleepy", "talked", "destination", "landmark"]
@@ -69,6 +74,34 @@ static func mall_line(t := -1) -> String:
 static func in_free_play() -> bool:
 	return bool(GameState.flags.get("free_play", false))
 
+## The season's end morning, before any scene: the whole set into the case if it never went on show
+## (the ending tells it), then the standing brought up to date (the night already raised it; showing the
+## set this morning can raise it again).
+static func begin_end() -> void:
+	var f := GameState.flags
+	f.erase("end_case_today")
+	f.erase("end_landmark_new")
+	if FD.whole_ready():
+		FD.show_whole()
+		f["end_case_today"] = 1
+	MS.refresh()
+
+## A Landmark reached overnight (or this morning) on the season's end: told inside the ending (its
+## mall_landmark_news), so its own scene is marked as seen. True when folded.
+static func fold_landmark() -> bool:
+	if MS.scene_due() != 3:
+		return false
+	MS.mark_scene(3)
+	GameState.flags["end_landmark_new"] = 1
+	return true
+
+## Start over's confirmation, in plain words: what's overwritten and what ends.
+static func start_over_text() -> String:
+	var t := "Starting over [b]replaces this save[/b] with a brand-new season from day one. This booth, its stock, your Larkspur pieces and the Mall Standing don't come with you."
+	if in_free_play():
+		t += " Your free-play year ends here too."
+	return t + " This can't be undone."
+
 ## Continue: the same save, a free-play year. Rent stays at the week-12 level (GameState.rent_for_week
 ## levels off after week 12), the chains and Vivian keep moving, Founders' Day comes round again.
 static func continue_year() -> void:
@@ -85,6 +118,15 @@ static func start_over() -> void:
 ## season_end waiting: it gets the ending and the choice again. Called by GameState.load_game.
 static func on_load() -> void:
 	var f := GameState.flags
+	# round 2: a save that ended its season before step 11 never noted how many pieces it ended with:
+	# take what it holds now (so the late "set is whole" epilogue plays only if the set gets finished later)
+	if bool(f.get("season_over", false)) and not f.has("end_pieces") and not bool(f.get("game_over", false)):
+		var waiting := false
+		for e in GameState.pending_events:
+			if typeof(e) == TYPE_DICTIONARY and str(e.get("type", "")) == "season_end":
+				waiting = true
+		if not waiting:
+			f["end_pieces"] = MS.pieces_held()
 	if bool(f.get("game_over", false)) or bool(f.get("free_play", false)):
 		return
 	var over := bool(f.get("season_over", false))
@@ -109,3 +151,16 @@ static func week_label(d := -1) -> String:
 	var y := (d - 1) / GameState.SEASON_DAYS + 1
 	var wy := ((d - 1) % GameState.SEASON_DAYS) / 7 + 1
 	return "YEAR %d · WEEK %d" % [y, wy]
+
+## The short week name the top bar uses, for every other place that says the week (round 2: the
+## Gazette chip said "WEEK 13" while the top bar said "Y2 · Week 1"): "Week 3", then "Y2 · Week 1".
+static func week_name(d := -1) -> String:
+	if d < 0:
+		d = GameState.day
+	if d <= GameState.SEASON_DAYS:
+		return "Week %d" % ((d - 1) / 7 + 1)
+	return "Y%d · Week %d" % [(d - 1) / GameState.SEASON_DAYS + 1, ((d - 1) % GameState.SEASON_DAYS) / 7 + 1]
+
+## The same for a week number as GameState.week() counts them (1, 2, ... 13, ...).
+static func week_name_of(wk: int) -> String:
+	return week_name((maxi(1, wk) - 1) * 7 + 1)

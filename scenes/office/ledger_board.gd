@@ -17,7 +17,7 @@ func _build() -> void:
 	var t := Palette.label("The Books", Palette.font_title_bold, 32, Palette.INK)
 	t.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	head.add_child(t)
-	var sub := Palette.label((("Day %d of 84" % GameState.day) if GameState.day <= GameState.SEASON_DAYS else ("Day %d  ·  free-play year" % GameState.day)) + ("  ·  %s  ·  Week %d" % [Palette.weekday(GameState.day), GameState.week()]), Palette.font_ui_bold, 16, Palette.INK_SOFT)
+	var sub := Palette.label((("Day %d of 84" % GameState.day) if GameState.day <= GameState.SEASON_DAYS else ("Day %d  ·  free-play year" % GameState.day)) + ("  ·  %s  ·  %s" % [Palette.weekday(GameState.day), load("res://scenes/hub/season_end.gd").week_name()]), Palette.font_ui_bold, 16, Palette.INK_SOFT)
 	sub.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	head.add_child(sub)
 	var close_b := IconButton.make("close", "", 52)

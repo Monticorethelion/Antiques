@@ -6,6 +6,9 @@
 #   then each friend's line by the mall's tier (their own rise with it). Vivian shares in the mall's
 #   success only with a booth at the Nest: flag vivian_booth (step 18 sets it).
 # Missing pieces make a quieter ending, never a closed mall.
+#   end_case_today: the whole set went in the case this morning (never shown before the season's end)
+#   end_landmark_new: the Mall Standing became a Landmark overnight: told here, inside the ending, not
+#                     as its own scene before it (round 2: one big moment, not four)
 # late_whole: the short epilogue when the set is made whole after the season (continue mode), once.
 label start
 call ending_state
@@ -23,7 +26,13 @@ label complete
 bg mall_interior 1.0
 show dot smile left
 show vivian smile right
+if flag:end_case_today -> complete_today
 "The Larkspur Set sits in a glass case by the front door of The Magpie's Nest."
+jump complete_card
+label complete_today
+"Dot came in at six this morning, cleared the glass case by the front door, and put the Larkspur Set in it. All five."
+dot: Don't you dare tell me to take them out.
+label complete_card
 "People come in off the street just to look at it. Some of them even buy things."
 "The card reads: *Larkspur Pottery Works, 1927. Painted by Agnes Thorne.*"
 "*Gathered by Rosalind Hale, Dorothea Kessler, and {name}.*"
@@ -104,7 +113,13 @@ jump mall_sleepy
 
 label mall_landmark
 bg mall_exterior 1.0
-"A brass plaque by the front door now: *THE MAGPIE'S NEST, 1952. LARKSPUR FALLS HERITAGE REGISTER.*"
+if flag:end_landmark_new -> mall_landmark_news
+"A brass plaque by the front door: *THE MAGPIE'S NEST, 1952. LARKSPUR FALLS HERITAGE REGISTER.*"
+jump mall_landmark_aisle
+label mall_landmark_news
+"At nine a clerk from the county came by with a letter. The historical commission met last night, and the Magpie's Nest is on the heritage register."
+"Gus had the brass plaque up by noon: *THE MAGPIE'S NEST, 1952. LARKSPUR FALLS HERITAGE REGISTER.* He's polished it four times since."
+label mall_landmark_aisle
 "Every stall on the river-side aisle is let. There's a waiting list on a clipboard by the till, and Dot guards it like a state secret."
 show dot smile center
 dot: Fifty years I swept this floor waiting for somebody to notice it. Turns out the town just needed something worth looking at.
@@ -144,7 +159,7 @@ if flag:end_tier=1 -> dot_mid
 dot: Same stool, same ledger, same pencil. I like it that way. Mostly.
 jump benny
 label dot_hi
-dot[laugh]: Pearl has the till on Thursdays now, so I've taken Thursdays off. First time since 1974. I went to the diner twice. I don't know what to do with myself. It's wonderful.
+dot[laugh]: Pearl takes the afternoons now, so I've started taking Thursday afternoons off. First time since 1974. I went to the diner twice. I don't know what to do with myself. It's wonderful.
 jump benny
 label dot_mid
 dot[smile]: I've ordered a second stool for the till. Somebody's going to have to sit on it, the way things are going.
@@ -263,7 +278,7 @@ if flag:late_tier>=3 -> late_plaque
 dot[thinking]: The card's being lettered now. *Gathered by Rosalind Hale, Dorothea Kessler, and {name}.* Took us a while. Took everybody a while.
 jump late_end
 label late_plaque
-dot[laugh]: And there's a man from the county outside with a brass plaque and a very small screwdriver. I'd go and supervise, if I were you.
+dot[laugh]: And the plaque by the door finally has something worth guarding. Gus polishes it every time he walks past. He walks past a lot.
 label late_end
 dot[smile]: Same time tomorrow?
 set ending_verdict="The Larkspur Set is whole at last, all five pieces in the case by the Nest's front door. Late, and none the worse for it."
