@@ -175,6 +175,7 @@ static func _back_room_piece(inst: Dictionary) -> void:
 			inst.erase("later_copy")
 			inst["story"] = true
 			inst["provenance"] = "June's ticket: 'Larkspur Pottery Works, 1927. The real one. I'd stake the shop on it. — J.A.'"
+			LK.mark_from(inst, "june")   # she holds it: the registry's gate lets it in when you buy it
 		else:
 			LK.june_copy(inst)
 		return

@@ -2,6 +2,8 @@ extends RefCounted
 ## Estate sale data (P5): the families whose homes Marisol opens up, their stories (attached to items as
 ## provenance), the rooms and where things sit in them, and Marisol's haggling lines.
 
+const LK := preload("res://autoload/larkspur.gd")
+
 ## Families. cats bias what's in the house; stories are provenance lines ({thing} = the item's kind).
 const FAMILIES := [
 	{"id": "hadley", "house": "the Hadley house on Orchard Lane", "first": "Eleanor", "pron": "her", "short": "the Hadley house",
@@ -158,7 +160,8 @@ static func stock(day: int, fam: Dictionary) -> Dictionary:
 			# every piece carries a line of family provenance (shown on its card without asking)
 			var st: String = stories[k % stories.size()]
 			var story := st.replace("{thing}", thing_word(inst))
-			inst["provenance"] = story + " (from %s)" % str(fam.short)
+			# rw7: a later Larkspur copy keeps its tell, with the family's line after it
+			inst["provenance"] = LK.with_tell(inst, story + " (from %s)" % str(fam.short))
 			k += 1
 			var attached := rng.randf() < 0.22 or story.find("wouldn't sell") >= 0 or story.find("not for sale") >= 0
 			# Integration economy pass: ItemDB's estate markup (0.6 of market) made estates a sure thing next to

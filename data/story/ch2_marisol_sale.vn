@@ -160,7 +160,7 @@ choice "Marisol waits on the line."
   "Mail me the one you'd pick. Two-twenty." -> mail  [if money>=220]
   "Keep both. They're the family's." -> keep_both  [set flag:creamer_left_with_family=1]  [rel marisol+2]
 label mail
-call buy_piece larkspur_creamer 220 estate
+call buy_piece larkspur_creamer 220 estate reyes_family
 call check_pieces
 "Three days later a parcel arrives: an old green jug in a page of the *Ferry Street Bulletin*. Pressed mark. A thumb-dent in the spout."
 marisol[smile]: I found it in the Christmas box, with the saints. Rubén is not speaking to me. Worth it.

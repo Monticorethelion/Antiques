@@ -194,7 +194,7 @@ call show_piece sugar_bowl
 "Inside, in tissue that smells of cedar drawers: a sugar bowl, glazed the green of river water."
 dot[smile]: The sugar bowl. She found it in a box of kitchen junk at an estate sale on Orchard Lane. Paid eighteen dollars.
 dot[laugh]: She danced. In public. She will deny it from beyond the grave.
-call give_item larkspur_sugar_bowl estate 0
+call give_item larkspur_sugar_bowl estate 0 rosalind_hatbox
 set rosalind_sugar_bowl=1
 dot: One down. Four to go. That's yours now, kiddo. I'd not sell it to the first person who asks.
 if flag:hat_first -> hat_then_nb

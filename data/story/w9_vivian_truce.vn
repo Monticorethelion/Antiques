@@ -56,7 +56,8 @@ label buy
 show vivian center
 vivian[annoyed]: You're haggling with my grandmother's cake stand.
 vivian[thinking]: ...Nine hundred. And the card in the case says her name. Promise me that.
-call buy_piece larkspur_cake_stand 900 antique
+call buy_piece larkspur_cake_stand 900 antique vivian
+set stand_from_vivian=1
 set promised_agnes=1
 set vivian_rival=1
 vivian[smile]: Good. Now I'm free to bid against you on Saturday week with a clear conscience. I'll enjoy it.

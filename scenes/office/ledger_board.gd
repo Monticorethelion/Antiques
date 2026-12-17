@@ -149,10 +149,17 @@ func _rent_card() -> Control:
 
 func _larkspur_card() -> Control:
 	var pieces := ["larkspur_teapot", "larkspur_creamer", "larkspur_sugar_bowl", "larkspur_cake_stand", "larkspur_vase"]
+	# rw7: ticks from the registry and what you can tell (larkspur.gd player_view): "mine" ticks, a piece in
+	# stock you haven't had looked at gets a "?" (real or copy alike), a copy of a piece someone else has too
+	var LK = GameState.lark()
 	var owned := {}
-	for it in GameState.inventory:
-		if not bool(it.get("repro_known", false)):
-			owned[str(it.get("id", ""))] = true
+	var check := {}
+	for p in pieces:
+		var m := str(LK.player_view(p).mark)
+		if m == "mine":
+			owned[p] = true
+		elif m == "real?":
+			check[p] = true
 	var c := Control.new()
 	c.custom_minimum_size = Vector2(316, 214)
 	c.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -170,15 +177,21 @@ func _larkspur_card() -> Control:
 		for i in pieces.size():
 			var p: String = pieces[i]
 			var cr := Rect2(14 + i * 60, 52, 56, 70)
-			var has := owned.has(p)
+			var has := owned.has(p) or check.has(p)
 			Palette.draw_round_rect(c, cr, 8, Color(1, 1, 1, 0.5) if has else Color(Palette.INK, 0.06), Color(Palette.SAGE.darkened(0.3), 0.6 if has else 0.25), 1)
 			var tex: Texture2D = texs[p]
 			if tex:
 				c.draw_texture_rect(tex, cr.grow(-4), false, Color(1, 1, 1) if has else Color(0.25, 0.2, 0.18, 0.28))
-			if has:
+			if owned.has(p):
 				c.draw_circle(cr.end - Vector2(8, 8), 8, Palette.MONEY)
 				PIcons.draw(c, "check", cr.end - Vector2(8, 8), 11, Palette.PAPER)
+			elif check.has(p):
+				c.draw_circle(cr.end - Vector2(8, 8), 9, Palette.PAPER_LIGHT)
+				c.draw_arc(cr.end - Vector2(8, 8), 9, 0, TAU, 20, Palette.BRASS.darkened(0.25), 2.0, true)
+				c.draw_string(Palette.font_ui_bold, cr.end - Vector2(17, 2), "?", HORIZONTAL_ALIGNMENT_CENTER, 18, 14, Palette.BRASS.darkened(0.3))
 		var line := "Rosalind's last ten years, five green pieces." if n < 5 else "Whole again, for the first time since 1927."
+		if n < 5 and not check.is_empty():
+			line = "%d in stock I haven't had checked. Real?" % check.size()
 		c.draw_string(Palette.font_hand, Vector2(16, 152), line, HORIZONTAL_ALIGNMENT_LEFT, r.size.x - 28, 19, Palette.INK_SOFT)
 		var hint := "Next lead: " + _lead()
 		c.draw_string(Palette.font_hand, Vector2(16, 182), hint, HORIZONTAL_ALIGNMENT_LEFT, r.size.x - 28, 19, Palette.PLUM))

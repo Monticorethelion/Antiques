@@ -367,7 +367,9 @@ func roll_item(source: String, rng: RandomNumberGenerator, filters: Dictionary =
 		bias += 0.15
 	var cands := _candidates(source, f2)
 	if cands.is_empty():
-		cands = _candidates(source, {})
+		# rw7: the fallback never reaches for a story piece (a caller that marks the roll authentic would
+		# otherwise revive a Larkspur copy as genuine)
+		cands = _candidates(source, {"no_story": true})
 	if cands.is_empty():
 		return {}
 	var total := 0.0

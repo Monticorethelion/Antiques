@@ -467,7 +467,7 @@ func _right_prices(root: Control) -> void:
 	info.add_child(stars)
 	var sid := str(def.get("set_id", ""))
 	if sid != "":
-		var prog := ItemDB.set_progress(sid)
+		var prog := _set_prog(sid)
 		info.add_child(_wrap_hand(str(ItemDB.get_set(sid).name), 214, 23, Palette.TEAL))
 		info.add_child(_hand("have %d of %d" % [prog.count, prog.total], 23, Palette.TEAL))
 	sc.add_row(top)
@@ -648,6 +648,29 @@ func _draw_price_chart(c: Control, id: String, obs: Array, researched: bool) -> 
 # ============================================================================================
 # SETS
 # ============================================================================================
+## ItemDB.set_progress, except for the Larkspur set (rw7): owned = the pieces the player can call "Mine"
+## (larkspur.gd player_view), check = pieces in stock nobody has looked at yet ("real?", genuine or copy).
+func _set_prog(sid: String) -> Dictionary:
+	var prog := ItemDB.set_progress(sid)
+	if sid != "larkspur":
+		return prog
+	var LK = GameState.lark()
+	var owned: Array = []
+	var check: Array = []
+	for pid in prog.owned + prog.missing:
+		var m := str(LK.player_view(str(pid)).mark)
+		if m == "mine":
+			owned.append(pid)
+		elif m == "real?":
+			check.append(pid)
+	var out := prog.duplicate()
+	out["owned"] = owned
+	out["check_ids"] = check
+	out["check"] = check.size()
+	out["count"] = owned.size()
+	out["complete"] = owned.size() >= int(prog.total)
+	return out
+
 func _set_ids() -> Array:
 	var ids: Array = ItemDB.sets().keys()
 	ids.sort_custom(func(a, b):
@@ -663,7 +686,7 @@ func _left_sets(root: Control) -> void:
 	var ids := _set_ids()
 	var done := 0
 	for s in ids:
-		if ItemDB.set_progress(s).complete:
+		if _set_prog(s).complete:
 			done += 1
 	_header(root, "Sets & Collections", "%d of %d complete · whole sets sell for far more" % [done, ids.size()])
 	if sel_set == "" or not ids.has(sel_set):
@@ -674,7 +697,7 @@ func _left_sets(root: Control) -> void:
 
 func _set_row(sid: String) -> Control:
 	var sd := ItemDB.get_set(sid)
-	var prog := ItemDB.set_progress(sid)
+	var prog := _set_prog(sid)
 	var r := _row(88, sid)
 	var star := sid == "larkspur"
 	var nl := _hand(str(sd.name), 28, Palette.PLUM if star else Palette.INK)
@@ -690,6 +713,9 @@ func _set_row(sid: String) -> Control:
 			r.draw_rect(Rect2(bx, Vector2(27, 27)), Color(Palette.INK, 0.6), false, 2.0)
 			if prog.owned.has(pieces[i]):
 				r.draw_polyline(PackedVector2Array([bx + Vector2(4, 13), bx + Vector2(11, 21), bx + Vector2(25, 2)]), Palette.MONEY, 3.5, true)
+			elif (prog.get("check_ids", []) as Array).has(pieces[i]):
+				# rw7: in stock, not checked: a pencilled "?" instead of a tick
+				r.draw_string(Palette.font_hand, bx + Vector2(0, 24), "?", HORIZONTAL_ALIGNMENT_CENTER, 27, 28, Palette.BRASS.darkened(0.3))
 		var txt := "complete!" if prog.complete else "%d of %d" % [prog.count, prog.total]
 		r.draw_string(Palette.font_hand, Vector2(26 + pieces.size() * 36, 71), txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 25, Palette.MONEY if prog.complete else PENCIL)
 		r.draw_string(Palette.font_hand, Vector2(r.size.x - 110, 71), "×%.1f" % float(sd.multiplier), HORIZONTAL_ALIGNMENT_RIGHT, 100, 25, Palette.TEAL))
@@ -712,15 +738,22 @@ func _right_sets(root: Control) -> void:
 	# the pieces, big: owned ones as they really are, missing ones as pencil silhouettes
 	var pieces: Array = sd.pieces
 	var row: HBoxContainer = null
+	# rw7: the Larkspur boxes tick from the registry and what you can tell yourself: a piece in your
+	# stock you haven't had looked at gets a "?", real or not (the notebook doesn't know better than you)
+	var tally := _set_prog(sel_set)
 	for i in pieces.size():
 		if i % 3 == 0:
 			row = HBoxContainer.new()
 			row.add_theme_constant_override("separation", 8)
 			sc.add_row(row)
-		row.add_child(_piece_card(str(pieces[i]), prog.owned.has(pieces[i]), i))
+		if sel_set == "larkspur":
+			var v: Dictionary = GameState.lark().player_view(str(pieces[i]))
+			row.add_child(_piece_card(str(pieces[i]), str(v.mark) != "", i, v))
+		else:
+			row.add_child(_piece_card(str(pieces[i]), prog.owned.has(pieces[i]), i))
 	var free := (3 - pieces.size() % 3) % 3
 	if free > 0 and row != null:
-		row.add_child(_set_tally(sd, prog, free * 158.0 - 8.0))
+		row.add_child(_set_tally(sd, tally, free * 158.0 - 8.0))
 	sc.add_spacer(8)
 	if sel_set == "larkspur":
 		# rw7: the registry, piece by piece: where each one is, in Rosalind's pencil or your pen
@@ -729,7 +762,7 @@ func _right_sets(root: Control) -> void:
 			sc.add_row(_lark_row(str(pid)))
 		sc.add_row(_wrap_hand("Pencil: Rosalind's notes and hearsay.  Ink: what I've seen myself. One of each in the world.", 450, 21, PENCIL))
 		sc.add_spacer(10)
-	sc.add_row(_set_slip(sd, prog))
+	sc.add_row(_set_slip(sd, tally))
 	# the set's story and where to look
 	sc.add_row(_section("About the set"))
 	sc.add_row(_wrap_hand(str(sd.get("blurb", "")), 450, 24, Color("#5e4a3c")))
@@ -757,16 +790,14 @@ func _lark_row(id: String) -> Control:
 	var LK = GameState.lark()
 	var st: String = LK.state(id)
 	var rosalind: bool = LK.note_hand(id) == "rosalind"
+	# what you can tell: "Mine" only for a piece the story or an appraisal vouches for; an unchecked piece in
+	# your stock reads "real?" in pencil whether it's genuine or a copy
 	var line: String = LK.note_line(id)
-	if st != "yours":
-		for it in GameState.inventory:
-			if str(it.get("id", "")) == id and not bool(it.get("repro_known", false)):
-				line += "  One in my stock too... so which is the real one?"
-				break
 	var col := PENCIL if rosalind else BLUE_PEN
-	var stamp_col: Color = {"unknown": Color(PENCIL, 0.7), "rumoured": Palette.BRASS.darkened(0.15), "located": Palette.TEAL,
-		"yours": Palette.MONEY, "elsewhere": RED_PEN}.get(st, PENCIL)
-	var stamp: String = str(LK.state_label(st)).to_upper()
+	var sl: String = LK.stamp_label(id)
+	var stamp_col: Color = {"No trace": Color(PENCIL, 0.7), "Rumoured": Palette.BRASS.darkened(0.15), "Found it": Palette.TEAL,
+		"Mine": Palette.MONEY, "Real?": Palette.BRASS.darkened(0.3), "Elsewhere": RED_PEN}.get(sl, PENCIL)
+	var stamp: String = sl.to_upper()
 	var c := VBoxContainer.new()
 	c.add_theme_constant_override("separation", 0)
 	c.custom_minimum_size = Vector2(470, 0)
@@ -821,7 +852,9 @@ func _set_tally(sd: Dictionary, prog: Dictionary, w: float) -> Control:
 		c.draw_polyline(pts, Color(col, 0.55), 2.2, true)
 		var sub := "×%.1f as a set" % mult
 		c.draw_string(fh, Vector2(0, 150), sub, HORIZONTAL_ALIGNMENT_CENTER, w, 25, Palette.TEAL)
-		if not prog.complete:
+		if int(prog.get("check", 0)) > 0:
+			c.draw_string(fh, Vector2(0, 180), "%d to check" % int(prog.check), HORIZONTAL_ALIGNMENT_CENTER, w, 23, Palette.BRASS.darkened(0.25))
+		elif not prog.complete:
 			c.draw_string(fh, Vector2(0, 180), "%d still out there" % (prog.total - prog.count), HORIZONTAL_ALIGNMENT_CENTER, w, 23, RED_PEN))
 	return c
 
@@ -873,7 +906,8 @@ func _short_piece_name(id: String) -> String:
 		short = short.trim_prefix(pre)
 	return short
 
-func _piece_card(id: String, owned: bool, i: int) -> Control:
+## view: a Larkspur piece's player_view (larkspur.gd): its instance and mark ("mine" ticks, "real?" gets a "?").
+func _piece_card(id: String, owned: bool, i: int, view := {}) -> Control:
 	var c := Control.new()
 	var W := 150.0
 	c.custom_minimum_size = Vector2(W, 196)
@@ -885,7 +919,7 @@ func _piece_card(id: String, owned: bool, i: int) -> Control:
 	else:
 		# show the piece you actually own, grime, chips and all
 		var uid := str(ItemDB.set_progress(sel_set).uids.get(id, ""))
-		var inst := GameState.get_item(uid) if uid != "" else {}
+		var inst: Dictionary = view.get("inst", {}) if not view.is_empty() else (GameState.get_item(uid) if uid != "" else {})
 		if not inst.is_empty():
 			ItemDB.apply_look(art, inst)
 	c.add_child(art)
@@ -915,7 +949,12 @@ func _piece_card(id: String, owned: bool, i: int) -> Control:
 				var b: Vector2 = corners[(k + 1) % 4]
 				c.draw_dashed_line(a, b, Color(PENCIL, 0.55), 2.0, 8.0)
 		c.draw_set_transform(Vector2.ZERO, 0, Vector2.ONE)
-		if owned:
+		if owned and str(view.get("mark", "mine")) == "real?":
+			# in your stock, not checked: a pencilled question mark, not a tick
+			c.draw_circle(Vector2(W - 14, 12), 15, Palette.PAPER_LIGHT)
+			c.draw_arc(Vector2(W - 14, 12), 15, 0, TAU, 28, Palette.BRASS.darkened(0.25), 2.5, true)
+			c.draw_string(Palette.font_ui_bold, Vector2(W - 29, 21), "?", HORIZONTAL_ALIGNMENT_CENTER, 30, 24, Palette.BRASS.darkened(0.3))
+		elif owned:
 			c.draw_circle(Vector2(W - 14, 12), 15, Palette.MONEY)
 			c.draw_polyline(PackedVector2Array([Vector2(W - 21, 12), Vector2(W - 16, 18), Vector2(W - 6, 6)]), Palette.PAPER_LIGHT, 3.0, true)
 		else:

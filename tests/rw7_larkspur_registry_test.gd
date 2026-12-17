@@ -7,6 +7,16 @@ extends "res://tools/test_base.gd"
 ## - story paths register the holder (sugar bowl to Vivian, creamer left with the Reyes family, Vivian's
 ##   cake stand, the teapot gone to the city, the vase to the Panama hat) and pieces you get become yours
 ## - selling records the buyer; losing a piece never deletes it; uniqueness invariant; save/load; old saves
+## Round 2 (critic fixes):
+## - the gate: a genuine piece the registry places elsewhere can't teleport into your stock (add_item,
+##   give_item / buy_piece / story_give without the right `from`); it's demoted to a later copy
+## - duplicates: the story's piece wins over a stray genuine one, in add_item and in the load-time dedupe
+## - the picker and roll_item's fallback can't revive a copy; is_genuine never true for a later copy
+## - migration: story facts first; the ledger alone never proves a sale; dedupe on every load; v1 moves
+## - the w7 teapot left at "none" goes to the city once the window closes
+## - set-piece decoys aren't later copies; venue lines keep a copy's tell
+## - moves count only passes between other holders
+## - the notebook / office board don't give authenticity away ("real?" for unchecked pieces)
 
 const LK := preload("res://autoload/larkspur.gd")
 const AData := preload("res://scenes/venues/antique_store/antique_data.gd")
@@ -57,6 +67,15 @@ func run() -> void:
 	uniqueness()
 	save_load()
 	old_save()
+	# round 2 (critic fixes)
+	gate()
+	story_piece_wins()
+	no_revival()
+	migration_cases()
+	teapot_none()
+	decoys_and_tells()
+	moves_count()
+	player_view()
 
 func random_loot() -> void:
 	GameState.new_game()
@@ -179,8 +198,8 @@ func story_paths() -> void:
 	eq(LK.state("larkspur_creamer"), "elsewhere", "left with the family: elsewhere")
 	eq(LK.holder("larkspur_creamer"), "reyes_family", "...the Reyes family")
 	check(LK.note_line("larkspur_creamer").contains("Reyes"), "the notebook says so: " + LK.note_line("larkspur_creamer"))
-	# w10: Marisol's parcel
-	GameState._on_vn_hook("give_item", ["larkspur_creamer", "estate", "0"])
+	# w10: Marisol's parcel (the hook names who it comes from: the gate lets it in)
+	GameState._on_vn_hook("give_item", ["larkspur_creamer", "estate", "0", "reyes_family"])
 	eq(LK.state("larkspur_creamer"), "yours", "Marisol's gift: yours")
 	eq(LK.holder("larkspur_creamer"), "player", "...held by you")
 	# w6: Vivian wins the cake stand
@@ -195,7 +214,7 @@ func story_paths() -> void:
 	eq(LK.holder("larkspur_cake_stand"), "vivian", "...Vivian")
 	# w9: buy it from her
 	GameState.money = 5000
-	GameState._on_vn_hook("buy_piece", ["larkspur_cake_stand", "900", "antique"])
+	GameState._on_vn_hook("buy_piece", ["larkspur_cake_stand", "900", "antique", "vivian"])
 	eq(LK.state("larkspur_cake_stand"), "yours", "bought back from Vivian: yours")
 	# w7: the decoy teapot only
 	var decoy := SP.story_inst("larkspur_teapot", "online", 440117, false)
@@ -325,3 +344,340 @@ func old_save() -> void:
 	eq(GameState.larkspur_count(), 2, "old save: count 2")
 	check(GameState.larkspur.has("pieces"), "the registry is built and will be saved")
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(GameState.SAVE_PATH % 7))
+
+func _genuine_inst(id: String, src := "estate", seed := 1) -> Dictionary:
+	var r := RandomNumberGenerator.new()
+	r.seed = seed
+	var inst: Dictionary = ItemDB.make_instance(id, src, r)
+	inst["authentic"] = true
+	return inst
+
+func gate() -> void:
+	GameState.new_game()
+	GameState.money = 50000
+	# Vivian has the cake stand
+	GameState.set_flag("beat_w6_vivian_june", true)
+	GameState.set_flag("vivian_has_stand", 1)
+	GameState.refresh_story_flags()
+	eq(LK.holder("larkspur_cake_stand"), "vivian", "gate: Vivian has the cake stand")
+	# a stray add_item of a genuine cake stand: rejected
+	var stray := _genuine_inst("larkspur_cake_stand")
+	GameState.add_item(stray)
+	check(bool(stray.later_copy) and not bool(stray.authentic), "gate: add_item of a piece Vivian holds becomes a later copy")
+	eq(LK.holder("larkspur_cake_stand"), "vivian", "gate: ...and Vivian still has it")
+	eq(genuine_count("larkspur_cake_stand"), 0, "gate: no genuine cake stand in stock")
+	# give_item / buy_piece / story_give without the right `from`: rejected
+	GameState._on_vn_hook("give_item", ["larkspur_cake_stand", "antique", "0"])
+	GameState._on_vn_hook("buy_piece", ["larkspur_cake_stand", "900", "antique", "reyes_family"])
+	GameState.story_give("larkspur_cake_stand", "antique", 0)
+	eq(genuine_count("larkspur_cake_stand"), 0, "gate: give_item / buy_piece (wrong from) / story_give can't teleport it")
+	eq(LK.state("larkspur_cake_stand"), "elsewhere", "gate: still elsewhere")
+	# the real way back: from Vivian
+	GameState._on_vn_hook("buy_piece", ["larkspur_cake_stand", "900", "antique", "vivian"])
+	eq(genuine_count("larkspur_cake_stand"), 1, "gate: bought from Vivian (from=vivian): genuine")
+	eq(LK.state("larkspur_cake_stand"), "yours", "gate: ...and yours")
+	# a piece sold at the booth: only a recover path (mark_from the buyer) brings it back
+	var bowl := GameState.story_give("larkspur_sugar_bowl", "estate", 0)
+	BL.record_sale("mabel", bowl, 480)
+	GameState.story_give("larkspur_sugar_bowl", "estate", 0)
+	var r := RandomNumberGenerator.new()
+	r.seed = 2
+	GameState.add_item(_genuine_inst("larkspur_sugar_bowl", "online", 3))
+	eq(genuine_count("larkspur_sugar_bowl"), 0, "gate: a sold piece can't come back by story_give / add_item")
+	eq(LK.holder("larkspur_sugar_bowl"), "customer:mabel", "gate: Mabel still has the sugar bowl")
+	var back := LK.mark_from(_genuine_inst("larkspur_sugar_bowl", "online", 4), "customer:mabel")
+	GameState.add_item(back)
+	check(bool(back.authentic) and not back.has("lk_from"), "gate: bought back from Mabel (mark_from): genuine, the voucher used up")
+	eq(LK.state("larkspur_sugar_bowl"), "yours", "gate: the sugar bowl is yours again")
+	# early states let a find in (story finds of untraced pieces)
+	GameState.set_flag("read_rosalind_letter", 1)
+	GameState.refresh_story_flags()
+	eq(LK.state("larkspur_vase"), "located", "gate: the vase located")
+	var v := _genuine_inst("larkspur_vase", "auction", 5)
+	GameState.add_item(v)
+	check(bool(v.authentic), "gate: a located piece can be found")
+
+func story_piece_wins() -> void:
+	# the critic's case: June's back-room genuine teapot (old save, no story mark) and then Doreen's in w7
+	GameState.new_game()
+	GameState.money = 5000
+	var june := _genuine_inst("larkspur_teapot", "antique", 11)
+	GameState.add_item(june)
+	eq(LK.state("larkspur_teapot"), "yours", "wins: June's old genuine teapot is yours")
+	var doreen := SP.story_inst("larkspur_teapot", "online", 440118, true)
+	SP.buy(doreen, 120, "online", "Swapline: Doreen P.")
+	check(bool(doreen.authentic) and not bool(doreen.get("later_copy", false)), "wins: Doreen's (the story's) teapot stays genuine")
+	check(bool(june.get("later_copy", false)) and not bool(june.authentic), "wins: the stray became the later copy")
+	eq(str(LK.entry("larkspur_teapot").uid), str(doreen.uid), "wins: the registry holds Doreen's")
+	eq(genuine_count("larkspur_teapot"), 1, "wins: one genuine teapot")
+	# a stray after the story piece: the stray loses
+	GameState.add_item(_genuine_inst("larkspur_teapot", "estate", 12))
+	eq(str(LK.entry("larkspur_teapot").uid), str(doreen.uid), "wins: a later stray doesn't displace it")
+	eq(genuine_count("larkspur_teapot"), 1, "wins: still one")
+	# the load-time dedupe: non-story first in the stock, story second: the story piece stays
+	GameState.new_game()
+	var a := _genuine_inst("larkspur_creamer", "antique", 21)
+	var b := _genuine_inst("larkspur_creamer", "estate", 22)
+	b["story"] = true
+	a["uid"] = GameState.next_uid()
+	b["uid"] = GameState.next_uid()
+	GameState.inventory = [a, b]
+	LK.sync()
+	check(bool(b.authentic) and not bool(b.get("later_copy", false)), "dedupe: the story creamer stays genuine (second in stock)")
+	check(bool(a.get("later_copy", false)), "dedupe: the stray first one is demoted")
+	eq(str(LK.entry("larkspur_creamer").uid), str(b.uid), "dedupe: the registry follows the story piece")
+
+func no_revival() -> void:
+	GameState.new_game()
+	var r := RandomNumberGenerator.new()
+	r.seed = 77
+	# a later copy someone sets authentic on again is still not genuine
+	var c := ItemDB.roll_item("estate", r, {"ids": ["larkspur_vase"], "allow_story": true})
+	c["authentic"] = true
+	check(not LK.is_genuine(c), "revive: authentic=true on a later copy doesn't make it genuine")
+	GameState.add_item(c)
+	eq(LK.state("larkspur_vase"), "unknown", "revive: the registry ignores it")
+	eq(GameState.larkspur_count(), 0, "revive: count 0")
+	# roll_item's fallback (filters nothing matches) never reaches for a story piece
+	var hit := 0
+	for i in 3000:
+		var src: String = ItemDB.SOURCES[i % 5]
+		var inst := ItemDB.roll_item(src, r, {"category": "no_such_category", "no_story": true})
+		if LK.is_piece(str(inst.get("id", ""))):
+			hit += 1
+		var inst2 := ItemDB.roll_item(src, r, {"ids": ["no_such_item"]})
+		if LK.is_piece(str(inst2.get("id", ""))):
+			hit += 1
+	eq(hit, 0, "revive: the fallback roll never makes a Larkspur piece (copy or not)")
+	# the picker's call (authentic=true on what it offers) over a long run with every network
+	GameState.perks = ["spec_books_paper", "spec_tools_signs", "spec_jewelry", "spec_toys", "spec_kitchenware", "clock_network"]
+	var picks := 0
+	for d in range(1, 400):
+		GameState.day = d
+		GameState.flags.erase("call")
+		var call := GameState.todays_call()
+		if str(call.get("kind", "")) == "picker":
+			picks += 1
+			check(not LK.is_piece(str(call.inst.id)), "revive: the picker never offers a Larkspur piece")
+	check(picks > 50, "revive: the picker called (%d times)" % picks)
+
+func _old_save(inv: Array, flags: Dictionary, ledger: Array, keep_registry := false) -> void:
+	GameState.inventory = inv
+	GameState.flags = flags
+	GameState.ledger = ledger
+	var d := GameState._to_dict()
+	if not keep_registry:
+		d.erase("larkspur")
+	var f := FileAccess.open(GameState.SAVE_PATH % 7, FileAccess.WRITE)
+	f.store_string(JSON.stringify(d))
+	f.close()
+	GameState.new_game()
+	check(GameState.load_game(7), "migration: loads")
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(GameState.SAVE_PATH % 7))
+
+func migration_cases() -> void:
+	# a ledger "Sold" line alone isn't proof: it may have been a copy
+	GameState.new_game()
+	_old_save([], {"intro_done": true}, [{"day": 20, "amount": 60, "reason": "Sold Larkspur 'Falls' Teapot"},
+		{"day": 21, "amount": 40, "reason": "Sold " + str(ItemDB.get_def("larkspur_vase").name)}])
+	eq(LK.state("larkspur_teapot"), "unknown", "migration: a ledger sale without teapot_found doesn't place the teapot")
+	eq(LK.state("larkspur_vase"), "unknown", "migration: nor the vase")
+	eq(LK.holder("larkspur_sugar_bowl"), "buyer", "migration: intro_done and no bowl in stock: sold")
+	# the creamer left with the family, then Marisol's w10 parcel, then sold: a buyer has it, not the Reyes
+	GameState.new_game()
+	_old_save([], {"intro_done": true, "sold_bowl_to_vivian": 1, "reyes_outcome": "kept", "creamer_left_with_family": 1, "creamer_gift": 1}, [])
+	eq(LK.holder("larkspur_creamer"), "buyer", "migration: the gift creamer sold: with a buyer, not the Reyes family")
+	eq(LK.holder("larkspur_sugar_bowl"), "vivian", "migration: the bowl sold to Vivian (story fact)")
+	# bought the real creamer at the sale, then sold it
+	GameState.new_game()
+	_old_save([], {"reyes_outcome": "bought_real"}, [{"day": 40, "amount": 600, "reason": "Sold Larkspur Creamer"}])
+	eq(LK.state("larkspur_creamer"), "elsewhere", "migration: bought_real then sold: elsewhere")
+	eq(LK.holder("larkspur_creamer"), "buyer", "migration: ...with a buyer, not the Reyes family")
+	# walked away from the sale: the creamer is still in the Reyes house
+	GameState.new_game()
+	_old_save([], {"reyes_outcome": "walked"}, [])
+	eq(LK.holder("larkspur_creamer"), "reyes_family", "migration: walked: the Reyes family has it")
+	# bought the cake stand back from Vivian (w9), then sold it
+	GameState.new_game()
+	_old_save([], {"vivian_has_stand": 1, "promised_agnes": 1, "vivian_rival": 1}, [])
+	eq(LK.holder("larkspur_cake_stand"), "buyer", "migration: the stand bought from Vivian and sold: a buyer")
+	GameState.new_game()
+	_old_save([], {"vivian_has_stand": 1, "vivian_ally": 1, "promised_agnes": 1}, [])
+	eq(LK.holder("larkspur_cake_stand"), "vivian", "migration: allies, she kept it: Vivian")
+	# June's non-story genuine teapot first, the story's second: the story piece stays genuine
+	GameState.new_game()
+	var j := _genuine_inst("larkspur_teapot", "antique", 31)
+	j["uid"] = "old_j"
+	var st := _genuine_inst("larkspur_teapot", "online", 32)
+	st["uid"] = "old_s"
+	st["story"] = true
+	_old_save([j, st], {"teapot_found": 1}, [])
+	eq(str(LK.entry("larkspur_teapot").uid), "old_s", "migration: the story teapot is the registered one")
+	eq(genuine_count("larkspur_teapot"), 1, "migration: one genuine teapot")
+	for it in GameState.inventory:
+		if str(it.uid) == "old_j":
+			check(bool(it.get("later_copy", false)), "migration: June's old roll became a later copy")
+	# a save that already has a registry (v1) with a duplicate: deduped on load, v1 moves recounted
+	GameState.new_game()
+	var s1 := _genuine_inst("larkspur_vase", "auction", 41)
+	s1["uid"] = "v_a"
+	s1["story"] = true
+	var s2 := _genuine_inst("larkspur_vase", "auction", 42)
+	s2["uid"] = "v_b"
+	LK.data()
+	GameState.larkspur["v"] = 1
+	var e: Dictionary = GameState.larkspur.pieces["larkspur_sugar_bowl"]
+	e["state"] = "elsewhere"
+	e["holder"] = "customer:mabel"
+	e["moves"] = 3
+	e["history"] = [{"day": 1, "state": "yours", "holder": "player", "note": ""}, {"day": 2, "state": "elsewhere", "holder": "customer:mabel", "note": ""},
+		{"day": 3, "state": "yours", "holder": "player", "note": ""}, {"day": 4, "state": "elsewhere", "holder": "customer:mabel", "note": ""}]
+	GameState.larkspur.pieces["larkspur_vase"].merge({"state": "yours", "holder": "player", "uid": "v_b"}, true)
+	_old_save([s2, s1], {}, [], true)
+	eq(genuine_count("larkspur_vase"), 1, "migration (v1 registry): the duplicate vase demoted on load")
+	eq(str(LK.entry("larkspur_vase").uid), "v_a", "migration (v1 registry): the story vase kept, registry follows it")
+	eq(int(LK.entry("larkspur_sugar_bowl").moves), 0, "migration (v1 registry): your own sales no longer count as moves")
+	eq(int(GameState.larkspur.v), 2, "migration: registry v2")
+
+func teapot_none() -> void:
+	GameState.new_game()
+	GameState.day = 45
+	GameState.set_flag("beat_w7_teapot_hunt", true)
+	GameState.flags["teapot_hunt"] = {"intro": true}
+	GameState.set_flag("teapot_hunt_result", "none")
+	GameState.refresh_story_flags()
+	eq(LK.state("larkspur_teapot"), "located", "teapot none, window open: still at Doreen's")
+	GameState.day = 46
+	GameState.refresh_story_flags()
+	eq(LK.state("larkspur_teapot"), "located", "teapot none, last day: still at Doreen's")
+	GameState.day = 47
+	GameState.refresh_story_flags()
+	eq(LK.state("larkspur_teapot"), "elsewhere", "teapot none, window closed: elsewhere")
+	eq(LK.holder("larkspur_teapot"), "city_buyer", "...gone to the city")
+	check(LK.note_line("larkspur_teapot").contains("city"), "notebook: " + LK.note_line("larkspur_teapot"))
+	# found it after all on the last day: never sent to the city
+	GameState.new_game()
+	GameState.day = 46
+	GameState.flags["teapot_hunt"] = {"intro": true}
+	GameState.set_flag("teapot_hunt_result", "none")
+	GameState._on_vn_hook("buy_piece", ["larkspur_teapot", "160", "online", "swapline_seller"])
+	GameState.set_flag("teapot_found", 1)
+	GameState.day = 50
+	GameState.refresh_story_flags()
+	eq(LK.state("larkspur_teapot"), "yours", "the fallback buy on the last day: yours, not the city's")
+
+func decoys_and_tells() -> void:
+	GameState.new_game()
+	for pair in [["larkspur_teapot", "online", 440117], ["larkspur_creamer", "estate", 77031]]:
+		var dcy := SP.story_inst(str(pair[0]), str(pair[1]), int(pair[2]), false)
+		check(not bool(dcy.authentic) and not dcy.has("later_copy"), "decoy %s: a fake, not a later copy (difficulty as tuned)" % pair[0])
+		var real := SP.story_inst(str(pair[0]), str(pair[1]), int(pair[2]) + 1, true)
+		check(bool(real.authentic) and not real.has("later_copy") and bool(real.story), "story %s: genuine" % pair[0])
+	# a decoy's appraisal is as hard as before (no later-copy bonus)
+	var r := RandomNumberGenerator.new()
+	r.seed = 8
+	var caught := 0
+	for i in 400:
+		var dcy2 := SP.story_inst("larkspur_teapot", "online", 440117, false)
+		if bool(ItemDB.appraise(dcy2, 0.2, 1, r).repro_detected):
+			caught += 1
+	print("a novice catches %d of 400 decoy teapots" % caught)
+	check(caught < 260, "decoys aren't easier than tuned (%d of 400)" % caught)
+	# venues keep a copy's tell: estate family lines and Swapline listing lines are added after it
+	var est_n := 0
+	var swp_n := 0
+	for d in range(1, 113):
+		GameState.day = d
+		for v in _instances(EData.stock(d, EData.family_for_day(d))):
+			if LK.is_piece(str(v.id)):
+				est_n += 1
+				check(_has_tell(str(v.provenance)) and str(v.provenance).contains("(from "), "estate copy keeps its tell + family: " + str(v.provenance))
+		for v in _instances(SData.listings(d)):
+			if LK.is_piece(str(v.id)):
+				swp_n += 1
+				check(_has_tell(str(v.provenance)) and str(v.provenance).contains("Swapline listing"), "Swapline copy keeps its tell + listing: " + str(v.provenance))
+	print("estate copies %d, Swapline copies %d (Swapline listings roll no_story)" % [est_n, swp_n])
+	check(est_n > 0, "copies seen at estates")
+	# the Swapline line (and any venue's) goes after a copy's tell; a plain piece just gets the line
+	var cp := ItemDB.roll_item("online", r, {"ids": ["larkspur_teapot"], "allow_story": true})
+	var tell := str(cp.provenance)
+	var line := LK.with_tell(cp, "From a Swapline listing by Al B.: \"green teapot\".")
+	check(line.begins_with(tell) and line.contains("Swapline listing"), "with_tell keeps the tell first: " + line)
+	var plain := ItemDB.roll_item("online", r, {"no_story": true})
+	eq(LK.with_tell(plain, "From a listing."), "From a listing.", "with_tell: a plain piece gets the line")
+
+func _has_tell(p: String) -> bool:
+	for t in LK.COPY_NOTES:
+		if p.contains(str(t)):
+			return true
+	return false
+
+func _instances(v: Variant) -> Array:
+	var out: Array = []
+	if v is Dictionary:
+		if v.has("id") and v.has("uid") and ItemDB.get_def(str(v.id)).size() > 0:
+			return [v]
+		for k in v:
+			out.append_array(_instances(v[k]))
+	elif v is Array:
+		for x in v:
+			out.append_array(_instances(x))
+	return out
+
+func moves_count() -> void:
+	GameState.new_game()
+	var tea := GameState.story_give("larkspur_teapot", "online", 0)
+	BL.record_sale("mabel", tea, 500)
+	eq(int(LK.entry("larkspur_teapot").moves), 0, "moves: your own sale isn't a move")
+	eq(int(LK.entry("larkspur_teapot").sold), 1, "moves: ...it's counted as sold")
+	GameState.add_item(LK.mark_from(_genuine_inst("larkspur_teapot", "online", 51), "customer:mabel"))
+	eq(int(LK.entry("larkspur_teapot").moves), 0, "moves: your buy-back isn't a move")
+	var again: Dictionary = GameState.get_item(str(LK.entry("larkspur_teapot").uid))
+	GameState.remove_item(str(again.uid), "customer:theo")
+	LK.move("larkspur_teapot", "elsewhere", "vivian", "Theo sold it on")
+	eq(int(LK.entry("larkspur_teapot").moves), 1, "moves: Theo to Vivian is a move")
+	LK.move("larkspur_teapot", "elsewhere", "panama_dealer", "Vivian sold it on")
+	eq(int(LK.entry("larkspur_teapot").moves), 2, "moves: Vivian to the Panama hat is another")
+	eq(int(LK.entry("larkspur_teapot").sold), 2, "moves: sold twice by you")
+
+func player_view() -> void:
+	GameState.new_game()
+	# an unappraised genuine piece (no story mark) and an unappraised copy read the same
+	var g := _genuine_inst("larkspur_vase", "auction", 61)
+	g["appraised"] = false
+	GameState.add_item(g)
+	g["appraised"] = false
+	var r := RandomNumberGenerator.new()
+	r.seed = 62
+	var c := ItemDB.roll_item("estate", r, {"ids": ["larkspur_creamer"], "allow_story": true})
+	c["appraised"] = false
+	GameState.add_item(c)
+	c["appraised"] = false
+	eq(str(LK.player_view("larkspur_vase").mark), "real?", "view: unchecked genuine vase: real?")
+	eq(str(LK.player_view("larkspur_creamer").mark), "real?", "view: unchecked copy creamer: real?")
+	eq(LK.note_line("larkspur_vase"), LK.note_line("larkspur_creamer"), "view: same line for both: " + LK.note_line("larkspur_vase"))
+	check(LK.note_line("larkspur_vase").contains("real?"), "view: 'In my stock – real?'")
+	eq(LK.note_hand("larkspur_vase"), "rosalind", "view: in pencil (genuine)")
+	eq(LK.note_hand("larkspur_creamer"), "rosalind", "view: in pencil (copy)")
+	eq(LK.stamp_label("larkspur_vase"), LK.stamp_label("larkspur_creamer"), "view: same stamp")
+	# appraised: the genuine one is Mine; the story's own piece is Mine at once
+	g["appraised"] = true
+	eq(str(LK.player_view("larkspur_vase").mark), "mine", "view: appraised genuine: mine")
+	GameState.story_give("larkspur_sugar_bowl", "estate", 0)
+	eq(str(LK.player_view("larkspur_sugar_bowl").mark), "mine", "view: the story's piece: mine")
+	eq(LK.note_line("larkspur_sugar_bowl"), "Mine. In my stock, safe.", "view: Mine line")
+	# a copy you hold while Vivian has the real one: "?", never a tick, and the row says which
+	GameState.set_flag("beat_w6_vivian_june", true)
+	GameState.set_flag("vivian_has_stand", 1)
+	GameState.refresh_story_flags()
+	var cs := ItemDB.roll_item("estate", r, {"ids": ["larkspur_cake_stand"], "allow_story": true})
+	cs["appraised"] = true   # even an appraisal that missed it
+	GameState.add_item(cs)
+	eq(str(LK.player_view("larkspur_cake_stand").mark), "real?", "view: a stand in stock while Vivian has one: real?")
+	check(LK.note_line("larkspur_cake_stand").contains("Vivian") and LK.note_line("larkspur_cake_stand").contains("which is the real one"), "view: " + LK.note_line("larkspur_cake_stand"))
+	var vc := LK.view_counts()
+	eq(int(vc.mine), 2, "view: ticks for vase + sugar bowl (the board's 'N OF 5')")
+	eq(int(vc.check), 2, "view: creamer + stand to check")
+	# a known reproduction isn't shown at all
+	c["repro_known"] = true
+	eq(str(LK.player_view("larkspur_creamer").mark), "", "view: a known copy doesn't count")

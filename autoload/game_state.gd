@@ -1257,7 +1257,10 @@ func todays_call() -> Dictionary:
 			else:
 				var inst := ItemDB.roll_item("estate", r, {"category": cats, "no_story": true, "min_rarity": 2, "min_value": 40})
 				if not inst.is_empty():
-					inst["authentic"] = true
+					# rw7: never a Larkspur piece (no_story, and the roll's fallback keeps it): a copy can't be
+					# revived as genuine here
+					if not LK.is_piece(str(inst.id)):
+						inst["authentic"] = true
 					inst["dirt"] = mini(int(inst.get("dirt", 30)), 40)
 					# rw4: a picker reads the paper like the dealers do (a share of the trend on the price)
 					var price := ItemDB._nice(ItemDB.market_value(inst) * 0.68 * ItemDB.trend_factor(inst, "buy"))
@@ -1423,8 +1426,10 @@ func _connect_vn() -> void:
 		vn.hook.connect(_on_vn_hook)
 
 ## Story hooks (from `call <name> args` in data/story/*.vn):
-##   give_item <id> [source] [paid]   adds a fresh instance (authentic, decent condition)
-##   buy_piece <id> <price> [source]  pays and adds (skipped if money is short)
+##   give_item <id> [source] [paid] [from]   adds a fresh instance (authentic, decent condition)
+##   buy_piece <id> <price> [source] [from]  pays and adds (skipped if money is short)
+##     rw7: `from` names the Larkspur registry holder the piece comes from (vivian, reyes_family...): the
+##     registry's gate (larkspur.gd on_added) lets a genuine piece in only from whoever holds it
 ##   rep <+n|-n>                       reputation
 ##   perk_point [n]                    bonus perk points
 ##   force_open <venue> [day_offset]   opens a venue on a non-schedule day
@@ -1435,14 +1440,14 @@ func _on_vn_hook(name: String, args: Array) -> void:
 	match name:
 		"give_item":
 			if args.size() >= 1:
-				story_give(str(args[0]), str(args[1]) if args.size() > 1 else "estate", int(args[2]) if args.size() > 2 else 0)
+				story_give(str(args[0]), str(args[1]) if args.size() > 1 else "estate", int(args[2]) if args.size() > 2 else 0, str(args[3]) if args.size() > 3 else "")
 		"buy_piece":
 			if args.size() >= 2:
 				var price := int(args[1])
 				if money >= price:
 					add_money(-price, "Story: " + str(ItemDB.get_def(str(args[0])).get("name", args[0])))
 					stats["story_spent"] = int(stats.get("story_spent", 0)) + price
-					story_give(str(args[0]), str(args[2]) if args.size() > 2 else "estate", price)
+					story_give(str(args[0]), str(args[2]) if args.size() > 2 else "estate", price, str(args[3]) if args.size() > 3 else "")
 		"rep":
 			if args.size() >= 1:
 				add_reputation(int(str(args[0])))
@@ -1458,7 +1463,7 @@ func _on_vn_hook(name: String, args: Array) -> void:
 				var to := str(args[to_i]) if args.size() > to_i else ""
 				var pick := {}
 				for it in inventory:
-					if str(it.get("id", "")) == str(args[0]) and (pick.is_empty() or bool(it.get("authentic", true))):
+					if str(it.get("id", "")) == str(args[0]) and (pick.is_empty() or LK.is_genuine(it)):
 						pick = it
 				if not pick.is_empty():
 					remove_item(str(pick.uid), to)
@@ -1599,7 +1604,9 @@ func give_starter_stock() -> Array:
 		out.append(inst)
 	return out
 
-func story_give(id: String, source: String = "estate", paid: int = 0) -> Dictionary:
+## rw7: `from` vouches for a Larkspur piece (the registry holder it comes from; see LK.mark_from). Without
+## it a genuine piece is accepted only while the registry hasn't placed it yet.
+func story_give(id: String, source: String = "estate", paid: int = 0, from: String = "") -> Dictionary:
 	var r := RandomNumberGenerator.new()
 	r.seed = hash(id) + day * 31
 	var inst: Dictionary = ItemDB.make_instance(id, source, r, 0.3)
@@ -1611,6 +1618,7 @@ func story_give(id: String, source: String = "estate", paid: int = 0) -> Diction
 	inst["paid"] = paid
 	inst["source"] = source
 	inst["story"] = true
+	LK.mark_from(inst, from)
 	add_item(inst)
 	refresh_story_flags()
 	return inst
@@ -1798,9 +1806,18 @@ func load_preset(name: String) -> void:
 			# The opening scene hands over Rosalind's sugar bowl; the rich preset has found the creamer too.
 			var story_pieces := ["larkspur_sugar_bowl"] + (["larkspur_creamer"] if name == "rich" else [])
 			for pid in story_pieces:
-				if _find_by_id(pid).is_empty():
+				var had := _find_by_id(pid)
+				if not had.is_empty() and LK.is_piece(pid):
+					# the stock spread already rolled it: that one stands in for the story's piece
+					had["authentic"] = true
+					had.erase("later_copy")
+					had["story"] = true
+				if had.is_empty():
 					var sp: Dictionary = ItemDB.make_instance(pid, "estate", r)
 					if not sp.is_empty():
+						# the story's own pieces (rw7: the notebook reads them as "Mine", not "real?")
+						sp["authentic"] = true
+						sp["story"] = true
 						add_item(sp)
 			_preset_history(name == "rich")
 			acquired_log = []
