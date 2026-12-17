@@ -722,6 +722,13 @@ func _right_sets(root: Control) -> void:
 	if free > 0 and row != null:
 		row.add_child(_set_tally(sd, prog, free * 158.0 - 8.0))
 	sc.add_spacer(8)
+	if sel_set == "larkspur":
+		# rw7: the registry, piece by piece: where each one is, in Rosalind's pencil or your pen
+		sc.add_row(_section("Where each piece is"))
+		for pid in pieces:
+			sc.add_row(_lark_row(str(pid)))
+		sc.add_row(_wrap_hand("Pencil: Rosalind's notes and hearsay.  Ink: what I've seen myself. One of each in the world.", 450, 21, PENCIL))
+		sc.add_spacer(10)
 	sc.add_row(_set_slip(sd, prog))
 	# the set's story and where to look
 	sc.add_row(_section("About the set"))
@@ -743,6 +750,56 @@ func _right_sets(root: Control) -> void:
 	for l in lines:
 		sc.add_row(_wrap_hand("•  " + l, 450, 24, Palette.INK))
 	sc.add_spacer(30)
+
+## One Larkspur piece in the registry (autoload/larkspur.gd): its name, a stamp for its state and the
+## last known holder, in Rosalind's pencil (unknown / rumoured) or your blue pen (seen, yours, elsewhere).
+func _lark_row(id: String) -> Control:
+	var LK = GameState.lark()
+	var st: String = LK.state(id)
+	var rosalind: bool = LK.note_hand(id) == "rosalind"
+	var line: String = LK.note_line(id)
+	if st != "yours":
+		for it in GameState.inventory:
+			if str(it.get("id", "")) == id and not bool(it.get("repro_known", false)):
+				line += "  One in my stock too... so which is the real one?"
+				break
+	var col := PENCIL if rosalind else BLUE_PEN
+	var stamp_col: Color = {"unknown": Color(PENCIL, 0.7), "rumoured": Palette.BRASS.darkened(0.15), "located": Palette.TEAL,
+		"yours": Palette.MONEY, "elsewhere": RED_PEN}.get(st, PENCIL)
+	var stamp: String = str(LK.state_label(st)).to_upper()
+	var c := VBoxContainer.new()
+	c.add_theme_constant_override("separation", 0)
+	c.custom_minimum_size = Vector2(470, 0)
+	c.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var head := Control.new()
+	head.custom_minimum_size = Vector2(470, 36)
+	head.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var name_l := _hand(str(LK.SHORT[id]), 27, Palette.INK)
+	name_l.position = Vector2(10, 0)
+	head.add_child(name_l)
+	c.add_child(head)
+	var mc := MarginContainer.new()
+	mc.add_theme_constant_override("margin_left", 22)
+	mc.add_theme_constant_override("margin_bottom", 10)
+	mc.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	mc.add_child(_wrap_hand(line, 430, 23, col))
+	c.add_child(mc)
+	var fu: Font = Palette.font_ui_bold
+	head.draw.connect(func():
+		# the state as a little rubber stamp, right of the name
+		var tw := fu.get_string_size(stamp, HORIZONTAL_ALIGNMENT_LEFT, -1, 15).x
+		var r := Rect2(Vector2(452 - tw - 18, 6), Vector2(tw + 18, 26))
+		head.draw_rect(r, Color(stamp_col, 0.1))
+		head.draw_rect(r, Color(stamp_col, 0.85), false, 2.0)
+		head.draw_string(fu, r.position + Vector2(9, 19), stamp, HORIZONTAL_ALIGNMENT_LEFT, -1, 15, stamp_col))
+	c.draw.connect(func():
+		# a dotted leader under the row
+		var y := c.size.y - 4
+		var x := 10.0
+		while x < 452.0:
+			c.draw_line(Vector2(x, y), Vector2(x + 4, y), Color(Palette.INK, 0.18), 1.0)
+			x += 9.0)
+	return c
 
 ## Big pencilled tally that fills the empty end of the last row of piece tiles: "2 of 5 · ×2.5".
 func _set_tally(sd: Dictionary, prog: Dictionary, w: float) -> Control:

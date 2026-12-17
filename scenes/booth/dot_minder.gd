@@ -308,7 +308,7 @@ static func sell(cid: String, inst: Dictionary, price: int) -> Dictionary:
 	var id := str(inst.get("id", ""))
 	var nm := str(ItemDB.get_def(id).get("name", id))
 	var paid := int(inst.get("paid", 0))
-	GameState.remove_item(uid)
+	GameState.remove_item(uid, "customer:" + cid)
 	GameState.add_money(price, "Sold %s (Dot minding)" % nm)
 	var cut := cut_of(price)
 	if cut > 0:

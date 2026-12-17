@@ -364,7 +364,11 @@ func ask_june(e: Dictionary) -> void:
 		var sname := str(ItemDB.get_set(sid).get("name", "set"))
 		if sid == "larkspur":
 			GameState.set_flag("p6_june_larkspur_hint")
-			await VN.say("june", AData.LARKSPUR[rng.randi() % AData.LARKSPUR.size()], "worried")
+			if bool(e.inst.get("later_copy", false)):
+				# rw7: June never sells a copy as the real thing
+				await VN.say("june", AData.LARKSPUR_COPY[rng.randi() % AData.LARKSPUR_COPY.size()], "thinking")
+			else:
+				await VN.say("june", AData.LARKSPUR[rng.randi() % AData.LARKSPUR.size()], "worried")
 		else:
 			var line: String = AData.SET_SEEN[rng.randi() % AData.SET_SEEN.size()] % sname
 			await VN.say("june", line, "smile")
@@ -447,11 +451,18 @@ func _back_intro() -> void:
 	VN.show_char("june", "smile", "center")
 	await VN.say("june", "Mind the step. And the cat, if he's in here. He bites people he doesn't respect.", "smile")
 	var has_lark := false
+	var lark_copy := false
 	for e in stock.back:
 		if str(ItemDB.get_def(str(e.inst.id)).get("set_id", "")) == "larkspur":
 			has_lark = true
-	if has_lark:
-		await VN.say("june", "And yes. That's Larkspur on the table. I've been holding it. I think I was holding it for Rosalind.", "worried")
+			lark_copy = bool(e.inst.get("later_copy", false))
+	if has_lark and lark_copy:
+		# rw7: the back room's Larkspur is a later copy unless the registry says June holds the real piece
+		await VN.say("june", "And before you get excited: the Larkspur on the table is a later copy. Gift-shop, eighties. Printed mark. It says so on the ticket.", "thinking")
+		await VN.say("june", "I keep one about so people can learn what the real thing isn't.", "smile")
+		GameState.set_flag("p6_june_larkspur_hint")
+	elif has_lark:
+		await VN.say("june", "And yes. That's Larkspur on the table. The real thing. I've been holding it. I think I was holding it for Rosalind.", "worried")
 		GameState.set_flag("p6_june_larkspur_hint")
 	else:
 		await VN.say("june", "Sets, mostly. People break them up and I put them back together. It's a sickness.", "laugh")
@@ -518,21 +529,36 @@ func _larkspur_talk() -> void:
 	for id in missing:
 		names.append(str(ItemDB.get_def(str(id)).get("name", "")).replace("Larkspur ", "").to_lower())
 	await VN.say("june", "By my count you're still missing the %s." % ", ".join(names), "neutral")
+	await VN.say("june", "And mind: there's only ever one of each. Anything else with violets on it is a later copy, however pretty.", "thinking")
+	# rw7: each lead is about one piece (the one-of-one rule: no dig bin turns up a genuine piece). A
+	# lead on a piece nobody has traced yet goes in the registry as a rumour.
 	var leads := [
-		["The cake stands went to wedding houses. Marisol's estate sales up on the hill. Old families keep cake stands for ever.", "estate"],
-		["Creamers turn up in the strangest places. A dig bin, once. Ike sold it for a dollar and has never forgiven himself.", "thrift"],
-		["People list them online without knowing what they are. Look for violets in a blurry photo, and bring a loupe.", "online"],
-		["A storage unit came up last spring with a crate marked 'LPW'. Vivian outbid everyone. Gus will remember.", "auction"],
+		["The cake stand went to a wedding house up on the hill, I always heard. Old families keep cake stands for ever.", "estate", "larkspur_cake_stand"],
+		["The creamer never left the county. Rosalind believed a family on the east side had it.", "thrift", "larkspur_creamer"],
+		["Somebody's grandmother has the teapot and doesn't know it. That sort ends up on Swapline in a blurry photo. Bring a loupe.", "online", "larkspur_teapot"],
+		["A storage unit came up last spring with a crate marked 'LPW'. Vivian outbid everyone. Gus will remember.", "auction", "larkspur_vase"],
 	]
-	var l: Array = leads[(rel() + GameState.day / 3) % leads.size()]
+	var LK = GameState.lark()
+	# a piece somebody has (Vivian, the Reyes family...): June says what she's heard
+	for id in missing:
+		if LK.state(str(id)) == "elsewhere" and LK.holder(str(id)) != "buyer":
+			await VN.say("june", "The %s? %s has it now, last I heard. One of each in the world, dear. It hasn't gone anywhere you can't follow." % [str(LK.SHORT[str(id)]).to_lower(), LK.cap(LK.holder_label(LK.holder(str(id))))], "thinking")
+			break
+	var pool: Array = leads.filter(func(x): return missing.has(x[2]) and LK.state(str(x[2])) in ["unknown", "rumoured"])
+	if pool.is_empty():
+		pool = leads.filter(func(x): return missing.has(x[2]))
+	if pool.is_empty():
+		pool = leads
+	var l: Array = pool[(rel() + GameState.day / 3) % pool.size()]
 	await VN.say("june", str(l[0]), "smile")
+	LK.rumour(str(l[2]))
 	var got = GameState.flags.get("p6_larkspur_leads", [])
 	if not (got is Array):
 		got = []
 	if not got.has(l[1]):
 		got.append(l[1])
 		GameState.flags["p6_larkspur_leads"] = got
-		Toast.show_toast("Larkspur lead noted: %s" % {"estate": "hill-house estate sales", "thrift": "the thrift dig bin", "online": "blurry Swapline photos", "auction": "ask Gus about crate 'LPW'"}[l[1]], "story", "note", 3.0)
+		Toast.show_toast("Larkspur lead noted: %s" % {"estate": "cake stand, a wedding house on the hill", "thrift": "creamer, a family on the east side", "online": "teapot, blurry Swapline photos", "auction": "vase, ask Gus about crate 'LPW'"}[l[1]], "story", "note", 3.0)
 
 # ------------------------------------------------------------------------------------------ leaving
 func _check_time() -> void:

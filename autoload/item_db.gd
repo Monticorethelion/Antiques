@@ -61,6 +61,8 @@ extends Node
 
 signal notebook_updated(id: String)
 
+const LK := preload("res://autoload/larkspur.gd")
+
 const SOURCES := ["thrift", "antique", "estate", "online", "auction"]
 const CATEGORIES := ["furniture", "art", "glass_ceramics", "trinkets", "jewelry", "clothing", "toys",
 	"books_paper", "clocks_tech", "kitchenware", "tools_signs"]
@@ -72,15 +74,17 @@ const CATEGORY_LABELS := {
 const RARITY_LABELS := ["", "Common", "Uncommon", "Scarce", "Rare", "Legendary"]
 
 ## Loot-table tuning per source. rarity: relative weight per rarity 1..5. cond/dirt: [min,max].
+## story_w: weight of the story set's pieces (rw7: always later copies when rolled: 0.08 at June's /
+## 0.3 at estates so the copies stay a rare trap, not a common one).
 ## qbias: added to the hidden quality roll. repro: multiplier on the item's repro_chance.
 ## set_w: weight multiplier for set pieces. junk_cap: base_value at/below which an item counts as junk.
 const PROFILES := {
 	"thrift": {"rarity": [10.0, 3.5, 0.9, 0.22, 0.05], "cond": [25, 92], "dirt": [35, 95], "qbias": -0.12,
 		"repro": 1.0, "set_w": 0.35, "sleeper": 0.05, "markup": 0.18, "provenance": 0.05, "story_w": 0.15},
 	"antique": {"rarity": [0.2, 1.3, 3.2, 3.6, 1.6], "cond": [62, 100], "dirt": [0, 30], "qbias": 0.22,
-		"repro": 0.16, "set_w": 1.1, "sleeper": 0.0, "markup": 1.15, "provenance": 0.35, "story_w": 0.35},
+		"repro": 0.16, "set_w": 1.1, "sleeper": 0.0, "markup": 1.15, "provenance": 0.35, "story_w": 0.08},
 	"estate": {"rarity": [0.3, 1.8, 3.8, 3.2, 1.0], "cond": [42, 97], "dirt": [15, 75], "qbias": 0.17,
-		"repro": 0.5, "set_w": 2.3, "sleeper": 0.0, "markup": 0.6, "provenance": 1.0, "story_w": 0.6},
+		"repro": 0.5, "set_w": 2.3, "sleeper": 0.0, "markup": 0.6, "provenance": 1.0, "story_w": 0.3},
 	"online": {"rarity": [4.0, 2.0, 1.9, 2.3, 1.5], "cond": [12, 100], "dirt": [0, 90], "qbias": 0.0,
 		"repro": 2.2, "set_w": 1.0, "sleeper": 0.07, "markup": 0.75, "provenance": 0.15, "story_w": 0.25,
 		"misdescribed": 0.14},
@@ -377,6 +381,10 @@ func roll_item(source: String, rng: RandomNumberGenerator, filters: Dictionary =
 			id = c[0]
 			break
 	var inst := make_instance(id, source, rng, bias)
+	# rw7: the Larkspur pieces are one-of-one (autoload/larkspur.gd): random loot never makes a genuine
+	# one. What turns up is a later copy (gift-shop / 1980s), a red herring with its tells.
+	if _is_story_set(id):
+		LK.make_later_copy(inst)
 	if source == "online" and rng.randf() < float(prof.get("misdescribed", 0.0)):
 		# Listed as something else from the same category (usually something pricier).
 		var same := ids_in_category(str(get_def(id).category))
@@ -485,6 +493,10 @@ func _candidates(source: String, filters: Dictionary) -> Array:
 		if w > 0.0:
 			out.append([id, w])
 	return out
+
+## True for a piece of a story set (the Larkspur Set): one-of-one, never made by random loot.
+func _is_story_set(id: String) -> bool:
+	return bool(set_defs.get(str(get_def(id).get("set_id", "")), {}).get("story", false))
 
 func _tri(rng: RandomNumberGenerator) -> float:
 	# Hump-shaped 0..1 (average of two uniforms): most pieces are middling.
@@ -673,6 +685,9 @@ func appraise(inst: Dictionary, skill: float = 0.0, tools: int = 0, rng: RandomN
 	var detected := false
 	if not bool(inst.get("authentic", true)):
 		var p := 0.25 + 0.5 * clampf(skill, 0, 1) + 0.08 * clampi(tools, 0, 3)
+		# rw7: a later Larkspur copy has a printed mark and a heavy body: easier to catch than a good fake
+		if bool(inst.get("later_copy", false)):
+			p += 0.25
 		detected = inst.get("repro_known", false) or rng.randf() < p
 		if detected:
 			inst["repro_known"] = true

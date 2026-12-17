@@ -3,6 +3,7 @@ extends RefCounted
 ## the parlour floor and the back room on Thursdays), the back room, June's lines.
 
 const Kit := preload("res://scenes/venues/thrift/p6_kit.gd")
+const LK := preload("res://autoload/larkspur.gd")
 
 const DISPLAYS := ["vitrine", "wall", "case", "floor"]
 const DISPLAY_NAMES := {"vitrine": "The Vitrine", "wall": "The Salon Wall", "case": "Jewelry Case", "floor": "Parlour Floor", "back": "The Back Room"}
@@ -87,16 +88,14 @@ static func stock(day: int) -> Dictionary:
 	for i in 4:
 		var f := {"set_only": i < 2, "min_rarity": 3, "min_value": 90, "exclude": used.duplicate(), "quality_bias": 0.25, "no_story": true}
 		if i == 3 and rng.randf() < 0.5:
-			f = {"set_id": "larkspur", "allow_story": true, "exclude": used.duplicate(), "quality_bias": 0.2}
+			f = _larkspur_filter(used)
 		var inst := ItemDB.roll_item("antique", rng, f)
 		if inst.is_empty() or int(ItemDB.get_def(str(inst.id)).get("base_value", 0)) < 90:
 			f.erase("set_only")
 			inst = ItemDB.roll_item("antique", rng, f)
 		if inst.is_empty():
 			continue
-		inst["authentic"] = true
-		inst["condition"] = maxi(int(inst.condition), 84)
-		inst["dirt"] = mini(int(inst.dirt), 12)
+		_back_room_piece(inst)
 		_certify(inst, rng, false)
 		used.append(inst.id)
 		out.back.append({"key": "back_%d_%d" % [cyc, i], "display": "back", "inst": inst, "price": price_for(inst)})
@@ -141,21 +140,45 @@ static func _topup(cyc: int, out: Dictionary, used: Array) -> void:
 			else:
 				out[d].append(e)
 	# the back room: a fresh look at its last place
-	var f2 := {"set_id": "larkspur", "allow_story": true, "exclude": used.duplicate(), "quality_bias": 0.2}
+	var f2 := _larkspur_filter(used)
 	if rng.randf() >= 0.5:
 		f2 = {"min_rarity": 3, "min_value": 90, "exclude": used.duplicate(), "quality_bias": 0.25, "no_story": true}
 	var inst2 := ItemDB.roll_item("antique", rng, f2)
 	if inst2.is_empty() or int(ItemDB.get_def(str(inst2.id)).get("base_value", 0)) < 90:
 		return
-	inst2["authentic"] = true
-	inst2["condition"] = maxi(int(inst2.condition), 84)
-	inst2["dirt"] = mini(int(inst2.dirt), 12)
+	_back_room_piece(inst2)
 	_certify(inst2, rng, false)
 	var be := {"key": "back_%dt_3" % cyc, "display": "back", "inst": inst2, "price": price_for(inst2), "topup": true}
 	if (out.back as Array).size() >= 4:
 		out.back[3] = be
 	else:
 		out.back.append(be)
+
+## rw7: the back room's Larkspur place is registry-aware. June can only offer the genuine piece the
+## registry says she holds (LK.june_piece(); steps 8/9 move pieces to her). Otherwise it's a later copy
+## (ItemDB.roll_item never makes a genuine Larkspur piece), and June, who never sells a fake as real,
+## tickets it as one: "LATER COPY", priced as what it is.
+static func _larkspur_filter(used: Array) -> Dictionary:
+	var held := LK.june_piece()
+	if held != "":
+		return {"ids": [held], "allow_story": true, "quality_bias": 0.25}
+	return {"set_id": "larkspur", "allow_story": true, "exclude": used.duplicate(), "quality_bias": 0.2}
+
+## A back-room piece in good order; a Larkspur roll is either the registry's genuine piece or June's
+## honestly labelled later copy.
+static func _back_room_piece(inst: Dictionary) -> void:
+	inst["condition"] = maxi(int(inst.condition), 84)
+	inst["dirt"] = mini(int(inst.dirt), 12)
+	if LK.is_piece(str(inst.id)):
+		if LK.june_piece() == str(inst.id):
+			inst["authentic"] = true
+			inst.erase("later_copy")
+			inst["story"] = true
+			inst["provenance"] = "June's ticket: 'Larkspur Pottery Works, 1927. The real one. I'd stake the shop on it. — J.A.'"
+		else:
+			LK.june_copy(inst)
+		return
+	inst["authentic"] = true
 
 ## Integration economy pass 2: June is the premium source. Her tickets sit near 0.65 of market (ItemDB's
 ## antique markup 1.15 x 0.56): she prices to move and to keep dealers coming back. Every piece is genuine,
@@ -166,6 +189,14 @@ const TICKET_K := 0.56
 ## June's appraisal and provenance ticket: every piece leaves her shop certified genuine, with a tight
 ## estimate (she knows her stock) and a line of where it came from.
 static func _certify(inst: Dictionary, rng: RandomNumberGenerator, is_find: bool) -> void:
+	if bool(inst.get("later_copy", false)):
+		# her later copies: appraised as what they are (a copy's worth), ticket already says so
+		var cv := float(ItemDB.market_value(inst))
+		inst["est_low"] = maxi(1, Kit.nice(cv * 0.9))
+		inst["est_high"] = maxi(int(inst.est_low) + 1, Kit.nice(cv * 1.12))
+		inst["appraised"] = true
+		inst["appraised_by"] = "june"
+		return
 	inst["authentic"] = true
 	inst["repro_known"] = false
 	inst["condition"] = maxi(int(inst.get("condition", 100)), 70)
@@ -211,6 +242,9 @@ static func june_find(cyc: int) -> String:
 	GameState.stats[key] = pick
 	return pick
 static func price_for(inst: Dictionary) -> int:
+	if bool(inst.get("later_copy", false)) and bool(inst.get("repro_known", false)):
+		# June prices her labelled copies as copies
+		return maxi(20, Kit.nice(float(ItemDB.market_value(inst)) * float(ItemDB.source_profile("antique").markup) * TICKET_K))
 	return maxi(20, Kit.nice(float(ItemDB.suggested_price(inst, "antique")) * TICKET_K))
 
 ## June's flexibility. Returns the lowest she'll go as a fraction of her ticket.
@@ -263,6 +297,12 @@ const LARKSPUR := [
 	"Larkspur Pottery. The old works by the falls. They closed in '31 and the moulds went into the river, or so the story goes.",
 	"Rosalind asked me about Larkspur every single visit. 'Any teapots, June?' Thirty years. I never had the heart to tell her I'd stopped looking.",
 	"There's a cake stand I saw once, at an estate in Millbrook. Gilt line, iris pattern. Someone outbid me by five dollars. I still think about it.",
+]
+
+## rw7: about a later copy in her back room (she tickets them honestly).
+const LARKSPUR_COPY := [
+	"Later copy. See the mark? Printed, not pressed. Pretty enough on a dresser, and I price it as what it is.",
+	"Gift-shop Larkspur, from when the town did souvenirs. Feel the weight: real Larkspur is light. I'd never call this the real thing.",
 ]
 
 const H_OPEN := [["Well? Make me an offer. A sensible one, if you have it in you.", "neutral"], ["I'm listening. Choose your number carefully.", "thinking"]]

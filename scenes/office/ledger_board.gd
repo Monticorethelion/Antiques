@@ -151,7 +151,8 @@ func _larkspur_card() -> Control:
 	var pieces := ["larkspur_teapot", "larkspur_creamer", "larkspur_sugar_bowl", "larkspur_cake_stand", "larkspur_vase"]
 	var owned := {}
 	for it in GameState.inventory:
-		owned[str(it.get("id", ""))] = true
+		if not bool(it.get("repro_known", false)):
+			owned[str(it.get("id", ""))] = true
 	var c := Control.new()
 	c.custom_minimum_size = Vector2(316, 214)
 	c.mouse_filter = Control.MOUSE_FILTER_IGNORE

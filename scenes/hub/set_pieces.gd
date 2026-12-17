@@ -64,6 +64,10 @@ static func story_inst(id: String, source: String, seed: int, genuine := true) -
 	if inst.is_empty():
 		return {}
 	inst["authentic"] = genuine
+	if genuine:
+		# rw7: roll_item makes every Larkspur roll a later copy; the story's own piece is the real one
+		inst.erase("later_copy")
+		inst["provenance"] = ""
 	inst["condition"] = clampi(int(inst.get("condition", 80)), 72 if genuine else 88, 96)
 	inst["dirt"] = clampi(int(inst.get("dirt", 20)), 8, 40)
 	inst["source"] = source

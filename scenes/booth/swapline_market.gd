@@ -237,7 +237,7 @@ static func accept(l: Dictionary, t: Dictionary) -> Dictionary:
 		if not is_same(o, t) and str(o.state) in ["open", "countered", "asked", "new_ask"]:
 			o.state = "gone"
 	var paid := int(inst.get("paid", 0))
-	GameState.remove_item(str(l.uid))
+	GameState.remove_item(str(l.uid), "swapline:" + str(t.handle))
 	GameState.add_money(amt, "Swapline sale")
 	ItemDB.record_price(str(l.id), amt, "online")
 	return {"price": amt, "profit": amt - paid - int(l.get("fee", 0))}

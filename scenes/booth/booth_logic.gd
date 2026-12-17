@@ -1522,7 +1522,7 @@ static func mood_word(m: float) -> String:
 static func record_sale(cid: String, inst: Dictionary, price: int, where: String = "booth") -> Dictionary:
 	var uid := str(inst.get("uid", ""))
 	var id := str(inst.get("id", ""))
-	GameState.remove_item(uid)
+	GameState.remove_item(uid, "customer:" + cid)
 	GameState.add_money(price, "Sold %s" % str(ItemDB.get_def(id).get("name", id)))
 	ItemDB.record_price(id, price, where)
 	var st := cstate(cid)
