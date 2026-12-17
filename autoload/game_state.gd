@@ -42,9 +42,10 @@ extends Node
 ##                                        no-op on the title screen, under the harness or after game over
 ##   MORNING_SLOT (1) the latest morning, RENT_DAY_SLOT (2) the morning of the last rent day; both carry
 ##                                        stats.run_id so the game-over card only offers this run's saves
-##   begin_trip(venue) ; jackpot_at(venue, d) -> bool   the jackpot curve: a guaranteed sleeper (5-20x its
-##                                        price) every 2-3 trips to the thrift / Swapline / estate sales,
-##                                        and on every thrift trip in week one
+##   begin_trip(venue) ; jackpot_at(venue, d, wave) -> bool   the jackpot curve (rw5: follows the venue
+##                                        rhythm: thrift rack days and spaced trips, unseen Swapline waves,
+##                                        every 2-3 estate sales; generous in week one)
+##   venue_log (rw5)                      visits, waves seen, thrift pieces taken (scenes/hub/venue_rhythm.gd)
 ##   book_worth() ; pace() -> {known, per_day, to_rent, cash_at_rent, rent, short}   hub "At this pace"
 ##   give_starter_stock()                 Rosalind's six unpriced pieces (intro hook `starter_stock`)
 ##   market (rw4)                         weekly trends: seed, the weeks read so far, card_week (see
@@ -115,6 +116,9 @@ var dot_minding: Dictionary = {}
 ## Weekly market trends (rw4): {seed:int, weeks:{"<week>": {up, down, up_pct, down_pct, up_reason,
 ## down_reason}}, card_week:int (last week whose Gazette card was shown)} — see scenes/hub/market_trends.gd.
 var market: Dictionary = {}
+## Venue rhythm (rw5): visits per venue, Swapline waves seen, thrift pieces taken off the current racks,
+## the jackpot curve's per-venue counters — see scenes/hub/venue_rhythm.gd.
+var venue_log: Dictionary = {}
 ## True while you run a booth shift yourself (not saved): Dot has nothing to mind then.
 var tending_booth := false
 var _dm: GDScript = null
@@ -184,6 +188,7 @@ func new_game() -> void:
 	pending_events = []
 	foot_traffic = {}
 	dot_minding = {}
+	venue_log = {}
 	# rw4: each save gets its own run of market trends; under the test/screenshot harness a fixed seed
 	# keeps the sims repeatable
 	market = {"seed": (randi() % 1000000007) if autosave_enabled else 20261217}
@@ -408,10 +413,16 @@ func pace() -> Dictionary:
 	return {"known": true, "per_day": per, "to_rent": to_rent, "cash_at_rent": cash, "rent": rent, "short": maxi(0, rent - cash)}
 
 # --- jackpot curve -----------------------------------------------------------
-## Called once when a sourcing visit actually starts (VenueGate.note_trip). Every 2-3 trips to the
-## thrift, Swapline or an estate sale, today's stock there hides one real sleeper (see jackpot_at).
+## Called once when a sourcing visit actually starts (VenueGate.note_trip). Records the visit for the
+## venue rhythm (rw5, scenes/hub/venue_rhythm.gd) and decides whether this trip hides today's sleeper:
+## the thrift's new-rack days (Tue, Fri) and well-spaced trips, a Swapline wave you haven't seen yet
+## (every other one), every 2-3 estate sales; week one stays generous so a beginner's first flips pay.
+## A picked-over floor (back the very next day) never hides one.
 func begin_trip(venue: String) -> void:
+	var VR = load("res://scenes/hub/venue_rhythm.gd")
 	var key := "%d:%s" % [day, venue]
+	if venue == "online":
+		key = "w%d:online" % int(VR.wave_now())
 	var seen: Array = stats.get("trip_keys", [])
 	if seen.has(key):
 		return
@@ -420,22 +431,58 @@ func begin_trip(venue: String) -> void:
 		seen = seen.slice(seen.size() - 16)
 	stats["trip_keys"] = seen
 	stats["trips"] = int(stats.get("trips", 0)) + 1
-	if not JACKPOT_VENUES.has(venue) or int(stats.get("jackpot_day", -1)) == day:
-		return
-	var n := int(stats.get("trips_since_jackpot", 0)) + 1
-	stats["trips_since_jackpot"] = n
-	var coin := (day * 7 + venue.length() * 3 + n) % 2 == 0
-	# week one: every thrift trip hides a sleeper, so a beginner's first flips can actually pay
-	var first_week := venue == "thrift" and day <= 7
-	if first_week or n >= 3 or (n >= 2 and (coin or int(stats.get("jackpots", 0)) == 0)):
-		stats["jackpot_day"] = day
-		stats["jackpot_venue"] = venue
-		stats["trips_since_jackpot"] = 0
-		stats["jackpots"] = int(stats.get("jackpots", 0)) + 1
+	# (one sleeper per venue per day: a Swapline find this morning doesn't use up the thrift's rack day)
+	if JACKPOT_VENUES.has(venue) and not _jackpot_rec_on(venue, day):
+		var eligible: bool = venue != "online" or bool(VR.wave_unseen())
+		if eligible:
+			var hit: bool = VR.jackpot_for(venue, day)
+			VR.note_jackpot(venue, day, hit)
+			if hit:
+				var wv: int = int(VR.wave_now()) if venue == "online" else -1
+				var jp: Dictionary = stats.get("jp", {}) if stats.get("jp", {}) is Dictionary else {}
+				jp[venue] = {"day": day, "wave": wv}
+				stats["jp"] = jp
+				# (the latest find, any venue: what saves from before rw5 round 2 kept)
+				stats["jackpot_day"] = day
+				stats["jackpot_venue"] = venue
+				stats["jackpot_wave"] = wv
+				stats["trips_since_jackpot"] = 0
+				stats["jackpots"] = int(stats.get("jackpots", 0)) + 1
+			else:
+				stats["trips_since_jackpot"] = int(stats.get("trips_since_jackpot", 0)) + 1
+	VR.record_visit(venue, day)
+	if venue == "online":
+		VR.note_wave("online", int(VR.wave_now()))
 
-## Does `venue`'s stock for day `d` carry today's guaranteed sleeper?
-func jackpot_at(venue: String, d: int) -> bool:
-	return int(stats.get("jackpot_day", -1)) == d and str(stats.get("jackpot_venue", "")) == venue
+## Does `venue`'s stock for day `d` carry today's guaranteed sleeper? (Swapline: pass the wave key as
+## `wave` to ask about one wave of listings.)
+func jackpot_at(venue: String, d: int, wave: int = -1) -> bool:
+	# rw5 round 2: each venue keeps its own latest find (stats.jp); the single latest-find record is
+	# still read (old saves, and the shot scripts set it directly)
+	var recs: Array = []
+	var jp = stats.get("jp", {})
+	if jp is Dictionary and (jp as Dictionary).get(venue, null) is Dictionary:
+		var r: Dictionary = jp[venue]
+		recs.append([int(r.get("day", -1)), int(r.get("wave", -1))])
+	if str(stats.get("jackpot_venue", "")) == venue:
+		recs.append([int(stats.get("jackpot_day", -1)), int(stats.get("jackpot_wave", -1))])
+	for r in recs:
+		var jd: int = r[0]
+		var jw: int = r[1]
+		# (a Swapline sleeper belongs to the wave it was found in; a jackpot set some other way, by day)
+		if wave >= 0 and jw >= 0 and (jw / 2 == jd or jw / 2 == jd - 1):
+			if jw == wave:
+				return true
+		elif jd == d:
+			return true
+	return false
+
+## A trip to `venue` on day d already decided today's sleeper there (found one).
+func _jackpot_rec_on(venue: String, d: int) -> bool:
+	var jp = stats.get("jp", {})
+	if jp is Dictionary and (jp as Dictionary).get(venue, null) is Dictionary:
+		return int((jp[venue] as Dictionary).get("day", -1)) == d
+	return str(stats.get("jackpot_venue", "")) == venue and int(stats.get("jackpot_day", -1)) == d
 
 func week() -> int:
 	return (day - 1) / 7 + 1
@@ -1513,7 +1560,7 @@ func _to_dict() -> Dictionary:
 		"decor": decor, "decor_owned": decor_owned, "notebook": notebook, "workshop_jobs": workshop_jobs,
 		"listings": listings, "ledger": ledger, "stats": stats, "rent_log": rent_log, "rent_owed": rent_owed,
 		"rent_strikes": rent_strikes, "rent_grace_until": rent_grace_until, "perk_points_spent": perk_points_spent,
-		"acquired_log": acquired_log, "pending_events": pending_events, "foot_traffic": foot_traffic, "dot_minding": dot_minding, "market": market, "uid": _uid_counter, "seed": rng.seed, "rng_state": rng.state,
+		"acquired_log": acquired_log, "pending_events": pending_events, "foot_traffic": foot_traffic, "dot_minding": dot_minding, "market": market, "venue_log": venue_log, "uid": _uid_counter, "seed": rng.seed, "rng_state": rng.state,
 		"saved_at": Time.get_datetime_string_from_system(),
 	}
 
@@ -1609,6 +1656,8 @@ func load_game(slot: int = 0) -> bool:
 	# rw4: a save from before market trends has none: MT.seed_of() gives it a seed from its run id, and
 	# this week's Gazette card shows on the next morning at the hub
 	market = d.get("market", {}) if d.get("market", {}) is Dictionary else {}
+	# rw5: a save from before the venue rhythm has no visits on record: nothing reads as picked over
+	venue_log = d.get("venue_log", {}) if d.get("venue_log", {}) is Dictionary else {}
 	tending_booth = false
 	# a save from before fresh and stale stock (rw3) may carry rw2 shelf stamps weeks old: bring them
 	# up to the day before yesterday at the earliest, once, so nothing loads stale out of the blue

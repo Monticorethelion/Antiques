@@ -307,7 +307,7 @@ func open_feed() -> void:
 		Palette.draw_round_rect(pill, Rect2(18, 2, W - 200, 46), 23, Color.WHITE)
 		PIcons.draw(pill, "search", Vector2(46, 25), 24, MUTED)
 		pill.draw_string(Palette.font_ui_semibold, Vector2(70, 33), "Search antiques...", HORIZONTAL_ALIGNMENT_LEFT, W - 280, 19, MUTED)
-		var nt := "%d new today" % n_new
+		var nt := "%d new" % n_new
 		Palette.draw_round_rect(pill, Rect2(W - 168, 6, 150, 38), 19, CORAL)
 		pill.draw_string(Palette.font_ui_black, Vector2(W - 93 - Palette.font_ui_black.get_string_size(nt, HORIZONTAL_ALIGNMENT_LEFT, -1, 18).x * 0.5, 32), nt, HORIZONTAL_ALIGNMENT_LEFT, -1, 18, Color.WHITE))
 	_root.add_child(pill)

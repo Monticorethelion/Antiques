@@ -100,6 +100,17 @@ func _arrive() -> void:
 	else:
 		var g: Array = AData.greet(rel(), rng)
 		await VN.say("june", g[0], g[1])
+	# rw5: Monday is new-stock day; the first look of the week gets a word on it
+	if int(_st.get("week_told", -1)) != AData.cycle(GameState.day):
+		_st["week_told"] = AData.cycle(GameState.day)
+		if (GameState.day - 1) % 7 == 0 and GameState.day > 1:
+			await VN.say("june", "You're in luck. New pieces went out this morning. I dress the shop on Mondays, and what sells is gone till the next one.", "smile")
+		elif bool(_st.get("met", false)) and GameState.day > 7:
+			await VN.say("june", "I put new stock out on Mondays, dear, and I top up the jewelry case and the floor on Thursdays.", "neutral")
+	# rw5 round 2: Thursday's top-up gets its own word, once
+	if AData.topup_today(GameState.day) and int(_st.get("topup_told", -1)) != GameState.day and GameState.day > 1:
+		_st["topup_told"] = GameState.day
+		await VN.say("june", "Thursday, so I've filled the gaps. A few new things in the jewelry case and out on the floor, and I've been through the back room again.", "smile")
 	# June's finder service: a missing piece for a set you've started, kept back in the vitrine
 	for e in stock.get("vitrine", []):
 		if bool(e.get("find", false)) and int(_st.get("find_told", -1)) != AData.cycle(GameState.day):
@@ -161,8 +172,12 @@ func _build_room() -> void:
 	card.add_child(v)
 	v.add_child(Kit.lbl("ALBRIGHT'S ANTIQUES", Palette.font_ui_black, 14, Palette.PLUM))
 	v.add_child(Kit.lbl("Fine & curious things", Palette.font_title_italic, 22, Palette.INK))
-	var days_left := 3 - ((GameState.day - 1) % 3)
-	v.add_child(Kit.lbl("New stock in %d day%s · %d pieces out" % [days_left, "" if days_left == 1 else "s", _count_out()], Palette.font_body_italic, 16, Palette.INK_SOFT))
+	# rw5: June turns the shop over on Mondays and tops up the case and the floor on Thursdays
+	var wd := (GameState.day - 1) % 7
+	var nxt := ("Top-up Thursday" if wd < AData.TOPUP_WEEKDAY else "New stock Monday") if wd != 6 else "New stock tomorrow"
+	if wd == AData.TOPUP_WEEKDAY - 1:
+		nxt = "Top-up tomorrow"
+	v.add_child(Kit.lbl("%s · %d pieces out" % [nxt, _count_out()], Palette.font_body_italic, 16, Palette.INK_SOFT))
 
 func _draw_wall_plates(ci: Control) -> void:
 	for p in [[Vector2(318, 262), 23.0], [Vector2(352, 300), 17.0], [Vector2(316, 336), 19.0]]:

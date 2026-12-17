@@ -8,6 +8,7 @@ extends Control
 ## Persistent: GameState.flags.p6_swap = {day, chats, saved, intro, lessons:[ids]}.
 ## Dev hooks for shot scripts: phone, app, listings, start_pickup(listing), toggle_note(), learn(id).
 
+const VR := preload("res://scenes/hub/venue_rhythm.gd")
 const VenueGate := preload("res://scenes/hub/venue_gate.gd")
 const Kit := preload("res://scenes/venues/thrift/p6_kit.gd")
 const SData := preload("res://scenes/venues/online/swap_data.gd")
@@ -50,8 +51,11 @@ func _ready() -> void:
 	Kit.full_rect(dim)
 	add_child(dim)
 	st = Kit.state("p6_swap")
-	if int(st.get("day", -1)) != GameState.day:
+	# rw5: the feed is the latest wave of listings; chats and saves last as long as the wave does
+	var wave: int = VR.wave_now()
+	if int(st.get("wave", -1)) != wave:
 		st["day"] = GameState.day
+		st["wave"] = wave
 		st["chats"] = {}
 		st["saved"] = []
 	if not st.has("chats"):

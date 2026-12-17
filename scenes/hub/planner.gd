@@ -28,6 +28,24 @@ func _ready() -> void:
 	chart_btn.pressed.connect(explain_traffic)
 	add_child(chart_btn)
 
+## rw5: one note on when sourcing pays today ({} if nothing to say).
+func rhythm_note() -> Dictionary:
+	if GameState.minutes_left_today() <= 0:
+		return {}
+	var VR = load("res://scenes/hub/venue_rhythm.gd")
+	var d := GameState.day
+	var been: bool = VR.visited_on("thrift", d)
+	if VR.is_rack_day(d) and d > 1 and not been:
+		return {"text": "New racks at Second Chances today", "col": Palette.TEAL.darkened(0.1), "icon": "sparkle"}
+	if VR.june_new_today(d) and not VR.visited_on("antique", d):
+		return {"text": "New stock at Albright's today", "col": Palette.PLUM, "icon": "sparkle"}
+	if VR.picked_over("thrift", d) and not been:
+		var nr: int = VR.next_rack_day(d)
+		return {"text": "Second Chances is picked over. New racks %s" % ("tomorrow" if nr == d + 1 else Palette.weekday(nr)), "col": Palette.ROSE.darkened(0.2), "icon": "note"}
+	if VR.is_rack_day(d + 1):
+		return {"text": "New racks at Second Chances tomorrow", "col": Palette.TEAL.darkened(0.1), "icon": "note"}
+	return {}
+
 ## Toast: what the chart means and what's left of today's crowd.
 func explain_traffic() -> void:
 	var t := "Weekends are busy from late morning on." if BL.is_weekend(GameState.day) else "Busy at lunch (11-2) and after work (5-7), quiet in between."
@@ -64,6 +82,10 @@ func rebuild() -> void:
 			notes.append({"text": "Auction's over for today", "col": Palette.INK_SOFT, "icon": "tag"})
 		else:
 			notes.append({"text": "Storage auction, 10 AM", "col": Palette.TEAL, "icon": "tag"})
+	# rw5: the sourcing rhythm (new racks Tue / Fri, a picked-over floor, June's Monday restock)
+	var rn := rhythm_note()
+	if not rn.is_empty():
+		notes.append(rn)
 	var tn := traffic_note()
 	if not tn.is_empty():
 		notes.append(tn)

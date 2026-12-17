@@ -22,6 +22,13 @@ var standouts := 0
 ## auction units won without a standout in them: [spent, value] (the standouts are the jackpot,
 ## checked on their own below; one lucky standout shouldn't fail the "units pay on average" check)
 var plain_units := [0, 0]
+var june_bought := {}
+## rw5 round 2: booth pieces still on show when the day's shift closes
+var eod_stock: Array = []
+## Pieces the player takes home from one thrift floor at most (the typical player: 5)
+var thrift_cap := 5
+## rw5 round 2: minutes spent on sourcing trips (the routine comparison)
+var sourcing_min := 0
 
 func _note(src: String, paid: int, inst: Dictionary) -> void:
 	if not report.has(src):
@@ -59,6 +66,13 @@ func acquire(inst: Dictionary, paid: int, src: String) -> void:
 	_note(src, paid, inst)
 
 func visit(src: String) -> void:
+	var d0 := GameState.day
+	var m0 := GameState.minute
+	_visit(src)
+	# (a trip that runs past closing counts up to closing)
+	sourcing_min += (GameState.minute if GameState.day == d0 else GameState.DAY_END) - m0
+
+func _visit(src: String) -> void:
 	if not report.has(src):
 		report[src] = {"spent": 0, "value": 0, "n": 0, "fakes": 0, "visits": 0}
 	report[src].visits += 1
@@ -68,7 +82,7 @@ func visit(src: String) -> void:
 		"thrift":
 			GameState.advance_time(30 + 90)
 			var deal := TData.deal_for_day(d)
-			var stk: Dictionary = TData.stock(d)
+			var stk: Dictionary = TData.floor_now()
 			var cands: Array = []
 			for st in ["shelves", "rack", "bin"]:
 				for e in stk[st]:
@@ -77,15 +91,18 @@ func visit(src: String) -> void:
 					if pv >= p * 2.2 and pv >= 8:
 						cands.append([pv / maxf(1.0, p), e, p])
 			cands.sort_custom(func(a, b): return a[0] > b[0])
-			for c in cands.slice(0, 5):
+			for c in cands.slice(0, thrift_cap):
 				if int(c[2]) <= budget():
 					acquire(c[1].inst, int(c[2]), "thrift")
+					TData.take(c[1])
 		"antique":
 			GameState.advance_time(30 + 60)
 			var stk: Dictionary = AntData.stock(d)
 			var best: Array = []
 			for k in stk:
 				for e in stk[k]:
+					if june_bought.has(str(e.key)):
+						continue   # rw5: June's shop turns over weekly; what you bought is gone
 					var pv := perceived(e.inst)
 					var pay := int(round(float(e.price) * lerpf(AntData.floor_frac(GameState.rel("june")), 1.0, 0.4)))
 					if pv >= pay * 1.15:
@@ -94,6 +111,7 @@ func visit(src: String) -> void:
 			for c in best.slice(0, 2):
 				if int(c[2]) <= budget():
 					acquire(c[1].inst, int(c[2]), "antique")
+					june_bought[str(c[1].key)] = true
 		"estate":
 			GameState.advance_time(60 + 120)
 			var fam := EData.family_for_day(d)
@@ -201,8 +219,9 @@ func stock_booth() -> void:
 		it["ask_price"] = maxi(3, BL.nice(float(it.est) * 1.1))
 		GameState.booth[s] = str(it.uid)
 
-## One afternoon shift with the real customers: pick, valuation, haggle to their limit.
-func shift() -> Dictionary:
+## One afternoon shift with the real customers: pick, valuation, haggle to their limit. (`hold`:
+## minutes the player stays behind the counter.)
+func shift(hold: int = 240) -> Dictionary:
 	var ap := int(BL.appeal().score)
 	var visitors: Array = BL.shift_visitors(rng, ap)
 	var sold := 0
@@ -226,7 +245,7 @@ func shift() -> Dictionary:
 		else:
 			# a priced-out piece gets marked down a notch for tomorrow
 			it["ask_price"] = maxi(3, BL.nice(float(ask) * 0.92))
-	GameState.advance_time(240)
+	GameState.advance_time(hold)
 	return {"sold": sold, "take": take, "visitors": visitors.size(), "appeal": ap}
 
 func run() -> void:
@@ -248,7 +267,9 @@ func run() -> void:
 		workshop()
 		stock_booth()
 		var sh := shift()
-		log.append("day %2d %-8s money %5d  sold %d for %4d (%d visitors, appeal %d, %d items held)" % [day, src, GameState.money, sh.sold, sh.take, sh.visitors, sh.appeal, GameState.inventory.size()])
+		var left_on_show := BL.booth_uids().size()
+		eod_stock.append(left_on_show)
+		log.append("day %2d %-8s money %5d  sold %d for %4d (%d visitors, appeal %d, %d items held, %d left on show)" % [day, src, GameState.money, sh.sold, sh.take, sh.visitors, sh.appeal, GameState.inventory.size(), left_on_show])
 		GameState.end_day()
 		if day % 7 == 0:
 			weekly_money.append(GameState.money)
@@ -321,3 +342,86 @@ func run() -> void:
 			tags += float(e.price)
 			mvs += float(ItemDB.market_value(e.inst))
 	check(tags / maxf(1.0, mvs) > 0.7, "Marisol tags near market (%.2f)" % (tags / maxf(1.0, mvs)))
+	# --- rw5 round 2: a mixed, active routine vs a thrift-every-day habit ---------------------------------
+	routines()
+
+## The same average eye, three weeks, Dot minding whenever you're away, one evening shift (5-7):
+##   mixed:  the venue rhythm. Mornings: new racks (Tue, Fri), a spaced thrift trip (Thu, Sun), June's new
+##           stock (Mon), Gus's units (Wed), Marisol's sale (Sat). Over lunch: June's Thursday top-up,
+##           Marisol's Friday sale, else last night's Swapline batch. After closing: the evening batch.
+##   thrift: Second Chances every morning, picked over or not; nothing else.
+## Checks: the mixed player's booth still has 6+ pieces on show when the shift closes (supply outruns one
+## shift's sales, so Dot sells real extra), and the rhythm beats the daily habit by 15%+ in book worth
+## gained per sourcing hour.
+func routines() -> void:
+	var DM = load("res://scenes/booth/dot_minder.gd")
+	var res := {}
+	for r in ["mixed", "thrift"]:
+		GameState.new_game()
+		rng.seed = 20261129
+		report = {}
+		june_bought = {}
+		eod_stock = []
+		sourcing_min = 0
+		thrift_cap = 10
+		DM.set_on(true)
+		var w0 := GameState.book_worth()
+		for day in range(1, 22):
+			var wd := GameState.weekday_index()
+			GameState.minute = maxi(GameState.minute, 9 * 60)
+			if r == "thrift":
+				visit("thrift")
+			else:
+				# (a sensible player skips a trip with a stockroom already backed up)
+				var am: String = ["antique", "thrift", "auction", "thrift", "thrift", "estate", "thrift"][wd]
+				if backlog() <= 10:
+					visit(am)
+				workshop()
+				var pm := "online"
+				if wd == 3:
+					pm = "antique"
+				elif wd == 4:
+					pm = "estate"
+				if GameState.minute < 15 * 60 and backlog() <= 6:
+					visit(pm)
+			workshop()
+			stock_booth()
+			if GameState.minute < 17 * 60:
+				GameState.advance_time(17 * 60 - GameState.minute)
+			stock_booth()
+			GameState.dot_catch_up(true)
+			GameState.tending_booth = true
+			shift(120)
+			GameState.tending_booth = false
+			DM.state()["upto"] = clampi(GameState.minute, GameState.DAY_START, GameState.DAY_END)
+			eod_stock.append(BL.booth_uids().size())
+			if r == "mixed" and backlog() <= 6 and GameState.minute <= 19 * 60 + 30:
+				visit("online")
+			GameState.end_day()
+			DM.take_log()
+			if GameState.flag("game_over"):
+				break
+		var tot := 0
+		for n in eod_stock:
+			tot += int(n)
+		var gain := GameState.book_worth() - w0
+		res[r] = {"eod": float(tot) / maxf(1.0, eod_stock.size()), "gain": gain, "hours": float(sourcing_min) / 60.0,
+			"bought": _bought(), "dot": int(GameState.stats.get("dot_takings", 0)), "over": GameState.flag("game_over") == true}
+		print("%-6s routine: on show after the shift %.1f (%s), worth gained $%d over %.0f sourcing hours ($%.0f/hour), bought %d, Dot sold $%d" % [
+			r, res[r].eod, str(eod_stock), gain, res[r].hours, float(gain) / maxf(1.0, res[r].hours), res[r].bought, res[r].dot])
+	thrift_cap = 5
+	check(not bool(res.mixed.over) and not bool(res.thrift.over), "both routines survive three weeks")
+	check(float(res.mixed.eod) >= 6.0, "the mixed routine's booth still has 6+ pieces on show when the evening shift closes (%.1f)" % float(res.mixed.eod))
+	var ph_m := float(res.mixed.gain) / maxf(1.0, res.mixed.hours)
+	var ph_t := float(res.thrift.gain) / maxf(1.0, res.thrift.hours)
+	check(ph_m >= ph_t * 1.15, "the venue rhythm beats thrift-every-day by 15%%+ per sourcing hour ($%.0f vs $%.0f)" % [ph_m, ph_t])
+
+## Unsold pieces waiting in the stockroom.
+func backlog() -> int:
+	return GameState.inventory.size() - BL.booth_uids().size()
+
+func _bought() -> int:
+	var n := 0
+	for k in report:
+		n += int(report[k].n)
+	return n

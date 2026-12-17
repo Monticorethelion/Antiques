@@ -1,7 +1,8 @@
 extends "res://tools/test_base.gd"
 ## Integration: three players over the first three weeks (the rent ramp), using the real thrift stock,
 ## the starter stock, the workshop's cleaning, the real booth customers, haggles and walk-outs, and
-## GameState's day loop with partial rent. Each day: one thrift trip, the workshop, shifts.
+## GameState's day loop with partial rent. Each day: one thrift trip (rw5: the expert skips a picked-over
+## floor), the workshop, shifts.
 ##   naive:   buys the 3 cheapest pieces, never cleans, 2 shifts a day
 ##   average: judges pieces by the notebook guide (+-30%), buys up to 5 that look like 1.8x, cleans, 3 shifts
 ##   expert:  reads true value, buys up to 8, cleans, 2 shifts timed for the lunch and after-work rushes
@@ -9,16 +10,21 @@ extends "res://tools/test_base.gd"
 ## Targets (DESIGN §5): the expert ends week 3 with $800+, the naive player is still trading (strikes allowed).
 const TData := preload("res://scenes/venues/thrift/thrift_data.gd")
 const BL := preload("res://scenes/booth/booth_logic.gd")
+const VR := preload("res://scenes/hub/venue_rhythm.gd")
 var rng := RandomNumberGenerator.new()
 var profile := "naive"
 var shift_log := []
 
 func thrift() -> void:
 	var d := GameState.day
+	# rw5: the expert knows a floor they were on yesterday is picked over (new racks Tue / Fri) and gives
+	# it a day; the naive and average players go every morning regardless
+	if profile == "expert" and VR.picked_over("thrift", d):
+		return
 	GameState.begin_trip("thrift")
 	GameState.advance_time(30 + 45)
 	var deal := TData.deal_for_day(d)
-	var stk: Dictionary = TData.stock(d)
+	var stk: Dictionary = TData.floor_now()
 	var ents: Array = []
 	for st in ["shelves","rack","bin"]:
 		for e in stk[st]:
@@ -47,6 +53,7 @@ func thrift() -> void:
 		if GameState.money - p < GameState.next_rent() * 0.5:
 			break
 		GameState.spend(p, "Bought at thrift")
+		TData.take(e)
 		var inst: Dictionary = e.inst.duplicate(true)
 		inst["paid"] = p
 		GameState.add_item(inst)
