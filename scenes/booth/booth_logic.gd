@@ -851,7 +851,7 @@ static func crowd_left(d: int = -1, at: int = -1) -> float:
 		at = GameState.minute
 	var t := traffic_today(d)
 	var left := clampf(float(t.get("left", 1.0)), 0.0, 1.0)
-	if int(t.get("shifts", 0)) == 0 and int(t.get("minded", 0)) == 0:
+	if int(t.get("shifts", 0)) == 0:
 		return 1.0
 	var gap := float(maxi(0, at - int(t.get("last_end", at)))) / 60.0
 	return 1.0 - (1.0 - left) * exp(-gap / REFILL_HOURS)
@@ -883,19 +883,14 @@ static func record_shift(d: int, start: int, end: int, cids: Array) -> void:
 	t["seen"] = seen
 	GameState.foot_traffic = t
 
-## Books a stretch Dot minded the booth (rw2) against the day's crowd: it draws on the same pool as
-## your own shifts (so the lunch crowd she served won't come round again for you), but it's kept apart
-## from the hours you worked ("dot" list, "minded" count) so the planner and the opening-day rule see
-## only your shifts.
-## `reach` is the share of passers-by who stop at a booth Dot's minding (she doesn't chat people in).
-static func record_minding(d: int, start: int, end: int, cids: Array, reach: float = 1.0) -> void:
+## Books a stretch Dot minded the booth (rw2) for the planner's plum line ("dot" list, "minded"
+## count). It does NOT touch the day's crowd: Dot's browsers are her own trickle (her regulars, the
+## people she's told about you), not the lunch or after-work crowd your shifts draw on, so nothing she
+## does thins a rush (see dot_minder.gd). Kept apart from the hours you worked.
+static func record_minding(d: int, start: int, end: int) -> void:
 	end = maxi(end, start)
 	var t := traffic_today(d).duplicate(true)
-	var left := crowd_left(d, start) * exp(-reach * window_hours(d, start, end) / pool_size(d))
 	t["day"] = d
-	t["left"] = left
-	t.erase("used")
-	t["last_end"] = end
 	t["minded"] = int(t.get("minded", 0)) + 1
 	var dot: Array = t.get("dot", [])
 	if not dot.is_empty() and int(dot[-1][1]) == start:
@@ -903,15 +898,11 @@ static func record_minding(d: int, start: int, end: int, cids: Array, reach: flo
 	else:
 		dot.append([start, end])
 	t["dot"] = dot
-	if not t.has("worked"):
-		t["worked"] = []
+	for k in ["worked", "seen"]:
+		if not t.has(k):
+			t[k] = []
 	if not t.has("shifts"):
 		t["shifts"] = 0
-	var seen: Array = t.get("seen", [])
-	for c in cids:
-		if not seen.has(str(c)):
-			seen.append(str(c))
-	t["seen"] = seen
 	GameState.foot_traffic = t
 
 ## True if Dot minded the booth during part of hour `h` today.

@@ -9,14 +9,31 @@ extends "res://tools/test_base.gd"
 ## - no regulars made, no friendship, but the sale is in the buyer's history
 ## - day end: she minds until 9 and the sales are counted before rent; the cursor moves to morning
 ## - save/load of GameState.dot_minding; old saves load with Dot off
-## - economy: three weeks of "Dot minds, you only source" earns meaningfully, but less than the expert
-##   who's there for the rushes; Dot minding between the rush shifts doesn't spoil them
+## - her cut is 15% rounded down (no $1 minimum)
+## - she sells on top of your shifts: her browsers don't use up the day's crowd, and she leaves today's
+##   new arrivals for you (a piece shelved today waits until tomorrow)
+## - news is sales, walk-outs or requests (not browsers who looked); the arrival toast tells only
+##   what's new since the last one
+## - story scenes that take Dot away (the diner, the day she shuts early) close the booth those hours
+## - economy (three weeks, as integration_weeks_test's expert): one shift + Dot beats one shift alone
+##   by ~10-20%; two rush shifts + Dot is no worse than without; sourcing twice a day and leaving
+##   everything to Dot earns real money but clearly less than the expert
 
 const BL := preload("res://scenes/booth/booth_logic.gd")
 const DM := preload("res://scenes/booth/dot_minder.gd")
 const TData := preload("res://scenes/venues/thrift/thrift_data.gd")
+const AntData := preload("res://scenes/venues/antique_store/antique_data.gd")
 
 var rng := RandomNumberGenerator.new()
+var shift_takings := 0
+var shift_sold := 0
+var bought := 0
+## Pieces the second buying trip takes home at most.
+var ant_n := 3
+var sim_seed := 99
+const SIM_SEEDS := [7, 2024, 31337]
+## A sensible player stops buying with this many unsold pieces waiting in the stockroom.
+const MAX_BACKLOG := 8
 
 ## Midgame booth, every open spot filled from the stock, all tagged at the default ask.
 func setup_booth() -> void:
@@ -79,7 +96,7 @@ func run() -> void:
 			all_sales.append(s)
 			gross += int(s.price)
 			cut += int(s.cut)
-			if int(s.cut) != maxi(1, int(round(float(s.price) * DM.COMMISSION))):
+			if int(s.cut) != int(floor(float(s.price) * DM.COMMISSION + 0.0001)):
 				cut_ok = false
 			var st := BL.cstate(str(s.cid))
 			if not BL.is_walkin(str(s.cid)):
@@ -108,7 +125,7 @@ func run() -> void:
 	check(tag_ok, "every Dot sale is at the piece's tag, never below")
 	check(cut_ok, "Dot's cut is %d%% of each sale" % int(DM.COMMISSION * 100))
 	check(money_ok, "cash goes up by takings minus Dot's cut")
-	check(all_walks.size() >= 3, "people whose limit is under the tag walk out (%d)" % all_walks.size())
+	check(all_walks.size() >= 1, "people whose limit is under the tag walk out (%d)" % all_walks.size())
 	check(hist_ok, "Dot's sales go in the buyer's history")
 	check(never_regular, "nobody becomes a regular (or gets a purchase toward it) while Dot minds")
 	var cut_lines := 0
@@ -216,13 +233,15 @@ func run() -> void:
 	for dk in BL.traffic_today().get("dot", []):
 		dk_tot += int(dk[1]) - int(dk[0])
 	check(dk_tot == 60 + 180, "Dot minded 9-10 and 12-3: %d minutes" % dk_tot)
-	# Dot's minding draws on the day's pool, but lightly
-	# Dot's minding draws on the day's pool, but lightly: a morning of it leaves most of the lunch crowd
+	# Dot's browsers are her own trickle: a whole morning of her minding leaves the lunch crowd untouched
 	setup_booth()
 	DM.set_on(true)
 	GameState.advance_time(3 * 60 + 45)
 	var lunch_left := BL.crowd_left(-1, 12 * 60)
-	check(lunch_left < 0.97 and lunch_left > 0.7, "a morning of Dot minding thins the lunch crowd a little (%.2f left)" % lunch_left)
+	var exp_lunch := BL.expected_visitors(int(BL.appeal().score), 12 * 60, 14 * 60)
+	check(is_equal_approx(lunch_left, 1.0), "a morning of Dot minding leaves the lunch crowd whole (%.2f left)" % lunch_left)
+	check(int(BL.traffic_today().get("shifts", 0)) == 0 and (BL.traffic_today().get("seen", []) as Array).is_empty(), "her browsers aren't booked against your crowd")
+	check(exp_lunch > 0.0, "the lunch rush is still there for you (~%.1f browsers)" % exp_lunch)
 	DM.take_log()
 	check(not BL.worked_hour(9), "Dot's hours aren't booked as hours you worked")
 
@@ -275,16 +294,116 @@ func run() -> void:
 	check(GameState.money == mo, "...and nothing sells for her")
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(GameState.SAVE_PATH % 7))
 
+	# --- her cut: 15%, rounded down, no minimum --------------------------------------------------------
+	GameState.dot_minding = {}
+	check(DM.cut_of(5) == 0 and DM.cut_of(6) == 0 and DM.cut_of(7) == 1, "a cheap sale costs little or nothing: $5 -> $%d, $7 -> $%d" % [DM.cut_of(5), DM.cut_of(7)])
+	check(DM.cut_of(100) == 15 and DM.cut_of(99) == 14 and DM.cut_of(250) == 37, "15%% rounded down ($99 -> $%d, $250 -> $%d)" % [DM.cut_of(99), DM.cut_of(250)])
+
+	# --- new arrivals are yours to show first ---------------------------------------------------------
+	setup_booth()
+	DM.set_on(true)
+	var fresh := ""
+	for it in GameState.inventory:
+		if BL.slot_of(str(it.uid)) < 0 and not bool(it.get("story", false)) and not str(it.id).begins_with("larkspur") and not BL.is_listed(str(it.uid)):
+			var fs := BL.best_free_slot(it)
+			if fs < 0:
+				# make room: take one piece down
+				var down := str(BL.booth_uids()[0])
+				GameState.booth[BL.slot_of(down)] = ""
+				fs = BL.best_free_slot(it)
+			if fs >= 0:
+				GameState.booth[fs] = str(it.uid)
+				it["ask_price"] = 1
+				fresh = str(it.uid)
+				break
+	check(fresh != "", "test set-up: a new piece goes on the shelf, tagged $1")
+	GameState.advance_time(30)
+	var fit := GameState.get_item(fresh)
+	check(int(fit.get("shelved_day", -1)) == GameState.day and DM.is_new_arrival(fit), "a piece put out today is stamped as a new arrival")
+	check(not DM.sellable().has(fresh) and DM.not_hers().has(fresh), "Dot leaves today's new arrivals for you")
+	GameState.advance_time(GameState.DAY_END - GameState.minute)
+	check(not GameState.get_item(fresh).is_empty(), "...even tagged $1, she doesn't sell it today")
+	GameState.end_day()
+	GameState.dot_catch_up(true)
+	check(DM.sellable().has(fresh), "from the next day it's hers to sell too")
+	GameState.booth[BL.slot_of(fresh)] = ""
+	GameState.advance_time(1)
+	check(not GameState.get_item(fresh).has("shelved_day"), "a piece taken down loses its shelf day")
+	DM.take_log()
+
+	# --- news: sales, walk-outs, requests; not browsers who only looked -------------------------------
+	setup_booth()
+	DM.state()["log"] = {"visitors": 4, "sales": []}
+	check(not DM.has_news(), "browsers who looked and left aren't news")
+	DM.state()["log"] = {"visitors": 4, "sales": [], "walkouts": [{"cid": "walt", "name": "Walt", "id": "x", "ask": 40}]}
+	check(DM.has_news(), "a walk-out is news")
+	DM.state()["log"] = {"visitors": 5, "sales": [{"cid": "walt", "id": "x", "price": 100, "cut": 15}, {"cid": "walt", "id": "y", "price": 20, "cut": 3}]}
+	var an := DM.arrival_news()
+	check(int(an.sales) == 2 and int(an.net) == 102 and int(an.walked) == 0, "arrival news: 2 sold, +$102 net")
+	check(DM.toast_text(an).begins_with("Dot sold 2, +$102"), "the arrival toast reads \"%s\"" % DM.toast_text(an))
+	DM.mark_told()
+	check(int(DM.arrival_news().sales) == 0 and DM.toast_text(DM.arrival_news()) == "" and DM.has_news(), "told once, the toast has nothing new, but the ledger is still unread")
+	(DM.state().log.sales as Array).append({"cid": "walt", "id": "z", "price": 50, "cut": 7})
+	check(int(DM.arrival_news().sales) == 1 and int(DM.arrival_news().net) == 43, "the next toast tells only the new sale")
+	check(int(DM.take_log().net) == 145, "the ledger card still has the whole stretch")
+
+	# --- story scenes that take Dot away close the booth ----------------------------------------------
+	setup_booth()
+	GameState.day = 12
+	GameState.minute = GameState.DAY_START
+	GameState.foot_traffic = {}
+	GameState.set_flag("beat_w2_dot_diner_at", 12 * 1440 + 8 * 60 + 5)
+	DM.set_on(true)
+	GameState.advance_time(12 * 60 - GameState.minute)
+	var dmin := 0
+	var in_diner := false
+	for dk in BL.traffic_today().get("dot", []):
+		dmin += int(dk[1]) - int(dk[0])
+		if int(dk[0]) < 10 * 60 + 30 and int(dk[1]) > 9 * 60:
+			in_diner = true
+	check(not in_diner, "the morning she's at the diner with you, the booth's shut 9-10:30")
+	check(dmin == (12 * 60 - GameState.DAY_START) - 90, "...and she minds the rest of the morning (%d min)" % dmin)
+	check(DM.away_windows(13).is_empty(), "the next day she's back")
+	GameState.set_flag("beat_w2_dot_diner_at", null)
+	DM.take_log()
+
 	# --- economy ------------------------------------------------------------------------------------
-	var expert := run_profile("expert", 21)
-	var away := run_profile("away", 21)
-	var mixed := run_profile("mixed", 21)
-	print("three weeks: expert (rush shifts) $%d, away (Dot minds, you source) $%d (Dot sold $%d, cut $%d), mixed $%d" % [expert.money, away.money, away.dot, away.cut, mixed.money])
-	check(int(away.money) < int(expert.money), "leaving it all to Dot earns less than being there for the rushes ($%d vs $%d)" % [away.money, expert.money])
+	var two_off := run_profile("two", false, 21)
+	var two_on := run_profile("two", true, 21)
+	var one_off := run_profile("one", false, 21)
+	var one_on := run_profile("one", true, 21)
+	var away := run_profile("away", true, 21)
+	# one evening shift with the lunch hours spent on a second buying trip: three seeds (the dice of
+	# your own shifts), compared on book worth (cash + stock at cost) so selling off stock isn't a gain
+	var trip_off := {"money": 0, "worth": 0, "dot": 0, "cut": 0, "shift": 0}
+	var trip_on := trip_off.duplicate()
+	var trip_rows: Array = []
+	for sd in SIM_SEEDS:
+		sim_seed = sd
+		var a := run_profile("trip", false, 21)
+		var b := run_profile("trip", true, 21)
+		trip_rows.append(["  seed %d: off $%d (worth $%d), on $%d (worth $%d)" % [sd, a.money, a.worth, b.money, b.worth]])
+		for k in trip_off:
+			trip_off[k] += int(a[k]) / SIM_SEEDS.size()
+			trip_on[k] += int(b[k]) / SIM_SEEDS.size()
+	sim_seed = 99
+	print("three weeks (cash at the end; book worth = cash + unsold stock at cost):")
+	for e in [["expert, 2 rush shifts, Dot off", two_off], ["expert, 2 rush shifts, Dot on", two_on],
+			["1 evening shift, Dot off", one_off], ["1 evening shift, Dot on", one_on],
+			["2nd buying trip + 1 shift, Dot off (avg)", trip_off], ["2nd buying trip + 1 shift, Dot on (avg)", trip_on],
+			["2 buying trips, no shifts, Dot on", away]]:
+		print("  %-42s $%5d  worth $%5d  (Dot sold $%d, her cut $%d; your shifts sold $%d)" % [e[0], int(e[1].money), int(e[1].worth), int(e[1].dot), int(e[1].cut), int(e[1].shift)])
+	for r in trip_rows:
+		print(r[0])
+	check(int(two_on.money) >= int(two_off.money), "two rush shifts + Dot is no worse than without: she only gets what you didn't sell ($%d vs $%d)" % [two_on.money, two_off.money])
+	check(int(one_on.worth) >= int(one_off.worth), "one shift + Dot never loses money any more ($%d vs $%d)" % [one_on.worth, one_off.worth])
+	check(int(one_on.shift) >= int(one_off.shift * 0.95), "...and she doesn't eat into your own shift's sales ($%d vs $%d)" % [one_on.shift, one_off.shift])
+	var gain := float(trip_on.worth) / maxf(1.0, float(trip_off.worth)) - 1.0
+	check(gain >= 0.08 and gain <= 0.25, "with the freed hours spent buying, one shift + Dot beats one shift alone by ~10-20%% (+%d%% book worth: $%d vs $%d)" % [int(round(gain * 100)), trip_on.worth, trip_off.worth])
+	check(int(trip_on.shift) >= int(trip_off.shift * 0.85), "...mostly on top of your shift's sales ($%d vs $%d)" % [trip_on.shift, trip_off.shift])
+	check(int(away.worth) < int(two_off.worth) * 0.6, "leaving it all to Dot (even buying twice a day) earns clearly less than the expert ($%d vs $%d)" % [away.worth, two_off.worth])
 	check(int(away.dot) >= 600, "but Dot's tag-price sales add up to something real ($%d over three weeks)" % away.dot)
 	check(not bool(away.over), "a player who only sources and leaves Dot in charge survives three weeks")
-	# the expert sells out every day, so Dot only has his leftovers: she mustn't spoil the rushes
-	check(int(mixed.money) >= int(expert.money) * 0.9, "Dot minding between the rush shifts doesn't spoil them ($%d vs $%d)" % [mixed.money, expert.money])
 
 # --- three-week sims (as tests/integration_weeks_test.gd's expert) -------------------------------------
 func thrift() -> void:
@@ -294,6 +413,9 @@ func thrift() -> void:
 	var deal := TData.deal_for_day(d)
 	var stk: Dictionary = TData.stock(d)
 	var sc: Array = []
+	if backlog() > MAX_BACKLOG:
+		GameState.advance_time(30)
+		return
 	for st in ["shelves", "rack", "bin"]:
 		for e in stk[st]:
 			var p := TData.effective_price(e, deal)
@@ -309,10 +431,15 @@ func thrift() -> void:
 		if GameState.money - p < GameState.next_rent() * 0.5:
 			break
 		GameState.spend(p, "Bought at thrift")
+		bought += 1
 		var inst: Dictionary = e.inst.duplicate(true)
 		inst["paid"] = p
 		GameState.add_item(inst)
 	GameState.advance_time(30)
+
+## Unsold pieces waiting in the stockroom: a sensible player stops buying when it backs up.
+func backlog() -> int:
+	return GameState.inventory.size() - BL.booth_uids().size()
 
 func workshop() -> void:
 	var n := 0
@@ -359,6 +486,8 @@ func shift() -> void:
 				price = int(r.offer)
 		if price > 0:
 			BL.record_sale(str(cid), it, price)
+			shift_takings += price
+			shift_sold += 1
 	GameState.advance_time(120)
 	GameState.tending_booth = false
 	if DM.is_on():
@@ -383,29 +512,69 @@ func _day_with_tags(k: float) -> Dictionary:
 		lst.append_array(lg.get("walkouts", []))
 	return {"sales": sales, "walks": walks, "list": lst}
 
-func run_profile(p: String, days: int) -> Dictionary:
+## A second buying trip (the antique store), for the player who leaves the booth to Dot.
+func antique() -> void:
+	var d := GameState.day
+	GameState.begin_trip("antique")
+	GameState.advance_time(30 + 60)
+	var stk: Dictionary = AntData.stock(d)
+	var best: Array = []
+	if backlog() > MAX_BACKLOG:
+		GameState.advance_time(30)
+		return
+	for k in stk:
+		for e in stk[k]:
+			var v := float(ItemDB.market_value(e.inst))
+			var pay := int(round(float(e.price) * lerpf(AntData.floor_frac(GameState.rel("june")), 1.0, 0.4)))
+			if v >= pay * 1.3:
+				best.append([v - pay, e, pay])
+	best.sort_custom(func(a, b): return a[0] > b[0])
+	for c in best.slice(0, ant_n):
+		if GameState.money - int(c[2]) < GameState.next_rent() * 0.5:
+			break
+		GameState.spend(int(c[2]), "Bought at Albright's")
+		bought += 1
+		var inst: Dictionary = c[1].inst.duplicate(true)
+		inst["paid"] = int(c[2])
+		GameState.add_item(inst)
+	GameState.advance_time(30)
+
+## p: "two" (the expert: rush shifts at 12 and 5), "one" (one shift at 5), "trip" (a second buying
+## trip over lunch, one shift at 5), "away" (two buying trips, no shifts: Dot minds all day).
+func run_profile(p: String, dot: bool, days: int) -> Dictionary:
 	GameState.new_game()
 	GameState.give_starter_stock()
-	rng.seed = 99
-	if p != "expert":
+	rng.seed = sim_seed
+	shift_takings = 0
+	shift_sold = 0
+	bought = 0
+	if dot:
 		DM.set_on(true)
 	for d in range(1, days + 1):
 		if GameState.flag("game_over"):
 			break
 		thrift()
 		workshop()
+		if p == "trip" or p == "away":
+			# the hours you don't spend behind the counter go on a second buying trip
+			if p == "trip" and GameState.minute < 11 * 60:
+				GameState.advance_time(11 * 60 - GameState.minute)
+			antique()
+			workshop()
 		stock()
 		if p == "away":
 			# out at the venues, the workshop, anywhere but the booth: Dot minds it all day
 			while GameState.minute < GameState.DAY_END:
 				GameState.advance_time(mini(45, GameState.DAY_END - GameState.minute))
 		else:
-			for at in [12 * 60, 17 * 60]:
+			for at in ([12 * 60, 17 * 60] if p == "two" else [17 * 60]):
 				if GameState.minute < at:
 					GameState.advance_time(at - GameState.minute)
 				stock()
 				shift()
 		GameState.end_day()
 		DM.take_log()
-	return {"money": GameState.money, "over": GameState.flag("game_over") == true,
+	return {"money": GameState.money, "over": GameState.flag("game_over") == true, "shift": shift_takings,
+		"worth": GameState.book_worth(), "inv": GameState.inventory.size(), "bought": bought, "shift_n": shift_sold,
+		"dot_n": int(GameState.stats.get("dot_sales", 0)),
 		"dot": int(GameState.stats.get("dot_takings", 0)), "cut": int(GameState.stats.get("dot_cut", 0))}

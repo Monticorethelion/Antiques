@@ -301,6 +301,7 @@ func day_start_minute() -> int:
 func advance_time(minutes: int) -> void:
 	minute += minutes
 	_check_jobs()
+	dot_minder().stamp_shelf(day)
 	dot_catch_up()
 	time_changed.emit(day, minute)
 
@@ -1595,6 +1596,8 @@ func load_game(slot: int = 0) -> bool:
 	foot_traffic = d.get("foot_traffic", {}) if d.get("foot_traffic", {}) is Dictionary else {}
 	dot_minding = d.get("dot_minding", {}) if d.get("dot_minding", {}) is Dictionary else {}
 	tending_booth = false
+	# pieces on show in a save from before shelf days were stamped went up before today (rw2)
+	dot_minder().stamp_shelf(day - 1)
 	_read_queue = []
 	_uid_counter = int(d.get("uid", 0))
 	rng.seed = int(d.get("seed", 1337)); rng.state = int(d.get("rng_state", 0))
@@ -1675,6 +1678,9 @@ func load_preset(name: String) -> void:
 		_:
 			push_warning("unknown preset " + name)
 	stats["worth_morning"] = book_worth()
+	dot_minder().stamp_shelf(day - 1)
+	if name != "new":
+		set_flag("dot_offer_seen", true)   # rw2: Dot's offer to mind the booth has been made
 	if name != "new":
 		stats["pace_log"] = [60, 95, 80] if name == "midgame" else [240, 310, 280]
 	refresh_story_flags()

@@ -92,12 +92,16 @@ func _ready() -> void:
 	await get_tree().process_frame
 	for e in gone:
 		BL.note("%s's request ran out — maybe next time." % BL.cname(e.cid), "bad", "clock")
-	# rw2: Dot's "While you were out" ledger, if she sold (or turned people away) since you last looked
-	if DM.has_news() or DM.is_on():
-		if await DotLedger.present():
-			if not is_inside_tree():
-				return
-			_refresh_all()
+	# rw2: what Dot sold since you last looked: a toast (tap it for her ledger), or her card if someone
+	# walked out over a tag (its "Lower to $X" buttons fix the tag right here)
+	if await _dot_intro():
+		if not is_inside_tree():
+			return
+	elif DM.has_news():
+		await DotLedger.arrive("booth")
+		if not is_inside_tree():
+			return
+		_refresh_all()
 	var n := SW.unread_count()
 	if n > 0:
 		BL.note("Swapline: %d new message%s" % [n, "" if n == 1 else "s"], "info", "speech")
@@ -158,7 +162,7 @@ func _build() -> void:
 	add_child(btn_expand)
 	# rw2: leave Dot in charge while you're out (sells at the tag only, takes a cut)
 	dot_toggle = DotToggle.new()
-	dot_toggle.position = Vector2(14, 604)
+	dot_toggle.position = Vector2(10, 596)
 	dot_toggle.toggled_dot.connect(_on_dot_toggled)
 	add_child(dot_toggle)
 	# right: stockroom
@@ -424,10 +428,38 @@ func _on_time(_d: int, _m: int) -> void:
 		_shift_progress.queue_redraw()
 	if is_inside_tree():
 		_update_badges()
+		if dot_toggle:
+			dot_toggle.queue_redraw()
+
+## rw2: the first time you're in the booth from day 2 on, Dot offers to mind it while you're out (the
+## feature, in her words). Returns true if the scene played. Flag "dot_offer_seen".
+func _dot_intro() -> bool:
+	if GameState.flag("dot_offer_seen") or GameState.day < 2 or DM.is_on() or VN.active or GameState.minutes_left_today() <= 0:
+		return false
+	GameState.set_flag("dot_offer_seen", true)
+	VN.begin()
+	VN.show_char("dot", "smile", "center")
+	await VN.say("dot", "You can't stand behind this counter every hour God sends, kiddo. You've got pieces to find.", "smile")
+	VN.show_char("dot", "thinking", "center")
+	await VN.say("dot", "I'm in the mall all day anyway. Leave me in charge when you're out and I'll keep the booth open.", "thinking")
+	VN.show_char("dot", "neutral", "center")
+	await VN.say("dot", "Tag price only. I don't haggle, so if they want a deal they can wait for you. And I'll leave today's new arrivals for you to show first.", "neutral")
+	var ch: int = await VN.ask("Fifteen percent of whatever I sell. That's the deal.", ["Leave Dot in charge", "Not yet, thanks"], "dot")
+	if ch == 0:
+		DM.set_on(true)
+		VN.show_char("dot", "laugh", "center")
+		await VN.say("dot", "Good. Off you go, then. The switch is down by the appeal card if you change your mind.", "laugh")
+	else:
+		await VN.say("dot", "Suit yourself. The switch is down by the appeal card when you want me.", "neutral")
+	await VN.finish()
+	if is_inside_tree():
+		dot_toggle.queue_redraw()
+		_refresh_all()
+	return true
 
 func _on_dot_toggled(on: bool) -> void:
 	if on:
-		BL.note("Dot's in charge while you're out: tag price only, %d%% cut. She won't sell story pieces or anything kept for a request." % int(round(DM.rate() * 100.0)), "good", "note", 4.2)
+		BL.note("Dot's in charge while you're out: tag price only, %d%% cut. Today's new arrivals wait for you; she won't sell story pieces or anything kept for a request." % int(round(DM.rate() * 100.0)), "good", "note", 4.5)
 	else:
 		BL.note("Dot's off the clock. The booth only sells while you're here.", "info", "clock", 3.0)
 

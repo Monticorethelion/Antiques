@@ -5,17 +5,24 @@ extends RefCounted
 ## passes while you aren't running a shift yourself is a stretch Dot keeps the booth open. She:
 ##   - sells ONLY at the tag (ask_price). She never haggles: anyone whose limit is under the tag
 ##     walks out (bargain hunters, "knows their worth", lowballers), however close they were;
-##   - takes COMMISSION of every sale she makes (booked as its own ledger line, "Dot's cut: ...");
-##   - draws browsers from the same foot-traffic curve and daily pool as your own shifts
-##     (booth_logic.gd "Foot traffic"), but only DOT_REACH of the people walking past stop at a booth
-##     she's minding, and she uses up that much less of the pool;
+##   - takes her cut (rate(), 15%, rounded down) of every sale she makes, booked as its own ledger
+##     line ("Dot's cut: ...");
+##   - sells on TOP of your own shifts, not instead of them:
+##       * her browsers are her own trickle (her regulars, the people she's told about you, folk
+##         who pop in to chat): DOT_TRICKLE of the booth's pull per traffic-hour, following the
+##         mall's curve, but they never use up the day's crowd (booth_logic.gd "Foot traffic"), so
+##         the lunch and after-work rushes are all still there for you;
+##       * she leaves NEW ARRIVALS for you: a piece shelved today (`shelved_day`, stamped by
+##         stamp_shelf) waits for you to show it first; from tomorrow it's hers to sell too;
 ##   - makes no regulars, takes no requests and starts no story moments (those need you there).
 ##     A sale still goes in the buyer's history (`bought`, marked dot:true, and a `dot_bought` count)
 ##     so nobody asks you to find what they already own; it doesn't count toward becoming a regular
 ##     (`purchases`), add friendship or reputation;
 ##   - never sells a story piece (anything flagged story, or a Larkspur piece), a piece held back for a
 ##     regular's request, a piece listed on Swapline, or a piece of a complete set on show (she won't
-##     break a set up for one buyer).
+##     break a set up for one buyer);
+##   - isn't at the booth while a story scene has her elsewhere (AWAY: pie at the diner, the day she
+##     shuts the mall early, the finale auction): those hours the booth is simply shut.
 ##
 ## Time: GameState.advance_time calls catch_up(); stretches are processed in batches by the hour from
 ## a cursor (GameState.dot_minding.upto), so time that jumps any other way is caught up on the next
@@ -23,25 +30,36 @@ extends RefCounted
 ## and the cursor just follows the clock: no double counting. At night (GameState.end_day) she minds
 ## up to closing (21:00) before rent is collected, then the cursor moves to the next morning.
 ##
-## What happened goes to a log (GameState.dot_minding.log) that the hub or the booth shows as the
-## "While you were out" ledger card (dot_ledger.gd) and then clears.
+## What happened goes to a log (GameState.dot_minding.log). On arrival the hub or the booth shows a
+## toast ("Dot sold 2, +$87 · tap for her ledger"; arrival_news / mark_told); the full "While you were
+## out" card (dot_ledger.gd) comes at lock-up, when someone walked out over a tag, or on a tap, and
+## then the log is cleared.
 ##   const DM := preload("res://scenes/booth/dot_minder.gd")
 
 const BL := preload("res://scenes/booth/booth_logic.gd")
 
 ## Dot's cut of each sale she makes (favours in a later step lower it: GameState.dot_minding.rate).
 const COMMISSION := 0.15
-## Share of passers-by who stop at a booth Dot's minding.
-const DOT_REACH := 0.6
-## How much of the day's browser pool her hours use up, per traffic-hour (your own shifts: 1.0). Most
-## of the people who glance in while she's minding are passing through; the lunch and after-work
-## crowds still come round for you.
-const DOT_DRAIN := 0.3
+## Dot's own browsers per traffic-hour, as a share of the booth's pull for an ordinary hour
+## (base_visitors / 2). They don't come out of the day's crowd.
+const DOT_TRICKLE := 0.25
+## A piece has to have been on the shelf this many days before Dot will sell it (new arrivals are
+## yours to show first).
+const NEW_DAYS := 1
 ## Short stretches are left on the cursor until this many minutes have built up (or a forced catch-up).
 const MIN_BATCH := 30
+## Story scenes that take Dot away from the booth, by beat id (story_director.gd stores when each
+## played as flag "beat_<id>_at" = day * 1440 + minute): [from, to, why] on that day; from -1 = from
+## when the scene played.
+const AWAY := {
+	"w2_dot_diner": [9 * 60, 10 * 60 + 30, "Pie at the diner with you"],
+	"ch2_end": [16 * 60, 21 * 60, "Dot shut the mall early"],
+	"finale": [-1, 21 * 60, "At the auction with you"],
+}
 
 # ---------------------------------------------------------------------------------------- state
-## {on:bool, day:int, upto:int (minute processed up to on `day`), rate:float (optional), log:{...}}
+## {on:bool, day:int, upto:int (minute processed up to on `day`), rate:float (optional), log:{...},
+##  today:{day, sold, gross, net}}
 static func state() -> Dictionary:
 	var s = GameState.dot_minding
 	if typeof(s) != TYPE_DICTIONARY:
@@ -56,10 +74,11 @@ static func is_on() -> bool:
 static func rate() -> float:
 	return clampf(float(state().get("rate", COMMISSION)), 0.0, 0.5)
 
+## Dot's cut of a sale: the rate, rounded down to the dollar (a $5 sale costs you nothing).
 static func cut_of(price: int) -> int:
 	if price <= 0:
 		return 0
-	return maxi(1, int(round(float(price) * rate())))
+	return int(floor(float(price) * rate() + 0.0001))
 
 ## Switch Dot minding on or off. Turning it on starts from now (nothing retroactive); turning it off
 ## first settles what she's already minded.
@@ -68,12 +87,69 @@ static func set_on(v: bool) -> void:
 	if v == bool(s.get("on", false)):
 		return
 	if v:
+		# what's on the shelf already (and never stamped) was there before she took over
+		stamp_shelf(GameState.day - NEW_DAYS)
 		s["on"] = true
 		s["day"] = GameState.day
 		s["upto"] = clampi(GameState.minute, GameState.DAY_START, GameState.DAY_END)
 	else:
 		catch_up(true)
 		s["on"] = false
+
+## What Dot has sold today: {sold:int, gross:int, net:int} (zeros on a new day).
+static func today() -> Dictionary:
+	var t = state().get("today", {})
+	if typeof(t) != TYPE_DICTIONARY or int(t.get("day", -1)) != GameState.day:
+		return {"day": GameState.day, "sold": 0, "gross": 0, "net": 0}
+	return t
+
+# ---------------------------------------------------------------------------------------- shelf days
+## Stamps every piece on the shelves with the day it went up (`shelved_day`, if it hasn't one) and
+## takes the stamp off anything that's come down. Called as the clock moves (GameState.advance_time),
+## and with yesterday for a loaded save or preset (what's on show was there already).
+static func stamp_shelf(d: int) -> void:
+	var on_show := {}
+	for u in BL.booth_uids():
+		on_show[u] = true
+	for it in GameState.inventory:
+		var u := str(it.get("uid", ""))
+		if on_show.has(u):
+			if not it.has("shelved_day"):
+				it["shelved_day"] = d
+		elif it.has("shelved_day"):
+			it.erase("shelved_day")
+
+## True if a piece went on the shelf too recently for Dot to sell (it's yours to show first).
+static func is_new_arrival(it: Dictionary, d: int = -1) -> bool:
+	if d < 0:
+		d = GameState.day
+	return int(it.get("shelved_day", d)) > d - NEW_DAYS
+
+# ---------------------------------------------------------------------------------------- away
+## Stretches of day `d` when a story scene has Dot away from the booth: [[from, to, why], ...].
+static func away_windows(d: int = -1) -> Array:
+	if d < 0:
+		d = GameState.day
+	var out: Array = []
+	for id in AWAY:
+		var v = GameState.flag("beat_%s_at" % id)
+		if v == null or typeof(v) == TYPE_BOOL:
+			continue
+		var at := int(v)
+		if at / 1440 != d:
+			continue
+		var w: Array = AWAY[id]
+		var from := int(w[0]) if int(w[0]) >= 0 else at % 1440
+		if int(w[1]) > from:
+			out.append([from, int(w[1]), str(w[2])])
+	return out
+
+## Why Dot's away right now ("" if she's about).
+static func away_now() -> String:
+	for w in away_windows():
+		if GameState.minute >= int(w[0]) and GameState.minute < int(w[1]):
+			return str(w[2])
+	return ""
 
 # ---------------------------------------------------------------------------------------- the clock
 ## Settles Dot's minding from the cursor up to now (or `to`, minute of today), in batches by the hour.
@@ -82,6 +158,7 @@ static func catch_up(force := false, to: int = -1) -> void:
 	var s := state()
 	if not bool(s.get("on", false)):
 		return
+	stamp_shelf(GameState.day)
 	var d := GameState.day
 	if int(s.get("day", -1)) != d:
 		# a new day (end_day already settled the old one) or an old save: start at opening time
@@ -98,10 +175,21 @@ static func catch_up(force := false, to: int = -1) -> void:
 		return
 	if not force and now - from < MIN_BATCH:
 		return
+	var away := away_windows(d)
 	var m := from
 	while m < now:
 		var nxt := mini(now, (m / 60 + 1) * 60)
-		_mind(d, m, nxt)
+		# a story scene has her elsewhere: the booth's shut for that bit
+		var a := m
+		for w in away:
+			if a < int(w[1]) and nxt > int(w[0]):
+				if a < int(w[0]):
+					_mind(d, a, int(w[0]))
+				a = maxi(a, int(w[1]))
+				var lg := _log()
+				lg["away"] = str(w[2])
+		if a < nxt:
+			_mind(d, a, nxt)
 		m = nxt
 	s["upto"] = now
 
@@ -131,28 +219,36 @@ static func held_back() -> Array:
 			out.append(u)
 	return out
 
-static func sellable() -> Array:
-	var hb := held_back()
+## Pieces Dot won't sell right now: held_back() plus today's new arrivals (yours to show first).
+static func not_hers(d: int = -1) -> Array:
+	var out := held_back()
+	for u in BL.booth_uids():
+		if not out.has(u) and is_new_arrival(GameState.get_item(u), d):
+			out.append(u)
+	return out
+
+static func sellable(d: int = -1) -> Array:
+	var hb := not_hers(d)
 	var out: Array = []
 	for u in BL.booth_uids():
 		if not hb.has(u):
 			out.append(u)
 	return out
 
-## Expected browsers for a stretch [start, end) of day `d` with Dot minding (no dice).
+## Expected browsers for a stretch [start, end) of day `d` with Dot minding (no dice): her own
+## trickle, DOT_TRICKLE of the booth's hourly pull per traffic-hour. Doesn't depend on (or use up)
+## the day's crowd.
 static func expected(appeal_score: int, d: int, start: int, end: int) -> float:
-	var p := BL.pool_size(d)
-	var draw := p * BL.crowd_left(d, start) * (1.0 - exp(-DOT_REACH * BL.window_hours(d, start, end) / p))
-	var ordinary := BL.POOL_HOURS * (1.0 - exp(-2.0 / BL.POOL_HOURS))
-	return minf(float(BL.MAX_VISITORS), BL.base_visitors(appeal_score) * draw / ordinary)
+	return BL.base_visitors(appeal_score) * 0.5 * DOT_TRICKLE * BL.window_hours(d, start, end)
 
 ## One batch: [start, end) of day `d`.
 static func _mind(d: int, start: int, end: int) -> void:
 	if end <= start:
 		return
-	var avail := sellable()
+	BL.record_minding(d, start, end)
+	var avail := sellable(d)
 	if avail.is_empty():
-		# nothing she's allowed to sell: the booth's as good as shut, the crowd goes elsewhere
+		# nothing she's allowed to sell yet: she keeps the booth tidy and waits
 		return
 	var rng := RandomNumberGenerator.new()
 	rng.seed = hash("dot:%d:%d:%d:%d" % [d, start, end, avail.size()])
@@ -167,7 +263,7 @@ static func _mind(d: int, start: int, end: int) -> void:
 	lg["to_day"] = d
 	lg["to"] = end
 	lg["visitors"] = int(lg.get("visitors", 0)) + who.size()
-	var hb := held_back()
+	var hb := not_hers(d)
 	for cid in who:
 		cid = str(cid)
 		var st := BL.cstate(cid)
@@ -185,16 +281,16 @@ static func _mind(d: int, start: int, end: int) -> void:
 		var ask := BL.ask_of(inst)
 		var lim := int(BL.valuation(cid, inst, ap).max)
 		if lim < ask:
-			# over the tag: Dot doesn't haggle, so they walk
+			# over the tag: Dot doesn't haggle, so they walk (she notes what they'd have paid)
 			var wk: Array = lg.get("walkouts", [])
-			wk.append({"cid": cid, "name": BL.cname(cid), "id": str(inst.get("id", "")), "ask": ask})
+			wk.append({"cid": cid, "name": BL.cname(cid), "id": str(inst.get("id", "")), "uid": u, "ask": ask,
+				"offer": clampi(BL.round_offer(float(lim) * 0.95), 1, maxi(1, ask - 1)), "minute": start})
 			lg["walkouts"] = wk
 			continue
 		var sale := sell(cid, inst, ask)
 		sale["minute"] = start
 		(lg["sales"] as Array).append(sale)
 		hb.append(u)
-	BL.record_minding(d, start, end, who, DOT_DRAIN)
 
 ## Dot sells `inst` to `cid` at the tag `price`: the sale, then her cut as its own ledger line.
 ## History, not friendship: see the header. Returns the sale entry for the log.
@@ -215,6 +311,12 @@ static func sell(cid: String, inst: Dictionary, price: int) -> Dictionary:
 	GameState.stats["dot_sales"] = int(GameState.stats.get("dot_sales", 0)) + 1
 	GameState.stats["dot_takings"] = int(GameState.stats.get("dot_takings", 0)) + price
 	GameState.stats["dot_cut"] = int(GameState.stats.get("dot_cut", 0)) + cut
+	var td := today()
+	td["day"] = GameState.day
+	td["sold"] = int(td.sold) + 1
+	td["gross"] = int(td.gross) + price
+	td["net"] = int(td.net) + price - cut
+	state()["today"] = td
 	return {"cid": cid, "name": BL.cname(cid), "id": id, "price": price, "cut": cut, "paid": paid, "day": GameState.day}
 
 # ---------------------------------------------------------------------------------------- the log
@@ -228,16 +330,52 @@ static func _log() -> Dictionary:
 		lg["sales"] = []
 	return lg
 
-## Something to tell you: anyone came by since you last read the ledger.
+## Something to tell you since you last read the ledger: a sale, a walk-out, or someone asking
+## after their request. (Browsers who looked and left aren't news.)
 static func has_news() -> bool:
 	var lg = state().get("log", null)
 	if typeof(lg) != TYPE_DICTIONARY:
 		return false
-	return int(lg.get("visitors", 0)) > 0 or not (lg.get("sales", []) as Array).is_empty()
+	return not (lg.get("sales", []) as Array).is_empty() or not (lg.get("walkouts", []) as Array).is_empty() \
+		or not (lg.get("asked", []) as Array).is_empty()
+
+## What's new since the last arrival toast: {sales:int, net:int, walked:int, asked:int}.
+static func arrival_news() -> Dictionary:
+	var lg = state().get("log", null)
+	if typeof(lg) != TYPE_DICTIONARY:
+		return {"sales": 0, "net": 0, "walked": 0, "asked": 0}
+	var sales: Array = lg.get("sales", [])
+	var net := 0
+	for k in range(int(lg.get("told_sales", 0)), sales.size()):
+		net += int(sales[k].price) - int(sales[k].get("cut", 0))
+	return {"sales": maxi(0, sales.size() - int(lg.get("told_sales", 0))), "net": net,
+		"walked": maxi(0, (lg.get("walkouts", []) as Array).size() - int(lg.get("told_walks", 0))),
+		"asked": maxi(0, (lg.get("asked", []) as Array).size() - int(lg.get("told_asked", 0)))}
+
+## The arrival toast has told you about everything in the log so far.
+static func mark_told() -> void:
+	var lg := _log()
+	lg["told_sales"] = (lg.get("sales", []) as Array).size()
+	lg["told_walks"] = (lg.get("walkouts", []) as Array).size()
+	lg["told_asked"] = (lg.get("asked", []) as Array).size()
+
+## The arrival toast's text ("" when there's nothing new to say).
+static func toast_text(n: Dictionary) -> String:
+	var bits: Array = []
+	if int(n.sales) > 0:
+		bits.append("Dot sold %d, +%s" % [int(n.sales), Palette.money_str(int(n.net))])
+	if int(n.walked) > 0:
+		bits.append("%d walked out over a tag" % int(n.walked) if int(n.walked) > 1 else "1 walked out over a tag")
+	if int(n.asked) > 0 and bits.is_empty():
+		bits.append("Someone asked after a request")
+	if bits.is_empty():
+		return ""
+	return "  ·  ".join(bits) + "  ·  tap for her ledger"
 
 ## The unread log with its totals filled in, then cleared. {} if there's nothing.
 static func take_log() -> Dictionary:
 	if not has_news():
+		state()["log"] = {}
 		return {}
 	var lg: Dictionary = summary(state().log)
 	state()["log"] = {}
