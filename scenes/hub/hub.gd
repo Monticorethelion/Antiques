@@ -23,6 +23,8 @@ const DotLedger := preload("res://scenes/booth/dot_ledger.gd")
 const TrendCard := preload("res://scenes/hub/trend_card.gd")
 const TrendChip := preload("res://scenes/hub/trend_chip.gd")
 const RumourCard := preload("res://scenes/hub/rumour_card.gd")
+const StandingScenes := preload("res://scenes/hub/standing_scenes.gd")
+const StandingChip := preload("res://scenes/hub/standing_chip.gd")
 
 const MAP_SIZE := Vector2(1280, 720) * HV.MAP_SCALE
 
@@ -44,6 +46,8 @@ var end_btn: BrassButton
 var hint_l: Label
 ## rw4: this week's hot/cold chip, a Gazette clipping on the map's top-left corner (tap: the column)
 var trend_chip
+## rw10: the Mall Standing chip, bottom-left of the map (tap: the Mall Standing card)
+var standing_chip
 var _t := 0.0
 var _clouds: Array = []
 
@@ -60,6 +64,10 @@ func _ready() -> void:
 	# on the map's left edge, under the Estate Sale pin and above Second Chances (clear of both)
 	trend_chip.position = Vector2(HV.MAP_ORIGIN.x + 12, HV.MAP_ORIGIN.y + 144)
 	add_child(trend_chip)
+	standing_chip = StandingChip.new()
+	# on the map's bottom-left, under Second Chances, clear of the phone
+	standing_chip.position = Vector2(HV.MAP_ORIGIN.x + 150, HV.MAP_ORIGIN.y + 478)
+	add_child(standing_chip)
 	top = TopBar.new()
 	top.title = ""
 	add_child(top)
@@ -352,6 +360,8 @@ func _refresh_all() -> void:
 	planner.rebuild()
 	if trend_chip:
 		trend_chip.refresh()
+	if standing_chip:
+		standing_chip.refresh()
 	dock["office"].badge = GameState.perk_points()
 	dock["office"].queue_redraw()
 	_swap_new = 0
@@ -422,9 +432,19 @@ func _enter_flow() -> void:
 		_refresh_all()
 		await get_tree().create_timer(0.2).timeout
 	await _flush_quiet_toasts()
+	# rw10: the mall's standing rose overnight: the tier's scene, the card (and the Gazette's feature)
+	var tier_morning := false
+	if GameState.minutes_left_today() > 0 and await StandingScenes.present_if_due():
+		tier_morning = true
+		_refresh_all()
+	elif _standing_news != "":
+		# rw10 round 2: what moved the mall's name overnight (the card says it on a tier morning)
+		Toast.show_toast(_standing_news, "good" if _standing_delta > 0 else "info", "sparkle", 5.0, "standing_news")
+	_standing_news = ""
 	# rw4: Monday's Gazette: this week's hot and cold categories (once a week, from week 2), with the
-	# re-tag offer; from Thursday, word about next week's hot category (once a week)
-	if GameState.minutes_left_today() > 0:
+	# re-tag offer; from Thursday, word about next week's hot category (once a week). Round 2: not on a
+	# morning the standing's scene played (one big moment a morning): they wait for the next hub entry.
+	if GameState.minutes_left_today() > 0 and not tier_morning:
 		await TrendCard.present_if_due()
 		await RumourCard.present_if_due()
 		_refresh_all()
@@ -470,6 +490,10 @@ func _present_events() -> void:
 				_quiet_toasts.append(["Back rent settled. Dot looks relieved.", "good", "rent"])
 			"debt_paid":
 				_quiet_toasts.append(["Paid Benny back %s for the teapot. He bought the suit." % Palette.money_str(int(e.amount)), "good", "coin"])
+			"standing_news":
+				# rw10 round 2: the night's change in the Mall Standing (shown after the morning's scenes)
+				_standing_news = str(e.get("line", ""))
+				_standing_delta = int(e.get("delta", 0))
 			"lark_news":
 				# rw8: the Larkspur chase out loud: who sold a piece to whom overnight, a piece about to move
 				for l in e.get("lines", []):
@@ -579,6 +603,8 @@ var enc_opts := {}         # shot scripts
 var _quiet_toasts: Array = []
 var finale_opts := {}      # shot scripts: {bid_speed, auto_play, auto_cap}
 
+var _standing_news := ""     # rw10 round 2: "The Nest's name grows: +18 (...) · 12 to Talked about"
+var _standing_delta := 0
 var _lark_news: Array = []   # rw8: "Word from June: ..." lines from the night's holder-chain moves
 
 ## Toasts held back while the morning's story scenes play, so nothing lands on a character's face.

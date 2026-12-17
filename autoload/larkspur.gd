@@ -151,6 +151,9 @@ static func move(id: String, st: String, who: String, note := "", uid := "", pre
 		e["moves"] = int(e.get("moves", 0)) + 1
 	if you_sold:
 		e["sold"] = int(e.get("sold", 0)) + 1
+	if st == "yours":
+		# rw10: Mall Standing counts a piece from the first day it's yours (once: no farming)
+		load("res://autoload/mall_standing.gd").credit(id)
 	var h: Array = e.history
 	h.append({"day": GameState.day, "state": st, "holder": who, "note": note})
 	if h.size() > HISTORY_CAP:
@@ -238,6 +241,9 @@ static func on_removed(inst: Dictionary, to := "", note := "") -> void:
 	# rw8 round 2: what you sold it for (the sale sites stamp `sold_for` on the instance): the new holder
 	# won't part with it for less than that plus a margin (lark_chains.gd plan)
 	e["sold_for"] = maxi(0, int(inst.get("sold_for", 0)))
+	# rw10: Mall Standing's "sales" leave Larkspur sales out (selling a piece to buy it back is no trading)
+	if int(e.sold_for) > 0:
+		GameState.stats["lk_sold_total"] = int(GameState.stats.get("lk_sold_total", 0)) + int(e.sold_for)
 	move(id, "elsewhere", to,note if note != "" else "Left your stock: " + holder_label(to))
 
 ## Turns an instance into a later copy (a gift-shop / 1980s reproduction): what random loot makes of

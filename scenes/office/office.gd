@@ -66,6 +66,10 @@ func _ready() -> void:
 	_build_hotspots()
 	_build_slots()
 	_build_bar()
+	# rw10: the Mall Standing plaque, left of the bar (tap: the Mall Standing card)
+	var sc = load("res://scenes/hub/standing_chip.gd").new()
+	sc.position = Vector2(56, 604)
+	add_child(sc)
 	top = TopBar.new()
 	top.title = ""
 	top.show_back = true

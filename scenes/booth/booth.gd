@@ -27,6 +27,8 @@ const DM := preload("res://scenes/booth/dot_minder.gd")
 const SA := preload("res://scenes/booth/stock_age.gd")
 const DotLedger := preload("res://scenes/booth/dot_ledger.gd")
 const DotToggle := preload("res://scenes/booth/dot_toggle.gd")
+const NeighbourSign := preload("res://scenes/booth/neighbour_sign.gd")
+const MS := preload("res://autoload/mall_standing.gd")
 
 const DRAWER_RECT := Rect2(1010, 96, 262, 534)
 const DRAG_START := 14.0
@@ -50,6 +52,7 @@ var btn_swapline: BrassButton
 var btn_open: BrassButton
 var btn_expand: BrassButton
 var dot_toggle: Button          # "Leave Dot in charge" (rw2)
+var neighbour_sign: Control     # rw10 round 2: the booth next door (neighbour_sign.gd)
 var rng := RandomNumberGenerator.new()
 var selected_uid := ""
 var report: Dictionary = {}
@@ -195,6 +198,10 @@ func _build() -> void:
 	for b in [btn_requests, btn_swapline, btn_open]:
 		bottom_bar.add_child(b)
 	_build_shift_bar()
+	# rw10 round 2: the booth next door (top-right): FOR LEASE, then the first new dealer, as the Mall
+	# Standing rises (tap: what it's about)
+	neighbour_sign = NeighbourSign.new()
+	add_child(neighbour_sign)
 	top_bar = TopBar.new()
 	top_bar.title = ""
 	top_bar.show_back = true
@@ -1365,6 +1372,11 @@ func _visit(cid: String, pre: Dictionary = {}) -> void:
 	await get_tree().create_timer(0.3).timeout
 	VN.begin()
 	await _vn(cid, str(pre.greet) if pre.has("greet") else BL.line(cid, "greet", rng), "smile")
+	# rw10 round 2: now and then they remark on the mall's growing name (no dice: rng order unchanged)
+	var wi := BL.is_walkin(cid)
+	var mr := MS.mall_remark(cid, str(BL.walkin_def(cid).get("who", "")) if wi else "", wi)
+	if mr != "":
+		await _vn(cid, mr, "smile")
 	# rw3: a returning browser notices what's new, and what's still sitting there
 	var rk := SA.remark(cid, prev_visit)
 	if not rk.is_empty():
@@ -1591,6 +1603,9 @@ func _sell_set(cid: String, so: Dictionary) -> void:
 		(report.sales as Array).append({"cid": cid, "id": str(it.id), "price": share, "paid": paid, "set": str(so.set_id)})
 		if r.new_regular and not (report.new_regulars as Array).has(cid):
 			(report.new_regulars as Array).append(cid)
+	# rw10: a complete set sold whole counts toward the mall's standing (good trading)
+	if not bool(so.get("partial", false)):
+		GameState.stats["sets_sold"] = int(GameState.stats.get("sets_sold", 0)) + 1
 	_refresh_shift_bar()
 
 func _celebrate_set(so: Dictionary) -> void:

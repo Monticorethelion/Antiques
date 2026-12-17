@@ -590,6 +590,11 @@ func _interp(t: String) -> String:
 		t = t.replace("{v_deal}", Palette.money_str(int(GameState.flags.get("v9_deal", 0))))
 	if t.contains("{v_stake}"):
 		t = t.replace("{v_stake}", str(GameState.flags.get("v9_stake_label", "your stake")))
+	# rw10: {dot_cut:<tier>} = Dot's cut (whole percent) at that Mall Standing tier, with any favour rate
+	if t.contains("{dot_cut:"):
+		var re2 := RegEx.create_from_string("\\{dot_cut:([0-3])\\}")
+		for m in re2.search_all(t):
+			t = t.replace(m.get_string(0), str(load("res://autoload/mall_standing.gd").dot_pct_at(int(m.get_string(1)))))
 	return t
 
 func _to_bb(t: String) -> String:

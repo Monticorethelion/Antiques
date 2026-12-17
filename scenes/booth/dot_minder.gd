@@ -73,8 +73,10 @@ static func is_on() -> bool:
 	return bool(state().get("on", false))
 
 ## Dot's commission rate (a favour later can lower it).
+## rw10: from Destination, Mall Standing has Dot hire help (Pearl): her cut comes down a little.
 static func rate() -> float:
-	return clampf(float(state().get("rate", COMMISSION)), 0.0, 0.5)
+	var base := clampf(float(state().get("rate", COMMISSION)), 0.0, 0.5)
+	return clampf(base - float(load("res://autoload/mall_standing.gd").dot_rate_off()), 0.05, 0.5)
 
 ## Dot's cut of a sale: the rate, rounded down to the dollar (a $5 sale costs you nothing).
 static func cut_of(price: int) -> int:
@@ -237,7 +239,7 @@ static func sellable(d: int = -1) -> Array:
 ## trickle, DOT_TRICKLE of the booth's hourly pull per traffic-hour. Doesn't depend on (or use up)
 ## the day's crowd.
 static func expected(appeal_score: int, d: int, start: int, end: int) -> float:
-	return BL.base_visitors(appeal_score) * 0.5 * DOT_TRICKLE * BL.window_hours(d, start, end)
+	return BL.base_visitors(appeal_score) * BL.mall_factor(d) * 0.5 * DOT_TRICKLE * BL.window_hours(d, start, end)
 
 ## One batch: [start, end) of day `d`.
 static func _mind(d: int, start: int, end: int) -> void:
@@ -439,10 +441,14 @@ static func mark_told() -> void:
 	lg["told_asked"] = (lg.get("asked", []) as Array).size()
 
 ## The arrival toast's text ("" when there's nothing new to say).
+static func _ms() -> GDScript:
+	return load("res://autoload/mall_standing.gd")
+
 static func toast_text(n: Dictionary) -> String:
 	var bits: Array = []
 	if int(n.sales) > 0:
-		bits.append("Dot sold %d, +%s" % [int(n.sales), Palette.money_str(int(n.net))])
+		# rw10 round 2: from Destination, Pearl Ashby helps at the till
+		bits.append("%s sold %d, +%s" % ["Dot and Pearl" if _ms().pearl_helps() else "Dot", int(n.sales), Palette.money_str(int(n.net))])
 	if int(n.walked) > 0:
 		bits.append("%d walked out over a tag" % int(n.walked) if int(n.walked) > 1 else "1 walked out over a tag")
 	if int(n.asked) > 0 and bits.is_empty():
@@ -519,6 +525,9 @@ static func dot_line(lg: Dictionary) -> Array:
 		lines = ["%s went to %s at the tag. As it should." % [b_it2.substr(0, 1).to_upper() + b_it2.substr(1), str(best.get("name", "someone"))],
 			"Sold %d. Could've been more if your tags were friendlier, but I don't haggle." % sales.size() if walked > 0 else "Sold %d. Nobody argued. I like it when nobody argues." % sales.size(),
 			"A steady trickle. I kept the till, the booth and my opinions to myself."]
+	# rw10 round 2: with Pearl on the till (Destination on), one of Dot's lines is about her
+	if not sales.is_empty() and _ms().pearl_helps():
+		lines.append("Pearl rang up the afternoon. She writes a neater tag than either of us, and she knows it.")
 	if walked >= 3 and not sales.is_empty() and sales.size() < 4 and pick % 2 == 0:
 		lines = ["%d walked out over the tag. I don't haggle, and I'm not starting now." % walked]
 		expr = "thinking"

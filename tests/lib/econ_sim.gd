@@ -40,6 +40,8 @@ const FAKE_SPOT := {"naive": 0.0, "average": 0.5, "expert": 1.0}
 const SCAM_FALL := {"naive": 0.7, "average": 0.3, "expert": 0.0}
 
 var rng := RandomNumberGenerator.new()
+## rw10: called with the day number after the day's plan, before the night (story events in a sim)
+var day_hook: Callable
 var sim_seed := 99
 var routine := "mixed"
 ## How the player reads value: "naive" | "average" | "expert".
@@ -737,6 +739,8 @@ func play(r: String, days: int, seed_i: int = 99) -> Dictionary:
 			DM.set_on(true)
 		read_ledger()
 		day_plan()
+		if day_hook.is_valid():
+			day_hook.call(d)
 		GameState.end_day()
 		if d % 7 == 0:
 			_week_row(d / 7)
