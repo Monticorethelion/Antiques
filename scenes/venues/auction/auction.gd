@@ -103,6 +103,8 @@ func _intro() -> void:
 			VN.show_char("vivian", "neutral", "left")
 			var lines := ["Back again? How brave.", "I'd wish you luck, but I'd rather you didn't have any.", "Do try to keep up today."]
 			await VN.say("vivian", lines[GameState.day % lines.size()], "smile")
+	# rw8: Gus passes on word from collectors and the Panama hat; once a week, Vivian's table (opt-in)
+	await GameState.lark().chains().venue_offers("auction", self)
 	await VN.finish()
 	_show_sheet()
 

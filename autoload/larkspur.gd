@@ -50,6 +50,8 @@ const HOLDERS := {
 	"hill_estate": "an old family up on the hill",
 	"panama_dealer": "the man in the Panama hat",
 	"rosalind_hatbox": "Rosalind's hatbox",
+	"reyes_cousin": "Marisol's cousin Lucía",
+	"ines": "Marisol's cousin Lucía",   # round-1 id (step 8 before the critic fixes)
 	"unknown": "nobody knows who",
 	"buyer": "whoever bought it",
 }
@@ -126,12 +128,17 @@ static func count_yours() -> int:
 	return n
 
 ## Moves a piece in the registry. Same state and holder: nothing to log.
-static func move(id: String, st: String, who: String, note := "", uid := "") -> void:
+## rw8: every move re-plans the piece's chain (lark_chains.gd: its recovery price and next holder);
+## prev_price / prev_moves: what it cost before a scheduled move (a move never makes it cheaper).
+static func move(id: String, st: String, who: String, note := "", uid := "", prev_price := -1, prev_moves := -1) -> void:
 	if not is_piece(id) or not STATES.has(st):
 		return
 	var e := entry(id)
 	if str(e.state) == st and str(e.holder) == who and (uid == "" or str(e.uid) == uid):
 		return
+	if prev_price < 0:
+		prev_price = int(e.get("price", 0))
+		prev_moves = int(e.get("moves", 0)) if str(e.state) == "elsewhere" else -1
 	# moves: only a pass between two other holders (step 8's price steps); your own sale is "sold"
 	var changed_hands := str(e.state) == "elsewhere" and st == "elsewhere" and str(e.holder) != who
 	var you_sold := str(e.state) == "yours" and st == "elsewhere"
@@ -148,6 +155,14 @@ static func move(id: String, st: String, who: String, note := "", uid := "") -> 
 	h.append({"day": GameState.day, "state": st, "holder": who, "note": note})
 	if h.size() > HISTORY_CAP:
 		e["history"] = h.slice(h.size() - HISTORY_CAP)
+	chains().plan(id, prev_price, prev_moves)
+
+## rw8: the holder chains (autoload/lark_chains.gd), loaded once.
+static var _lc: GDScript = null
+static func chains() -> GDScript:
+	if _lc == null:
+		_lc = load("res://autoload/lark_chains.gd")
+	return _lc
 
 ## Talk of a piece: only moves an unknown (or differently rumoured) piece; never undoes better knowledge.
 static func rumour(id: String, who := "", note := "") -> void:
@@ -220,7 +235,10 @@ static func on_removed(inst: Dictionary, to := "", note := "") -> void:
 		return   # a stray copy (shouldn't exist); the registered one is still yours
 	if to == "":
 		to = "buyer"
-	move(id, "elsewhere", to, note if note != "" else "Left your stock: " + holder_label(to))
+	# rw8 round 2: what you sold it for (the sale sites stamp `sold_for` on the instance): the new holder
+	# won't part with it for less than that plus a margin (lark_chains.gd plan)
+	e["sold_for"] = maxi(0, int(inst.get("sold_for", 0)))
+	move(id, "elsewhere", to,note if note != "" else "Left your stock: " + holder_label(to))
 
 ## Turns an instance into a later copy (a gift-shop / 1980s reproduction): what random loot makes of
 ## a Larkspur roll. Still a red herring: it looks the part until the mark is checked.
@@ -528,7 +546,8 @@ static func note_line(id: String) -> String:
 		"elsewhere":
 			var t := ""
 			match who:
-				"reyes_family": t = "With the Reyes family. Inés has it?"
+				"reyes_family": t = "With the Reyes family, in Abuela's Christmas box."
+				"reyes_cousin", "ines": t = "Marisol's cousin Lucía has it now. On a shelf in her new place."
 				"vivian": t = "Vivian Thorne has it. Of course she does."
 				"city_buyer": t = "Gone to someone from the city. Paid cash."
 				"panama_dealer": t = "The man in the Panama hat. Left town?"

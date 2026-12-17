@@ -1013,6 +1013,10 @@ func start_shift(visitors: Array = []) -> void:
 	if visitors.is_empty():
 		# the planned roster; the day's crowd is booked at closing with who actually came (_book_crowd)
 		visitors = BL.shift_visitors(rng, ap, false)
+	# rw8: a regular who has a Larkspur piece you sold them comes by to offer it back (once a day)
+	for cid in GameState.lark().chains().booth_callers():
+		if not visitors.has(cid) and BL.available(str(cid)):
+			visitors.insert(mini(1, visitors.size()), cid)
 	var cn := str(crowd[0])
 	var about := "About %d browser%s expected." % [maxi(1, roundi(expect)), "" if roundi(expect) == 1 else "s"]
 	BL.note(about if cn == "" else cn + " " + about, str(crowd[1]) if cn != "" else "info", "clock", 3.4)
@@ -1255,6 +1259,8 @@ func _preview(cid: String) -> Dictionary:
 	var req = st.get("request", null)
 	if (typeof(req) == TYPE_DICTIONARY and not req.is_empty()) or bool(st.get("regular", false)):
 		return {}
+	if not GameState.lark().chains().offers_at("booth", cid).is_empty():
+		return {}   # rw8: they've come about a Larkspur piece
 	if not SA.remark(cid, int(st.get("last_visit", -1))).is_empty():
 		return {}
 	# the greeting is drawn first, as in the visit itself, so the dice fall in the same order
@@ -1362,6 +1368,10 @@ func _visit(cid: String, pre: Dictionary = {}) -> void:
 		var rl: Array = BL.lines_for(cid, str(rk[0]))
 		if not rl.is_empty():
 			await _vn(cid, BL.fill(str(rl[absi(("%s%d" % [cid, GameState.day]).hash()) % rl.size()]), words), "smile" if str(rk[0]) == "new_seen" else "thinking")
+	# 0) rw8: they bought a Larkspur piece from you and have come to offer it back
+	for lid in GameState.lark().chains().offers_at("booth", cid):
+		await GameState.lark().chains().offer_scene(str(lid), self)
+		VN.show_char(cid, "smile", "center")
 	# 1) a regular's request we can fill?
 	var req = st.get("request", null)
 	if typeof(req) == TYPE_DICTIONARY and not req.is_empty():

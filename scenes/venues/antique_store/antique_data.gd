@@ -101,7 +101,37 @@ static func stock(day: int) -> Dictionary:
 		out.back.append({"key": "back_%d_%d" % [cyc, i], "display": "back", "inst": inst, "price": price_for(inst)})
 	if topped_up(day):
 		_topup(cyc, out, used)
+	_june_holds(out)
 	return out
+
+## rw8: while the registry says June holds a genuine piece (a holder chain brought it to her), it's always
+## on the back room's table, in the last place, at the registry's recovery price (lark_chains.gd), under
+## a key of its own (so a copy bought from that place earlier in the week doesn't hide it).
+static func _june_holds(out: Dictionary) -> void:
+	var held := LK.june_piece()
+	if held == "":
+		return
+	var back: Array = out.back
+	for i in range(back.size() - 1, -1, -1):
+		if LK.is_piece(str(back[i].inst.id)):
+			back.remove_at(i)
+	var r := RandomNumberGenerator.new()
+	r.seed = hash(held) + int(LK.entry(held).get("since", 0)) * 13
+	var inst := ItemDB.make_instance(held, "antique", r, 0.25)
+	if inst.is_empty():
+		return
+	_back_room_piece(inst)
+	inst["appraised"] = true
+	inst["appraised_by"] = "june"
+	var mv := float(ItemDB.market_value(inst))
+	inst["est_low"] = Kit.nice(mv * 0.9)
+	inst["est_high"] = maxi(int(inst.est_low) + 1, Kit.nice(mv * 1.15))
+	var price := int(LK.chains().route(held).get("price", price_for(inst)))
+	var e := {"key": "back_lk_%s_%d" % [held.trim_prefix("larkspur_"), int(LK.entry(held).get("since", 0))], "display": "back", "inst": inst, "price": price, "lark": true}
+	if back.size() >= 4:
+		back[3] = e
+	else:
+		back.append(e)
 
 ## Thursday's top-up (see TOPUP): fresh pieces take over a few spots in the case and on the floor (the
 ## pieces that stood there have sold), and the back room's last place gets another look (Larkspur odds

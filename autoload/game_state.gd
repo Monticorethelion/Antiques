@@ -363,6 +363,12 @@ func end_day() -> void:
 	day += 1
 	minute = day_start_minute()
 	_check_jobs()
+	# rw8: Larkspur pieces held elsewhere move on along their chains (Vivian at the end), pricier each move;
+	# the morning's word on it (who sold what to whom, a piece about to move) waits for the hub
+	var lc := LK.chains()
+	var lk_news: Array = lc.morning_news(lc.tick())
+	if not lk_news.is_empty():
+		pending_events.append({"type": "lark_news", "lines": lk_news})
 	var rd := int(decor_bonus("rep_daily"))
 	if rd > 0 and day % 2 == 0:
 		add_reputation(rd)
@@ -834,6 +840,8 @@ func refresh_story_flags() -> void:
 	LK.sync()
 	for p in ["teapot", "creamer", "sugar_bowl", "cake_stand", "vase"]:
 		flags["has_" + p] = 1 if LK.state("larkspur_" + p) == "yours" else 0
+		# rw8: Vivian holds it right now (the chains' catch-all; w9 reads lk_vivian_cake_stand)
+		flags["lk_vivian_" + p] = 1 if LK.state("larkspur_" + p) == "elsewhere" and LK.holder("larkspur_" + p) == "vivian" else 0
 	flags["larkspur_count"] = LK.count_yours()
 	# the Order of the Quiet Lantern regalia (#36)
 	var lan := {}
@@ -1302,6 +1310,7 @@ func accept_call() -> String:
 			return "It's on the workshop bench"
 		var nm := str(ItemDB.get_def(str(it.id)).get("name", "piece"))
 		ItemDB.record_price(str(it.id), int(c.price), "network")
+		it["sold_for"] = int(c.price)   # rw8: a Larkspur piece's holder remembers what they paid
 		remove_item(str(it.uid), "collector:" + str(c.branch))
 		add_money(int(c.price), "Sold %s to %s" % [nm, str(cd.get("name", "a collector"))])
 		stats["network_sales"] = int(stats.get("network_sales", 0)) + int(c.price)
@@ -1435,6 +1444,7 @@ func _connect_vn() -> void:
 ##   force_open <venue> [day_offset]   opens a venue on a non-schedule day
 ##   lose_piece <id>                   removes one owned instance of id (story trade/sale)
 ##   sell_piece <id> <price>           removes one owned instance and pays
+##   buy_back <id> [source]            rw8: a Larkspur piece back from its holder at the registry price
 ##   starter_stock                     Rosalind's six unpriced pieces (give_starter_stock, once a run)
 func _on_vn_hook(name: String, args: Array) -> void:
 	match name:
@@ -1448,6 +1458,11 @@ func _on_vn_hook(name: String, args: Array) -> void:
 					add_money(-price, "Story: " + str(ItemDB.get_def(str(args[0])).get("name", args[0])))
 					stats["story_spent"] = int(stats.get("story_spent", 0)) + price
 					story_give(str(args[0]), str(args[2]) if args.size() > 2 else "estate", price, str(args[3]) if args.size() > 3 else "")
+		"buy_back":
+			# rw8: buy_back <id> [source]: a Larkspur piece back from whoever holds it, at the registry's
+			# price (lark_chains.gd recover: vouched for by the holder, so it comes in as the genuine piece)
+			if args.size() >= 1:
+				LK.chains().recover(str(args[0]), -1, str(args[1]) if args.size() > 1 else "")
 		"rep":
 			if args.size() >= 1:
 				add_reputation(int(str(args[0])))
@@ -1466,6 +1481,8 @@ func _on_vn_hook(name: String, args: Array) -> void:
 					if str(it.get("id", "")) == str(args[0]) and (pick.is_empty() or LK.is_genuine(it)):
 						pick = it
 				if not pick.is_empty():
+					if name == "sell_piece":
+						pick["sold_for"] = int(str(args[1]))
 					remove_item(str(pick.uid), to)
 				if name == "sell_piece" and args.size() > 1:
 					add_money(int(args[1]), "Sold " + str(ItemDB.get_def(str(args[0])).get("name", args[0])))
@@ -1736,6 +1753,8 @@ func load_game(slot: int = 0) -> bool:
 		LK.sync()
 	else:
 		LK.migrate()
+	# rw8: a save from before holder chains gets its prices and next stops; anything overdue moves on
+	LK.chains().tick()
 	tending_booth = false
 	# a save from before fresh and stale stock (rw3) may carry rw2 shelf stamps weeks old: bring them
 	# up to the day before yesterday at the earliest, once, so nothing loads stale out of the blue

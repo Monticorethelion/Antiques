@@ -575,6 +575,11 @@ func clear_cache() -> void:
 func _interp(t: String) -> String:
 	t = t.replace("{name}", str(GameState.player_name)).replace("{player}", str(GameState.player_name))
 	t = t.replace("{money}", Palette.money_str(GameState.money))
+	# rw8: {lk_price:<piece id>} = what getting that Larkspur piece back costs now (the registry's price)
+	if t.contains("{lk_price:"):
+		var re := RegEx.create_from_string("\\{lk_price:([a-z_]+)\\}")
+		for m in re.search_all(t):
+			t = t.replace(m.get_string(0), Palette.money_str(int(GameState.lark().chains().route(m.get_string(1)).get("price", 0))))
 	return t
 
 func _to_bb(t: String) -> String:

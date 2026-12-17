@@ -155,7 +155,7 @@
    "id": "w10_marisol_letter",
    "script": "w10_marisol_letter",
    "day": 68,
-   "if": "flag:creamer_left_with_family",
+   "if": "flag:creamer_left_with_family && !flag:has_creamer",
    "teaser": "A parcel from Marisol"
   },
   {
