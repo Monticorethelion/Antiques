@@ -3,11 +3,12 @@ extends RefCounted
 ## Procedural line icons, drawn with anti-aliased strokes so they stay crisp at any size.
 ##   PIcons.draw(canvas_item, "history", center, size, colour[, stroke])
 ## Names: back, close, history, auto, skip, eye, eye_off, gear, check, coin, star, clock, calendar,
-##        home, bag, note, plus, minus, info, search, tag, speech, sound, play, rent, menu, sparkle
+##        home, bag, note, plus, minus, info, search, tag, speech, sound, play, rent, menu, sparkle,
+##        stow (an arrow down into a box: "put it away in the stockroom")
 
 const NAMES := ["back", "close", "history", "auto", "skip", "eye", "eye_off", "gear", "check", "coin", "star",
 	"clock", "calendar", "home", "bag", "note", "plus", "minus", "info", "search", "tag", "speech", "sound",
-	"play", "rent", "menu", "sparkle"]
+	"play", "rent", "menu", "sparkle", "stow"]
 
 static func _arc(ci: CanvasItem, c: Vector2, r: float, a0: float, a1: float, col: Color, w: float) -> void:
 	ci.draw_arc(c, r, a0, a1, 32, col, w, true)
@@ -139,6 +140,13 @@ static func draw(ci: CanvasItem, name: String, c: Vector2, size: float, col: Col
 			_pl(ci, [Vector2(-0.75, 0.0), Vector2(0, -0.7), Vector2(0.75, 0.0)], col, w, s, c)
 			_pl(ci, [Vector2(-0.55, -0.15), Vector2(-0.55, 0.7), Vector2(0.55, 0.7), Vector2(0.55, -0.15)], col, w * 0.8, s, c)
 			_pl(ci, [Vector2(0.0, 0.0), Vector2(0.0, 0.5)], col, w * 0.7, s, c)
+		"stow":
+			# open box with an arrow dropping into it
+			_pl(ci, [Vector2(-0.75, -0.05), Vector2(-0.75, 0.75), Vector2(0.75, 0.75), Vector2(0.75, -0.05)], col, w * 0.9, s, c)
+			_pl(ci, [Vector2(-0.75, -0.05), Vector2(-0.95, -0.3)], col, w * 0.8, s, c)
+			_pl(ci, [Vector2(0.75, -0.05), Vector2(0.95, -0.3)], col, w * 0.8, s, c)
+			_pl(ci, [Vector2(0, -0.85), Vector2(0, 0.35)], col, w, s, c)
+			_pl(ci, [Vector2(-0.32, 0.05), Vector2(0, 0.37), Vector2(0.32, 0.05)], col, w, s, c)
 		"menu":
 			for yy in [-0.5, 0.0, 0.5]:
 				_pl(ci, [Vector2(-0.65, yy), Vector2(0.65, yy)], col, w, s, c)

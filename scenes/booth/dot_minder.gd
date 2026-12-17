@@ -37,6 +37,7 @@ extends RefCounted
 ##   const DM := preload("res://scenes/booth/dot_minder.gd")
 
 const BL := preload("res://scenes/booth/booth_logic.gd")
+const SA := preload("res://scenes/booth/stock_age.gd")
 
 ## Dot's cut of each sale she makes (favours in a later step lower it: GameState.dot_minding.rate).
 const COMMISSION := 0.15
@@ -104,26 +105,22 @@ static func today() -> Dictionary:
 	return t
 
 # ---------------------------------------------------------------------------------------- shelf days
-## Stamps every piece on the shelves with the day it went up (`shelved_day`, if it hasn't one) and
-## takes the stamp off anything that's come down. Called as the clock moves (GameState.advance_time),
+## Stamps every piece on the shelves with the day it went up (`shelved_day`) and takes the stamp off
+## anything that's come down. The stamp lives in stock_age.gd (rw3: fresh and stale stock, with the
+## rest-in-the-stockroom rule); this is kept as the entry point GameState calls as the clock moves,
 ## and with yesterday for a loaded save or preset (what's on show was there already).
 static func stamp_shelf(d: int) -> void:
-	var on_show := {}
-	for u in BL.booth_uids():
-		on_show[u] = true
-	for it in GameState.inventory:
-		var u := str(it.get("uid", ""))
-		if on_show.has(u):
-			if not it.has("shelved_day"):
-				it["shelved_day"] = d
-		elif it.has("shelved_day"):
-			it.erase("shelved_day")
+	SA.stamp(d)
+
+## Once per save: brings shelf stamps from before rw3 up to date (stock_age.gd migrate_save).
+static func migrate_shelf_days() -> void:
+	SA.migrate_save()
 
 ## True if a piece went on the shelf too recently for Dot to sell (it's yours to show first).
 static func is_new_arrival(it: Dictionary, d: int = -1) -> bool:
 	if d < 0:
 		d = GameState.day
-	return int(it.get("shelved_day", d)) > d - NEW_DAYS
+	return SA.shelf_day_of(it, d) > d - NEW_DAYS
 
 # ---------------------------------------------------------------------------------------- away
 ## Stretches of day `d` when a story scene has Dot away from the booth: [[from, to, why], ...].

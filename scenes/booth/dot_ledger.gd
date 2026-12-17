@@ -13,6 +13,7 @@ extends PModal
 ##   await DotLedger.present("night")          # the card (if there's news); returns "", "ok" or "booth"
 
 const BL := preload("res://scenes/booth/booth_logic.gd")
+const SA := preload("res://scenes/booth/stock_age.gd")
 const DM := preload("res://scenes/booth/dot_minder.gd")
 const RB := preload("res://scenes/booth/requests_board.gd")
 
@@ -384,7 +385,11 @@ func _walk_row(e: Dictionary) -> Control:
 			var i2: Dictionary = GameState.get_item(str(e.uid))
 			if i2.is_empty():
 				return
+			var was := BL.ask_of(i2)
 			i2["ask_price"] = to
+			# rw3: a real cut on a stale tag buys it another week, the same as on the price sheet
+			if BL.slot_of(str(e.uid)) >= 0:
+				SA.note_price_change(i2, was, to)
 			GameState.inventory_changed.emit()
 			b.text = "Tagged %s" % Palette.money_str(to)
 			b.disabled = true

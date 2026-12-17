@@ -155,7 +155,8 @@ func new_game() -> void:
 	booth = []
 	booth.resize(booth_size)
 	booth.fill("")
-	flags = {}
+	# a new game's shelf days follow the rw3 rules from the start (stock_age.gd MIGRATED_FLAG)
+	flags = {"rw3_shelf_days": true}
 	pad_booth()
 	relationships = {}
 	customers = {}
@@ -1596,8 +1597,12 @@ func load_game(slot: int = 0) -> bool:
 	foot_traffic = d.get("foot_traffic", {}) if d.get("foot_traffic", {}) is Dictionary else {}
 	dot_minding = d.get("dot_minding", {}) if d.get("dot_minding", {}) is Dictionary else {}
 	tending_booth = false
-	# pieces on show in a save from before shelf days were stamped went up before today (rw2)
-	dot_minder().stamp_shelf(day - 1)
+	# a save from before fresh and stale stock (rw3) may carry rw2 shelf stamps weeks old: bring them
+	# up to the day before yesterday at the earliest, once, so nothing loads stale out of the blue
+	dot_minder().migrate_shelf_days()
+	# pieces on show in a save from before shelf days were stamped went up before today (rw2); not
+	# recently enough to count as new arrivals (rw3)
+	dot_minder().stamp_shelf(day - 2)
 	_read_queue = []
 	_uid_counter = int(d.get("uid", 0))
 	rng.seed = int(d.get("seed", 1337)); rng.state = int(d.get("rng_state", 0))
@@ -1678,7 +1683,8 @@ func load_preset(name: String) -> void:
 		_:
 			push_warning("unknown preset " + name)
 	stats["worth_morning"] = book_worth()
-	dot_minder().stamp_shelf(day - 1)
+	# the preset's shelves were dressed a couple of days ago: neither new arrivals nor stale (rw3)
+	dot_minder().stamp_shelf(day - 2)
 	if name != "new":
 		set_flag("dot_offer_seen", true)   # rw2: Dot's offer to mind the booth has been made
 	if name != "new":

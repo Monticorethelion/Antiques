@@ -636,6 +636,8 @@ func _pull_from_booth(uid: String) -> bool:
 		if str(l.get("uid", "")) == uid and not bool(l.get("sold", false)) and not bool(l.get("closed", false)):
 			l["closed"] = true
 			hit = true
+	# rw3: it's come down today: start its rest now (stock_age.gd), not at the next clock tick
+	GameState.dot_minder().stamp_shelf(GameState.day)
 	return hit
 
 ## Fade the bench art from the old look to the new one.

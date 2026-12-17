@@ -24,6 +24,7 @@ const AppealTips := preload("res://scenes/booth/appeal_tips.gd")
 const PinCard := preload("res://scenes/booth/pin_card.gd")
 const Dress := preload("res://scenes/booth/booth_dressing.gd")
 const DM := preload("res://scenes/booth/dot_minder.gd")
+const SA := preload("res://scenes/booth/stock_age.gd")
 const DotLedger := preload("res://scenes/booth/dot_ledger.gd")
 const DotToggle := preload("res://scenes/booth/dot_toggle.gd")
 
@@ -171,6 +172,8 @@ func _build() -> void:
 	drawer.size = DRAWER_RECT.size
 	add_child(drawer)
 	drawer.fill_pressed.connect(fill_shelves)
+	drawer.rotate_pressed.connect(rotate_stale)
+	drawer.refill_pressed.connect(fill_shelves)
 	drawer.fill_pressed_filter_changed.connect(func(): drawer.fill_btn.disabled = _fillable().is_empty())
 	# bottom bar
 	bottom_bar = HBoxContainer.new()
@@ -255,6 +258,8 @@ func _draw_shift_progress() -> void:
 # refresh
 # =============================================================================================
 func _refresh_all(instant := false) -> void:
+	# rw3: what's just gone up is a new arrival; what's come down starts resting
+	DM.stamp_shelf(GameState.day)
 	for k in items:
 		items[k].queue_free()
 	items.clear()
@@ -281,6 +286,11 @@ func _refresh_all(instant := false) -> void:
 	order.sort_custom(func(a, b): return int(BL.SLOTS[a].layer) < int(BL.SLOTS[b].layer) or (int(BL.SLOTS[a].layer) == int(BL.SLOTS[b].layer) and int(BL.SLOTS[a].x) < int(BL.SLOTS[b].x)))
 	for k in order.size():
 		item_layer.move_child(items[order[k]], k)
+	# rw3: the refill offer after resting stale stock stands while there are gaps it can fill
+	var gaps := refill_count()
+	if gaps == 0:
+		_refill_offer = false
+	drawer.refill_n = gaps
 	drawer.refresh()
 	drawer.fill_btn.disabled = _fillable().is_empty()
 	appeal_card.refresh(instant)
@@ -318,18 +328,21 @@ func _fillable() -> Array:
 			continue
 		if int(it.get("condition", 100)) < StockDrawer.fill_min_condition():
 			continue
+		if SA.is_stale(it):
+			continue
 		if BL.best_free_slot(it) >= 0:
 			out.append(u)
 	return out
 
-## "Fill the shelves": dress every open spot from the stockroom — set pieces first so they land
-## side by side, then the most valuable pieces. Each goes to the spot that suits it best.
-func fill_shelves() -> void:
-	if _blocked():
-		return
+## What "Fill the shelves" would put out right now, without moving anything: {placed: [[slot, uid]],
+## held: pieces kept back for requests, resting: stale pieces left to rest, fresh: how many of the
+## placed pieces go up as new arrivals}. Set pieces first so they land side by side, then pieces that
+## go up as new arrivals (rw3), then the most valuable. Each goes to the spot that suits it best.
+func _fill_plan() -> Dictionary:
 	var cand: Array = []
 	var held := BL.reserved_for_requests()
 	var n_held := 0
+	var n_resting := 0
 	for it in GameState.inventory:
 		var u := str(it.get("uid", ""))
 		if BL.slot_of(u) >= 0 or BL.is_listed(u) or BL.on_bench(u):
@@ -338,6 +351,10 @@ func fill_shelves() -> void:
 			n_held += 1
 			continue
 		if int(it.get("condition", 100)) < StockDrawer.fill_min_condition():
+			continue
+		# rw3: a stale piece just taken down to rest stays down (it would go back up stale)
+		if SA.is_stale(it):
+			n_resting += 1
 			continue
 		# the one-tap fill never puts Rosalind's Larkspur pieces (or other story keepsakes) up for sale;
 		# you can still shelve one by hand if you really mean to
@@ -349,27 +366,90 @@ func fill_shelves() -> void:
 		var sb := 0 if ["", "null"].has(str(ItemDB.get_def(str(b.id)).get("set_id", ""))) else 1
 		if sa != sb:
 			return sa > sb
+		var na := 1 if SA.would_be_new(a) else 0
+		var nb := 1 if SA.would_be_new(b) else 0
+		if na != nb:
+			return na > nb
 		return ItemDB.market_value(a) > ItemDB.market_value(b))
-	var n := 0
+	var saved := GameState.booth.duplicate()
+	var placed: Array = []
+	var fresh := 0
 	for it in cand:
 		var i := BL.best_free_slot(it)
 		if i < 0:
 			continue
 		GameState.booth[i] = str(it.uid)
+		placed.append([i, str(it.uid)])
+		if SA.would_be_new(it):
+			fresh += 1
+	for i in saved.size():
+		GameState.booth[i] = saved[i]
+	return {"placed": placed, "held": n_held, "resting": n_resting, "fresh": fresh}
+
+## "Fill the shelves": dress every open spot from the stockroom (see _fill_plan).
+func fill_shelves() -> void:
+	if _blocked():
+		return
+	_refill_offer = false
+	var plan := _fill_plan()
+	var n_held := int(plan.held)
+	var n := 0
+	for pl in plan.placed:
+		var it: Dictionary = GameState.get_item(str(pl[1]))
+		GameState.booth[int(pl[0])] = str(pl[1])
 		if int(it.get("ask_price", 0)) <= 0:
 			it.ask_price = BL.default_ask(it)
 		n += 1
 	if n == 0:
-		BL.note("Nothing in the stockroom fits the open spots." + (" (Pieces kept for requests stay put.)" if n_held > 0 else ""), "info")
+		BL.note("Nothing in the stockroom fits the open spots." + (" (Pieces kept for requests stay put.)" if n_held > 0 else "")
+			+ (" (Stale pieces are resting.)" if int(plan.resting) > 0 else ""), "info")
+		_refresh_all()
 		return
 	set_selected("")
 	_refresh_all()
 	for k in items:
 		items[k].pop()
 	PSfx.play("chime", 1.0, -6)
-	BL.note("Put out %d piece%s — tap any of them to adjust its tag." % [n, "" if n == 1 else "s"], "good", "sparkle")
+	var fresh := int(plan.fresh)
+	if fresh > 0 and fresh == n:
+		BL.note("Put out %d new arrival%s. Tap any of them to adjust its tag." % [n, "" if n == 1 else "s"], "good", "sparkle")
+	elif fresh > 0:
+		BL.note("Put out %d pieces, %d new arrival%s. Tap any of them to adjust its tag." % [n, fresh, "" if fresh == 1 else "s"], "good", "sparkle")
+	else:
+		BL.note("Put out %d piece%s — tap any of them to adjust its tag." % [n, "" if n == 1 else "s"], "good", "sparkle")
 	if n_held > 0:
 		BL.note("Kept %d piece%s back for your regulars' requests." % [n_held, "" if n_held == 1 else "s"], "story", "note")
+
+## rw3: after "Rest N stale", the drawer offers a one-tap refill of the gaps with stockroom pieces that
+## go up as new arrivals (till it's taken, nothing fits, or you leave the booth).
+var _refill_offer := false
+
+## How many gaps a refill would fill right now (0 when there's no offer standing).
+func refill_count() -> int:
+	if not _refill_offer:
+		return 0
+	return (_fill_plan().placed as Array).size()
+
+## rw3: "Rest N stale": every piece that's sat a week or more comes down to the stockroom. Back up
+## after SA.REST_DAYS days it counts as a new arrival again; Fill the shelves leaves it be till then.
+## Then the drawer offers to fill the gaps with fresh stock in one tap.
+func rotate_stale(from_tips := false) -> void:
+	if mode != "curate" or (_blocked() and not from_tips):
+		return
+	var n := SA.rotate_stale()
+	if n == 0:
+		return
+	set_selected("")
+	_refill_offer = true
+	_refresh_all()
+	PSfx.play("page")
+	var gaps := refill_count()
+	var what := "1 stale piece is" if n == 1 else "%d stale pieces are" % n
+	if gaps > 0:
+		BL.note("%s resting in the stockroom. Fill the gaps with new stock from the button over your stockroom." % what, "good", "sparkle", 4.5)
+	else:
+		BL.note("%s resting in the stockroom. Put back out in %d days, %s count as new arrivals." % [
+			what, SA.REST_DAYS, "it'll" if n == 1 else "they'll"], "good", "sparkle", 4.0)
 
 func _free_slot_for(it: Dictionary) -> int:
 	return BL.best_free_slot(it)
@@ -794,9 +874,13 @@ func open_price(uid: String) -> void:
 	set_selected("")
 	var shown := BL.slot_of(uid) >= 0
 	var can := _free_slot_for(it) >= 0 and not BL.is_listed(uid) and not BL.on_bench(uid)
+	var old_ask := BL.ask_of(it)
 	var res: Dictionary = await PriceSheet.open(it, shown, can)
 	if int(res.get("price", -1)) > 0:
 		it.ask_price = int(res.get("price", 0))
+		# rw3: a real mark-down on a stale piece freshens it up for another week
+		if shown and SA.note_price_change(it, old_ask, int(it.ask_price)):
+			BL.note("Reduced! %s won't count as stale for another week." % ItemDB.display_name(it), "good", "tag")
 	match str(res.get("action", "")):
 		"take_down":
 			take_down(uid)
@@ -809,6 +893,7 @@ func open_price(uid: String) -> void:
 	var s := BL.slot_of(uid)
 	if items.has(s):
 		items[s].refresh_price()
+		items[s].set_age_state(SA.state_of(it))
 	appeal_card.refresh()
 	_dress_refresh()
 	drawer.refresh()
@@ -817,8 +902,11 @@ func _show_appeal_tips() -> void:
 	if _blocked() and mode == "curate":
 		return
 	var m := AppealTips.new()
+	m.allow_rotate = mode == "curate"
 	PModal.root_add(m)
-	await m.closed
+	var res = await m.closed
+	if typeof(res) == TYPE_STRING and res == "rotate":
+		rotate_stale(true)
 
 # =============================================================================================
 # boards & phone
@@ -1137,6 +1225,7 @@ func _vn(cid: String, text: String, expr: String) -> void:
 func _visit(cid: String) -> void:
 	var st := BL.cstate(cid)
 	st.visits = int(st.visits) + 1
+	var prev_visit := int(st.get("last_visit", -1))
 	st["last_visit"] = GameState.day
 	(report.visitors as Array).append(cid)
 	_refresh_shift_bar()
@@ -1144,6 +1233,14 @@ func _visit(cid: String) -> void:
 	await get_tree().create_timer(0.3).timeout
 	VN.begin()
 	await _vn(cid, BL.line(cid, "greet", rng), "smile")
+	# rw3: a returning browser notices what's new, and what's still sitting there
+	var rk := SA.remark(cid, prev_visit)
+	if not rk.is_empty():
+		var rit: Dictionary = GameState.get_item(str(rk[1]))
+		var words := BL.item_words(str(rit.get("id", "")))
+		var rl: Array = BL.lines_for(cid, str(rk[0]))
+		if not rl.is_empty():
+			await _vn(cid, BL.fill(str(rl[absi(("%s%d" % [cid, GameState.day]).hash()) % rl.size()]), words), "smile" if str(rk[0]) == "new_seen" else "thinking")
 	# 1) a regular's request we can fill?
 	var req = st.get("request", null)
 	if typeof(req) == TYPE_DICTIONARY and not req.is_empty():

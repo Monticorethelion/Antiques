@@ -4,12 +4,22 @@ extends Control
 ## Cards on display / listed on Swapline / on the workshop bench carry a badge.
 
 const BL := preload("res://scenes/booth/booth_logic.gd")
+const SA := preload("res://scenes/booth/stock_age.gd")
 const TILE := Vector2(118, 146)
 const GAP := 8.0
 const HEAD := 64.0
 const FOOT := 78.0
 
 signal fill_pressed
+## rw3: "Rest N stale" (shown over the cards while stale pieces are on show); right after resting
+## them, the same spot offers "Fill N gaps with new stock" (booth.gd sets refill_n).
+signal rotate_pressed
+signal refill_pressed
+const ROTATE_H := 64.0
+var rotate_btn: BrassButton
+var refill_btn: BrassButton
+var n_stale := 0
+var refill_n := 0
 
 ## Tracker #24: "Fill the shelves" can skip pieces below a chosen condition. Cycles on tap.
 const FILL_LEVELS := [[0, "Any"], [65, "Good+"], [82, "Exc+"]]
@@ -49,6 +59,20 @@ func _ready() -> void:
 	qual_btn.tooltip_text = "Lowest condition Fill the shelves will put out"
 	qual_btn.pressed.connect(_cycle_fill_level)
 	add_child(qual_btn)
+	rotate_btn = BrassButton.make("Rest stale", "paper", size.x - 20, ROTATE_H)
+	rotate_btn.icon_name = "stow"
+	rotate_btn.font_size = 18
+	rotate_btn.position = Vector2(10, HEAD - 2)
+	rotate_btn.visible = false
+	rotate_btn.pressed.connect(func(): rotate_pressed.emit())
+	add_child(rotate_btn)
+	refill_btn = BrassButton.make("Fill gaps: new stock", "teal", size.x - 20, ROTATE_H)
+	refill_btn.icon_name = "sparkle"
+	refill_btn.font_size = 18
+	refill_btn.position = Vector2(10, HEAD - 2)
+	refill_btn.visible = false
+	refill_btn.pressed.connect(func(): refill_pressed.emit())
+	add_child(refill_btn)
 	refresh()
 
 static func fill_min_condition() -> int:
@@ -95,6 +119,18 @@ func _sorted() -> Array:
 	return free + shown
 
 func refresh() -> void:
+	# rw3: stale pieces on show get a button above the cards to take them all down to rest
+	n_stale = int(SA.summary().stale)
+	var show_refill := n_stale == 0 and refill_n > 0
+	var top := HEAD + (ROTATE_H + 6.0 if n_stale > 0 or show_refill else 0.0)
+	clip.position.y = top
+	clip.size.y = size.y - top - FOOT
+	if rotate_btn:
+		rotate_btn.visible = n_stale > 0
+		rotate_btn.text = "Rest %d stale" % n_stale if n_stale > 1 else "Rest 1 stale"
+	if refill_btn:
+		refill_btn.visible = show_refill
+		refill_btn.text = "Fill %d gap%s: new stock" % [refill_n, "" if refill_n == 1 else "s"]
 	for t in tiles:
 		t.node.queue_free()
 	tiles.clear()
@@ -122,6 +158,14 @@ func _make_tile(it: Dictionary) -> Control:
 	if BL.slot_of(uid) >= 0:
 		badge = "ON SHELF"
 		badge_col = Palette.SAGE.darkened(0.25)
+		# rw3: how fresh it is on the shelf
+		match SA.state_of(it):
+			"new":
+				badge = "NEW"
+				badge_col = Palette.TEAL
+			"stale":
+				badge = "STALE %dd" % SA.age(it)
+				badge_col = Color("#8a7d6c")
 	elif BL.is_listed(uid):
 		badge = "SWAPLINE"
 		badge_col = Color("#e2704f")
@@ -129,6 +173,10 @@ func _make_tile(it: Dictionary) -> Control:
 		badge = "ON BENCH"
 		badge_col = Palette.WOOD
 	var faded := badge != ""
+	if badge == "" and SA.rest_left(it) > 0 and SA.is_stale(it):
+		# rw3: taken down stale, resting until it can go back up as new
+		badge = "REST %dd" % SA.rest_left(it)
+		badge_col = Color("#8a7d6c")
 	var art := BL.art(it, 76)
 	art.position = Vector2((TILE.x - 76) * 0.5, 14)
 	if faded:
@@ -266,9 +314,9 @@ func _draw() -> void:
 	draw_string(Palette.font_ui_semibold, Vector2(17, 56), sub, HORIZONTAL_ALIGNMENT_LEFT, size.x - 24, 13, Color(Palette.PAPER, 0.75))
 	# scroll indicator
 	if max_scroll > 0:
-		var track_h := size.y - HEAD - FOOT - 8
+		var track_h := clip.size.y - 8
 		var th := maxf(30.0, track_h * clip.size.y / (clip.size.y + max_scroll))
-		var ty := HEAD + 4 + (track_h - th) * (scroll / max_scroll)
+		var ty := clip.position.y + 4 + (track_h - th) * (scroll / max_scroll)
 		Palette.draw_round_rect(self, Rect2(size.x - 7, ty, 4, th), 2, Color(Palette.BRASS_LIGHT, 0.8))
 	if GameState.inventory.is_empty():
 		draw_string(Palette.font_hand, Vector2(20, HEAD + 60), "Nothing in stock.\nGo sourcing!", HORIZONTAL_ALIGNMENT_LEFT, size.x - 30, 24, Palette.PAPER)

@@ -59,7 +59,10 @@ func _ready() -> void:
 	tw.tween_property(dimmer, "color:a", 0.55, 0.22)
 	tw.tween_property(_wrap, "modulate:a", 1.0, 0.18)
 	tw.tween_property(_wrap, "scale", Vector2.ONE * _fit_scale, 0.32).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-	tw.finished.connect(func(): _opened = true)
+	tw.finished.connect(func():
+		_opened = true
+		# late layout (wrapped text, fit_content) can grow the panel after the first fit
+		_fit())
 	get_viewport().size_changed.connect(_fit)
 
 func _fit() -> void:

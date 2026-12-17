@@ -25,6 +25,8 @@ uniform vec4 age_col : source_color = vec4(0.30, 0.36, 0.22, 1.0);
 uniform vec4 chip_col : source_color = vec4(0.93, 0.90, 0.82, 1.0);
 uniform float seed = 0.0;
 uniform float shine = 0.0;
+// rw3: a piece that's sat on the booth shelf a week or more: washed-out and greyed (0 = off, 1 = stale)
+uniform float stale : hint_range(0.0, 1.0) = 0.0;
 
 const vec3 INK = vec3(0.231, 0.165, 0.125);
 const float MAXD = 0.06;
@@ -285,6 +287,10 @@ void fragment() {
 		float ink2 = 1.0 - smoothstep(0.07, 0.17, distance(outc.rgb, INK));
 		vec3 sc = mix(outc.rgb, vec3(1.0, 0.98, 0.9), sweep * 0.32 * shine * smoothstep(0.35, 0.8, lum2 + 0.2) * (1.0 - ink2));
 		outc.rgb = mix(sc, sc * 1.06, shine * 0.6);
+	}
+	if (stale > 0.0) {
+		float lum3 = dot(outc.rgb, vec3(0.299, 0.587, 0.114));
+		outc.rgb = mix(outc.rgb, vec3(lum3) * vec3(1.02, 0.99, 0.94), 0.6 * stale);
 	}
 	COLOR = outc * vcol;
 }

@@ -4,6 +4,7 @@ extends PModal
 ## closed(result) -> {"action": "done"|"take_down"|"display"|"swapline"|"", "price": int}
 
 const BL := preload("res://scenes/booth/booth_logic.gd")
+const SA := preload("res://scenes/booth/stock_age.gd")
 
 var inst: Dictionary = {}
 var on_display := false
@@ -75,6 +76,9 @@ func _build() -> void:
 		t = "[b]Price guide[/b] ≈ %s [color=#7a6658](not appraised — rough)[/color]" % Palette.money_str(int(kv.value))
 	if paid > 0:
 		t += "   ·   You paid [b]%s[/b]" % Palette.money_str(paid)
+	var age_t := shelf_note(inst, on_display)
+	if age_t != "":
+		t += "\n" + age_t
 	know.text = t
 	col.add_child(know)
 	# notebook hint (handwritten slip)
@@ -131,7 +135,8 @@ func _build() -> void:
 	bp.pressed.connect(func(): _set_price(BL.nice(price * 1.1)))
 	var bmn := BrassButton.make("−10%", "paper", 104, 64)
 	bmn.font_size = 19
-	bmn.pressed.connect(func(): _set_price(BL.nice(price * 0.9)))
+	# rounds down, so it's always a real 10%+ cut (what a stale piece's "Reduced!" needs; rw3)
+	bmn.pressed.connect(func(): _set_price(SA.markdown_price(price)))
 	qrow.add_child(bm)
 	qrow.add_child(bp)
 	qrow.add_child(bmn)
@@ -204,3 +209,18 @@ static func open(it: Dictionary, displayed: bool, displayable := true) -> Dictio
 	PModal.root_add(m)
 	var res = await m.closed
 	return res if typeof(res) == TYPE_DICTIONARY else {"action": "", "price": -1}
+
+## rw3: how long it's been on the shelf (or resting), as a line for the sheet ("" if nothing to say).
+static func shelf_note(it: Dictionary, shown: bool) -> String:
+	if shown:
+		var a := SA.age(it)
+		match SA.state_of(it):
+			"new":
+				return "[color=#2f6f73][b]New arrival[/b] · %s: catches the eye[/color]" % ("out today" if a == 0 else "out since yesterday")
+			"stale":
+				return "[color=#7a5c48][b]Stale[/b] · on the shelf %d days. Cut the tag 10%%+, list it, or rest it.[/color]" % a
+		return "[color=#7a6658]On the shelf %d day%s · stale in %d[/color]" % [a, "" if a == 1 else "s", SA.days_to_stale(it)]
+	var r := SA.rest_left(it)
+	if r > 0 and SA.is_stale(it):
+		return "[color=#7a5c48][b]Resting[/b] · back out in %d day%s and it counts as new[/color]" % [r, "" if r == 1 else "s"]
+	return ""
