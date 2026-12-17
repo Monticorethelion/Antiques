@@ -128,7 +128,7 @@ func _draw() -> void:
 	var ink := Palette.INK
 	var wd := Palette.weekday(GameState.day)
 	draw_string(Palette.font_title_bold, Vector2(18, 48), wd, HORIZONTAL_ALIGNMENT_LEFT, -1, 30, ink)
-	draw_string(Palette.font_ui_bold, Vector2(19, 72), ("DAY %d  ·  WEEK %d of 12" % [GameState.day, GameState.week()]), HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Palette.INK_SOFT)
+	draw_string(Palette.font_ui_bold, Vector2(19, 72), ("DAY %d  ·  %s" % [GameState.day, load("res://scenes/hub/season_end.gd").week_label()]), HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Palette.INK_SOFT)
 	# today's foot traffic (rw1): the clock and the crowd in one chart
 	_draw_traffic(Rect2(14, 80, size.x - 28, CHART_H))
 	# rent line

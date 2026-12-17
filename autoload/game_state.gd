@@ -1468,6 +1468,7 @@ func _connect_vn() -> void:
 ##   rw9 <what> [arg]                  rw9: sketchbook hunt stages, the trade / wager / proof / partner hand-overs
 ##   starter_stock                     Rosalind's six unpriced pieces (give_starter_stock, once a run)
 ##   standing <kind> <n> [key]         rw10: Mall Standing points for an exhibition / mall event (add_standing)
+##   ending_state [late]               rw11: flags for ending.vn (scenes/hub/season_end.gd prepare)
 func _on_vn_hook(name: String, args: Array) -> void:
 	match name:
 		"give_item":
@@ -1522,6 +1523,9 @@ func _on_vn_hook(name: String, args: Array) -> void:
 				Toast.show_toast("Rosalind's odds and ends: %d pieces in your stockroom" % got.size(), "good", "bag", 3.5)
 		"larkspur_count", "check_pieces":
 			refresh_story_flags()
+		"ending_state":
+			# rw11: the season ending's flags (end_variant, end_mall, end_tier, end_pieces...): season_end.gd
+			load("res://scenes/hub/season_end.gd").prepare(args.size() > 0 and str(args[0]) == "late")
 		"time":
 			if args.size() >= 1:
 				advance_time(int(args[0]))
@@ -1809,6 +1813,8 @@ func load_game(slot: int = 0) -> bool:
 		MS.migrate_sales()
 		MS.migrate()
 	tending_booth = false
+	# rw11: a save past the season's end that never chose Continue or Start over gets the choice again
+	load("res://scenes/hub/season_end.gd").on_load()
 	# a save from before fresh and stale stock (rw3) may carry rw2 shelf stamps weeks old: bring them
 	# up to the day before yesterday at the earliest, once, so nothing loads stale out of the blue
 	dot_minder().migrate_shelf_days()

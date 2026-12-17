@@ -48,6 +48,8 @@ const DOT_TRICKLE := 0.3
 ## A piece has to have been on the shelf this many days before Dot will sell it (new arrivals are
 ## yours to show first).
 const NEW_DAYS := 1
+## rw11 round 2: Founders' Day: her trickle times this (the town's at the Nest to see the case).
+const DOT_EVENT := 2.5
 ## Short stretches are left on the cursor until this many minutes have built up (or a forced catch-up).
 const MIN_BATCH := 30
 ## Story scenes that take Dot away from the booth, by beat id (story_director.gd stores when each
@@ -215,7 +217,7 @@ static func held_back() -> Array:
 		var id := str(it.get("id", ""))
 		var sid := str(ItemDB.get_def(id).get("set_id", ""))
 		if bool(it.get("story", false)) or GameState.is_keepsake(it) or id.begins_with("larkspur_") or sid == "larkspur" \
-				or held.has(u) or BL.is_listed(u) or BL.on_bench(u) or whole.has(sid):
+				or held.has(u) or BL.is_listed(u) or BL.on_bench(u) or whole.has(sid) or BL.on_show(it):
 			out.append(u)
 	return out
 
@@ -238,8 +240,12 @@ static func sellable(d: int = -1) -> Array:
 ## Expected browsers for a stretch [start, end) of day `d` with Dot minding (no dice): her own
 ## trickle, DOT_TRICKLE of the booth's hourly pull per traffic-hour. Doesn't depend on (or use up)
 ## the day's crowd.
+## rw11 round 2: while you're at the case on Founders' Day (founders_day.gd mind_exhibition sets
+## flags.fd_minding for those hours), the people who came to see it wander on to the booths: her trickle
+## is a stream (DOT_EVENT times).
 static func expected(appeal_score: int, d: int, start: int, end: int) -> float:
-	return BL.base_visitors(appeal_score) * BL.mall_factor(d) * 0.5 * DOT_TRICKLE * BL.window_hours(d, start, end)
+	var ev := DOT_EVENT if str(GameState.flags.get("fd_minding", "")) == "founders" and d == GameState.day else 1.0
+	return BL.base_visitors(appeal_score) * BL.mall_factor(d) * 0.5 * DOT_TRICKLE * BL.window_hours(d, start, end) * ev
 
 ## One batch: [start, end) of day `d`.
 static func _mind(d: int, start: int, end: int) -> void:
@@ -531,6 +537,14 @@ static func dot_line(lg: Dictionary) -> Array:
 	if walked >= 3 and not sales.is_empty() and sales.size() < 4 and pick % 2 == 0:
 		lines = ["%d walked out over the tag. I don't haggle, and I'm not starting now." % walked]
 		expr = "thinking"
+	# rw11 round 2: she minded the booth while you were at the case on Founders' Day (or the Window Walk)
+	var ev := str(lg.get("event", ""))
+	if ev == "founders":
+		return ["Half the town came through while you were at the case. %d browsers, and I counted every one. %s" % [vis,
+			("Sold %d at the tag." % sales.size()) if not sales.is_empty() else "Lots of looking. It's a birthday, not a sale."], "laugh"]
+	if ev == "window":
+		return ["I had the booth while you dressed the window. %d browsers. %s" % [vis,
+			("Sold %d at the tag." % sales.size()) if not sales.is_empty() else "Nobody bought. They're saving it for tonight's stroll."], "smile"]
 	return [str(lines[absi(pick) % lines.size()]), expr]
 
 static func _item_name(id: String) -> String:

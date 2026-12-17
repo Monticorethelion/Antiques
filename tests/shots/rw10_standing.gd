@@ -258,13 +258,20 @@ func _states() -> void:
 	GameState.stats["best_rep"] = 90
 	GameState.stats["sold_total"] = 26000
 	GameState.customers["mabel"] = {"purchases": 5, "regular": true, "request": null, "requests_done": 3}
-	GameState.day = 46
+	# (step 11: Destination needs an exhibition; round 2: DEST is 118: the Window Walk with three pieces)
+	GameState.add_standing("exhibit", 24, "window_1")
+	GameState.day = 50
 	await _tier_morning(2, true)
 	await _pearl_ledger()
 	# --- Landmark: the whole set, exhibited (step 11's hook) ------------------------------------
 	GameState.story_give("larkspur_cake_stand", "estate", 0)
 	GameState.story_give("larkspur_vase", "estate", 0)
 	GameState.add_standing("exhibit", 25, MS.FULL_SET_KEY)
+	# (step 11 round 2: Landmark at 208 takes the year's exhibitions and a big year's trade too)
+	GameState.add_standing("exhibit", 30, "founders_1")
+	GameState.stats["sold_total"] = 90000
+	GameState.reputation = 100
+	GameState.stats["best_rep"] = 100
 	GameState.day = 84
 	await _tier_morning(3)
 	# the card from the chip at Landmark

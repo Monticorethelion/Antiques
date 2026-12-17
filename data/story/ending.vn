@@ -1,26 +1,38 @@
-# Season ending, after the last rent of week 12 (P8). The variant follows what really happened:
-# how many Larkspur pieces you hold (larkspur_count) AND how the Unit 31C auction went (finale_result:
-# won | ally_won | ally_lost | lost_vivian | lost_panama, or unset if you never went).
+# Season ending, after the last rent of week 12 (P8; rw11 by the Mall Standing). `call ending_state`
+# (scenes/hub/season_end.gd prepare) sets what it reads:
+#   end_variant: the pieces you hold and the Unit 31C auction (finale_result): complete | shared |
+#                shared_partial | close | modest
+#   end_tier / end_mall: the Mall Standing (0 sleepy, 1 talked, 2 destination, 3 landmark)
+#   then each friend's line by the mall's tier (their own rise with it). Vivian shares in the mall's
+#   success only with a booth at the Nest: flag vivian_booth (step 18 sets it).
+# Missing pieces make a quieter ending, never a closed mall.
+#   end_case_today: the whole set went in the case this morning (never shown before the season's end)
+#   end_landmark_new: the Mall Standing became a Landmark overnight: told here, inside the ending, not
+#                     as its own scene before it (round 2: one big moment, not four)
+# late_whole: the short epilogue when the set is made whole after the season (continue mode), once.
 label start
-call check_pieces
+call ending_state
 bg mall_exterior 1.2
 "Twelve weeks after you first read Rosalind's letter on this sidewalk, the *N* in *Nest* has been straightened."
 "Benny did it with a broom handle. It's already slipping again."
-if flag:larkspur_count>=5 -> complete_check
-if flag:finale_result=ally_won -> shared_partial
-if flag:larkspur_count>=3 -> close
+if flag:end_variant=complete -> complete
+if flag:end_variant=shared -> shared
+if flag:end_variant=shared_partial -> shared_partial
+if flag:end_variant=close -> close
 jump modest
-
-label complete_check
-if flag:finale_result=ally_won -> shared
-jump complete
 
 # ------------------------------------------------------------------ all five pieces, yours
 label complete
 bg mall_interior 1.0
 show dot smile left
 show vivian smile right
+if flag:end_case_today -> complete_today
 "The Larkspur Set sits in a glass case by the front door of The Magpie's Nest."
+jump complete_card
+label complete_today
+"Dot came in at six this morning, cleared the glass case by the front door, and put the Larkspur Set in it. All five."
+dot: Don't you dare tell me to take them out.
+label complete_card
 "People come in off the street just to look at it. Some of them even buy things."
 "The card reads: *Larkspur Pottery Works, 1927. Painted by Agnes Thorne.*"
 "*Gathered by Rosalind Hale, Dorothea Kessler, and {name}.*"
@@ -30,19 +42,19 @@ show benny laugh center
 benny: Nine hundred thousand views on the livestream. Nine hundred thousand people watched a vase.
 benny: I love this country.
 set ending_verdict="The Larkspur Set is whole again, all five pieces, and The Magpie's Nest has its name back. Rosalind would have danced. In public."
-jump coda
+jump mall
 
 # ------------------------------------------------------------------ all five, the vase bought with Vivian
 label shared
 bg mall_interior 1.0
 show vivian smile right
 show dot smile left
-"All five pieces go on show at the Larkspur Falls Historical Society,"
-"On loan from two dealers who still can't agree on the font."
+"All five pieces go on show in the case by the Nest's front door,"
+"on loan from two dealers who still can't agree on the font."
 vivian: Agnes Thorne, 1927. Rosalind Hale. And you, darling, in slightly smaller type. Don't argue.
 dot: Rosalind wanted it home. Turns out home is a glass case with a lot of names on it.
 set ending_verdict="All five Larkspur pieces, together at last, and half the vase is Vivian's. The card in the case has more names on it than anyone planned, and that seems right."
-jump coda
+jump mall
 
 # ------------------------------------------------------------------ partnership, but the set still has gaps
 label shared_partial
@@ -55,7 +67,7 @@ vivian: It's not the whole set. I can count, darling. I simply refuse to be gloo
 vivian[smile]: The rest are out there. And now there are two of us looking. God help the rest of the county.
 dot: Rosalind spent ten years and found one piece. You two found a partnership. That's rarer.
 set ending_verdict="The set isn't whole yet, but the vase came home in a partnership nobody saw coming. Two dealers are hunting the last pieces now, together."
-jump coda
+jump mall
 
 # ------------------------------------------------------------------ three or four pieces
 label close
@@ -75,11 +87,11 @@ vivian: My window looks marvellous, by the way. Do come and visit the vase. I'll
 jump close_v
 label museum
 show vivian worried right
-vivian: The vase is in a city museum's basement, catalogue number something-or-other. I've written to them. Twice.
+vivian: The vase went to the city, catalogue number something-or-other. I've written to them. Twice.
 vivian[smile]: Thorne women are very good at letters. They will give in.
 label close_v
 set ending_verdict="The set isn't whole, but the booth is yours, the rent is paid, and the gaps on the shelf are waiting. Rosalind would call that a good start."
-jump coda
+jump mall
 
 # ------------------------------------------------------------------ fewer than three
 label modest
@@ -88,9 +100,152 @@ show dot neutral center
 "The booth is stocked. The tags are straight. The rent, mostly, got paid. The Larkspur Set is still a page in a notebook."
 dot: It was never really about the pottery, kiddo. Not for Rosalind, and not for me.
 dot[smile]: It was about keeping the lights on and the people coming in. You did that. That's the job.
-set ending_verdict="The Larkspur Set stayed scattered this season, but The Magpie's Nest kept its lights on. There's always next season."
-jump coda
+set ending_verdict="The Larkspur Set stayed scattered this season, but The Magpie's Nest kept its lights on. The missing pieces are still out there."
+jump mall
 
+# ================================================================== the mall, by its standing
+label mall
+hide all
+if flag:end_tier>=3 -> mall_landmark
+if flag:end_tier=2 -> mall_destination
+if flag:end_tier=1 -> mall_talked
+jump mall_sleepy
+
+label mall_landmark
+bg mall_exterior 1.0
+if flag:end_landmark_new -> mall_landmark_news
+"A brass plaque by the front door: *THE MAGPIE'S NEST, 1952. LARKSPUR FALLS HERITAGE REGISTER.*"
+jump mall_landmark_aisle
+label mall_landmark_news
+"At nine a clerk from the county came by with a letter. The historical commission met last night, and the Magpie's Nest is on the heritage register."
+"Gus had the brass plaque up by noon: *THE MAGPIE'S NEST, 1952. LARKSPUR FALLS HERITAGE REGISTER.* He's polished it four times since."
+label mall_landmark_aisle
+"Every stall on the river-side aisle is let. There's a waiting list on a clipboard by the till, and Dot guards it like a state secret."
+show dot smile center
+dot: Fifty years I swept this floor waiting for somebody to notice it. Turns out the town just needed something worth looking at.
+jump friends
+
+label mall_destination
+bg mall_interior 1.0
+"On Saturdays the lot is full by ten, with license plates from two counties over."
+"The Gazette's feature hangs by the till in a frame, slightly crooked. Pearl straightens it every afternoon. Dot un-straightens it every morning."
+show dot laugh center
+dot: Pearl says we need a second coffee pot. Pearl is right about most things. Don't tell her I said so.
+jump friends
+
+label mall_talked
+bg mall_interior 1.0
+"The Nest isn't packed. But on Saturdays there's a hum in the aisles that wasn't there in spring."
+"Booth sixteen has railroad lanterns in it now. The Tomczaks light one every evening at closing."
+show dot smile center
+dot: Word's getting round. Slowly, like everything good in this town.
+jump friends
+
+label mall_sleepy
+bg mall_interior 1.0
+"The Nest is still a quiet mall. Earl's fishing tackle, Gladys's buttons, a row of FOR LEASE cards on the river-side aisle."
+"But the lights are on, the regulars come back, and Dot still unlocks the doors at eight sharp."
+show dot thinking center
+dot: Quiet's not closed, kiddo. Quiet's just waiting for its turn.
+jump friends
+
+# ================================================================== the friends, each by their own rise
+label friends
+hide all
+bg booth 1.0
+show dot smile center
+if flag:end_tier>=2 -> dot_hi
+if flag:end_tier=1 -> dot_mid
+dot: Same stool, same ledger, same pencil. I like it that way. Mostly.
+jump benny
+label dot_hi
+dot[laugh]: Pearl takes the afternoons now, so I've started taking Thursday afternoons off. First time since 1974. I went to the diner twice. I don't know what to do with myself. It's wonderful.
+jump benny
+label dot_mid
+dot[smile]: I've ordered a second stool for the till. Somebody's going to have to sit on it, the way things are going.
+
+label benny
+hide dot
+show benny smile center
+if flag:end_tier>=2 -> benny_hi
+if flag:end_tier=1 -> benny_mid
+benny: Slow month on Swapline. Slow's fine. Slow means I could actually answer my messages. I won't. But I could.
+jump ike
+label benny_hi
+benny[laugh]: Swapline made me a featured seller. There's a badge. I had it printed on a mug.
+benny[smile]: Two shops in the city asked me to run their listings. I said I've already got a mall to look after. Well. A mall's worth of friends.
+jump ike
+label benny_mid
+benny[laugh]: Ten thousand followers. Half of them ask about the Nest. The other half ask about my hat.
+
+label ike
+hide benny
+show ike smile center
+if flag:end_tier>=2 -> ike_hi
+if flag:end_tier=1 -> ike_mid
+ike[thinking]: Quiet at the thrift too. Rack days still bring the regulars. We'll keep the lights on, same as you.
+jump june
+label ike_hi
+ike: I laminated the map. THRIFT FIRST, THEN THE NEST. Sales are up a third since spring. Don't make a thing of it.
+jump june
+label ike_mid
+ike: Still sending folks over with a map on the back of a receipt. Somebody's got to.
+
+label june
+hide ike
+show june smile center
+if flag:end_tier>=2 -> june_hi
+if flag:end_tier=1 -> june_mid
+june[thinking]: The Nest is still quiet. So is my shop on a Tuesday. Quiet is where the good pieces wait, dear.
+jump marisol
+label june_hi
+june[annoyed]: Couples stop at my shop "on the way to the Nest." On the way. I've raised my prices on principle.
+june[smile]: Business has never been better. Write that down nowhere.
+jump marisol
+label june_mid
+june: A gentleman asked me yesterday if I was "the shop near the Magpie's Nest." I've been on that corner thirty-one years.
+
+label marisol
+hide june
+show marisol smile center
+if flag:end_tier>=2 -> marisol_hi
+if flag:end_tier=1 -> marisol_mid
+marisol: Every house has a story. Some seasons you just hear them more slowly.
+jump gus
+label marisol_hi
+marisol[laugh]: Families call me first now. They say, "You're the one who knows the Nest." I run a sale nearly every weekend, and my cousin Lucía does the coffee.
+jump gus
+label marisol_mid
+marisol: Two more families called this month. Word gets round when you treat people's things kindly.
+
+label gus
+hide marisol
+show gus smile center
+if flag:end_tier>=2 -> gus_hi
+if flag:end_tier=1 -> gus_mid
+gus: Sale goes on, rain or shine, crowd or no crowd. I'd auction to an empty room. I have!
+jump vivian
+label gus_hi
+gus[laugh]: Folding chairs! I had to buy folding chairs! Saturday folks walk the Nest, then come straight up the road to Pellerin's.
+jump vivian
+label gus_mid
+gus[laugh]: Couple of new faces at the Saturday sale. Said they heard about it at the Nest. I said, sold!
+
+label vivian
+hide gus
+show vivian smile center
+if flag:vivian_booth -> vivian_booth
+if flag:end_tier>=2 -> vivian_hi
+vivian: I still walk past the Nest on my way to the bank. Purely the route, darling.
+jump coda
+label vivian_hi
+vivian: Thorne Fine Antiques had its best season in years. I credit my window. Certainly not the mall down the road.
+jump coda
+label vivian_booth
+"Booth nineteen carries a sign in very good taste: *THORNE AT THE NEST.*"
+vivian[laugh]: The foot traffic is acceptable. My share of it is more than acceptable. Don't look so pleased with yourself.
+
+# ================================================================== coda
 label coda
 bg night_street 1.2
 hide all
@@ -102,4 +257,29 @@ choice "The magpie on the sign catches the last of the light."
 label stay
 dot[laugh]: Good. Rent's due Sunday.
 "*Patina: the soft shine a thing earns by being handled, used, and loved for a long time.*"
+end
+
+# ================================================================== the set made whole after the season
+label late_whole
+call ending_state late
+bg mall_interior 1.0
+"An ordinary weekend, long after the season ended. The case by the front door holds all five."
+"Teapot, creamer, sugar bowl, cake stand, vase. Agnes Thorne's larkspurs, home."
+show dot smile left
+dot: Rosalind looked for ten years. You took a bit longer than a season. I'd call that fast.
+if flag:end_viv_help -> late_viv
+jump late_mall
+label late_viv
+show vivian smile right
+vivian: Some of those came home by way of my shop, I'll have you remember. I want it on the card. Small type is fine.
+hide vivian
+label late_mall
+if flag:late_tier>=3 -> late_plaque
+dot[thinking]: The card's being lettered now. *Gathered by Rosalind Hale, Dorothea Kessler, and {name}.* Took us a while. Took everybody a while.
+jump late_end
+label late_plaque
+dot[laugh]: And the plaque by the door finally has something worth guarding. Gus polishes it every time he walks past. He walks past a lot.
+label late_end
+dot[smile]: Same time tomorrow?
+set ending_verdict="The Larkspur Set is whole at last, all five pieces in the case by the Nest's front door. Late, and none the worse for it."
 end

@@ -66,7 +66,7 @@ func _draw() -> void:
 	var f: Font = Palette.font_ui_black
 	var y := 0.0
 	if not tr.is_empty():
-		draw_string(f, Vector2(14, 30), "GAZETTE · WEEK %d" % GameState.week(), HORIZONTAL_ALIGNMENT_LEFT, -1, 18, Palette.INK_SOFT)
+		draw_string(f, Vector2(14, 30), "GAZETTE · %s" % str(load("res://scenes/hub/season_end.gd").week_name()).to_upper(), HORIZONTAL_ALIGNMENT_LEFT, -1, 18, Palette.INK_SOFT)
 		draw_line(Vector2(12, 38), Vector2(size.x - 14, 38), Color(Palette.INK, 0.5), 1.0)
 		y = 64.0
 		for side in ["up", "down"]:

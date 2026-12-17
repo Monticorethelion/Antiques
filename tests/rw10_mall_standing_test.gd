@@ -1,7 +1,7 @@
 extends "res://tools/test_base.gd"
 ## Rework step 10: Mall Standing (autoload/mall_standing.gd).
 ## - tiers: Sleepy -> Talked about (two pieces, or a few weeks' trading) -> Destination (three pieces held
-##   and an exhibition, or until step 11 a high standing: about four pieces and a good name) -> Landmark
+##   and an exhibition: step 11's Founders' Day; MS.DEST_ALT_ON is off since step 11) -> Landmark
 ##   (the whole set held and exhibited: step 11's hook); a tier once reached is kept
 ## - no farming: a piece counts from the first day it's yours; selling it and buying it back (again and
 ##   again) never adds points, and the exhibition hook counts each key once
@@ -68,22 +68,29 @@ func thresholds() -> void:
 	give("larkspur_teapot")
 	GameState.reputation = 90
 	GameState.stats["best_rep"] = 90
-	check(MS.points() >= MS.DEST, "three pieces and a top name pass Destination's points (%d)" % MS.points())
-	eq(MS.refresh(), 1, "...but without an exhibition it needs the higher bar (%d < %d)" % [MS.points(), MS.DEST_ALT])
-	GameState.stats["sold_total"] = 25000
+	# (step 11 round 2: DEST rose from 70 to 118: three pieces and a top name are no longer enough on
+	# their own; it takes a big trade or an exhibition's points too: rw11 spreads the tiers out)
+	check(MS.points() < MS.DEST, "three pieces and a top name: not yet Destination's points (%d < %d)" % [MS.points(), MS.DEST])
+	eq(MS.refresh(), 1, "...and without an exhibition it isn't a Destination (%d points)" % MS.points())
+	GameState.stats["sold_total"] = 60000
 	GameState.customers["mabel"] = {"purchases": 4, "regular": true, "request": null, "requests_done": 3}
-	check(MS.points() >= MS.DEST_ALT, "plus sales and requests (%d)" % MS.points())
-	eq(MS.refresh(), 2, "three pieces and a great name: Destination (pre-step-11 route)")
+	check(MS.points() >= MS.DEST_ALT, "plus a big trade and requests (%d)" % MS.points())
+	eq(MS.refresh(), 1, "step 11: however many points, Destination needs an exhibition (the old high-bar route is off)")
+	check(str(MS.next_goal().needs[-1]).contains("the Window Walk, Sunday, day 49"), "and the card says when (the next of the town's days): %s" % str(MS.next_goal().needs[-1]))
+	GameState.add_standing("exhibit", 12, "founders_1")
+	check(MS.points() >= MS.DEST, "with the showing: Destination's points (%d)" % MS.points())
+	eq(MS.refresh(), 2, "three pieces, a great name and Founders' Day: Destination")
 	# two pieces and the best name in town is not Destination
 	fresh(3)
 	give("larkspur_sugar_bowl")
 	give("larkspur_creamer")
 	GameState.reputation = 100
 	GameState.stats["best_rep"] = 100
-	GameState.stats["sold_total"] = 30000
+	GameState.stats["sold_total"] = 90000
 	GameState.stats["sets_sold"] = 5
 	GameState.customers["mabel"] = {"purchases": 9, "regular": true, "request": null, "requests_done": 9}
-	check(MS.points() >= MS.DEST, "plenty of points (%d)" % MS.points())
+	GameState.add_standing("exhibit", 30, "window_1")
+	check(MS.points() >= MS.DEST, "plenty of points, and the Window Walk shown (%d)" % MS.points())
 	eq(MS.refresh(), 1, "...but Destination needs %d Larkspur pieces in your hands" % MS.DEST_MIN_PIECES)
 	eq(str(MS.next_goal().name), "Destination", "the next goal is named")
 	check(str(MS.next_goal().needs).contains("Larkspur"), "and says what's missing: %s" % str(MS.next_goal().needs))
@@ -91,9 +98,9 @@ func thresholds() -> void:
 	for id in ["larkspur_teapot", "larkspur_cake_stand", "larkspur_vase"]:
 		give(id)
 	eq(MS.pieces_held(), 5, "the whole set held")
-	eq(MS.refresh(), 2, "the whole set alone isn't a Landmark")
+	eq(MS.refresh(), 2, "the whole set (with the Window Walk) isn't a Landmark: a Destination")
 	MS.add_standing("exhibit", 20, MS.FULL_SET_KEY)
-	eq(MS.refresh(), 3, "the whole set exhibited: Landmark")
+	eq(MS.refresh(), 3, "the whole set exhibited, a big year: Landmark (%d)" % MS.points())
 	eq(MS.tier_name(), "Landmark", "named Landmark")
 	eq(MS.next_goal(), {}, "nothing beyond Landmark")
 
@@ -115,7 +122,10 @@ func trading_alone() -> void:
 	GameState.stats["sold_total"] = 50000
 	GameState.stats["sets_sold"] = 9
 	GameState.customers["mabel"]["requests_done"] = 20
-	eq(MS.trading_points(), 24 + 12 + MS.REQ_CAP + MS.SET_CAP, "trading is capped (%d)" % MS.trading_points())
+	# (step 11 round 2: the sales row has SALES_BIG steps on top; $50k reaches the first of them)
+	eq(MS.trading_points(), 24 + 12 + MS.SALES_BIG_PTS + MS.REQ_CAP + MS.SET_CAP, "trading is capped (%d)" % MS.trading_points())
+	GameState.stats["sold_total"] = 500000
+	eq(MS.trading_points(), 24 + 12 + MS.SALES_BIG.size() * MS.SALES_BIG_PTS + MS.REQ_CAP + MS.SET_CAP, "...at every sales step (%d)" % MS.trading_points())
 	eq(MS.refresh(), 1, "trading alone never makes a Destination: it takes the Larkspur pieces")
 
 func ratchet() -> void:
@@ -165,17 +175,18 @@ func exhibit_hook() -> void:
 	fresh(40)
 	for id in ["larkspur_sugar_bowl", "larkspur_creamer", "larkspur_teapot"]:
 		give(id)
-	GameState.reputation = 50
-	GameState.stats["best_rep"] = 50
-	GameState.stats["sold_total"] = 5000
+	# (step 11 round 2: DEST is 118: a top name and a big trade with three pieces, then a showing)
+	GameState.reputation = 90
+	GameState.stats["best_rep"] = 90
+	GameState.stats["sold_total"] = 40000
 	var p := MS.points()
-	check(p >= MS.DEST - 20 and p < MS.DEST_ALT, "three pieces and a fair name (%d)" % p)
+	check(p >= MS.DEST - 30 and p < MS.DEST, "three pieces and a good name (%d)" % p)
 	eq(MS.refresh(), 1, "no exhibition yet")
-	GameState.add_standing("exhibit", 12, "founders_1")
-	eq(MS.points(), p + 12, "the exhibition counts")
-	GameState.add_standing("exhibit", 12, "founders_1")
-	GameState.add_standing("exhibit", 8, "founders_1")
-	eq(MS.points(), p + 12, "the same exhibition twice counts once, at its best")
+	GameState.add_standing("exhibit", 25, "window_1")
+	eq(MS.points(), p + 25, "the exhibition counts")
+	GameState.add_standing("exhibit", 25, "window_1")
+	GameState.add_standing("exhibit", 8, "window_1")
+	eq(MS.points(), p + 25, "the same exhibition twice counts once, at its best")
 	check(MS.has_exhibit(), "recorded as an exhibition")
 	eq(MS.refresh(), 2, "three pieces + an exhibition: Destination (%d points)" % MS.points())
 	# the VN hook
@@ -295,10 +306,15 @@ func card_and_words() -> void:
 	eq(MS.tier(), 1, "Talked about with plenty of points")
 	check(SC.gauge_frac(1) <= 0.5, "the gauge stops at half while a piece is missing (%.2f)" % SC.gauge_frac(1))
 	give("larkspur_teapot")
-	check(SC.gauge_frac(1) > 0.5, "with the third piece it fills on (%.2f)" % SC.gauge_frac(1))
+	check(SC.gauge_frac(1) <= 0.5, "step 11: with the third piece it still waits at half for an exhibition (%.2f)" % SC.gauge_frac(1))
+	GameState.add_standing("exhibit", 10, "founders_1")
+	check(SC.gauge_frac(1) > 0.5, "after Founders' Day it fills on (%.2f)" % SC.gauge_frac(1))
 	check(SC.foot_text(1).contains("Missing pieces"), "missing pieces named while missing")
 	for id in ["larkspur_cake_stand", "larkspur_vase"]:
 		give(id)
+	# (step 11 round 2: Landmark takes a big year too: the Window Walk and the top sales steps)
+	GameState.stats["sold_total"] = 90000
+	GameState.add_standing("exhibit", 40, "window_1")
 	MS.add_standing("exhibit", 20, MS.FULL_SET_KEY)
 	MS.refresh()
 	eq(MS.tier(), 3, "Landmark")
@@ -437,6 +453,10 @@ func scenes() -> void:
 	give("larkspur_teapot")
 	GameState.add_standing("exhibit", 30, "founders_1")
 	MS.add_standing("exhibit", 40, MS.FULL_SET_KEY)
+	# (step 11 round 2: and a big year's name and trade, for Landmark's points)
+	GameState.reputation = 100
+	GameState.stats["best_rep"] = 100
+	GameState.stats["sold_total"] = 90000
 	give("larkspur_cake_stand")
 	give("larkspur_vase")
 	GameState.end_day()
@@ -592,10 +612,9 @@ func season() -> void:
 		check(int(ex[0]) >= 5, "...but not in the first few days (day %d)" % int(ex[0]))
 		check(int(av[0]) > 0 and int(av[0]) <= 21, "average: Talked about in weeks 2-3 (day %d)" % int(av[0]))
 		check(int(ca[0]) > 0 and int(ca[0]) <= 42, "careless: Talked about by week 6, on trading and one piece let go (day %d)" % int(ca[0]))
-		check(int(ex[1]) > 0 and int(ex[1]) <= 60, "expert: Destination in the season (day %d)" % int(ex[1]))
-		check(int(av[1]) > 0 and int(av[1]) <= GameState.SEASON_DAYS, "average: Destination by the season's end (day %d)" % int(av[1]))
-		check(int(av[1]) >= int(ex[1]), "the expert gets there first")
-		check(int(ca[1]) < 0, "careless: no Destination in the season (missing pieces, quieter mall)")
+		# (step 11: Destination and Landmark need an exhibition: Founders' Day and the whole set on show,
+		# simulated with these timelines in tests/rw11_endings_test.gd; none here)
+		check(int(ex[1]) < 0 and int(av[1]) < 0 and int(ca[1]) < 0, "no Destination without an exhibition")
 		check(int(ex[2]) < 0 and int(av[2]) < 0, "Landmark waits for the exhibition (step 11)")
 	# and after the season: the careless player completes the set in continue mode (rw9) and gets there
 	fresh(132)
@@ -604,4 +623,8 @@ func season() -> void:
 	GameState.stats["sold_total"] = 6000
 	for id in LK.PIECES:
 		give(id)
+	GameState.add_standing("exhibit", 4, "founders_1")
+	# (step 11 round 2: DEST is 118; the next year's Window Walk (day 133) with all five in the window is
+	# what carries the careless player there: rw11 continue_mode runs it for real)
+	GameState.add_standing("exhibit", 24, "window_2")
 	check(MS.refresh() >= 2, "the careless player's late set still makes a Destination (%d points)" % MS.points())

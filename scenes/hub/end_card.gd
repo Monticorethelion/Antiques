@@ -1,8 +1,14 @@
 extends PModal
 ## End-of-run card (P8): "Closed for good" after a second missed rent, or the season-end report.
-## Closes with "title" | "load" | "load_rent" | "load_auto" | "continue".
+## Closes with "title" | "load" | "load_rent" | "load_auto" | "continue" | "start_over".
+## rw11: the season's end offers Continue (a free-play year on this save) or Start over (a new season);
+## "late" is the card after the set is made whole in continue mode (Keep trading / Start over). Both show
+## the Mall Standing's tier and a line on what the mall has become (season_end.gd mall_line).
 
-var kind := "season"      # "season" | "game_over"
+const MS := preload("res://autoload/mall_standing.gd")
+const SE := preload("res://scenes/hub/season_end.gd")
+
+var kind := "season"      # "season" | "late" | "game_over"
 var verdict := ""
 
 static func present(k: String, v: String = "") -> String:
@@ -35,14 +41,18 @@ func _build() -> void:
 	panel_size = Vector2(760, 0)
 	panel.custom_minimum_size = panel_size
 	var over := kind == "game_over"
-	body.add_child(heading("Closed for Good" if over else "The Season's End", 40))
-	var sub := Palette.label(("The Magpie's Nest, after %d days" % GameState.day) if over else "Twelve weeks at The Magpie's Nest", Palette.font_title_italic, 22, Palette.INK_SOFT)
+	var late := kind == "late"
+	body.add_child(heading("Closed for Good" if over else ("The Set is Whole" if late else "The Season's End"), 40))
+	var sub := Palette.label(("The Magpie's Nest, after %d days" % GameState.day) if (over or late) else "Twelve weeks at The Magpie's Nest", Palette.font_title_italic, 22, Palette.INK_SOFT)
 	sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	body.add_child(sub)
 	body.add_child(ornament())
 	if verdict != "":
-		var v := para("[center]" + verdict + "[/center]", 22, 680)
+		var v := para("[center]" + verdict + "[/center]", 21, 680)
 		body.add_child(v)
+	if not over:
+		var ml := para("[center][i]" + SE.mall_line() + "[/i][/center]", 18, 680)
+		body.add_child(ml)
 	var grid := GridContainer.new()
 	grid.columns = 3
 	grid.add_theme_constant_override("h_separation", 12)
@@ -53,8 +63,8 @@ func _build() -> void:
 	var cells := [
 		["Cash on hand", Palette.money_str(GameState.money), Palette.MONEY],
 		["Total sales", Palette.money_str(int(st.get("sold_total", 0))), Palette.MONEY],
-		["Pieces sold", str(int(st.get("sold_count", 0))), Palette.TEAL],
 		["Best sale", Palette.money_str(int(st.get("best_sale", 0))), Palette.PLUM],
+		["Mall Standing", MS.tier_name(), [Color("#9a8a74"), Palette.BRASS_DARK, Palette.TEAL, Palette.PLUM][MS.tier()]],
 		["Reputation", "%d · %s" % [GameState.reputation, GameState.reputation_title()], Palette.BRASS_DARK],
 		["Larkspur Set", "%d of 5" % ls, Palette.ROSE if ls < 5 else Palette.MONEY],
 	]
@@ -64,10 +74,10 @@ func _build() -> void:
 	btns.alignment = BoxContainer.ALIGNMENT_CENTER
 	btns.add_theme_constant_override("separation", 20)
 	body.add_child(btns)
-	var t := BrassButton.make("Title screen", "paper", 220)
-	t.pressed.connect(func(): close("title"))
-	btns.add_child(t)
 	if over:
+		var t := BrassButton.make("Title screen", "paper", 220)
+		t.pressed.connect(func(): close("title"))
+		btns.add_child(t)
 		# retry points from THIS run: the last morning, and the morning of the rent day you missed
 		# (the last morning alone can be a dead end if the arrears can't be earned in one day)
 		var rid := str(GameState.stats.get("run_id", ""))
@@ -110,7 +120,21 @@ func _build() -> void:
 			la.pressed.connect(func(): close("load_auto"))
 			btns.add_child(la)
 	else:
-		var k := BrassButton.make("Keep trading", "teal", 260)
+		# rw11: Continue (a free-play year on this save) or Start over (a new season)
+		var missing := 5 - GameState.larkspur_count()
+		var what := "Continue: this booth, a free-play year. Rent stays at %s a week" % Palette.money_str(GameState.rent_for_week(12))
+		if missing > 0:
+			what += ", the %d missing Larkspur piece%s %s still out there" % [missing, "" if missing == 1 else "s", "is" if missing == 1 else "are"]
+		what += ", and Founders' Day comes round again."
+		if late:
+			what = "The year goes on: the Nest, the regulars, the rent at %s, Founders' Day in its season." % Palette.money_str(GameState.rent_for_week(12))
+		var wl := para("[center][i]" + what + "  Start over: a new season from day one.[/i][/center]", 16, 680)
+		body.add_child(wl)
+		body.move_child(wl, btns.get_index())
+		var so := BrassButton.make("Start over", "paper", 220)
+		so.pressed.connect(func(): close("start_over"))
+		btns.add_child(so)
+		var k := BrassButton.make("Keep trading" if late else "Continue", "teal", 260)
 		k.pressed.connect(func(): close("continue"))
 		btns.add_child(k)
 
