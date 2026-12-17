@@ -5,6 +5,7 @@ extends Control
 ## and the tag hangs in the same footprint, so nothing ever reaches into a neighbour.
 
 const BL := preload("res://scenes/booth/booth_logic.gd")
+const SA := preload("res://scenes/booth/stock_age.gd")
 
 var slot := -1
 var uid := ""
@@ -18,6 +19,9 @@ var back_row := false
 var gaze := 0.0            # 0..1 a customer is looking at this
 var lifted := 0.0          # 0..1 picked up
 var sold := false
+## rw3: "new" (a NEW tag), "stale" (faded, dusty, a cobweb in the corner) or "" (stock_age.gd)
+var age_state := ""
+var _mark: Control
 var dim := false:
 	set(v):
 		dim = v
@@ -119,6 +123,22 @@ func setup(slot_i: int, it: Dictionary) -> void:
 	_pill.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_pill.draw.connect(_draw_margin)
 	add_child(_pill)
+	# rw3: fresh / stale look, drawn over the piece (under nothing else)
+	_mark = Control.new()
+	_mark.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_mark.size = size
+	_mark.draw.connect(_draw_age)
+	add_child(_mark)
+	move_child(_mark, art.get_index() + 1)
+	set_age_state(SA.state_of(it))
+
+func set_age_state(st: String) -> void:
+	age_state = st
+	if art:
+		# a stale piece looks tired: a touch faded and dusty
+		art.self_modulate = Color(0.86, 0.82, 0.76) if st == "stale" else Color.WHITE
+	if _mark:
+		_mark.queue_redraw()
 
 func _art_pos() -> Vector2:
 	return content.position - frac.position * art_size
@@ -183,6 +203,8 @@ func _draw() -> void:
 		_ellipse(Vector2(cx + 2, size.y - 1), Vector2(w * 0.34, 3.5), Color(sh, sh.a * 1.3))
 	if _pill:
 		_pill.queue_redraw()
+	if _mark and age_state != "":
+		_mark.queue_redraw()
 	if gaze > 0.01:
 		var c := content.get_center() - Vector2(0, lift)
 		var r := maxf(content.size.x, content.size.y) * 0.56 + sin(_t * 5.0) * 3.0
@@ -216,6 +238,74 @@ func _draw_margin() -> void:
 	_pill.draw_rect(r, Color(col, 0.95))
 	_pill.draw_rect(r, Color(Palette.PAPER_LIGHT, 0.85), false, 1.5)
 	_pill.draw_string(f, Vector2(r.position.x + 6, r.position.y + 15.5), txt, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Palette.PAPER_LIGHT)
+
+## rw3: a little NEW ribbon on a fresh piece's top corner; dust and a corner cobweb on a stale one.
+func _draw_age() -> void:
+	if age_state == "" or sold:
+		return
+	var lift := 26.0 * lifted
+	var c := content
+	c.position.y -= lift
+	# the corner away from the price tag
+	var left := tag_side == "r"
+	if age_state == "new":
+		var f: Font = Palette.font_ui_black
+		var txt := "NEW"
+		var fs := 14
+		var w := f.get_string_size(txt, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x + 14.0
+		var h := 20.0
+		var px := c.position.x - 4.0 if left else c.end.x - w + 4.0
+		px = clampf(px, 0.0, maxf(0.0, size.x - w))
+		var py := maxf(0.0, c.position.y - 6.0)
+		var rot := -0.14 if left else 0.14
+		var ctr := Vector2(px + w * 0.5, py + h * 0.5)
+		_mark.draw_set_transform(ctr, rot, Vector2.ONE)
+		var r := Rect2(-w * 0.5, -h * 0.5, w, h)
+		_mark.draw_rect(Rect2(r.position + Vector2(1.5, 2.5), r.size), Color(Palette.INK, 0.3))
+		_mark.draw_rect(r, Palette.TEAL)
+		_mark.draw_rect(r, Palette.PAPER_LIGHT, false, 1.5)
+		_mark.draw_string(f, Vector2(r.position.x + 7, 5.5), txt, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Palette.PAPER_LIGHT)
+		_mark.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+		return
+	# stale: a dusting along the top and a cobweb in the corner
+	var dust := Color(0.93, 0.9, 0.84, 0.75)
+	var seed_i := absi(uid.hash())
+	for k in 9:
+		var fx := float((seed_i >> (k * 3)) % 97) / 97.0
+		var p := Vector2(c.position.x + c.size.x * (0.12 + 0.76 * fx), c.position.y + 3.0 + float(k % 3) * 2.5)
+		_mark.draw_circle(p, 1.6 + float(k % 2) * 0.6, dust)
+	var corner := Vector2(c.position.x - 2.0, c.position.y - 4.0) if left else Vector2(c.end.x + 2.0, c.position.y - 4.0)
+	corner.x = clampf(corner.x, 1.0, size.x - 1.0)
+	corner.y = maxf(1.0, corner.y)
+	var sx := 1.0 if left else -1.0
+	var web := Color(0.96, 0.95, 0.92, 0.9)
+	var shadow := Color(Palette.INK, 0.35)
+	var rad := 30.0
+	var spokes: Array = []
+	for i in 5:
+		var a := (PI * 0.5) * float(i) / 4.0
+		spokes.append(Vector2(cos(a) * sx, sin(a)))
+	for pass_i in 2:
+		var col := shadow if pass_i == 0 else web
+		var off := Vector2(0.8, 1.2) if pass_i == 0 else Vector2.ZERO
+		var wdt := 2.2 if pass_i == 0 else 1.3
+		for d in spokes:
+			_mark.draw_line(corner + off, corner + off + d * rad, col, wdt, true)
+		for ring in [0.4, 0.7, 1.0]:
+			var pts := PackedVector2Array()
+			for d in spokes:
+				pts.append(corner + off + d * rad * ring)
+			# threads sag a little between spokes
+			var sag := PackedVector2Array()
+			for i in pts.size() - 1:
+				sag.append(pts[i])
+				sag.append((pts[i] + pts[i + 1]) * 0.5 - (pts[i] + pts[i + 1] - corner * 2.0).normalized() * 2.5 * ring)
+			sag.append(pts[pts.size() - 1])
+			_mark.draw_polyline(sag, col, wdt, true)
+	# a tiny spider, for character
+	var sp: Vector2 = corner + spokes[2] * rad * 0.82
+	_mark.draw_line(sp, corner + (spokes[2] as Vector2) * rad * 0.55, Color(Palette.INK, 0.6), 1.0, true)
+	_mark.draw_circle(sp, 2.6, Palette.INK)
 
 func _ellipse(c: Vector2, r: Vector2, col: Color) -> void:
 	var pts := PackedVector2Array()

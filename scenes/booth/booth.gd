@@ -24,6 +24,7 @@ const AppealTips := preload("res://scenes/booth/appeal_tips.gd")
 const PinCard := preload("res://scenes/booth/pin_card.gd")
 const Dress := preload("res://scenes/booth/booth_dressing.gd")
 const DM := preload("res://scenes/booth/dot_minder.gd")
+const SA := preload("res://scenes/booth/stock_age.gd")
 const DotLedger := preload("res://scenes/booth/dot_ledger.gd")
 const DotToggle := preload("res://scenes/booth/dot_toggle.gd")
 
@@ -171,6 +172,7 @@ func _build() -> void:
 	drawer.size = DRAWER_RECT.size
 	add_child(drawer)
 	drawer.fill_pressed.connect(fill_shelves)
+	drawer.rotate_pressed.connect(rotate_stale)
 	drawer.fill_pressed_filter_changed.connect(func(): drawer.fill_btn.disabled = _fillable().is_empty())
 	# bottom bar
 	bottom_bar = HBoxContainer.new()
@@ -255,6 +257,8 @@ func _draw_shift_progress() -> void:
 # refresh
 # =============================================================================================
 func _refresh_all(instant := false) -> void:
+	# rw3: what's just gone up is a new arrival; what's come down starts resting
+	DM.stamp_shelf(GameState.day)
 	for k in items:
 		items[k].queue_free()
 	items.clear()
@@ -318,6 +322,8 @@ func _fillable() -> Array:
 			continue
 		if int(it.get("condition", 100)) < StockDrawer.fill_min_condition():
 			continue
+		if SA.is_stale(it):
+			continue
 		if BL.best_free_slot(it) >= 0:
 			out.append(u)
 	return out
@@ -330,6 +336,7 @@ func fill_shelves() -> void:
 	var cand: Array = []
 	var held := BL.reserved_for_requests()
 	var n_held := 0
+	var n_resting := 0
 	for it in GameState.inventory:
 		var u := str(it.get("uid", ""))
 		if BL.slot_of(u) >= 0 or BL.is_listed(u) or BL.on_bench(u):
@@ -338,6 +345,10 @@ func fill_shelves() -> void:
 			n_held += 1
 			continue
 		if int(it.get("condition", 100)) < StockDrawer.fill_min_condition():
+			continue
+		# rw3: a stale piece just taken down to rest stays down (it would go back up stale)
+		if SA.is_stale(it):
+			n_resting += 1
 			continue
 		# the one-tap fill never puts Rosalind's Larkspur pieces (or other story keepsakes) up for sale;
 		# you can still shelve one by hand if you really mean to
@@ -360,7 +371,8 @@ func fill_shelves() -> void:
 			it.ask_price = BL.default_ask(it)
 		n += 1
 	if n == 0:
-		BL.note("Nothing in the stockroom fits the open spots." + (" (Pieces kept for requests stay put.)" if n_held > 0 else ""), "info")
+		BL.note("Nothing in the stockroom fits the open spots." + (" (Pieces kept for requests stay put.)" if n_held > 0 else "")
+			+ (" (Stale pieces are resting.)" if n_resting > 0 else ""), "info")
 		return
 	set_selected("")
 	_refresh_all()
@@ -370,6 +382,20 @@ func fill_shelves() -> void:
 	BL.note("Put out %d piece%s — tap any of them to adjust its tag." % [n, "" if n == 1 else "s"], "good", "sparkle")
 	if n_held > 0:
 		BL.note("Kept %d piece%s back for your regulars' requests." % [n_held, "" if n_held == 1 else "s"], "story", "note")
+
+## rw3: "Rest N stale": every piece that's sat a week or more comes down to the stockroom. Back up
+## after SA.REST_DAYS days it counts as a new arrival again; Fill the shelves leaves it be till then.
+func rotate_stale(from_tips := false) -> void:
+	if mode != "curate" or (_blocked() and not from_tips):
+		return
+	var n := SA.rotate_stale()
+	if n == 0:
+		return
+	set_selected("")
+	_refresh_all()
+	PSfx.play("page")
+	BL.note("%s resting in the stockroom. Put back out in %d days, %s count as new arrivals." % [
+		"1 stale piece is" if n == 1 else "%d stale pieces are" % n, SA.REST_DAYS, "it'll" if n == 1 else "they'll"], "good", "sparkle", 4.0)
 
 func _free_slot_for(it: Dictionary) -> int:
 	return BL.best_free_slot(it)
@@ -794,9 +820,13 @@ func open_price(uid: String) -> void:
 	set_selected("")
 	var shown := BL.slot_of(uid) >= 0
 	var can := _free_slot_for(it) >= 0 and not BL.is_listed(uid) and not BL.on_bench(uid)
+	var old_ask := BL.ask_of(it)
 	var res: Dictionary = await PriceSheet.open(it, shown, can)
 	if int(res.get("price", -1)) > 0:
 		it.ask_price = int(res.get("price", 0))
+		# rw3: a real mark-down on a stale piece freshens it up for another week
+		if shown and SA.note_price_change(it, old_ask, int(it.ask_price)):
+			BL.note("Reduced! %s won't count as stale for another week." % ItemDB.display_name(it), "good", "tag")
 	match str(res.get("action", "")):
 		"take_down":
 			take_down(uid)
@@ -809,6 +839,7 @@ func open_price(uid: String) -> void:
 	var s := BL.slot_of(uid)
 	if items.has(s):
 		items[s].refresh_price()
+		items[s].set_age_state(SA.state_of(it))
 	appeal_card.refresh()
 	_dress_refresh()
 	drawer.refresh()
@@ -817,8 +848,11 @@ func _show_appeal_tips() -> void:
 	if _blocked() and mode == "curate":
 		return
 	var m := AppealTips.new()
+	m.allow_rotate = mode == "curate"
 	PModal.root_add(m)
-	await m.closed
+	var res = await m.closed
+	if typeof(res) == TYPE_STRING and res == "rotate":
+		rotate_stale(true)
 
 # =============================================================================================
 # boards & phone
@@ -1137,6 +1171,7 @@ func _vn(cid: String, text: String, expr: String) -> void:
 func _visit(cid: String) -> void:
 	var st := BL.cstate(cid)
 	st.visits = int(st.visits) + 1
+	var prev_visit := int(st.get("last_visit", -1))
 	st["last_visit"] = GameState.day
 	(report.visitors as Array).append(cid)
 	_refresh_shift_bar()
@@ -1144,6 +1179,14 @@ func _visit(cid: String) -> void:
 	await get_tree().create_timer(0.3).timeout
 	VN.begin()
 	await _vn(cid, BL.line(cid, "greet", rng), "smile")
+	# rw3: a returning browser notices what's new, and what's still sitting there
+	var rk := SA.remark(cid, prev_visit)
+	if not rk.is_empty():
+		var rit: Dictionary = GameState.get_item(str(rk[1]))
+		var words := BL.item_words(str(rit.get("id", "")))
+		var rl: Array = BL.lines_for(cid, str(rk[0]))
+		if not rl.is_empty():
+			await _vn(cid, BL.fill(str(rl[absi(("%s%d" % [cid, GameState.day]).hash()) % rl.size()]), words), "smile" if str(rk[0]) == "new_seen" else "thinking")
 	# 1) a regular's request we can fill?
 	var req = st.get("request", null)
 	if typeof(req) == TYPE_DICTIONARY and not req.is_empty():

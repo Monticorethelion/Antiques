@@ -272,6 +272,10 @@ const GENERIC_LINES := {
 	"set_done": ["Together at last. You've no idea how long I've looked."],
 	"set_wait": ["I understand. Do think about it."],
 	"new_regular": ["You know, I think this is my new favourite booth. I'll be back."],
+	"stale_seen": ["Still got {the_item}, I see.", "Ah, {the_item}. We're old friends by now.",
+		"{The_item}'s still here? I'd have thought somebody snapped it up."],
+	"new_seen": ["Oh, {the_item} is new since I was in!", "New arrivals! I don't remember {the_item}.",
+		"Something new. {The_item} wasn't here last time, was it?"],
 }
 
 ## Ensures and returns GameState.customers[cid] with the shared shape.
@@ -508,7 +512,8 @@ static func appeal() -> Dictionary:
 	var slots := maxi(1, capacity())
 	parts.stocked = clampf(float(n) / float(slots), 0.0, 1.0)
 	if n == 0:
-		return {"score": 0, "parts": parts, "tips": ["Your shelves are empty — drag pieces from the stockroom onto them."], "n": 0}
+		return {"score": 0, "parts": parts, "tips": ["Your shelves are empty — drag pieces from the stockroom onto them."], "n": 0,
+			"fresh": {"n": 0, "fresh": 0, "stale": 0, "fresh_uids": [], "stale_uids": [], "bonus": 0, "penalty": 0}}
 	var cats := {}
 	var clean := 0.0
 	var cond := 0.0
@@ -577,6 +582,9 @@ static func appeal() -> Dictionary:
 	var deco := GameState.bonus("booth_appeal")
 	if deco > 0.0:
 		score = minf(100.0, score + deco)
+	# rw3: new arrivals give the booth a lift, stock that's sat a week or more drags it down
+	var fr: Dictionary = stock_age().summary()
+	score = clampf(score + float(fr.bonus) - float(fr.penalty), 0.0, 100.0)
 	if parts.stocked < 0.6:
 		tips.append("Fill more of your shelves — a full booth draws people in.")
 	if parts.clean < 0.7 and worst_dirty != "":
@@ -589,7 +597,21 @@ static func appeal() -> Dictionary:
 		tips.append("Put matching set pieces side by side on one shelf.")
 	if parts.condition < 0.6:
 		tips.append("Damaged pieces drag the display down — repair the worst.")
-	return {"score": int(round(score)), "parts": parts, "tips": tips, "n": n}
+	if int(fr.stale) > 0:
+		var one := int(fr.stale) == 1
+		var who := ("The %s has" % str(ItemDB.get_def(str(GameState.get_item(str(fr.stale_uids[0])).get("id", ""))).get("name", "piece"))) if one else ("%d pieces have" % int(fr.stale))
+		var pr := "it" if one else "them"
+		tips.append("%s sat a week or more. Mark %s down, list %s, or rest %s a few days." % [who, pr, pr, pr])
+	elif int(fr.fresh) == 0 and n >= 4:
+		tips.append("Nothing new on the shelves lately. A few new arrivals get people talking.")
+	return {"score": int(round(score)), "parts": parts, "tips": tips, "n": n, "fresh": fr}
+
+## rw3: fresh and stale stock (stock_age.gd), loaded lazily (it preloads this script).
+static var _sa_script: GDScript
+static func stock_age() -> GDScript:
+	if _sa_script == null:
+		_sa_script = load("res://scenes/booth/stock_age.gd")
+	return _sa_script
 
 static func appeal_word(score: int) -> String:
 	if score >= 85:
@@ -734,7 +756,8 @@ static func pick_item(cid: String, rng: RandomNumberGenerator, appeal_score: int
 		var it: Dictionary = GameState.get_item(u)
 		var val := valuation(cid, it, appeal_score)
 		var ask := float(ask_of(it))
-		var w: float = val.interest
+		# rw3: a new arrival catches the eye (a regular's most of all); a stale piece gets passed over
+		var w: float = val.interest * float(stock_age().eye(it, bool(cstate(cid).get("regular", false))))
 		var ratio := ask / float(maxi(1, val.max))
 		if ratio > 1.9:
 			w *= 0.15
@@ -930,6 +953,8 @@ static func base_visitors(appeal_score: int) -> float:
 		n += 0.5
 	if n > REACH_KNEE:
 		n = REACH_KNEE + (n - REACH_KNEE) * REACH_SLOPE
+	# rw3: "New arrivals!" gets about town
+	n += float(stock_age().buzz_visitors())
 	return n
 
 ## Expected browsers for a shift [start, end) on day `d` (no dice), from the crowd left at `start`.
