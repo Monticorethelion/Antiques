@@ -801,8 +801,12 @@ func start_shift(visitors: Array = []) -> void:
 	_shift_start = GameState.minute
 	_shift_end = mini(GameState.minute + BL.SHIFT_MINUTES, GameState.DAY_END)
 	var ap: int = BL.appeal().score
+	# how busy the mall is right now (rw1): said before the visitors are booked against the day
+	var crowd: Array = BL.crowd_note(_shift_start, _shift_end)
 	if visitors.is_empty():
 		visitors = BL.shift_visitors(rng, ap)
+	if str(crowd[0]) != "":
+		BL.note(str(crowd[0]), str(crowd[1]), "clock", 3.4)
 	report = {"start": _shift_start, "end": _shift_end, "sales": [], "visitors": [], "new_regulars": [],
 		"requests": [], "fulfilled": [], "money0": GameState.money, "appeal": ap, "walkouts": 0, "day": GameState.day}
 	_update_badges()

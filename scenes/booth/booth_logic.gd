@@ -763,26 +763,137 @@ static func pick_item(cid: String, rng: RandomNumberGenerator, appeal_score: int
 	return str(best[-1][0])
 
 # =============================================================================================
+# Foot traffic (rw1): busy and quiet hours, and a town that only has so many browsers a day.
+# The one place the mall's crowd curve lives: the booth shift, the hub planner's chart and
+# (step 2) Dot minding the booth all read it from here.
+# =============================================================================================
+## Relative foot traffic through the mall for each hour of the day (index = hour, 1.0 = an ordinary
+## hour). Weekdays: lunch (11-2) and after-work (5-7) rushes, slow mornings and mid-afternoons, a
+## quiet last hour. Weekends: busier all day, one long midday swell.
+const TRAFFIC_WEEKDAY := [0, 0, 0, 0, 0, 0, 0.25, 0.3, 0.4, 0.55, 0.8, 1.45, 1.8, 1.55, 0.7, 0.5, 0.6, 1.45, 1.75, 1.0, 0.45, 0, 0, 0]
+const TRAFFIC_WEEKEND := [0, 0, 0, 0, 0, 0, 0.3, 0.4, 0.6, 0.95, 1.4, 1.75, 2.0, 1.9, 1.5, 1.15, 1.05, 1.3, 1.4, 0.95, 0.5, 0, 0, 0]
+## Rush labels for the planner chart: [first hour, last hour, text].
+const RUSHES_WEEKDAY := [[11, 13, "Lunch rush"], [17, 18, "After work"]]
+const RUSHES_WEEKEND := [[11, 14, "Weekend crowd"]]
+## How fast the day's browsers get used up: each traffic-hour your booth has already drawn today
+## thins the next shift's crowd (see crowd_left). One well-timed shift barely dents it; a third
+## shift on the same day meets mostly people who've already been round.
+const FATIGUE_K := 0.018
+const FATIGUE_FLOOR := 0.3
+## A visitor already seen today is this much less likely to wander back in.
+const SEEN_TODAY_W := 0.3
+
+static func is_weekend(d: int) -> bool:
+	return Palette.weekday_short(d) in ["Sat", "Sun"]
+
+## Traffic for each hour of day `d` (index = hour).
+static func traffic_curve(d: int) -> Array:
+	return TRAFFIC_WEEKEND if is_weekend(d) else TRAFFIC_WEEKDAY
+
+static func traffic_rushes(d: int) -> Array:
+	return RUSHES_WEEKEND if is_weekend(d) else RUSHES_WEEKDAY
+
+## Traffic at minute-of-day `m` on day `d` (step per hour).
+static func traffic_at(d: int, m: int) -> float:
+	var c := traffic_curve(d)
+	return float(c[clampi(m / 60, 0, 23)])
+
+## Average traffic over [start, end) minutes on day `d` (time-weighted). 0 for an empty window.
+static func window_traffic(d: int, start: int, end: int) -> float:
+	if end <= start:
+		return 0.0
+	var c := traffic_curve(d)
+	var tot := 0.0
+	var m := start
+	while m < end:
+		var nxt := mini(end, (m / 60 + 1) * 60)
+		tot += float(c[clampi(m / 60, 0, 23)]) * float(nxt - m)
+		m = nxt
+	return tot / float(end - start)
+
+## Today's draw so far ({day, used, shifts, seen}); a stale day reads as a fresh one.
+static func traffic_today(d: int = -1) -> Dictionary:
+	if d < 0:
+		d = GameState.day
+	var ft: Dictionary = GameState.foot_traffic
+	if int(ft.get("day", -1)) != d:
+		return {"day": d, "used": 0.0, "shifts": 0, "seen": []}
+	return ft
+
+## Share of the day's browsers still around (1.0 = fresh morning, down to FATIGUE_FLOOR).
+static func crowd_left(d: int = -1) -> float:
+	var used := float(traffic_today(d).get("used", 0.0))
+	return clampf(1.0 - FATIGUE_K * used * used, FATIGUE_FLOOR, 1.0)
+
+## Books a stretch of selling [start, end) on day `d` against the day's crowd, plus who came in.
+static func record_shift(d: int, start: int, end: int, cids: Array) -> void:
+	var t := traffic_today(d).duplicate(true)
+	t["day"] = d
+	t["used"] = float(t.get("used", 0.0)) + window_traffic(d, start, end) * float(maxi(0, end - start)) / 60.0
+	t["shifts"] = int(t.get("shifts", 0)) + 1
+	var seen: Array = t.get("seen", [])
+	for c in cids:
+		if not seen.has(str(c)):
+			seen.append(str(c))
+	t["seen"] = seen
+	GameState.foot_traffic = t
+
+## The booth's own pull before the hour is counted: appeal, a known name, a full booth, decor.
+static func base_visitors(appeal_score: int) -> float:
+	# a well-dressed, well-stocked booth with a good name draws a crowd; word gets round
+	var n := 3.0 + float(appeal_score / 25) + float(GameState.reputation / 18)
+	if booth_uids().size() >= 14:
+		n += 1.0
+	if GameState.bonus("booth_appeal") >= 6.0:
+		n += 0.5
+	return n
+
+## Expected browsers for a shift [start, end) today, with the crowd left (no dice). A two-hour shift at
+## an ordinary hour draws base_visitors; the rushes about 1.6x that, the quiet hours half or less.
+static func expected_visitors(appeal_score: int, start: int, end: int, d: int = -1) -> float:
+	if d < 0:
+		d = GameState.day
+	var hours := float(maxi(0, end - start)) / float(SHIFT_MINUTES)
+	return base_visitors(appeal_score) * window_traffic(d, start, end) * hours * crowd_left(d)
+
+## A plain-English word on the crowd for a shift [start, end) today: [text, kind] for a booth note
+## ("" when it's an ordinary hour).
+static func crowd_note(start: int, end: int, d: int = -1) -> Array:
+	if d < 0:
+		d = GameState.day
+	var t := window_traffic(d, start, end)
+	var left := crowd_left(d)
+	if left < 0.6:
+		return ["Most of today's browsers have been round already. Thin crowd.", "bad"]
+	if t >= 1.35:
+		return ["Busy hour: the mall's filling up!" if left > 0.85 else "Busy hour, though plenty have looked already.", "good"]
+	if t < 0.75:
+		return ["Quiet hour: only a few browsers about.", "bad"]
+	return ["", ""]
+
+# =============================================================================================
 # Shift: who comes in
 # =============================================================================================
-static func shift_visitors(rng: RandomNumberGenerator, appeal_score: int) -> Array:
-	# a well-dressed, well-stocked booth with a good name draws a busy crowd (3..8 a shift)
-	# word gets round: reputation brings more people in (3-4 visitors on day one, 8-9 for a known booth)
-	var n := 3 + int(appeal_score / 25) + int(GameState.reputation / 18)
-	n += rng.randi_range(-1, 1)
-	if booth_uids().size() >= 14:
-		n += 1
-	if GameState.bonus("booth_appeal") >= 6.0 and rng.randf() < 0.5:
-		n += 1
-	if Palette.weekday_short(GameState.day) in ["Sat", "Sun"]:
-		n += 1
-	n = clampi(n, 3, 9)
+## Who browses the booth on a shift starting now (to SHIFT_MINUTES later, or closing). The count
+## follows the hour (traffic_at) and what's left of today's crowd; `record` books the shift against
+## the day (pass false for a what-if).
+static func shift_visitors(rng: RandomNumberGenerator, appeal_score: int, record: bool = true) -> Array:
+	var d := GameState.day
+	var start := GameState.minute
+	var end := mini(start + SHIFT_MINUTES, GameState.DAY_END)
+	var expect := expected_visitors(appeal_score, start, maxi(end, start + 30), d)
+	var n := int(round(expect * rng.randf_range(0.85, 1.15))) + rng.randi_range(-1, 1)
+	n = clampi(n, 1, 12)
+	if d == 1 and int(traffic_today(d).get("shifts", 0)) == 0:
+		# opening day: Dot has told her regulars, whatever the hour
+		n = maxi(n, 3)
+	var seen_today: Array = traffic_today(d).get("seen", [])
 	var pool: Array = []
 	for cid in defs():
 		if available(str(cid)):
 			pool.append(cid)
 	# walk-ins (#29): a few strangers drift in each shift; more on weekends
-	var walk_w := 0.35 if not (Palette.weekday_short(GameState.day) in ["Sat", "Sun"]) else 0.5
+	var walk_w := 0.5 if is_weekend(d) else 0.35
 	pool.append_array(walkin_ids())
 	# a complete set on show is talked about: the collectors who want it come running
 	var whole := whole_sets_shown()
@@ -802,6 +913,9 @@ static func shift_visitors(rng: RandomNumberGenerator, appeal_score: int) -> Arr
 				w = walk_w
 			if bool(st.regular):
 				w *= 1.7
+			if seen_today.has(str(cid)):
+				# they've had a look round already today
+				w *= SEEN_TODAY_W
 			var req = st.get("request", null)
 			if typeof(req) == TYPE_DICTIONARY and not req.is_empty():
 				w *= 1.5
@@ -824,6 +938,8 @@ static func shift_visitors(rng: RandomNumberGenerator, appeal_score: int) -> Arr
 				break
 		if out.size() <= k:
 			out.append(ws[-1][0])
+	if record:
+		record_shift(d, start, end, out)
 	return out
 
 # =============================================================================================

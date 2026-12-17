@@ -120,8 +120,10 @@ func run() -> void:
 	var gone := BL.expire_requests()
 	eq(gone.size(), 1, "expired request cleared")
 	# --- visitors ---------------------------------------------------------------------------------
+	# rw1: the count follows the hour and today's crowd (BL.expected_visitors), 1..12
+	var expect := BL.expected_visitors(70, GameState.minute, GameState.minute + BL.SHIFT_MINUTES)
 	var vis := BL.shift_visitors(r, 70)
-	check(vis.size() >= 2 and vis.size() <= 6, "2..6 visitors (%d)" % vis.size())
+	check(vis.size() >= 1 and vis.size() <= 12 and absf(vis.size() - expect) <= 3.0, "visitors near the expected %.1f (%d)" % [expect, vis.size()])
 	# --- collector complete set -----------------------------------------------------------------
 	GameState.booth.fill("")
 	var i := 0
