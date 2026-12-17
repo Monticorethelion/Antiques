@@ -1,0 +1,12 @@
+# rw9: Dot points out Vivian's window creamer: a gift-shop copy with Agnes's name on the card. Opens the
+# "prove it" way back (with appraisal evidence: any Larkspur piece under your loupe).
+label start
+bg mall_interior 0.9
+show dot thinking center
+dot: Walked past Thorne Fine Antiques last night. She's got a Larkspur creamer under glass in the window. Little card beside it. *Painted by Agnes Thorne, 1927.*
+dot[annoyed]: Kiddo, it isn't. Two violets to a spike, and the mark's printed on, not pressed in. Gift shop. Nineteen-eighty-something.
+dot[worried]: She's had it in that window for years. I doubt anybody's had the nerve to tell her.
+dot: If you've had real Larkspur under the loupe, you'll know what you're looking at. If you haven't, put a piece under it first. Then go and have a quiet word.
+dot[smile]: Quiet, mind. That woman's a pain in the neck, but she loves her grandmother. Don't make a show of it.
+call rw9 window_hint
+end

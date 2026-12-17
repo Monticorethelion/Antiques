@@ -4,7 +4,8 @@ extends CanvasLayer
 ## (item, condition, reward, deadline, set maths) so the customers never have to read them out.
 ##   var c := PinCard.show_card(self, {...}); ... ; c.dismiss()
 ## spec keys: cid, header, ids:Array (item art), title, lines:Array[String] (handwritten),
-##   money:int, money_label:String, foot:String, foot_bad:bool
+##   money:int, money_label:String, foot:String, foot_bad:bool,
+##   center:bool (rw9: pinned mid-screen between two people at the far sides, and left there)
 
 const BL := preload("res://scenes/booth/booth_logic.gd")
 
@@ -23,8 +24,11 @@ func _ready() -> void:
 	for id in spec.get("ids", []):
 		_tex.append(ItemDB.thumb(str(id), 128))
 	_card = Control.new()
-	_card.size = Vector2(262, 360)
+	# taller for more than two handwritten lines (rw9: the wager's figures, stake and a caught copy)
+	_card.size = Vector2(262, 360 + 24.0 * maxi(0, (spec.get("lines", []) as Array).size() - 2))
 	_card.position = Vector2(992, 150)
+	if bool(spec.get("center", false)):
+		_card.position.x = get_viewport().get_visible_rect().size.x * 0.5 - _card.size.x * 0.5
 	_card.pivot_offset = Vector2(131, 0)
 	_card.rotation = 0.03
 	_card.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -44,7 +48,7 @@ const TOP_MARGIN := 84.0   # clear of the booth's top bar
 ## Tracker #16: the card used to sit on top of the docked choice buttons. Once the choices are up,
 ## shrink the card into the space above them, right-aligned with the column.
 func _process(_d: float) -> void:
-	if not _settled or _card == null:
+	if not _settled or _card == null or bool(spec.get("center", false)):
 		return
 	var ch = VN.get("_choice")
 	if ch == null or not ch.visible or (ch._cards as Array).is_empty():

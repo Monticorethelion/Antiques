@@ -1,0 +1,11 @@
+# rw9: the hunt's last fallback: Marisol drops Agnes Thorne's sketchbook at the mall (always findable;
+# the box's $25 is owed if you're short, never free).
+label start
+bg mall_interior 0.8
+show marisol smile center
+marisol: Hon! I've been driving this around in my van for a month. Ruth Bellweather's box, from the sewing room.
+marisol[thinking]: A little green sketchbook. Initials inside the cover: A.T., 1927. June said you'd want it, and June is never wrong. Don't tell her I said so.
+marisol[smile]: The family said give it to whoever would look after it. That's you. The box was twenty-five. The twenty-five can wait till you're flush.
+call rw9 sk_give 25
+"Agnes Thorne's sketchbook: pencil cake stands from 1927, violets always in threes, and near the back, dated 1945, a girl at a basin."
+end

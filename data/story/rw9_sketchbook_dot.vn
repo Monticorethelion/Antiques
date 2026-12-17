@@ -1,0 +1,30 @@
+# rw9 (rework step 9): Vivian holds a Larkspur piece now. Dot knows what she'd trade for, and it isn't money.
+# Starts the side hunt for Agnes Thorne's sketchbook (autoload/vivian_hunt.gd; flags.sk_stage 1).
+label start
+bg mall_interior 0.9
+show dot thinking center
+"Dot is polishing the brass doorknob she polished yesterday. That means she's thinking."
+dot: Kiddo. Vivian Thorne has one of Rosalind's pieces now. You'll want it back, and she'll want you to pay through the nose for it.
+dot[smile]: Money's not the only thing Vivian wants, mind. Never has been.
+dot: Her grandmother painted for the Larkspur works. Agnes Thorne. Every violet on that set came off Agnes's brush.
+dot[thinking]: Agnes kept sketchbooks. Little green cloth ones, pencil and watercolour. Rosalind saw one once, years back, and never stopped talking about it.
+dot: Not Larkspur, you understand. Paper. But it's Agnes's hand. Vivian would trade her pearls for it. Possibly even her car.
+# staged: keeps the face clear of the choice menu
+show dot farleft
+choice "Dot sets the doorknob down."
+  "Where would a sketchbook like that be?" -> where
+  "What's wrong with her car?" -> car
+label car
+show dot center
+if flag:beat_ch2_end -> car_known
+dot[annoyed]: Never you mind her car. Some things I'll tell you when I've had more coffee. A lot more.
+jump where
+label car_known
+dot[annoyed]: You know whose it was. Karl's. She parks it outside my front window on Sundays and sits in it reading the paper.
+dot[thinking]: I'd say she does it on purpose. Vivian doesn't need a purpose to be a pain in the neck.
+label where
+show dot center
+dot[thinking]: If anyone knows where Agnes Thorne lodged when she painted for the works, it's June Albright. She keeps the old boarding-house rolls in her head.
+dot[smile]: I'll put a word in. Expect a note. June writes notes the way other people write ransom demands.
+call rw9 sk_stage 1
+end

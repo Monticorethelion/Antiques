@@ -2150,6 +2150,29 @@
    "workshop_minutes": 180,
    "material": "paper",
    "added": 2
+  },
+  "agnes_sketchbook": {
+   "id": "agnes_sketchbook",
+   "name": "Agnes Thorne's Sketchbook",
+   "category": "books_paper",
+   "subcategory": "sketchbook",
+   "era": "1920s",
+   "maker": "Agnes Thorne",
+   "base_value": 140,
+   "rarity": 4,
+   "size": "s",
+   "tells": [
+    "Pencil studies of the Larkspur shapes, with notes on the glaze",
+    "Watercolour violets, always in threes",
+    "Initialled A.T. inside the cover, dated 1927"
+   ],
+   "repro_chance": 0.0,
+   "flavour": "Every larkspur in the set started here, on paper, in pencil.",
+   "workshop_minutes": 60,
+   "material": "paper",
+   "added": 9,
+   "loot": false,
+   "keepsake": true
   }
  }
 }

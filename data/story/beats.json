@@ -209,6 +209,38 @@
    "until": 99,
    "if": "flag:has_lantern_cipher && flag:has_lantern_minutes && flag:lantern_met",
    "teaser": "The cipher wheel fits the minute book's clasp"
+  },
+  {
+   "id": "rw9_sketchbook_dot",
+   "script": "rw9_sketchbook_dot",
+   "day": 10,
+   "until": 999,
+   "if": "flag:sk_dot_due",
+   "teaser": "Dot wants to talk about Vivian's grandmother"
+  },
+  {
+   "id": "rw9_sketchbook_june",
+   "script": "rw9_sketchbook_june",
+   "day": 10,
+   "until": 999,
+   "if": "flag:sk_june_due",
+   "teaser": "A note from June, in fountain pen"
+  },
+  {
+   "id": "rw9_dot_window",
+   "script": "rw9_dot_window",
+   "day": 10,
+   "until": 999,
+   "if": "flag:lk_window_due",
+   "teaser": "Dot walked past Thorne Fine Antiques last night"
+  },
+  {
+   "id": "rw9_sketchbook_drop",
+   "script": "rw9_sketchbook_drop",
+   "day": 10,
+   "until": 999,
+   "if": "flag:sk_drop_due",
+   "teaser": "Marisol's van is outside the mall"
   }
  ]
 }

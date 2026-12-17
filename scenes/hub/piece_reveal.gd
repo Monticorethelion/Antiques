@@ -1,7 +1,7 @@
 extends CanvasLayer
 ## Story close-ups (P8): a full-screen "CG" for the season's key objects, drawn over the VN stage.
 ## A warm spotlight on velvet, the piece (or the crate lid) large, a title, and a handwritten card.
-##   await PieceReveal.present("vase")        # also: "sugar_bowl", "crate_lid", "creamer", "set"
+##   await PieceReveal.present("vase")        # also: "sugar_bowl", "crate_lid", "creamer", "set", "sketchbook"
 ## From .vn scripts: `call show_piece <kind>` (GameState opens it; the VN line underneath waits for it).
 
 signal closed
@@ -14,11 +14,15 @@ const KINDS := {
 		"sub": "Grey pine, nail holes, thirty years of garage dust.",
 		"note": "Kessler... like Dot?\nPellerin Storage receipts.\nUnit 31C. Every month.\nThirty years."},
 	"creamer": {"items": ["larkspur_creamer"], "cap": "THE REYES FAMILY CHINA CABINET", "title": "Larkspur 'Falls' Creamer",
-		"sub": "Given to a fourteen-year-old girl for washing brushes all summer, 1927.",
+		"sub": "Given to a fourteen-year-old girl for washing brushes all summer, 1945.",
 		"note": "\"For when it's needed.\"\n— Abuela Reyes"},
 	"vase": {"items": ["larkspur_vase"], "cap": "UNIT 31C · THE L.P.W. CRATE", "title": "Larkspur Iris-Neck Vase",
 		"sub": "Under thirty years of newspaper. Not a chip on it.",
 		"note": "FOR DOT.\nI WAS ALWAYS GOING\nTO GIVE IT BACK.\n— K."},
+	# rw9: the side hunt's find (data/story/rw9_sketchbook.vn) and the trade (rw9_vivian.vn)
+	"sketchbook": {"items": ["agnes_sketchbook"], "cap": "RUTH BELLWEATHER'S SEWING ROOM", "title": "Agnes Thorne's Sketchbook",
+		"sub": "Pencil and watercolour, 1927 to 1945. The Larkspur shapes, a girl at a basin, violets in threes.",
+		"note": "Inside the cover:\nA.T. 1927\nLast page: 1945", "note_pos": Vector2(706, 236), "note_w": 200.0},
 	"set": {"items": ["larkspur_teapot", "larkspur_creamer", "larkspur_sugar_bowl", "larkspur_cake_stand", "larkspur_vase"],
 		"cap": "ONE TABLE · FIRST TIME IN NINETY-SIX YEARS", "title": "The Larkspur Set",
 		"sub": "Teapot, creamer, sugar bowl, cake stand, vase. Painted by Agnes Thorne.",
@@ -112,14 +116,14 @@ func _ready() -> void:
 		note.pin = true
 		note.padding = 22
 		note.seed = 31
-		note.position = Vector2(930, 170)
-		note.custom_minimum_size = Vector2(290, 0)
-		note.rotation = 0.05
+		note.position = d.get("note_pos", Vector2(930, 170))
+		note.custom_minimum_size = Vector2(float(d.get("note_w", 290.0)), 0)
+		note.rotation = 0.05 if not d.has("note_pos") else 0.08
 		_root.add_child(note)
 		var nl := Label.new()
 		nl.text = str(d.note)
 		nl.add_theme_font_override("font", Palette.font_hand)
-		nl.add_theme_font_size_override("font_size", 30 if kind == "vase" else 26)
+		nl.add_theme_font_size_override("font_size", 30 if kind == "vase" else (22 if d.has("note_w") else 26))
 		nl.add_theme_color_override("font_color", Color("#2c2a3a") if kind == "vase" else Color("#3a2c22"))
 		note.add_child(nl)
 	var pill := Palette.label("Tap to continue", Palette.font_ui_bold, 16, Color(Palette.PAPER, 0.7))

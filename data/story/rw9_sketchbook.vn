@@ -1,0 +1,35 @@
+# rw9: finding Agnes Thorne's sketchbook at Marisol's estate sale (estate.gd intro, vivian_hunt.gd estate_find).
+#   find_bellweather: the Bellweather cottage's sale ; find_kept: any sale, once Marisol has kept it back
+#   (you turned the box down, or it's been three weeks). Dated A.T. 1927 inside the cover, used into the
+#   1940s: Inés Reyes (1931-2025) is on a late page, at fourteen, in 1945.
+label find_bellweather
+show marisol thinking center
+marisol: Hon, before you go in. Ruth's sewing room. There's a box of her mother's things nobody's labelled. June phoned me about it. Very mysterious.
+"In the box, under a bolt of grey wool: a little green cloth sketchbook, its elastic band gone slack."
+"Inside the cover, in faded pencil: A.T. 1927. The last pages are dated in the forties."
+call show_piece sketchbook
+show marisol surprised center close
+marisol[surprised]: Oh. Oh, hon. Is that...
+show marisol thinking farleft normal
+choice "Marisol's tag on the box says $25, for everything in it."
+  "Twenty-five for the box. I'll take it." -> buy
+  "Not today." -> leave
+label buy
+show marisol smile center
+call rw9 sk_give 25
+marisol[smile]: Agnes Thorne. My abuela washed her brushes at the works, you know. Inés. After the war, at fourteen.
+marisol: Look after it. Or give it to someone who will.
+end
+label leave
+show marisol worried center
+call rw9 sk_keep
+marisol[worried]: Then I'll keep it back for you. It'll be in the van at my next sale, whoever's house it is. The church rummage gets everything in the end. Not this, though.
+end
+label find_kept
+show marisol smile center
+marisol: Hon! I kept something back for you. From the Bellweather cottage. June said you'd come for it eventually.
+"A little green cloth sketchbook. A.T. 1927, inside the cover. Violets in threes on every other page."
+marisol[thinking]: The family priced the box at twenty-five. Pay me now, or next time if you're short. I trust you.
+call rw9 sk_give 25
+marisol[smile]: My abuela's in there, you know. Near the back. A girl at a basin, washing brushes, and 1945 in the corner. She'd have been fourteen. I cried in the van. Don't tell anyone.
+end

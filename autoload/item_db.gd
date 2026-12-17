@@ -213,7 +213,8 @@ func size_label(s: String) -> String:
 func ids_in_category(cat: String) -> Array:
 	var out: Array = []
 	for id in defs:
-		if defs[id].get("category", "") == cat:
+		# rw9: story-only finds (loot false) aren't category stock: no requests, no misdescribed listings
+		if defs[id].get("category", "") == cat and defs[id].get("loot", true) != false:
 			out.append(id)
 	return out
 
@@ -455,6 +456,9 @@ func _candidates(source: String, filters: Dictionary) -> Array:
 		if not only.is_empty() and not only.has(id):
 			continue
 		if excl.has(id):
+			continue
+		# rw9: story-only finds (Agnes Thorne's sketchbook) never come out of a loot table
+		if d.get("loot", true) == false and not only.has(id):
 			continue
 		if cats != null:
 			if cats is String and d.category != cats:

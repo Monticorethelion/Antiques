@@ -217,7 +217,8 @@ func guarantee() -> void:
 				continue
 			for r in rs:
 				var p := int(r.price)
-				if str(r.kind) != "promised" and (p <= 0 or p > LC.ceiling(id)):
+				# rw9: the cashless ways back (trade / wager / proof / partner) cost nothing by design
+				if not str(r.kind) in ["promised", "trade", "wager", "proof", "partner"] and (p <= 0 or p > LC.ceiling(id)):
 					bad_days += 1
 					printerr("%s day %d: price %d (ceiling %d)" % [l[0], d, p, LC.ceiling(id)])
 				if LC.ceiling(id) == int(LC.CEIL[id]):
@@ -471,7 +472,9 @@ func morning_news() -> void:
 	var at := int(LK.entry("larkspur_creamer").next_at)
 	check(at >= 30 and at <= 36, "Mabel keeps it 10-16 days (moves day %d)" % at)
 	eq(LC.clock_word("larkspur_creamer"), "a couple of weeks yet", "the clock right after the sale")
-	check(str(LC.notebook_lines("larkspur_creamer")[0]).contains("couple of weeks"), "the notebook carries the clock (%s)" % LC.notebook_lines("larkspur_creamer")[0])
+	# rw9: when Vivian's racing you to it, the clock is her countdown
+	var cl0 := str(LC.notebook_lines("larkspur_creamer")[0])
+	check(cl0.contains("couple of weeks") or (cl0.contains("Vivian's been asking") and cl0.contains("days")), "the notebook carries the clock (%s)" % cl0)
 	var warned := 0
 	var moved := 0
 	var lines: Array = []
@@ -666,6 +669,7 @@ func vivian_table() -> void:
 	GameState.day += 7
 	check(LC.vivian_table_due(), "next week again")
 	GameState.money = 100
+	GameState.flags["v9_wager_week"] = LC.week()   # rw9: this week's wager already played (no cashless way open)
 	check(not LC.vivian_table_due(), "nothing in reach: no table")
 	eq(str(LC.route("larkspur_vase").label).contains("once a week"), true, "the notebook says where and how often")
 

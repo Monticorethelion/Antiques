@@ -780,6 +780,11 @@ func place(uid: String, s: int) -> bool:
 		BL.note("%s is still on the workshop bench." % ItemDB.display_name(it), "bad")
 		PSfx.play("error")
 		return false
+	if GameState.is_keepsake(it):
+		# rw9: Agnes Thorne's sketchbook: not for sale (Vivian would trade a Larkspur piece for it)
+		BL.note("%s isn't for sale. It's a keepsake: it stays in the office." % ItemDB.display_name(it), "bad")
+		PSfx.play("error")
+		return false
 	if s >= GameState.booth.size():
 		_tap_empty_slot(s)
 		return false
