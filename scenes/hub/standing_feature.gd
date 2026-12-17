@@ -48,8 +48,8 @@ func _build() -> void:
 	for d in nd:
 		names.append(str(d.name))
 	var who := GameState.player_name
-	var a := "At the start of the season the Magpie's Nest had more empty stalls than dealers. These days there's a queue at the door on a Saturday morning. Much of the credit goes to %s, who inherited Rosalind Hale's stall-and-a-half this season and set about bringing her Larkspur set home: %s back in Larkspur Falls hands." % [who, _pieces_phrase(held)]
-	var b := "New dealers have followed the crowds: %s. Manager Dorothea Kessler has taken on help at the till. \"Rosalind always said the place would be fine if somebody loved it enough,\" she told the Gazette. \"Somebody does.\"" % _join(names)
+	var a := "At the start of the season most of the river-side aisle at the Magpie's Nest stood empty. These days there's a queue at the door on a Saturday morning. Much of the credit goes to %s, who inherited Rosalind Hale's stall-and-a-half this season and set about bringing her Larkspur set home: %s back in Larkspur Falls hands." % [who, _pieces_phrase(held)]
+	var b := "New dealers have followed the crowds: %s. Manager Dorothea Kessler has taken on help at the till. \"We've had people in from three counties this month,\" she told the Gazette. \"I've had to buy a second coffee pot.\"" % _join(names)
 	cols.add_child(_col_text(a))
 	cols.add_child(_vrule())
 	cols.add_child(_col_text(b))

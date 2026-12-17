@@ -1,7 +1,9 @@
 extends Control
-## Rework step 10: the mall floor at The Magpie's Nest, drawn (no assets): eight stalls under the
-## mall's sign. Yours (Rosalind's stall-and-a-half), two old-timers, and five empty stalls with FOR LEASE
-## cards that the new dealers fill as the Mall Standing rises (mall_standing.gd DEALERS / dealers()).
+## Rework step 10: one aisle of The Magpie's Nest, drawn (no assets): the river-side aisle, booths 12
+## to 20, eight stalls under the mall's sign (the Nest has forty-two booths; this is the one you work
+## on). Yours (Rosalind's stall-and-a-half, 14 and 15), two old-timers, and five empty stalls with FOR
+## LEASE cards that the new dealers fill as the Mall Standing rises (mall_standing.gd DEALERS / dealers();
+## the first takes booth 16, next to yours).
 ## Browsers in the aisle follow the tier; at Landmark a brass heritage plaque hangs under the sign.
 ##   var v := MallView.new(); v.tier = MS.tier(); v.fresh = [indices of dealers who just arrived]
 ## Used by the Mall Standing card (standing_card.gd) and the Gazette's feature (as an engraving).
@@ -9,7 +11,7 @@ extends Control
 const MS := preload("res://autoload/mall_standing.gd")
 
 ## Stall order along the floor: "you", "old:<i>", "new:<i>" (the dealers' order of arrival).
-const LAYOUT := ["old:0", "new:1", "you", "new:3", "old:1", "new:0", "new:2", "new:4"]
+const LAYOUT := ["old:0", "new:1", "you", "new:0", "old:1", "new:2", "new:3", "new:4"]
 const BROWSERS := [2, 4, 6, 8]
 
 var tier := 0
@@ -54,6 +56,8 @@ func _draw() -> void:
 	var sr := Rect2((W - sw) * 0.5 - 22, 4, sw + 44, 32)
 	Palette.draw_round_rect(self, sr, 6, _col(Color("#5e3b26")), ink, 2)
 	draw_string(f, Vector2(sr.position.x + 22, 28), sign_t, HORIZONTAL_ALIGNMENT_LEFT, -1, 22, _col(Palette.BRASS_LIGHT) if not printed else Color("#efe6cf"))
+	# which aisle this is (left of the sign)
+	draw_string(Palette.font_ui_black, Vector2(10, 26), "RIVER-SIDE AISLE", HORIZONTAL_ALIGNMENT_LEFT, sr.position.x - 20, 15, _col(Palette.INK_SOFT))
 	if tier >= 3:
 		# the county heritage plaque, brass, under the sign
 		var pr := Rect2(sr.end.x + 14, 6, 168, 30)

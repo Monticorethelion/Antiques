@@ -433,11 +433,18 @@ func _enter_flow() -> void:
 		await get_tree().create_timer(0.2).timeout
 	await _flush_quiet_toasts()
 	# rw10: the mall's standing rose overnight: the tier's scene, the card (and the Gazette's feature)
+	var tier_morning := false
 	if GameState.minutes_left_today() > 0 and await StandingScenes.present_if_due():
+		tier_morning = true
 		_refresh_all()
+	elif _standing_news != "":
+		# rw10 round 2: what moved the mall's name overnight (the card says it on a tier morning)
+		Toast.show_toast(_standing_news, "good" if _standing_delta > 0 else "info", "sparkle", 5.0, "standing_news")
+	_standing_news = ""
 	# rw4: Monday's Gazette: this week's hot and cold categories (once a week, from week 2), with the
-	# re-tag offer; from Thursday, word about next week's hot category (once a week)
-	if GameState.minutes_left_today() > 0:
+	# re-tag offer; from Thursday, word about next week's hot category (once a week). Round 2: not on a
+	# morning the standing's scene played (one big moment a morning): they wait for the next hub entry.
+	if GameState.minutes_left_today() > 0 and not tier_morning:
 		await TrendCard.present_if_due()
 		await RumourCard.present_if_due()
 		_refresh_all()
@@ -483,6 +490,10 @@ func _present_events() -> void:
 				_quiet_toasts.append(["Back rent settled. Dot looks relieved.", "good", "rent"])
 			"debt_paid":
 				_quiet_toasts.append(["Paid Benny back %s for the teapot. He bought the suit." % Palette.money_str(int(e.amount)), "good", "coin"])
+			"standing_news":
+				# rw10 round 2: the night's change in the Mall Standing (shown after the morning's scenes)
+				_standing_news = str(e.get("line", ""))
+				_standing_delta = int(e.get("delta", 0))
 			"lark_news":
 				# rw8: the Larkspur chase out loud: who sold a piece to whom overnight, a piece about to move
 				for l in e.get("lines", []):
@@ -592,6 +603,8 @@ var enc_opts := {}         # shot scripts
 var _quiet_toasts: Array = []
 var finale_opts := {}      # shot scripts: {bid_speed, auto_play, auto_cap}
 
+var _standing_news := ""     # rw10 round 2: "The Nest's name grows: +18 (...) · 12 to Talked about"
+var _standing_delta := 0
 var _lark_news: Array = []   # rw8: "Word from June: ..." lines from the night's holder-chain moves
 
 ## Toasts held back while the morning's story scenes play, so nothing lands on a character's face.

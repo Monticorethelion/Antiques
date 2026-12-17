@@ -183,7 +183,8 @@ static func badge(key: String) -> Array:
 			var MS = load("res://autoload/mall_standing.gd")
 			var t: int = MS.tier()
 			if t > 0:
-				return [str(MS.tier_name(t)).to_upper(), load("res://scenes/hub/standing_card.gd").TIER_COLS[t].darkened(0.15)]
+				# round 2: and the dealers who've come ("TALKED ABOUT · 1 NEW DEALER")
+				return [str(MS.pin_badge()), load("res://scenes/hub/standing_card.gd").TIER_COLS[t].darkened(0.15)]
 	return ["", Palette.TEAL]
 
 static func _sd() -> Script:

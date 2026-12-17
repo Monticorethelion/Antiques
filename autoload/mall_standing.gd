@@ -17,8 +17,8 @@ extends RefCounted
 ##   Exhibitions       add_standing(kind, n, key): one entry per key (the same key twice counts once, at
 ##                     its best). Step 11 (Founders' Day) calls add_standing("exhibit", n, "founders_<year>")
 ##                     and add_standing("exhibit", n, FULL_SET_KEY) for the whole set on show.
-## Tiers (tier_for()): Talked about at TALKED points (two pieces held, or a strong first month of
-## trading plus Rosalind's sugar bowl); Destination at DEST points with DEST_MIN_PIECES pieces held and an
+## Tiers (tier_for()): Talked about at TALKED points (two pieces held, or a couple of weeks' fair trading
+## plus Rosalind's sugar bowl, or a month or so of trading alone); Destination at DEST points with DEST_MIN_PIECES pieces held and an
 ## exhibition, or, until step 11 builds the exhibition, DEST_ALT points (about four pieces and a good
 ## name); Landmark: the whole set held and exhibited (FULL_SET_KEY) at LANDMARK points.
 ## A tier once reached is kept (word sticks): refresh() raises GameState.standing.tier, never lowers it.
@@ -32,6 +32,10 @@ extends RefCounted
 ##   dot_rate_off()     Dot hires help (Pearl, from Destination): her cut comes down a little
 ##   dealers()          empty stalls fill with new dealers (mall_view.gd draws the floor)
 ##   the Gazette's feature at Destination (standing_feature.gd), the heritage listing at Landmark
+## Round 2 (seen outside the card): night_news() -> the morning toast ("The Nest's name grows: +18
+## (Larkspur creamer) · 12 to Talked about"); pin_badge() on the hub's mall pin; next_door() for the
+## booth's neighbour sign; mall_remark() for a customer's line in the booth; Pearl in Dot's ledger
+## (pearl_helps()); dot_pct_at(t) for every place Dot's cut is said.
 
 const LK := preload("res://autoload/larkspur.gd")
 
@@ -44,7 +48,9 @@ const TIER_LINES := [
 	"A Larkspur Falls landmark, on the county's heritage register.",
 ]
 ## Points to reach each tier (index = tier).
-const TALKED := 36
+## (round 2: Talked about at 30 with finer trading steps: an average trader gets there in week 2, a
+## careless one around week 5, from trading alone; two pieces held still do it on their own.)
+const TALKED := 30
 const DEST := 70
 const DEST_ALT := 95
 const LANDMARK := 110
@@ -55,10 +61,12 @@ const FULL_SET_KEY := "full_set"
 
 const PIECE_HELD := 18
 const PIECE_GONE := 9
-const REP_STEPS := [30, 50, 70, 90]
-const REP_PTS := 6
-const SALES_STEPS := [2000, 6000, 15000]
-const SALES_PTS := 4
+## Good trading in small steps, so the standing moves often (the nightly toast): 8 x 3 and 6 x 2, the
+## same totals as round 1's coarser steps.
+const REP_STEPS := [15, 25, 35, 45, 55, 65, 75, 90]
+const REP_PTS := 3
+const SALES_STEPS := [750, 2000, 4000, 7000, 12000, 25000]
+const SALES_PTS := 2
 const REQ_PTS := 2
 const REQ_CAP := 10
 const SET_PTS := 4
@@ -72,7 +80,11 @@ const WALKIN := [1.0, 1.3, 1.5, 1.7]
 const DOT_OFF := [0.0, 0.0, 0.02, 0.03]
 ## How many of the new dealers have taken a stall, by tier.
 const DEALERS_AT := [0, 1, 3, 5]
-## The mall floor: eight stalls. Yours, two old-timers, and five empty ones the new dealers fill in order.
+## The mall floor drawn on the card is one aisle of the Nest's forty-two booths: the river-side aisle,
+## booths 12 to 20 (Rosalind's 14 and the half-booth 15 among them; ch1_intro.vn: "Forty-two booths.
+## Thirty-one tenants."). Yours, two old-timers, and five empty ones the new dealers fill in order (the
+## other six empty booths are elsewhere in the building and never drawn).
+const AISLE := "the river-side aisle"
 const OLD_TIMERS := [
 	{"name": "Earl Mott", "short": "Earl", "what": "fishing tackle", "col": "#5f7a8a"},
 	{"name": "Gladys Pruitt", "short": "Gladys", "what": "buttons & notions", "col": "#a8708a"},
@@ -122,6 +134,30 @@ static func migrate() -> void:
 	d["seen"] = maxi(0, t - 1)
 	d["best"] = points()
 	d["migrated"] = GameState.day
+	snapshot()
+
+## An old save has no `stats.lk_sold_total` (booked by LK.on_removed from step 10 on), so its earlier
+## Larkspur sales would count toward the sales steps: rebuild it, per piece, from the larger of what
+## customers' records say they paid for it (a later copy of the same piece may be among them: that only
+## keeps a little more out) and the registry's last sale price times the times you sold it (the registry
+## forgets the price once a piece is back with you). Called by load_game before migrate().
+static func migrate_sales() -> void:
+	if GameState.stats.has("lk_sold_total"):
+		return
+	var by_cust := {}
+	for cid in GameState.customers:
+		var c = GameState.customers[cid]
+		if typeof(c) != TYPE_DICTIONARY:
+			continue
+		for b in c.get("bought", []):
+			if typeof(b) == TYPE_DICTIONARY and LK.is_piece(str(b.get("id", ""))):
+				by_cust[str(b.id)] = int(by_cust.get(str(b.id), 0)) + int(b.get("price", 0))
+	var n := 0
+	for id in LK.PIECES:
+		var e := LK.entry(id)
+		var reg := maxi(0, int(e.get("sold_for", 0))) * maxi(1, int(e.get("sold", 0)))
+		n += maxi(reg, int(by_cust.get(str(id), 0)))
+	GameState.stats["lk_sold_total"] = n
 
 ## Credits a Larkspur piece the first time it's yours (LK.move calls this; also read from the registry's
 ## history and lk_back_<piece>). The day is kept: the first one only.
@@ -147,19 +183,94 @@ static func _credit_all() -> void:
 			credit(id, int(e.get("since", GameState.day)) if int(e.get("since", 0)) > 0 else GameState.day)
 
 ## Brings the standing up to date: credits pieces, raises the tier (never lowers it). Returns the tier.
-## GameState.end_day calls it each night (a new tier's scene plays the next morning), load_game on load.
-static func refresh() -> int:
+## GameState.end_day calls it each night (a new tier's scene plays the next morning). load_game calls it
+## with raise_tier false: a tier only rises overnight, never in the middle of a loaded day (the points and
+## credits are brought up to date; the night does the rest).
+static func refresh(raise_tier := true) -> int:
 	var d := data()
 	_credit_all()
 	var p := points()
 	d["best"] = maxi(int(d.best), p)
 	var t := tier_for()
-	if t > int(d.tier):
+	if raise_tier and t > int(d.tier):
 		for i in range(int(d.tier) + 1, t + 1):
 			if not d.tier_day.has(str(i)):
 				d.tier_day[str(i)] = GameState.day
 		d["tier"] = t
 	return int(d.tier)
+
+# =============================================================================================
+# The nightly word (round 2): the standing moves between tier-ups where you can see it
+# =============================================================================================
+## What the standing is made of right now, by source: kept each night (standing.last) so the morning can
+## say what moved it.
+static func _snap() -> Dictionary:
+	var rows := trading_rows()
+	var held: Array = []
+	for id in LK.PIECES:
+		if LK.state(str(id)) == "yours":
+			held.append(str(id))
+	return {"pts": points(), "credited": (data().credit as Dictionary).keys(), "held": held,
+		"rep": int(rows[0][1]), "sales": int(rows[1][1]), "req": int(rows[2][1]), "sets": int(rows[3][1]),
+		"extra": extra_points()}
+
+## Takes tonight's standing as the baseline for tomorrow night's word (no toast for what it holds).
+static func snapshot() -> void:
+	data()["last"] = _snap()
+
+static func _piece_name(id: String) -> String:
+	return "Larkspur " + str(LK.SHORT.get(id, id.trim_prefix("larkspur_").replace("_", " "))).to_lower()
+
+## The night's change in the standing since the last snapshot, then a new snapshot:
+## {delta, why:[...], line} (line "" when nothing moved). GameState.end_day queues the line as a
+## "standing_news" event; the hub shows it as a quiet toast in the morning:
+##   "The Nest's name grows: +18 (Larkspur creamer) · 12 to Talked about"
+static func night_news() -> Dictionary:
+	var d := data()
+	if not d.has("last") or typeof(d["last"]) != TYPE_DICTIONARY:
+		snapshot()
+		return {"delta": 0, "why": [], "line": ""}
+	var a: Dictionary = d["last"]
+	var b := _snap()
+	var why: Array = []
+	var cred_a: Array = a.get("credited", [])
+	var held_a: Array = a.get("held", [])
+	for id in b.credited:
+		if not cred_a.has(id):
+			why.append(_piece_name(str(id)))
+	for id in b.held:
+		if cred_a.has(id) and not held_a.has(id):
+			why.append(_piece_name(str(id)) + " back")
+	for id in held_a:
+		if not (b.held as Array).has(id):
+			why.append("the " + _piece_name(str(id)) + " left your hands")
+	for e in [["rep", "your good name"], ["sales", "sales over the counter"], ["req", "a regular's request"], ["sets", "a complete set sold"], ["extra", "an exhibition"]]:
+		if int(b[e[0]]) > int(a.get(e[0], 0)):
+			why.append(str(e[1]))
+	var delta := int(b.pts) - int(a.get("pts", 0))
+	d["last"] = b
+	if delta == 0:
+		return {"delta": 0, "why": why, "line": ""}
+	var head := "The Nest's name grows: +%d" % delta if delta > 0 else "The Nest's name slips: −%d" % -delta
+	if not why.is_empty():
+		head += " (%s)" % ", ".join(why.slice(0, 2))
+	var tail := next_hint()
+	return {"delta": delta, "why": why, "line": head + ("  ·  " + tail if tail != "" else "")}
+
+## The short "what's next" for the nightly toast and the booth's sign: "12 to Talked about",
+## "Destination needs 3 Larkspur pieces in hand", "" at Landmark.
+static func next_hint() -> String:
+	var ng := next_goal()
+	if ng.is_empty():
+		return ""
+	var left := int(ng.goal) - int(ng.have)
+	if int(ng.tier) >= 2 and pieces_held() < (DEST_MIN_PIECES if int(ng.tier) == 2 else 5):
+		return "%s needs %s in hand" % [str(ng.name), ("%d Larkspur pieces" % DEST_MIN_PIECES) if int(ng.tier) == 2 else "the whole Larkspur set"]
+	if left > 0:
+		return "%d to %s" % [left, str(ng.name)]
+	if int(ng.tier) == 3 or (not DEST_ALT_ON and not has_exhibit()):
+		return "%s needs an exhibition" % str(ng.name)
+	return "%s by morning" % str(ng.name)
 
 static func tier() -> int:
 	return clampi(int(data().get("tier", 0)), 0, 3)
@@ -351,17 +462,94 @@ static func effect_lines(t := -1) -> Array:
 	if t < 0:
 		t = tier()
 	if t <= 0:
-		return ["Weekday regulars and a few strangers. Five empty stalls.",
-			"Raise it with Larkspur pieces back in your hands, good trading and (soon) an exhibition."]
+		return ["Weekday regulars and a few strangers. Five empty stalls on %s." % AISLE,
+			"Raise it with Larkspur pieces back in your hands, good trading and regulars' requests."]
 	var out: Array = []
 	out.append("More browsers: +%d%% weekdays, +%d%% weekends" % [int(round((VISIT[t] - 1.0) * 100)), int(round((WEEKEND_VISIT[t] - 1.0) * 100))])
 	out.append("Benny's Swapline: buyers find you %d%% more often" % int(round((SWAP[t] - 1.0) * 100)))
 	out.append("Ike sends shoppers over from Second Chances")
 	var n := dealer_count(t)
-	out.append("%d new dealer%s in the empty stalls" % [n, "" if n == 1 else "s"])
+	out.append(("Every empty stall on %s is let" % AISLE) if n >= DEALERS.size() else ("%d new dealer%s on %s" % [n, "" if n == 1 else "s", AISLE]))
 	if t >= 2:
-		out.append("Pearl helps Dot out: her cut is down to %d%%" % int(round((float(load("res://scenes/booth/dot_minder.gd").COMMISSION) - DOT_OFF[t]) * 100)))
+		out.append("Pearl helps Dot out: her cut is down to %d%%" % dot_pct_at(t))
 		out.append("The Gazette ran a feature on the Nest")
 	if t >= 3:
 		out.append("Heritage listed: a brass plaque by the door")
 	return out
+
+## Dot's cut at tier t, in whole percent (her favour rate, if any, less Pearl's help): the card, the
+## scenes ({dot_cut:<t>} in VN text) and the ledger all read it, so nothing is hard-coded.
+static func dot_pct_at(t: int) -> int:
+	var DM = load("res://scenes/booth/dot_minder.gd")
+	var base := clampf(float(DM.state().get("rate", DM.COMMISSION)), 0.0, 0.5)
+	return int(round(clampf(base - float(DOT_OFF[clampi(t, 0, 3)]), 0.05, 0.5) * 100.0))
+
+## Pearl Ashby minds the till with Dot from Destination on (her name in Dot's ledger).
+static func pearl_helps() -> bool:
+	return tier() >= 2
+
+# =============================================================================================
+# Out in the world (round 2): the standing where you can see it, not only on the card
+# =============================================================================================
+## The booth's neighbour sign (scenes/booth/neighbour_sign.gd), top-right of the booth: the booth next
+## to yours (16) is the first to fill. {name, line, col, more, tip}.
+static func next_door() -> Dictionary:
+	var ds := dealers()
+	if ds.is_empty():
+		return {"name": "For lease", "line": "the sign's been up for years", "col": "#9a8a74", "more": 0,
+			"tip": "Booth 16 next door is for lease. New dealers come as the Nest's name grows (Mall Standing: %s%s)." % [tier_name(), ("  ·  " + next_hint()) if next_hint() != "" else ""]}
+	var first: Dictionary = DEALERS[0]
+	var more := ds.size() - 1
+	var what := str(first.what)
+	what = what.substr(0, 1).to_upper() + what.substr(1)
+	var names: Array = []
+	for x in ds.slice(1):
+		names.append(str(x.name))
+	var tip := "%s took booth 16 next door: %s." % [str(first.name), str(first.what)]
+	if more > 0:
+		tip += " New on the aisle too: %s." % ", ".join(names)
+	tip += " (Mall Standing: %s%s)" % [tier_name(), ("  ·  " + next_hint()) if next_hint() != "" else ""]
+	return {"name": str(first.name), "line": (what + (" · +%d more" % more if more > 0 else "")), "col": str(first.col), "more": more, "tip": tip}
+
+## The mall pin's ribbon on the hub map: the tier, and the dealers who've come ("" when Sleepy).
+static func pin_badge() -> String:
+	var t := tier()
+	if t <= 0:
+		return ""
+	var n := dealer_count(t)
+	return "%s · %d NEW DEALER%s" % [tier_name(t).to_upper(), n, "" if n == 1 else "S"]
+
+const REMARKS_WALKIN := {
+	1: ["Somebody posted this place on the Larkspur Falls page. I had to come and see.",
+		"My neighbour says the Nest's worth a look again. Thought I'd find out.",
+		"I didn't know this place was still open. Everybody's talking about it."],
+	2: ["We drove in from the next county. My wife read about you in the Gazette.",
+		"\"The comeback by the river,\" the paper said. So here I am.",
+		"Is it always this busy in here? I had to park round the back."],
+	3: ["Is this the place with the brass plaque by the door? My aunt said not to miss it.",
+		"We came for the heritage listing and stayed for the booths.",
+		"First time here. Won't be the last, by the look of it."],
+}
+const REMARKS_IKE := ["Ike at Second Chances drew me a map on the back of a receipt. Thrift first, then the Nest, he said."]
+const REMARKS_REGULAR := {
+	1: ["Busier in here than it's been in years. Good for you.", "Had to wait for a parking spot today. At the Nest!"],
+	2: ["I saw the Nest in the Gazette! Dot's pinned it by the till, of course.", "New faces every time I come in now."],
+	3: ["A plaque by the door. Rosalind would have polished it every morning.", "Every stall let. I never thought I'd see it."],
+}
+
+## Now and then a customer remarks on the mall's growing name (booth.gd, after their greeting): a
+## walk-in about one time in three, a known face about one in seven. Stable per customer and day; no
+## dice drawn (the booth's rng order is unchanged). "" when Sleepy or not today.
+static func mall_remark(cid: String, who := "", walkin := false, d := -1) -> String:
+	var t := tier()
+	if t <= 0:
+		return ""
+	if d < 0:
+		d = GameState.day
+	var h := absi(hash("%s|%d|mall" % [cid, d]))
+	if h % 100 >= (34 if walkin else 14):
+		return ""
+	if walkin and who.contains("Ike"):
+		return str(REMARKS_IKE[0])
+	var arr: Array = (REMARKS_WALKIN if walkin else REMARKS_REGULAR)[t]
+	return str(arr[(h / 100) % arr.size()])

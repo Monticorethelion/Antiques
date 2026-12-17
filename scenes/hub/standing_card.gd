@@ -83,7 +83,7 @@ func _build() -> void:
 	var ng := MS.next_goal()
 	if ng.is_empty():
 		right.add_child(Palette.label("THE TOP OF THE TREE", Palette.font_ui_black, 16, Palette.INK_SOFT))
-		right.add_child(_bullet("Nothing left to climb. Every stall is let.", 440))
+		right.add_child(_bullet("Nothing left to climb. Every stall on %s is let." % MS.AISLE, 440))
 	else:
 		right.add_child(Palette.label("NEXT: %s" % str(ng.name).to_upper(), Palette.font_ui_black, 16, Palette.INK_SOFT))
 		for n in ng.needs:
@@ -105,7 +105,7 @@ func _build() -> void:
 	var foot := HBoxContainer.new()
 	foot.add_theme_constant_override("separation", 16)
 	body.add_child(foot)
-	var info := Palette.label("A tier once reached stays. Missing pieces keep the mall quieter, never closed." if risen > 0 else "Shared by everyone at the Nest, apart from your own reputation. A tier once reached stays: the mall never closes over it.", Palette.font_ui_semibold, 16, Palette.INK_SOFT)
+	var info := Palette.label(foot_text(risen), Palette.font_ui_semibold, 16, Palette.INK_SOFT)
 	info.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	info.custom_minimum_size.x = 660
@@ -115,6 +115,32 @@ func _build() -> void:
 	ok.icon_name = "check"
 	ok.pressed.connect(func(): close("ok"))
 	foot.add_child(ok)
+
+## The card's foot line. Right after a tier's scene: the tier stays; "missing pieces keep the mall
+## quieter" only while pieces are missing (never on a Landmark with the whole set home).
+static func foot_text(risen: int) -> String:
+	if risen <= 0:
+		return "Shared by everyone at the Nest, apart from your own reputation. A tier once reached stays: the mall never closes over it."
+	if MS.pieces_held() >= 5:
+		return "A tier once reached stays. The whole Larkspur set is home, and the town knows it."
+	return "A tier once reached stays. Missing pieces keep the mall quieter, never closed."
+
+## How far the next tier's segment is filled (0..1). Points alone fill it to 0.98; while the next tier
+## still asks for something points can't buy (Larkspur pieces in hand, the set on show), it stops at half
+## so a full-looking bar never hides a missing piece.
+static func gauge_frac(t: int) -> float:
+	var ng := MS.next_goal()
+	if ng.is_empty():
+		return 1.0
+	var lo := [0, MS.TALKED, MS.DEST, MS.LANDMARK]
+	var a := float(lo[t])
+	var b := float(maxi(int(ng.goal), int(lo[t]) + 1))
+	var frac := clampf((float(MS.points()) - a) / (b - a), 0.0, 0.98)
+	var blocked := false
+	for n in ng.needs:
+		if not str(n).contains("more points"):
+			blocked = true
+	return minf(frac, 0.5) if blocked else frac
 
 func _bullet(txt: String, w: float) -> Control:
 	var h := HBoxContainer.new()
@@ -135,13 +161,7 @@ func _gauge(t: int) -> Control:
 	var c := Control.new()
 	c.custom_minimum_size = Vector2(948, 58)
 	c.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var ng := MS.next_goal()
-	var lo := [0, MS.TALKED, MS.DEST, MS.LANDMARK]
-	var frac := 1.0
-	if not ng.is_empty():
-		var a := float(lo[t])
-		var b := float(maxi(int(ng.goal), int(lo[t]) + 1))
-		frac = clampf((float(MS.points()) - a) / (b - a), 0.0, 0.98)
+	var frac := gauge_frac(t)
 	c.draw.connect(func():
 		var W := c.size.x
 		var gap := 8.0

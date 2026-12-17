@@ -1,6 +1,6 @@
 extends "res://tools/test_base.gd"
 ## Rework step 10: Mall Standing (autoload/mall_standing.gd).
-## - tiers: Sleepy -> Talked about (two pieces, or a strong first month) -> Destination (three pieces held
+## - tiers: Sleepy -> Talked about (two pieces, or a few weeks' trading) -> Destination (three pieces held
 ##   and an exhibition, or until step 11 a high standing: about four pieces and a good name) -> Landmark
 ##   (the whole set held and exhibited: step 11's hook); a tier once reached is kept
 ## - no farming: a piece counts from the first day it's yours; selling it and buying it back (again and
@@ -8,7 +8,13 @@ extends "res://tools/test_base.gd"
 ## - effects: more browsers (weekends more), Benny's Swapline buyers, Ike's walk-ins, Dot's cut with
 ##   Pearl's help, new dealers; Sleepy changes nothing
 ## - scenes: one per tier, in order, the next morning
-## - save/load; an old save works its standing out from the registry's history on load
+## - save/load; an old save works its standing out from the registry's history on load (its Larkspur
+##   sales kept out of the sales steps); a load never raises the tier mid-day
+## - round 2: the nightly word (a toast with what moved it), the standing outside the card (the mall
+##   pin's ribbon, the booth next door, customers' remarks, Pearl in Dot's ledger), the card's gauge and
+##   foot line, the aisle's lore, the scenes' numbers read live
+## - note: the econ sims never take regulars' requests or sell whole sets, so those rows stay 0 in the
+##   season below: real players reach each tier a little sooner than these days
 ## - a typical season: when careless / average / expert players reach each tier (real econ sims with
 ##   the story's Larkspur pieces arriving on their usual days)
 
@@ -26,6 +32,9 @@ func run() -> void:
 	BL.register_cast()
 	thresholds()
 	trading_alone()
+	nightly_word()
+	seen_outside()
+	card_and_words()
 	ratchet()
 	no_farming()
 	exhibit_hook()
@@ -61,7 +70,7 @@ func thresholds() -> void:
 	GameState.stats["best_rep"] = 90
 	check(MS.points() >= MS.DEST, "three pieces and a top name pass Destination's points (%d)" % MS.points())
 	eq(MS.refresh(), 1, "...but without an exhibition it needs the higher bar (%d < %d)" % [MS.points(), MS.DEST_ALT])
-	GameState.stats["sold_total"] = 15000
+	GameState.stats["sold_total"] = 25000
 	GameState.customers["mabel"] = {"purchases": 4, "regular": true, "request": null, "requests_done": 3}
 	check(MS.points() >= MS.DEST_ALT, "plus sales and requests (%d)" % MS.points())
 	eq(MS.refresh(), 2, "three pieces and a great name: Destination (pre-step-11 route)")
@@ -175,6 +184,154 @@ func exhibit_hook() -> void:
 	eq(MS.extra_points(), 15, "call standing exhibit 15 founders_2")
 	check(MS.has_exhibit("founders_2"), "by key")
 
+## Round 2: the standing moves where you can see it between tier-ups: each night's change is a toast.
+func nightly_word() -> void:
+	GameState.new_game()
+	GameState.stats["run_id"] = RUN_ID
+	GameState.day = 1
+	give("larkspur_sugar_bowl")
+	GameState.end_day()
+	var ev := standing_event()
+	check(not ev.is_empty(), "the first night: word of the sugar bowl")
+	eq(int(ev.get("delta", 0)), MS.PIECE_HELD, "+%d" % MS.PIECE_HELD)
+	var ln := str(ev.get("line", ""))
+	check(ln.begins_with("The Nest's name grows: +18") and ln.contains("Larkspur sugar bowl") and ln.contains("to Talked about"), "the toast says what and how far: \"%s\"" % ln)
+	GameState.pending_events.clear()
+	GameState.end_day()
+	eq(standing_event(), {}, "a night with nothing new: no toast")
+	# trading moves it too, in small steps
+	GameState.reputation = 26
+	GameState.stats["best_rep"] = 26
+	GameState.stats["sold_total"] = 800
+	GameState.pending_events.clear()
+	GameState.end_day()
+	ev = standing_event()
+	eq(int(ev.get("delta", 0)), 2 * MS.REP_PTS + MS.SALES_PTS, "a good name and first sales: +%d" % int(ev.get("delta", 0)))
+	check(str(ev.line).contains("your good name") and str(ev.line).contains("sales over the counter"), "named: %s" % str(ev.line))
+	# a piece let go: the name slips (the tier, once reached, stays)
+	GameState.day = 6
+	var cr := give("larkspur_creamer")
+	GameState.pending_events.clear()
+	GameState.end_day()
+	eq(MS.tier(), 1, "two pieces: Talked about")
+	GameState.pending_events.clear()
+	BL.record_sale("mabel", cr, 400)
+	GameState.end_day()
+	ev = standing_event()
+	eq(int(ev.get("delta", 0)), MS.PIECE_GONE - MS.PIECE_HELD, "a piece let go: %d" % (MS.PIECE_GONE - MS.PIECE_HELD))
+	check(int(ev.get("delta", 0)) < 0 and str(ev.line).begins_with("The Nest's name slips") and str(ev.line).contains("left your hands"), "selling a piece: the name slips: \"%s\"" % str(ev.get("line", "")))
+	check(str(ev.line).contains("Destination needs 3 Larkspur pieces"), "and what Destination asks")
+	# a save from before the nightly word: no flood of old points on the first night
+	MS.data().erase("last")
+	GameState.pending_events.clear()
+	GameState.end_day()
+	eq(standing_event(), {}, "no baseline yet: tonight sets it, quietly")
+	GameState.pending_events.clear()
+
+func standing_event() -> Dictionary:
+	for e in GameState.pending_events:
+		if str(e.get("type", "")) == "standing_news":
+			return e
+	return {}
+
+## Round 2: the standing outside the card: the mall pin, the booth next door, customers' lines, Pearl.
+func seen_outside() -> void:
+	fresh(18)
+	eq(MS.pin_badge(), "", "Sleepy: no ribbon on the mall pin")
+	eq(str(MS.next_door().name), "For lease", "Sleepy: booth 16 next door is for lease")
+	var said := 0
+	for k in 200:
+		if MS.mall_remark("walkin_%d" % k, "", true, 30) != "":
+			said += 1
+	eq(said, 0, "Sleepy: nobody remarks on the mall")
+	set_tier(1)
+	eq(MS.pin_badge(), "TALKED ABOUT · 1 NEW DEALER", "the pin names the tier and the dealers")
+	check(str(MS.next_door().name).contains("Tomczak") and str(MS.next_door().line).begins_with("Railroad"), "the Tomczaks next door: %s" % str(MS.next_door()))
+	var w := 0
+	var r := 0
+	for k in 300:
+		if MS.mall_remark("walkin_%d" % k, "", true, 30) != "":
+			w += 1
+		if MS.mall_remark("cust_%d" % k, "", false, 30) != "":
+			r += 1
+	check(w >= 70 and w <= 140, "about a third of walk-ins remark on the mall (%d of 300)" % w)
+	check(r >= 20 and r <= 70 and r < w, "known faces less often (%d of 300)" % r)
+	var ik := ""
+	for k in 60:
+		ik = MS.mall_remark("walkin_%d" % k, "sent over by Ike from Second Chances", true, 31)
+		if ik != "":
+			break
+	check(ik.contains("Ike"), "Ike's walk-ins say so: %s" % ik)
+	eq(MS.mall_remark("walkin_3", "", true, 30), MS.mall_remark("walkin_3", "", true, 30), "stable per customer and day")
+	check(not MS.pearl_helps(), "Talked about: no Pearl yet")
+	set_tier(2)
+	eq(MS.pin_badge(), "DESTINATION · 3 NEW DEALERS", "Destination's ribbon")
+	check(str(MS.next_door().line).contains("+2 more"), "the sign counts the rest of the aisle: %s" % str(MS.next_door().line))
+	check(str(MS.next_door().tip).contains("Odalys Fuentes"), "tap: who's come")
+	check(MS.pearl_helps(), "Destination: Pearl helps Dot")
+	check(DM.toast_text({"sales": 2, "net": 100, "walked": 0, "asked": 0}).begins_with("Dot and Pearl sold 2"), "Dot's toast names Pearl")
+	var DL = load("res://scenes/booth/dot_ledger.gd")
+	check(DL.pearl_sale({"minute": 840}) and not DL.pearl_sale({"minute": 600}), "Pearl rang up the afternoon's sales in the ledger")
+	var lg := {"sales": [{"id": "hollis_bluebird_teacup", "price": 40, "name": "Mabel", "cid": "mabel"}], "walked": 0, "visitors": 3, "net": 35, "from": 600, "to_day": 18}
+	var any_pearl := false
+	for k in 6:
+		lg["from"] = 600 + k * 60
+		if str(DM.dot_line(lg)[0]).contains("Pearl"):
+			any_pearl = true
+	check(any_pearl, "Dot mentions Pearl in her ledger line")
+	set_tier(0)
+	check(DM.toast_text({"sales": 2, "net": 100, "walked": 0, "asked": 0}).begins_with("Dot sold 2"), "Sleepy: Dot alone")
+
+## Round 2: the card's words and gauge, the lore, the scenes' numbers.
+func card_and_words() -> void:
+	var SC = load("res://scenes/hub/standing_card.gd")
+	fresh(30)
+	give("larkspur_sugar_bowl")
+	give("larkspur_creamer")
+	GameState.reputation = 100
+	GameState.stats["best_rep"] = 100
+	GameState.stats["sold_total"] = 30000
+	MS.refresh()
+	eq(MS.tier(), 1, "Talked about with plenty of points")
+	check(SC.gauge_frac(1) <= 0.5, "the gauge stops at half while a piece is missing (%.2f)" % SC.gauge_frac(1))
+	give("larkspur_teapot")
+	check(SC.gauge_frac(1) > 0.5, "with the third piece it fills on (%.2f)" % SC.gauge_frac(1))
+	check(SC.foot_text(1).contains("Missing pieces"), "missing pieces named while missing")
+	for id in ["larkspur_cake_stand", "larkspur_vase"]:
+		give(id)
+	MS.add_standing("exhibit", 20, MS.FULL_SET_KEY)
+	MS.refresh()
+	eq(MS.tier(), 3, "Landmark")
+	check(not SC.foot_text(3).contains("Missing"), "Landmark with all five: no 'missing pieces' (%s)" % SC.foot_text(3))
+	check(not str(MS.effect_lines(0)).contains("(soon)") and not str(MS.effect_lines(0)).to_lower().contains("exhibition"), "Sleepy's card has no developer-speak: %s" % str(MS.effect_lines(0)))
+	# lore: the drawn floor is one aisle of the Nest's 42 booths (ch1: "Forty-two booths. Thirty-one tenants.")
+	var MV = load("res://scenes/hub/mall_view.gd")
+	var empties := 0
+	for k in MV.LAYOUT:
+		if str(k).begins_with("new:"):
+			empties += 1
+	eq(empties, MS.DEALERS.size(), "the aisle's empty stalls are the dealers' stalls")
+	check(42 - 31 >= empties, "no more empty stalls on the aisle than empty booths in the building")
+	check(str(MS.effect_lines(0)).contains("Five empty stalls on the river-side aisle"), "Sleepy's line says which aisle")
+	eq(MV.LAYOUT[MV.LAYOUT.find("you") + 1], "new:0", "the first new dealer takes booth 16, next to yours")
+	var vn := FileAccess.get_file_as_string("res://data/story/rw10_standing.vn")
+	var feat := FileAccess.get_file_as_string("res://scenes/hub/standing_feature.gd")
+	for bad in ["thirteen percent", "Twelve percent", "twelve percent", "stall six", "Every stall's let"]:
+		check(not vn.contains(bad), "the scenes don't hard-code '%s'" % bad)
+	check(vn.contains("{dot_cut:2}") and vn.contains("{dot_cut:3}"), "Dot's cut is read at each tier")
+	check(not feat.contains("more empty stalls than dealers"), "the Gazette's count fits the 42-booth mall")
+	check(not feat.contains("loved it enough"), "Rosalind's line is said once (Dot, at Landmark), not in the paper too")
+	var t3 := vn.substr(vn.find("label tier3"))
+	check(t3.find("bg mall_interior") >= 0 and t3.find("bg mall_interior") < t3.find("Come outside") and t3.find("bg mall_exterior") > t3.find("Come outside"), "'Come outside' is said inside")
+	fresh(30)
+	eq(VN._interp("down to {dot_cut:2} percent"), "down to %d percent" % (int(round(DM.COMMISSION * 100)) - 2), "{dot_cut:2}")
+	GameState.dot_minding["rate"] = 0.10
+	eq(VN._interp("{dot_cut:3}"), "7", "a favour's lower rate reads through")
+	GameState.dot_minding.erase("rate")
+	var SS = load("res://scenes/hub/standing_scenes.gd")
+	for t in [1, 2, 3]:
+		check(str(SS.subtitle(t)).length() <= 34 and str(SS.subtitle(t)).begins_with(Palette.weekday(GameState.day)), "a short title-card subtitle, weekday first (the calendar page): %s" % SS.subtitle(t))
+
 func set_tier(t: int) -> void:
 	MS.data()["tier"] = t
 
@@ -234,7 +391,7 @@ func effects() -> void:
 	eq(MS.dealers(3).size(), 5, "Landmark: every empty stall filled")
 	for t in 4:
 		check(MS.effect_lines(t).size() >= 2, "tier %d says what it brings" % t)
-	check(str(MS.effect_lines(3)).contains("heritage"), "the heritage listing at Landmark")
+	check(str(MS.effect_lines(3)).to_lower().contains("heritage"), "the heritage listing at Landmark")
 	check(str(MS.effect_lines(2)).contains("13%"), "Dot's cut named at Destination: %s" % str(MS.effect_lines(2)))
 	set_tier(0)
 
@@ -314,6 +471,22 @@ func save_load() -> void:
 	eq(MS.points(), p, "its points")
 	eq(MS.tier(), 1, "its tier")
 	eq(MS.scene_due(), 0, "the scene already told stays told")
+	# a tier only rises overnight: a save carrying a fresh piece loads at its tier, the night raises it
+	fresh(20)
+	give("larkspur_sugar_bowl")
+	MS.refresh()
+	GameState.day = 21
+	GameState.minute = 700
+	give("larkspur_creamer")
+	check(MS.tier_for() == 1 and MS.tier() == 0, "(mid-day: the points are there, the tier waits)")
+	GameState.save_game(7)
+	GameState.new_game()
+	check(GameState.load_game(7), "loads mid-day")
+	eq(MS.tier(), 0, "load doesn't raise the tier in the middle of a day")
+	eq(MS.scene_due(), 0, "...so no scene springs on the next hub visit")
+	GameState.end_day()
+	eq(MS.tier(), 1, "the night does")
+	eq(MS.scene_due(), 1, "and the morning tells it")
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(GameState.SAVE_PATH % 7))
 	GameState.autosave_enabled = true
 
@@ -338,11 +511,14 @@ func old_saves() -> void:
 	GameState.stats["sold_total"] = 9000
 	var d := GameState._to_dict()
 	d.erase("standing")
+	# (a step-9 save never booked its Larkspur sales apart: rebuilt from the registry on load)
+	(d.stats as Dictionary).erase("lk_sold_total")
 	var fl := FileAccess.open(GameState.SAVE_PATH % 7, FileAccess.WRITE)
 	fl.store_string(JSON.stringify(d))
 	fl.close()
 	GameState.new_game()
 	check(GameState.load_game(7), "an old save loads")
+	eq(int(GameState.stats.get("lk_sold_total", -1)), 500, "its Larkspur sale ($500) is kept out of the sales steps")
 	var c: Dictionary = MS.data().credit
 	eq(int(c.get("larkspur_sugar_bowl", -1)), 1, "sugar bowl credited from day 1")
 	eq(int(c.get("larkspur_creamer", -1)), 32, "creamer from day 32")
@@ -412,9 +588,10 @@ func season() -> void:
 		var ex: Array = reach.expert[sd_i]
 		var av: Array = reach.average[sd_i]
 		var ca: Array = reach.careless[sd_i]
-		check(int(ex[0]) > 0 and int(ex[0]) <= 35, "expert: Talked about within the first five weeks (day %d)" % int(ex[0]))
-		check(int(ex[0]) >= 10, "...but not in the first week and a half (day %d)" % int(ex[0]))
-		check(int(av[0]) > 0 and int(av[0]) <= 45, "average: Talked about by mid-season (day %d)" % int(av[0]))
+		check(int(ex[0]) > 0 and int(ex[0]) <= 14, "expert: Talked about within two weeks (day %d)" % int(ex[0]))
+		check(int(ex[0]) >= 5, "...but not in the first few days (day %d)" % int(ex[0]))
+		check(int(av[0]) > 0 and int(av[0]) <= 21, "average: Talked about in weeks 2-3 (day %d)" % int(av[0]))
+		check(int(ca[0]) > 0 and int(ca[0]) <= 42, "careless: Talked about by week 6, on trading and one piece let go (day %d)" % int(ca[0]))
 		check(int(ex[1]) > 0 and int(ex[1]) <= 60, "expert: Destination in the season (day %d)" % int(ex[1]))
 		check(int(av[1]) > 0 and int(av[1]) <= GameState.SEASON_DAYS, "average: Destination by the season's end (day %d)" % int(av[1]))
 		check(int(av[1]) >= int(ex[1]), "the expert gets there first")

@@ -1,6 +1,8 @@
 # rw10: Mall Standing tier-ups. Played by scenes/hub/standing_scenes.gd the morning after the mall's
 # standing reaches a new tier (autoload/mall_standing.gd), then the Mall Standing card shows the floor.
 # tier1 Talked about, tier2 Destination (then the Gazette's feature), tier3 Landmark (heritage listing).
+# The floor on the card is the river-side aisle, booths 12-20 (yours is 14 and the half-booth 15); the
+# Tomczaks take 16, next door. {dot_cut:<tier>} is Dot's cut at that tier (VN _interp; never hard-coded).
 
 label tier1
 bg mall_interior 0.9
@@ -17,8 +19,8 @@ ike[thinking]: I tell 'em: thrift first, then the Nest. Cheap, then good. That's
 dot[laugh]: Generous of you, Isaac.
 ike[annoyed]: Don't spread it around.
 hide ike
-dot[smile]: And here's the real news. Hal and Bev Tomczak signed for stall six this morning. Railroad lanterns. Forty years they've been selling out of a barn.
-dot[thinking]: That stall's been empty since Rosalind's first winter here. I'd stopped dusting the sign.
+dot[smile]: And here's the real news. Hal and Bev Tomczak signed for booth sixteen this morning. Right next to yours. Railroad lanterns. Forty years they've been selling out of a barn.
+dot[thinking]: That booth's been empty since Rosalind's first winter here. I'd stopped dusting the sign.
 dot: People are talking about us again, kiddo. Not loud. But talking.
 end
 
@@ -37,29 +39,30 @@ benny[laugh]: Swapline's going nuts. People see the Nest in the paper, then they
 hide benny
 dot[thinking]: Which brings me to something. I can't be at that till all day and mind your booth and do the books. Not at seventy-one.
 dot[smile]: So I've hired Pearl Ashby. Retired schoolteacher, terrifying handwriting, adores you already. She'll take the afternoons.
-dot: With Pearl splitting the work, my cut on your booth comes down to thirteen percent. Don't argue. It's good business.
-dot[laugh]: And two more dealers signed this week. Odalys Fuentes with her quilts, and Winston Pryce and his clocks. The place ticks now.
+dot: With Pearl splitting the work, my cut on your booth comes down to {dot_cut:2} percent. Don't argue. It's good business.
+dot[laugh]: And two more dealers signed this week. Odalys Fuentes with her quilts, and Winston Pryce and his clocks. Our aisle ticks now.
 end
 
 label tier3
-bg mall_exterior 0.9
+bg mall_interior 0.9
 show dot surprised center
 dot: Kiddo. Come outside. Now. Don't bring your coffee, you'll spill it.
+bg mall_exterior 0.9
 hide dot
 show dot smile left
 show marisol smile right
 marisol: The county historical commission voted last night. The Magpie's Nest is on the heritage register.
-marisol[laugh]: The whole Larkspur set, back together and on show for the town, in the mall where Rosalind kept it safe. That's what tipped it.
+marisol[laugh]: I sat in the back row. Old Mr. Abernathy stood up and said he hadn't seen all five Larkspur pieces in one case since he was a boy. After that it wasn't much of a vote.
 dot[worried]: Nineteen fifty-two, this building went up. I started here in seventy-four. There were years I thought I'd be the one to lock the doors for good.
 hide marisol
 show gus laugh right
 gus: Brass plaque by the door, folks! Polished it myself, and I'll be charging admission to look at it. Kidding! Mostly.
-dot[laugh]: Every stall's let, Augustin. Every single one. The Lindqvist sisters and Ezra Bloom moved in on Monday. I've got a waiting list.
+dot[laugh]: Not one FOR LEASE card left on our aisle, Augustin. The Lindqvist sisters and Ezra Bloom moved in on Monday. I've got a waiting list.
 gus[smile]: A waiting list! At the Nest! Rosalind would've bought a cake.
 hide gus
 show dot smile center
 dot: She would. A big one. With too much icing.
 dot[thinking]: She always said the mall would be fine if somebody loved it enough to come back every day. She meant herself. Turns out she meant you.
-dot: Pearl's minding the till three days a week now, so my cut drops again. Twelve percent. Call it a thank-you from the whole building.
+dot: Pearl's minding the till three days a week now, so my cut comes down a bit more. {dot_cut:3} percent. Call it a thank-you from the whole building.
 dot[smile]: Now go on. You've got a booth to open, and half the county's out there wanting to see it.
 end

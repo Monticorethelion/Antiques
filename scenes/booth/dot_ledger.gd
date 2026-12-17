@@ -15,6 +15,9 @@ extends PModal
 const BL := preload("res://scenes/booth/booth_logic.gd")
 const SA := preload("res://scenes/booth/stock_age.gd")
 const DM := preload("res://scenes/booth/dot_minder.gd")
+## rw10 round 2: Mall Standing (Pearl helps Dot from Destination)
+const MS := preload("res://autoload/mall_standing.gd")
+const PEARL_FROM := 780
 const RB := preload("res://scenes/booth/requests_board.gd")
 const StockDrawer := preload("res://scenes/booth/stock_drawer.gd")
 
@@ -127,7 +130,8 @@ func _build() -> void:
 	var head := VBoxContainer.new()
 	head.add_theme_constant_override("separation", 0)
 	head.add_child(heading("While you were out", 34))
-	var sub := Palette.label("Dot minded the booth  ·  %s" % _span(), Palette.font_title_italic, 19, Palette.INK_SOFT)
+	# rw10 round 2: from Destination, Pearl Ashby has the till in the afternoons
+	var sub := Palette.label("%s minded the booth  ·  %s" % ["Dot and Pearl" if MS.pearl_helps() else "Dot", _span()], Palette.font_title_italic, 19, Palette.INK_SOFT)
 	sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	head.add_child(sub)
 	body.add_child(head)
@@ -305,7 +309,7 @@ func _page(sales: Array, rows: int) -> Control:
 		line.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		line.draw.connect(func():
 			line.draw_string(Palette.font_ui_bold, Vector2(62, 22), _fit_t(nm, 17, 384), HORIZONTAL_ALIGNMENT_LEFT, -1, 17, Palette.INK)
-			line.draw_string(Palette.font_hand, Vector2(62, 44), "to %s" % str(s.get("name", BL.cname(str(s.cid)))), HORIZONTAL_ALIGNMENT_LEFT, -1, 21, Color("#2b4a7a"))
+			line.draw_string(Palette.font_hand, Vector2(62, 44), "to %s%s" % [str(s.get("name", BL.cname(str(s.cid)))), "  ·  Pearl rang it up" if pearl_sale(s) else ""], HORIZONTAL_ALIGNMENT_LEFT, 384, 21, Color("#2b4a7a"))
 			line.draw_string(Palette.font_hand, Vector2(500, 34), Palette.money_str(int(s.price)), HORIZONTAL_ALIGNMENT_CENTER, 96, 25, Palette.INK)
 			var ct := int(s.get("cut", 0))
 			line.draw_string(Palette.font_hand, Vector2(596, 34), ("−" + Palette.money_str(ct)) if ct > 0 else "—", HORIZONTAL_ALIGNMENT_CENTER, 94, 25, Palette.DANGER if ct > 0 else Palette.INK_SOFT))
@@ -318,6 +322,10 @@ func _page(sales: Array, rows: int) -> Control:
 		more.position = Vector2(62, 38 + shown * ROW_H + 10)
 		page.add_child(more)
 	return page
+
+## rw10 round 2: a sale Pearl Ashby rang up (from Destination; she has the till from 1 PM).
+static func pearl_sale(s: Dictionary) -> bool:
+	return MS.pearl_helps() and int(s.get("minute", 0)) >= PEARL_FROM
 
 func _asked_text() -> String:
 	var asked: Array = lg.get("asked", [])

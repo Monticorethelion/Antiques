@@ -208,6 +208,7 @@ func new_game() -> void:
 	LK.data()
 	standing = {}
 	MS.data()
+	MS.snapshot()   # rw10 round 2: the nightly word counts from nothing (day 1's sugar bowl is news)
 	# rw4: each save gets its own run of market trends; under the test/screenshot harness a fixed seed
 	# keeps the sims repeatable
 	market = {"seed": (randi() % 1000000007) if autosave_enabled else 20261217}
@@ -375,8 +376,12 @@ func end_day() -> void:
 	var lk_news: Array = lc.morning_news(lc.tick())
 	if not lk_news.is_empty():
 		pending_events.append({"type": "lark_news", "lines": lk_news})
-	# rw10: the mall's standing (a new tier's scene plays at the hub this morning)
+	# rw10: the mall's standing (a new tier's scene plays at the hub this morning); round 2: what moved
+	# it today, as a quiet toast in the morning ("The Nest's name grows: +18 (Larkspur creamer) · ...")
 	MS.refresh()
+	var sn: Dictionary = MS.night_news()
+	if str(sn.line) != "":
+		pending_events.append({"type": "standing_news", "line": str(sn.line), "delta": int(sn.delta)})
 	var rd := int(decor_bonus("rep_daily"))
 	if rd > 0 and day % 2 == 0:
 		add_reputation(rd)
@@ -1795,8 +1800,13 @@ func load_game(slot: int = 0) -> bool:
 	# rw10: Mall Standing; a save from before it works its standing out from what it has already done
 	standing = d.get("standing", {}) if d.get("standing", {}) is Dictionary else {}
 	if standing.has("v"):
-		MS.refresh()
+		# (a tier only rises overnight: no scene sprung in the middle of a loaded day)
+		MS.refresh(false)
+		if not standing.has("last"):
+			MS.snapshot()
 	else:
+		# its earlier Larkspur sales stay out of the sales steps, then the standing from what it did
+		MS.migrate_sales()
 		MS.migrate()
 	tending_booth = false
 	# a save from before fresh and stale stock (rw3) may carry rw2 shelf stamps weeks old: bring them
@@ -1904,6 +1914,7 @@ func load_preset(name: String) -> void:
 	# rw10: the preset's standing as it stands, its scenes taken as told (shots don't meet a surprise scene)
 	MS.refresh()
 	MS.mark_scene(MS.tier())
+	MS.snapshot()
 	money_changed.emit(money)
 	inventory_changed.emit()
 	reputation_changed.emit(reputation)

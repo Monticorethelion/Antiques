@@ -23,8 +23,16 @@ static func present_if_due() -> bool:
 		GameState.autosave("standing")
 	return true
 
+## The weekday first: the title card's calendar page takes its first three letters. Short, so it stays
+## clear of the calendar at 1280 wide (round 1's "Thursday · The Magpie's Nest is a destination" ran under it).
+const SUBS := {1: "the town is talking", 2: "now a destination", 3: "now a landmark"}
+
+static func subtitle(t: int) -> String:
+	return "%s  ·  %s" % [Palette.weekday(GameState.day), str(SUBS.get(t, ""))]
+
 static func play(t: int) -> void:
-	await Flourish.play(str(TITLES.get(t, "")), "%s  ·  The Magpie's Nest is %s" % [Palette.weekday(GameState.day), MS.tier_name(t).to_lower() if t == 1 else "a " + MS.tier_name(t).to_lower()], 1.3)
+	# (round 2: a short subtitle; a long one ran under the calendar page at 1280 wide)
+	await Flourish.play(str(TITLES.get(t, "")), subtitle(t), 1.3)
 	await VN.play("rw10_standing", "tier%d" % t)
 	await StandingCard.present(t)
 	if t == 2:
