@@ -1036,6 +1036,9 @@ func start_shift(visitors: Array = []) -> void:
 	await _open_sign("%s – %s" % [Palette.time_str(_shift_start), Palette.time_str(_shift_end)])
 	# the first browser is in within a few minutes of the sign going up; the rest spread over the shift
 	var gap := float(_shift_end - _shift_start - 12) / maxf(1.0, float(visitors.size()))
+	# rw6: people who only look round (no request, nothing to say, nothing picked up) are grouped into
+	# one short beat ("Two folks just browsed") instead of a tap-through visit each
+	var lookers: Array = []
 	for vi in visitors.size():
 		var cid = visitors[vi]
 		if _close_req or GameState.minute >= _shift_end:
@@ -1046,11 +1049,30 @@ func start_shift(visitors: Array = []) -> void:
 		_shift_progress.queue_redraw()
 		if not is_inside_tree():
 			return
-		await _visit(str(cid))
+		var pre := _preview(str(cid))
+		if bool(pre.get("looker", false)):
+			_note_visit(str(cid))
+			lookers.append(str(cid))
+			if lookers.size() >= LOOKERS_MAX:
+				await _lookers_beat(lookers)
+				lookers = []
+			continue
+		if not lookers.is_empty():
+			await _lookers_beat(lookers)
+			lookers = []
+		if not is_inside_tree():
+			_book_crowd()
+			return
+		await _visit(str(cid), pre)
 		if not is_inside_tree():
 			_book_crowd()
 			return
 		_refresh_shift_bar()
+	if not lookers.is_empty() and is_inside_tree():
+		await _lookers_beat(lookers)
+	if not is_inside_tree():
+		_book_crowd()
+		return
 	if not _close_req and GameState.minute < _shift_end:
 		GameState.advance_time(_shift_end - GameState.minute)
 	report["end"] = GameState.minute
@@ -1225,17 +1247,113 @@ func _vn(cid: String, text: String, expr: String) -> void:
 	VN.show_char(cid, expr, "center")
 	await VN.say(cid, text, expr)
 
-func _visit(cid: String) -> void:
+## rw6: looks ahead at a browser before they come in: {looker:true} for someone who will only look
+## round (no request, no remark, no set offer, nothing picked up, not a regular, not just sated), or
+## what was decided for them ({so} the set offer, {pick} the piece) so _visit doesn't roll it again.
+func _preview(cid: String) -> Dictionary:
+	var st := BL.cstate(cid)
+	var req = st.get("request", null)
+	if (typeof(req) == TYPE_DICTIONARY and not req.is_empty()) or bool(st.get("regular", false)):
+		return {}
+	if not SA.remark(cid, int(st.get("last_visit", -1))).is_empty():
+		return {}
+	# the greeting is drawn first, as in the visit itself, so the dice fall in the same order
+	var greet := BL.line(cid, "greet", rng)
+	var so := BL.collector_set_offer(cid, rng)
+	if not so.is_empty():
+		return {"so": so, "greet": greet}
+	var ap: int = BL.appeal().score
+	var pick := BL.pick_item(cid, rng, ap)
+	if forced_picks.has(cid) and BL.slot_of(str(forced_picks[cid])) >= 0:
+		pick = str(forced_picks[cid])
+	if pick == "" and BL.sated_line(cid) == "":
+		return {"looker": true}
+	return {"so": {}, "pick": pick, "greet": greet}
+
+## Books a visit (the shift bar's count, the report, the customer's record).
+func _note_visit(cid: String) -> int:
 	var st := BL.cstate(cid)
 	st.visits = int(st.visits) + 1
 	var prev_visit := int(st.get("last_visit", -1))
 	st["last_visit"] = GameState.day
 	(report.visitors as Array).append(cid)
 	_refresh_shift_bar()
+	return prev_visit
+
+## Most browsers grouped into one "just browsed" beat.
+const LOOKERS_MAX := 3
+
+## rw6: one short beat for people who only looked round: their faces on a slip in the aisle, a glance
+## along the shelves, "Two folks just browsed". No taps.
+func _lookers_beat(cids: Array) -> void:
+	var names: Array = []
+	var walkins := 0
+	for c in cids:
+		if BL.is_walkin(str(c)):
+			walkins += 1
+		else:
+			names.append(BL.cname(str(c)))
+	if walkins == 1:
+		names.append("a passer-by")
+	elif walkins > 1:
+		names.append("%d passers-by" % walkins)
+	var who: String = str(names[0]) if names.size() == 1 else (", ".join(names.slice(0, names.size() - 1)) + " and " + names[-1])
+	who = who.substr(0, 1).to_upper() + who.substr(1)
+	var head := "Somebody just browsed" if cids.size() == 1 else ("%s folks just browsed" % ["Two", "Three", "Four"][mini(cids.size(), 4) - 2])
+	var slip := _lookers_slip(cids, head, "%s had a look round. Nothing caught their eye." % who)
+	slip.modulate.a = 0.0
+	fx_layer.add_child(slip)
+	PSfx.play("door_bell", 1.1, -8.0)
+	var tw := create_tween()
+	tw.tween_property(slip, "modulate:a", 1.0, 0.25)
+	await _browse("")
+	await get_tree().create_timer(0.9).timeout
+	if not is_instance_valid(slip):
+		return
+	var tw2 := create_tween()
+	tw2.tween_property(slip, "modulate:a", 0.0, 0.3)
+	await tw2.finished
+	slip.queue_free()
+
+func _lookers_slip(cids: Array, head: String, sub: String) -> Control:
+	var c := Control.new()
+	c.name = "LookersSlip"
+	c.position = Vector2(966, 250)
+	c.size = Vector2(300, 196)
+	c.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var faces: Array = []
+	for k in mini(cids.size(), LOOKERS_MAX):
+		var f := TextureRect.new()
+		f.texture = RequestsBoard.face_texture(str(cids[k]))
+		f.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		f.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+		f.size = Vector2(58, 58)
+		f.position = Vector2(18 + k * 66, 50)
+		f.modulate = Color(0.85, 0.82, 0.8)
+		f.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		c.add_child(f)
+		faces.append(f)
+	c.draw.connect(func():
+		Palette.draw_paper(c, Rect2(Vector2.ZERO, c.size), 41, Palette.PAPER, {"amp": 2.0})
+		c.draw_rect(Rect2(0, 0, 6, c.size.y), Palette.TEAL)
+		PIcons.draw(c, "eye", Vector2(30, 27), 24, Palette.TEAL.darkened(0.2))
+		c.draw_string(Palette.font_title_bold, Vector2(50, 35), head, HORIZONTAL_ALIGNMENT_LEFT, c.size.x - 58, 20, Palette.INK)
+		for f in faces:
+			c.draw_rect(Rect2(f.position - Vector2(1, 1), f.size + Vector2(2, 2)), Color(Palette.INK, 0.4), false, 1.5)
+		var lines: Array = StockDrawer.wrap2(Palette.font_hand, sub, 19, c.size.x - 30)
+		var y := 136.0
+		for ln in lines.slice(0, 2):
+			c.draw_string(Palette.font_hand, Vector2(16, y), str(ln), HORIZONTAL_ALIGNMENT_LEFT, c.size.x - 26, 19, Palette.INK_SOFT)
+			y += 24.0)
+	return c
+
+func _visit(cid: String, pre: Dictionary = {}) -> void:
+	var st := BL.cstate(cid)
+	var prev_visit := _note_visit(cid)
 	await _enter(cid)
 	await get_tree().create_timer(0.3).timeout
 	VN.begin()
-	await _vn(cid, BL.line(cid, "greet", rng), "smile")
+	await _vn(cid, str(pre.greet) if pre.has("greet") else BL.line(cid, "greet", rng), "smile")
 	# rw3: a returning browser notices what's new, and what's still sitting there
 	var rk := SA.remark(cid, prev_visit)
 	if not rk.is_empty():
@@ -1278,7 +1396,7 @@ func _visit(cid: String) -> void:
 		elif BL.days_left(req) >= 0:
 			await _vn(cid, BL.line(cid, "request_remind", rng, rs), "neutral")
 	# 2) a collector spots a complete set on display
-	var so := BL.collector_set_offer(cid, rng)
+	var so: Dictionary = pre.so if pre.has("so") else BL.collector_set_offer(cid, rng)
 	if not so.is_empty():
 		var sw := BL.set_words(str(so.set_id))
 		sw["price"] = Palette.money_str(int(so.price))
@@ -1312,13 +1430,15 @@ func _visit(cid: String) -> void:
 	await VN.finish()
 	# 3) browse
 	var ap: int = BL.appeal().score
-	var pick := BL.pick_item(cid, rng, ap)
+	var pick: String = str(pre.pick) if pre.has("pick") else BL.pick_item(cid, rng, ap)
 	if forced_picks.has(cid) and BL.slot_of(str(forced_picks[cid])) >= 0:
 		pick = str(forced_picks[cid])
 	await _browse(pick)
 	if pick == "":
 		VN.begin()
-		await _vn(cid, BL.line(cid, "nothing", rng), "neutral")
+		# rw6: someone who bought from you in the last few days says so, instead of a shrug
+		var sl := BL.sated_line(cid)
+		await _vn(cid, sl if sl != "" else BL.line(cid, "nothing", rng), "smile" if sl != "" else "neutral")
 		await _maybe_request(cid)
 		await VN.finish()
 		await _leave()

@@ -98,6 +98,11 @@ func run() -> void:
 	while not GameState.flag("game_over") and guard < 16:
 		guard += 1
 		var d := GameState.day
+		# the weekly market cards (rw4: Monday's paper, Gus's rumour) wait for a tap
+		for lbl in ["Good to know", "Got it"]:
+			if find_button(lbl):
+				await btn(lbl)
+				await wait(0.6)
 		var rent_night := GameState.rent_due_today()
 		await end_day("c_rent_ledger_d%d" % d if rent_night else "", "c_rent_night_d%d" % d if rent_night else "")
 		if rent_night or GameState.rent_owed > 0:
@@ -110,6 +115,24 @@ func run() -> void:
 			await pump(func(): return hub_ready(), 1.0)
 		if GameState.flag("game_over"):
 			break
+		# rw6: in weeks 1-5 Dot lends the rent instead of closing the stall. Once her loan night is
+		# shot, skip quietly to week 6 (rent paid along the way) and go broke again from there.
+		if int(GameState.flags.get("dot_loans", 0)) >= 1 and GameState.day < 6 * 7:
+			await pump(func(): return hub_ready(), 6.0)
+			await shot("c_after_dot_loan_d%d" % d)
+			GameState.money = 100000
+			while GameState.day < 6 * 7:
+				GameState.end_day()
+			GameState.money = 0
+			# week 6's rent night is missed off-screen too; the shot picks up as the grace runs out
+			for k in 10:
+				if GameState.flag("game_over") or (GameState.rent_owed > 0 and GameState.day >= GameState.rent_grace_until):
+					break
+				GameState.end_day()
+			GameState.market["card_week"] = GameState.week()
+			GameState.market["rumour_week"] = GameState.week()
+			await goto("hub", {"skip_flow": true})
+			await wait(1.0)
 	await wait(2.0)
 	await shot("c_game_over")
 	await pump(func(): return find_button("Title") != null or find_button("title") != null, 30.0)

@@ -113,6 +113,12 @@ func _states(w: int) -> void:
 		var it := GameState.get_item(u)
 		it["ask_price"] = maxi(1, int(ItemDB.market_value(it) * 2.2))
 	GameState.advance_time(150)
+	# rw6: Dot's dice now follow the run's seed, so give the afternoon a little longer if nobody balked yet
+	for k in 4:
+		var lgw: Dictionary = DM._log()
+		if (lgw.get("walkouts", []) as Array).size() > int(lgw.get("told_walks", 0)):
+			break
+		GameState.advance_time(45)
 	Toast.clear_all(true)
 	DotLedger.arrive("hub")
 	await wait(0.9)

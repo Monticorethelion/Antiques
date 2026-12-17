@@ -6,6 +6,8 @@ const BL := preload("res://scenes/booth/booth_logic.gd")
 const RB := preload("res://scenes/booth/requests_board.gd")
 
 var report: Dictionary = {}
+## The totals box (takings, profit, who came, appeal, word of mouth).
+const TOT_H := 204
 
 func _init() -> void:
 	super()
@@ -91,7 +93,8 @@ func _build() -> void:
 	col.custom_minimum_size.x = 340
 	row.add_child(col)
 	var tot := Control.new()
-	tot.custom_minimum_size = Vector2(340, 150)
+	tot.custom_minimum_size = Vector2(340, TOT_H)
+	var wom := BL.word_of_mouth()
 	tot.draw.connect(func():
 		Palette.draw_round_rect(tot, Rect2(Vector2.ZERO, tot.custom_minimum_size), 12, Palette.PAPER_DARK, Color(Palette.INK, 0.4), 1.5)
 		tot.draw_string(Palette.font_ui_black, Vector2(18, 30), "TAKINGS", HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Palette.INK_SOFT)
@@ -104,7 +107,18 @@ func _build() -> void:
 		if walk > 0:
 			t2 += " · %d stormed off" % walk
 		tot.draw_string(Palette.font_ui_semibold, Vector2(18, 112), t2, HORIZONTAL_ALIGNMENT_LEFT, 310, 15, Palette.INK)
-		tot.draw_string(Palette.font_ui_semibold, Vector2(18, 134), "Booth appeal %d · %s" % [int(report.get("appeal", 0)), BL.appeal_word(int(report.get("appeal", 0)))], HORIZONTAL_ALIGNMENT_LEFT, 310, 15, Palette.INK_SOFT))
+		tot.draw_string(Palette.font_ui_semibold, Vector2(18, 134), "Booth appeal %d · %s" % [int(report.get("appeal", 0)), BL.appeal_word(int(report.get("appeal", 0)))], HORIZONTAL_ALIGNMENT_LEFT, 310, 15, Palette.INK_SOFT)
+		# rw6: word of mouth: happy sales toward the next reputation point (slower as the name grows)
+		tot.draw_line(Vector2(14, 148), Vector2(326, 148), Color(Palette.INK, 0.2), 1.0)
+		tot.draw_string(Palette.font_ui_black, Vector2(18, 172), "WORD IS SPREADING", HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Palette.BRASS_DARK)
+		var br := Rect2(160, 161, 162, 12)
+		Palette.draw_round_rect(tot, br, 6, Palette.PAPER_LIGHT, Color(Palette.INK, 0.45), 1.2)
+		if float(wom.progress) > 0.0:
+			Palette.draw_round_rect(tot, Rect2(br.position + Vector2(2, 2), Vector2((br.size.x - 4) * float(wom.progress), br.size.y - 4)), 4, Palette.BRASS)
+		var wt := str(wom.text)
+		if Palette.font_ui_semibold.get_string_size(wt, HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x > 310.0:
+			wt = wt.split(" · ")[0]
+		tot.draw_string(Palette.font_ui_semibold, Vector2(18, 194), wt, HORIZONTAL_ALIGNMENT_LEFT, 310, 14, Palette.INK_SOFT))
 	col.add_child(tot)
 	# who came in
 	col.add_child(Palette.label("WHO CAME IN", Palette.font_ui_black, 13, Palette.INK_SOFT))
@@ -124,7 +138,7 @@ func _build() -> void:
 	col.add_child(faces)
 	var per_row := 6 if compact else 5
 	var rows := maxi(1, int(ceil(float(vis_list.size()) / float(per_row))))
-	var used := 150 + 10 + 18 + 10 + rows * (68 if compact else 84) + 10
+	var used := TOT_H + 10 + 18 + 10 + rows * (68 if compact else 84) + 10
 	var nr: Array = report.get("new_regulars", [])
 	var rq: Array = report.get("requests", [])
 	var news := ""

@@ -8,19 +8,22 @@ func run() -> void:
 	GameState.load_preset("new")
 	GameState.set_flag("intro_done")
 	GameState.set_flag("met_dot"); GameState.set_flag("met_benny")
-	GameState.day = 9
+	# rw6: weeks 1-5 end in Dot's loan instead (RESCUE_WEEKS), so the game over is probed in week 7
+	GameState.day = 44
 	GameState.minute = 600
 	GameState.money = 40
 	GameState.rent_owed = 350
 	GameState.rent_strikes = 1
-	GameState.rent_grace_until = 10
+	GameState.rent_grace_until = 45
+	GameState.market["card_week"] = GameState.week()
+	GameState.market["rumour_week"] = GameState.week()
 	GameState.save_game(0)
 	await goto("hub")
 	await wait_hub()
 	await shot("g_hub_owing")
-	# day 9 -> 10, then day 10 ends at grace
+	# day 44 -> 45, then day 45 ends at grace
 	await end_day()
-	plog("after d9: owed %d go=%s" % [GameState.rent_owed, str(GameState.flag("game_over"))])
+	plog("after d44: owed %d go=%s" % [GameState.rent_owed, str(GameState.flag("game_over"))])
 	await btn("End day")
 	await wait(0.7)
 	if find_button("Skip to evening"):
