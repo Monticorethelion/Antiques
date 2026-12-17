@@ -171,6 +171,17 @@ func _build() -> void:
 		pl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		pl.custom_minimum_size.x = 470
 		col.add_child(pl)
+	# a seller's note in red pen (rw8: why June's ticket on a Larkspur piece is over her estimate)
+	var note_t := str(opts.get("note", ""))
+	if note_t != "":
+		var ntl := Label.new()
+		ntl.text = note_t
+		ntl.add_theme_font_override("font", Palette.font_hand)
+		ntl.add_theme_font_size_override("font_size", 21)
+		ntl.add_theme_color_override("font_color", Palette.ROSE.darkened(0.25))
+		ntl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		ntl.custom_minimum_size.x = 470
+		col.add_child(ntl)
 	var paid := int(inst.get("paid", 0))
 	if paid > 0:
 		col.add_child(Palette.label("You paid %s" % Palette.money_str(paid), Palette.font_ui_bold, 19, Palette.INK_SOFT.darkened(0.1)))
@@ -185,6 +196,9 @@ func _build() -> void:
 	for i in acts.size():
 		var b := BrassButton.make(str(acts[i]), "teal" if i == 0 else "paper", 150)
 		var a := str(acts[i])
+		# a long label ("Ticket stands") steps its type down so it stays inside a 150 px button
+		while b.font_size > 16 and Palette.font_ui_black.get_string_size(a, HORIZONTAL_ALIGNMENT_LEFT, -1, b.font_size).x > 132:
+			b.font_size -= 1
 		b.pressed.connect(func(): close(a))
 		ar.add_child(b)
 	# hanging price tag + close button sit outside the layout flow

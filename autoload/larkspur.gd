@@ -50,7 +50,8 @@ const HOLDERS := {
 	"hill_estate": "an old family up on the hill",
 	"panama_dealer": "the man in the Panama hat",
 	"rosalind_hatbox": "Rosalind's hatbox",
-	"ines": "Marisol's cousin Inés",
+	"reyes_cousin": "Marisol's cousin Lucía",
+	"ines": "Marisol's cousin Lucía",   # round-1 id (step 8 before the critic fixes)
 	"unknown": "nobody knows who",
 	"buyer": "whoever bought it",
 }
@@ -234,7 +235,10 @@ static func on_removed(inst: Dictionary, to := "", note := "") -> void:
 		return   # a stray copy (shouldn't exist); the registered one is still yours
 	if to == "":
 		to = "buyer"
-	move(id, "elsewhere", to, note if note != "" else "Left your stock: " + holder_label(to))
+	# rw8 round 2: what you sold it for (the sale sites stamp `sold_for` on the instance): the new holder
+	# won't part with it for less than that plus a margin (lark_chains.gd plan)
+	e["sold_for"] = maxi(0, int(inst.get("sold_for", 0)))
+	move(id, "elsewhere", to,note if note != "" else "Left your stock: " + holder_label(to))
 
 ## Turns an instance into a later copy (a gift-shop / 1980s reproduction): what random loot makes of
 ## a Larkspur roll. Still a red herring: it looks the part until the mark is checked.
@@ -543,7 +547,7 @@ static func note_line(id: String) -> String:
 			var t := ""
 			match who:
 				"reyes_family": t = "With the Reyes family, in Abuela's Christmas box."
-				"ines": t = "Marisol's cousin Inés has it now. Named for Abuela."
+				"reyes_cousin", "ines": t = "Marisol's cousin Lucía has it now. On a shelf in her new place."
 				"vivian": t = "Vivian Thorne has it. Of course she does."
 				"city_buyer": t = "Gone to someone from the city. Paid cash."
 				"panama_dealer": t = "The man in the Panama hat. Left town?"

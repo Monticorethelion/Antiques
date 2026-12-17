@@ -470,6 +470,10 @@ func _present_events() -> void:
 				_quiet_toasts.append(["Back rent settled. Dot looks relieved.", "good", "rent"])
 			"debt_paid":
 				_quiet_toasts.append(["Paid Benny back %s for the teapot. He bought the suit." % Palette.money_str(int(e.amount)), "good", "coin"])
+			"lark_news":
+				# rw8: the Larkspur chase out loud: who sold a piece to whom overnight, a piece about to move
+				for l in e.get("lines", []):
+					_lark_news.append(str(l))
 			"hustle_report":
 				if not GameState.flag("seen_hustle_report"):
 					GameState.set_flag("seen_hustle_report")
@@ -575,12 +579,19 @@ var enc_opts := {}         # shot scripts
 var _quiet_toasts: Array = []
 var finale_opts := {}      # shot scripts: {bid_speed, auto_play, auto_cap}
 
+var _lark_news: Array = []   # rw8: "Word from June: ..." lines from the night's holder-chain moves
+
 ## Toasts held back while the morning's story scenes play, so nothing lands on a character's face.
+## The Larkspur news stays up longer (it's the chase's clock).
 func _flush_quiet_toasts() -> void:
 	for t in _quiet_toasts:
 		Toast.show_toast(str(t[0]), str(t[1]), str(t[2]), 3.5)
 		await get_tree().create_timer(0.25).timeout
 	_quiet_toasts.clear()
+	for l in _lark_news:
+		Toast.show_toast(str(l), "story", "speech", 7.0)
+		await get_tree().create_timer(0.25).timeout
+	_lark_news.clear()
 
 func _go_place(key: String) -> void:
 	if busy or VN.active:

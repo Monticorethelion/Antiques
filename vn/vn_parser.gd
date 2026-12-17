@@ -258,6 +258,7 @@ static func parse_value(v: String) -> Variant:
 
 ## Evaluates a condition string against GameState:
 ##   flag:x  |  !flag:x  |  flag:x=1  |  flag:x>=2  |  rel:dot>=3  |  money>=100  |  rep>=20  |  day>3
+##   lk_afford:<larkspur piece id>  (rw8: you could buy it back right now at the registry's price)
 static func eval_cond(cond: String) -> bool:
 	cond = cond.strip_edges()
 	var neg := false
@@ -308,6 +309,10 @@ static func _truthy(v: Variant) -> bool:
 	return true
 
 static func _resolve(k: String) -> Variant:
+	# rw8: lk_afford:<piece id> = the piece is elsewhere and you could pay its buy-back price right now
+	if k.begins_with("lk_afford:"):
+		var r: Dictionary = GameState.lark().chains().route(k.substr(10))
+		return not r.is_empty() and str(r.get("kind", "")) == "buy" and GameState.money >= int(r.get("price", 0))
 	if k.begins_with("flag:"):
 		return GameState.flag(k.substr(5))
 	if k.begins_with("rel:"):

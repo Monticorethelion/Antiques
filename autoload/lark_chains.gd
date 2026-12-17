@@ -4,7 +4,7 @@ extends RefCounted
 ##
 ## A piece that's "elsewhere" sits with a holder for a while, then moves on along a short authored chain;
 ## Vivian Thorne is the catch-all at the end of every chain (step 9 gives her a clock and richer ways back).
-##   creamer:     Reyes family -> Marisol's cousin Ines -> Vivian
+##   creamer:     Reyes family -> Marisol's cousin Lucía -> Vivian (Abuela was Inés Reyes; w9: Agnes gave it to her)
 ##   teapot:      Doreen P. -> someone from the city -> Vivian   (step 20: Hartwell's consignment first)
 ##   cake stand / sugar bowl sold to Vivian: Vivian (already at the end)
 ##   vase:        whoever wins Unit 31C (Vivian; the Panama hat -> Vivian; a customer -> Vivian)
@@ -17,12 +17,22 @@ extends RefCounted
 ##
 ## Entry fields (on top of larkspur.gd's): price (what getting it back costs now, $), next (the holder
 ## it's headed to, "" at the end of a chain), next_at (the day it moves; 0 = it stays), heard (the next
-## hop has been talked about: the notebook shows the hint), plan_v.
+## hop has been talked about: the notebook shows the hint), plan_v, sold_for (what you last sold it for:
+## its first holder's floor and the ceiling's floor), holder_paid (what the current holder paid for it),
+## pitched (unasked buy-back offers this holder has made), warned (the "any day now" news was given for
+## this next_at).
+##
+## Round 2 (critic fixes): price = base x holder x moves, at least 1.2x what the holder paid (so selling
+## a piece high and buying it back is never a profit), never above CEIL (or 1.2x what you sold it for, if
+## that's higher); the chase is visible (morning_news(): moves and "any day now" at the hub; clock_line()
+## in the notebook and on the offer card); Vivian pitches once a week at most, as an opt-in "Vivian's
+## table" topic at Pellerin's (vivian_table()); a regular comes by your booth twice at most per hold, then
+## June asks them for you; unasked pitches skip a price you can't pay.
 ##
 ## Ways back (routes(id)): one or more {kind, where, who, price, label}. kind "buy" is a buy-back offer
 ## played by offer_scene() where the holder (or their go-between) is: the booth (a customer holder comes
 ## by during your shift), Albright's (June: her back room for a piece she holds, her finder service for a
-## sale nobody named), an estate sale (Marisol, for the Reyes family and cousin Ines), Swapline (Benny's
+## sale nobody named), an estate sale (Marisol, for the Reyes family and cousin Lucía), Swapline (Benny's
 ## contact, for Swapline buyers and the city buyer), Pellerin's (Gus, for collectors and the Panama hat;
 ## Vivian, who never misses a sale day). kind "promised": the story will hand it over (Marisol's letter).
 ## Every recovery goes through recover(), which vouches for the instance (LK.mark_from) so the
@@ -30,7 +40,7 @@ extends RefCounted
 
 const LK := preload("res://autoload/larkspur.gd")
 
-const PLAN_V := 1
+const PLAN_V := 2
 
 ## What getting a piece back starts at (with a holder who'll part with it at a fair price, before any moves):
 ## a little over a genuine piece's book value (a one-of-one with a story is worth more to its holder).
@@ -40,6 +50,18 @@ const BASE := {"larkspur_teapot": 480, "larkspur_creamer": 300, "larkspur_sugar_
 ## two) and in line with the story (w9: "Nine hundred" for the cake stand). Step 9 gives her a clock.
 const VIVIAN := {"larkspur_teapot": 950, "larkspur_creamer": 600, "larkspur_sugar_bowl": 750,
 	"larkspur_cake_stand": 900, "larkspur_vase": 1500}
+
+## The most getting a piece back ever costs (Vivian's own price or ~2x BASE, whichever is higher), unless
+## you sold it for more yourself (then 1.2x that: see HOLDER_MARGIN). A careless player's week-12 bank
+## covers any one piece at its ceiling (tests/rw8_holder_chains_test.gd affordability()); step 9 adds the
+## cashless ways back (Agnes's sketchbook trade, the dealer's wager, proving a fake: cashless_routes()).
+const CEIL := {"larkspur_teapot": 960, "larkspur_creamer": 600, "larkspur_sugar_bowl": 750,
+	"larkspur_cake_stand": 1120, "larkspur_vase": 1600}
+## Nobody sells a piece back for less than they paid plus this share (closes the sell-high-buy-back loop).
+const HOLDER_MARGIN := 1.2
+## A regular who holds a piece comes by your booth this many times per hold to offer it unasked; after
+## that June asks them for you (Albright's).
+const BOOTH_PITCHES := 2
 
 ## Each move adds this share of the base price (and a price never goes down with a move).
 const PER_MOVE := 0.25
@@ -52,7 +74,7 @@ const KINDS := {
 	"buyer": {"k": 1.3, "hold": [2, 4], "where": "antique", "who": "june"},
 	"june": {"k": 1.25, "hold": [12, 16], "where": "antique", "who": "june"},
 	"reyes_family": {"k": 1.0, "hold": [8, 12], "where": "estate", "who": "marisol"},
-	"ines": {"k": 1.1, "hold": [10, 14], "where": "estate", "who": "marisol"},
+	"reyes_cousin": {"k": 1.1, "hold": [10, 14], "where": "estate", "who": "marisol"},
 	"swapline": {"k": 1.3, "hold": [6, 9], "where": "online", "who": "benny"},
 	"swapline_seller": {"k": 1.0, "hold": [3, 4], "where": "online", "who": "benny"},
 	"city_buyer": {"k": 1.5, "hold": [10, 14], "where": "online", "who": "benny"},
@@ -80,6 +102,8 @@ static func kind_of(who: String) -> String:
 		return "swapline"
 	if who.begins_with("collector:"):
 		return "collector"
+	if who == "ines":
+		return "reyes_cousin"   # an early round-1 id for Marisol's cousin
 	if KINDS.has(who):
 		return who
 	return "other"
@@ -101,7 +125,7 @@ static func next_of(id: String, who: String) -> String:
 			var jp := LK.june_piece()
 			return "june" if jp == "" or jp == id else "vivian"
 		"reyes_family":
-			return "ines"
+			return "reyes_cousin"
 		"swapline", "swapline_seller":
 			return "city_buyer"
 	return "vivian"
@@ -122,7 +146,15 @@ static func price_for(id: String, who: String, moves: int, sold: int) -> int:
 	if kind_of(who) == "vivian":
 		base = float(VIVIAN.get(id, 1000))
 	var p := base * (1.0 + PER_MOVE * moves + PER_RESALE * maxi(0, sold - 1))
-	return int(round(p / 10.0)) * 10
+	return _r10(p)
+
+static func _r10(x: float) -> int:
+	return int(round(x / 10.0)) * 10
+
+## The most a piece can cost to get back: CEIL, or 1.2x what you last sold it for if that's more (you had
+## that money in hand: buying it back is never a profit).
+static func ceiling(id: String) -> int:
+	return maxi(int(CEIL.get(id, 1600)), _r10(float(LK.entry(id).get("sold_for", 0)) * HOLDER_MARGIN))
 
 ## Called by LK.move whenever a piece changes state or holder: an "elsewhere" piece gets its price and
 ## its next stop; anything else has no chain (yours, or not traced yet: a find, not a recovery).
@@ -133,14 +165,31 @@ static func plan(id: String, prev_price := 0, prev_moves := -1) -> void:
 		e["next"] = ""
 		e["next_at"] = 0
 		e["heard"] = false
+		e["holder_paid"] = 0
+		if str(e.get("state", "")) == "yours":
+			e["sold_for"] = 0
 		return
 	var who := str(e.holder)
 	var moves := int(e.get("moves", 0))
 	var p := price_for(id, who, moves, int(e.get("sold", 0)))
+	# what the holder paid: you (a sale: sold_for, set by LK.on_removed), the last holder (a move: its
+	# price), or nothing known (the story placed it)
+	if prev_moves >= 0 and moves > prev_moves:
+		e["holder_paid"] = prev_price
+	elif prev_moves < 0:
+		e["holder_paid"] = int(e.get("sold_for", 0))
+	var paid := int(e.get("holder_paid", 0))
 	if prev_moves >= 0 and moves > prev_moves:
 		# later is pricier: a move never makes a piece cheaper, whoever has it now
-		p = maxi(p, int(round(prev_price * 1.1 / 10.0)) * 10)
+		p = maxi(p, _r10(prev_price * 1.1))
+	# nobody lets it go for less than they paid, plus a margin
+	p = maxi(p, _r10(paid * HOLDER_MARGIN))
+	p = mini(p, ceiling(id))
+	if prev_moves >= 0:
+		p = maxi(p, prev_price)   # ...and never cheaper than before, even at the ceiling
 	e["price"] = p
+	e["pitched"] = 0
+	e["warned"] = 0
 	var nx := next_of(id, who)
 	e["next"] = nx
 	e["heard"] = false
@@ -201,7 +250,7 @@ static func move_note(id: String, from: String, to: String) -> String:
 	var fl := LK.cap(LK.holder_label(from))
 	match to:
 		"june": return "June bought it off %s for her back room." % LK.holder_label(from)
-		"ines": return "The Reyes family gave it to Marisol's cousin Inés."
+		"reyes_cousin": return "The Reyes family gave it to Marisol's cousin Lucía."
 		"city_buyer": return "%s sold it on to someone from the city." % fl
 		"vivian": return "%s sold it to Vivian Thorne." % fl
 	return "%s passed it on to %s." % [fl, LK.holder_label(to)]
@@ -212,7 +261,7 @@ static func hint_source(id: String) -> String:
 	match kind_of(who):
 		"customer": return who.substr(9)
 		"buyer", "june": return "june"
-		"reyes_family", "ines": return "marisol"
+		"reyes_family", "reyes_cousin": return "marisol"
 		"swapline", "swapline_seller", "city_buyer": return "benny"
 		"collector", "panama_dealer": return "gus"
 	return "june"
@@ -238,9 +287,9 @@ static func next_hint(id: String) -> String:
 		"june":
 			return "June says Vivian looks at it every time she's in."
 		"reyes_family":
-			return "Marisol says her cousin Inés wants Abuela's creamer for her new place." if not promised(id) else "Marisol says Abuela kept it \"for when it's needed\"."
-		"ines":
-			return "Inés mentioned Vivian has asked about it. Twice."
+			return "Marisol says her cousin Lucía wants Abuela's creamer for her new place." if not promised(id) else "Marisol says Abuela kept it \"for when it's needed\"."
+		"reyes_cousin":
+			return "Lucía mentioned Vivian has asked about it. Twice."
 		"swapline", "swapline_seller":
 			return "Benny says that buyer flips everything to someone in the city."
 		"city_buyer":
@@ -262,9 +311,9 @@ static func told_line(id: String) -> String:
 		"june":
 			return "Vivian looks at that %s every time she's in. I can't hold it for ever, dear." % short
 		"reyes_family":
-			return "Abuela's creamer is safe, hon. It's waiting for when it's needed." if promised(id) else "My cousin Inés has her eye on Abuela's creamer. For her new place."
-		"ines":
-			return "Inés says Vivian's asked about the creamer. Twice. My cousin is not subtle about being flattered."
+			return "Abuela's creamer is safe, hon. It's waiting for when it's needed." if promised(id) else "My cousin Lucía has her eye on Abuela's creamer. For her new place."
+		"reyes_cousin":
+			return "Lucía says Vivian's asked about the creamer. Twice. My cousin is not subtle about being flattered."
 		"swapline", "swapline_seller":
 			return "That %s buyer? Flips everything to some guy in the city. Just saying." % short
 		"city_buyer":
@@ -275,7 +324,7 @@ static func told_line(id: String) -> String:
 			return "The Panama hat sells his country finds to Vivian before he drives home. Thought you'd want to know."
 	return next_hint(id)
 
-## Ways back, best first. Each: {kind: "buy" | "back_room" | "promised", where, who, price, label}.
+## Ways back, best first. Each: {kind: "buy" | "back_room" | "promised", where, who, price, holder, label}.
 ## Never empty for an "elsewhere" piece (the guarantee test walks every day of the season and after).
 static func routes(id: String) -> Array:
 	var e := LK.entry(id)
@@ -292,34 +341,84 @@ static func routes(id: String) -> Array:
 	match kd:
 		"customer":
 			var nm := LK.holder_label(who)
-			r["who"] = who.substr(9)
-			r["label"] = "Ask %s next time they're in the booth." % nm
+			if int(e.get("pitched", 0)) >= BOOTH_PITCHES:
+				# they've come by twice already: now June puts the word to them for you (once a day, asked)
+				r["where"] = "antique"
+				r["who"] = "june"
+				r["label"] = "%s has offered it twice. June can still ask for you at Albright's." % nm
+			else:
+				r["who"] = who.substr(9)
+				r["label"] = "Ask %s next time they're in the booth." % nm
 		"buyer":
 			r["label"] = "June can find out who has it. Ask her at Albright's."
 		"june":
-			r["kind"] = "back_room"
-			r["label"] = "On the table in June's back room (friends of the shop)."
+			if backroom_open():
+				r["kind"] = "back_room"
+				r["label"] = "On the table in June's back room."
+			else:
+				# the back room isn't open to you yet: she keeps it behind the counter and offers it there
+				r["label"] = "June keeps it behind the counter. Ask her about the Larkspur set at Albright's."
 		"reyes_family":
 			if promised(id):
 				return [{"kind": "promised", "where": "letter", "who": "marisol", "price": 0, "holder": who,
 					"label": "Marisol's keeping it for you, \"for when it's needed\". Week ten, she says."}]
 			r["label"] = "Ask Marisol at an estate sale (Fri & Sat)."
-		"ines":
-			r["label"] = "Marisol can ask her cousin. Estate sales, Fri & Sat."
+		"reyes_cousin":
+			r["label"] = "Marisol can ask her cousin Lucía. Estate sales, Fri & Sat."
 		"swapline", "swapline_seller", "city_buyer":
 			r["label"] = "Benny knows the buyer. Ask him on Swapline."
 		"collector", "panama_dealer":
 			r["label"] = "Gus can pass on an offer. Pellerin's, Wed & Sat."
 		_:
 			r["who"] = "vivian"
-			r["label"] = "Vivian sells, at her price. She never misses a sale at Pellerin's (Wed & Sat)."
-	return [r]
+			r["label"] = "Vivian's table at Pellerin's (Wed & Sat), once a week. Her price, no haggling."
+	var out: Array = [r]
+	out.append_array(cashless_routes(id))
+	return out
 
 static func route(id: String) -> Dictionary:
 	var rs := routes(id)
 	return rs[0] if not rs.is_empty() else {}
 
-## The notebook's lines for an elsewhere piece: [next-hop line, way-back line] ("" when none).
+## Step 9 hook: the cashless ways back (Agnes Thorne's sketchbook traded to Vivian, the dealer's wager,
+## proving a fake / provenance leverage, partnership). Each a route {kind: "trade" | "wager" | "proof",
+## where, who, price: 0, holder, label}; routes() lists them after the buy-back. None yet.
+static func cashless_routes(_id: String) -> Array:
+	return []
+
+## June's back room is open to you (antique_store.gd: spend or friendship).
+static func backroom_open() -> bool:
+	var st = GameState.flags.get("p6_antique", {})
+	return st is Dictionary and bool(st.get("backroom", false))
+
+## The rough clock on a piece's next move: "any day now" (3 days or fewer), "another week or so" (9 or
+## fewer), "a couple of weeks yet"; "" when it stays put (the end of a chain, or Marisol's promise).
+static func clock_word(id: String) -> String:
+	var e := LK.entry(id)
+	if str(e.get("state", "")) != "elsewhere" or str(e.get("next", "")) == "" or int(e.get("next_at", 0)) <= 0 or promised(id):
+		return ""
+	var left := int(e.next_at) - GameState.day
+	if left <= 3:
+		return "any day now"
+	if left <= 9:
+		return "another week or so"
+	return "a couple of weeks yet"
+
+## The clock as a sentence about the holder (notebook, offer card).
+static func clock_line(id: String) -> String:
+	var w := clock_word(id)
+	if w == "":
+		return ""
+	var who := LK.holder(id)
+	var hl := "June" if who == "june" else LK.cap(LK.holder_label(who))
+	match w:
+		"any day now":
+			return "%s could let it go any day now." % hl
+		"another week or so":
+			return "%s is holding it another week or so." % hl
+	return "%s means to keep it a couple of weeks yet." % hl
+
+## The notebook's lines for an elsewhere piece: [next-hop line + the clock, way-back line] ("" when none).
 static func notebook_lines(id: String) -> Array:
 	if LK.state(id) != "elsewhere":
 		return ["", ""]
@@ -327,6 +426,9 @@ static func notebook_lines(id: String) -> Array:
 	var nx := ""
 	if str(e.get("next", "")) != "":
 		nx = "Next: " + next_hint(id) if bool(e.get("heard", false)) else "Where next? %s would know." % source_name(hint_source(id))
+		var cl := clock_line(id)
+		if cl != "":
+			nx += " " + cl
 	var r := route(id)
 	var back := ""
 	if not r.is_empty():
@@ -353,11 +455,74 @@ static func hear_at(src: String) -> Array:
 	return out
 
 # =============================================================================================
+# Morning news: the chase, out loud
+# =============================================================================================
+## Who brings word of a move away from a holder of this kind.
+static func news_source(kd: String) -> String:
+	match kd:
+		"customer": return "dot"
+		"reyes_family", "reyes_cousin": return "marisol"
+		"swapline", "swapline_seller", "city_buyer": return "benny"
+		"collector", "panama_dealer": return "gus"
+	return "june"
+
+## The hub's morning word for the night's moves (from tick()) and for a piece that's about to move (once
+## per scheduled move). GameState.end_day queues them as a "lark_news" event; the hub shows them.
+static func morning_news(moves: Array) -> Array:
+	var out: Array = []
+	for m in moves:
+		out.append(news_line(str(m.id), str(m.from), str(m.to)))
+	for id in LK.PIECES:
+		var e := LK.entry(id)
+		if clock_word(id) != "any day now" or int(e.get("warned", 0)) == int(e.next_at):
+			continue
+		e["warned"] = int(e.next_at)
+		out.append(warn_line(id))
+	return out
+
+static func _piece(id: String) -> String:
+	return "Larkspur " + str(LK.SHORT.get(id, "piece")).to_lower()
+
+static func news_line(id: String, from: String, to: String) -> String:
+	var src := Palette.cast_name(news_source(kind_of(from)))
+	var fl := LK.cap(LK.holder_label(from))
+	var pc := _piece(id)
+	if from == "june":
+		return "Word from June: she had to let the %s go to %s." % [pc, "Vivian Thorne" if to == "vivian" else LK.holder_label(to)]
+	match to:
+		"june":
+			return "Word from June: she's bought the %s off %s. It's in her back room now." % [pc, LK.holder_label(from)]
+		"reyes_cousin":
+			return "Word from Marisol: the family gave Abuela's creamer to her cousin Lucía."
+		"city_buyer":
+			return "Word from %s: %s sold the %s on to someone from the city." % [src, fl, pc]
+		"vivian":
+			return "Word from %s: %s sold the %s to Vivian Thorne." % [src, fl, pc]
+	return "Word from %s: %s passed the %s on to %s." % [src, fl, pc, LK.holder_label(to)]
+
+static func warn_line(id: String) -> String:
+	var e := LK.entry(id)
+	var who := str(e.holder)
+	var kd := kind_of(who)
+	var src := Palette.cast_name(news_source(kd))
+	var pc := _piece(id)
+	var nx := str(e.get("next", ""))
+	var after := " Vivian's been asking." if nx == "vivian" else (" Someone from the city's been asking." if nx == "city_buyer" else "")
+	match kd:
+		"buyer":
+			return "Word from June: she's found who bought your %s. She means to buy it any day now." % pc
+		"june":
+			return "Word from June: she can't hold the %s much longer. Any day now.%s" % [pc, after]
+	return "Word from %s: %s could let the %s go any day now.%s" % [src, LK.cap(LK.holder_label(who)), pc, after]
+
+# =============================================================================================
 # Getting it back
 # =============================================================================================
 ## Pieces with a buy-back offer at `where` today. A customer holder only offers at the booth when it's
-## them (cid); an offer you turned down today isn't made again until tomorrow.
-static func offers_at(where: String, cid := "") -> Array:
+## them (cid); an offer you turned down today isn't made again until tomorrow. Vivian's pieces aren't
+## pitched one by one: they're on her table (vivian_table). unasked: an offer nobody asked for (a venue's
+## arrival, a booth visit) skips a price you can't pay; June's Larkspur talk (asked) doesn't.
+static func offers_at(where: String, cid := "", unasked := true) -> Array:
 	var out: Array = []
 	for id in LK.PIECES:
 		var r := route(id)
@@ -365,25 +530,38 @@ static func offers_at(where: String, cid := "") -> Array:
 			continue
 		if where == "booth" and str(r.who) != cid:
 			continue
+		if str(r.who) == "vivian":
+			continue
 		if int(LK.entry(id).get("declined", -1)) == GameState.day:
+			continue
+		if unasked and GameState.money < int(r.price):
 			continue
 		out.append(id)
 	return out
 
-## Customer holders who'd come by the booth today to offer a piece back (named regulars only).
+## Customer holders who'd come by the booth today to offer a piece back (named regulars only, twice at
+## most per hold, and only when you could pay).
 static func booth_callers() -> Array:
 	var out: Array = []
 	for id in LK.PIECES:
-		var r := route(id)
-		if not r.is_empty() and str(r.where) == "booth" and str(r.kind) == "buy" and int(LK.entry(id).get("declined", -1)) != GameState.day:
-			if not out.has(str(r.who)):
-				out.append(str(r.who))
+		for_booth(id, out)
 	return out
 
-## Buys a piece back from whoever holds it. Pays the price, adds a fresh genuine instance vouched for by
-## the holder (LK.mark_from via story_give's `from`), so the registry's gate takes it in. Returns the
-## instance ({} if the money's short or the piece isn't elsewhere).
-static func recover(id: String, price := -1, source := "") -> Dictionary:
+static func for_booth(id: String, out: Array) -> void:
+	var r := route(id)
+	if r.is_empty() or str(r.where) != "booth" or str(r.kind) != "buy":
+		return
+	if int(LK.entry(id).get("declined", -1)) == GameState.day or GameState.money < int(r.price):
+		return
+	if not out.has(str(r.who)):
+		out.append(str(r.who))
+
+## Buys a piece back from whoever holds it. Pays the price, adds a genuine instance vouched for by the
+## holder (LK.mark_from), so the registry's gate takes it in: `inst` when the venue has the instance on
+## show (June's back-room table), else a fresh one (story_give's `from`). Returns the instance ({} if the
+## money's short or the piece isn't elsewhere). lk_back_<piece> keeps the day of the FIRST recovery only
+## (step 10's Mall Standing reads it: selling and buying back again earns nothing new).
+static func recover(id: String, price := -1, source := "", inst: Dictionary = {}) -> Dictionary:
 	var e := LK.entry(id)
 	if str(e.get("state", "")) != "elsewhere":
 		return {}
@@ -394,12 +572,27 @@ static func recover(id: String, price := -1, source := "") -> Dictionary:
 	var nm := str(ItemDB.get_def(id).get("name", id))
 	if p > 0:
 		GameState.add_money(-p, "Bought back: " + nm)
-	var src: String = source if source != "" else str({"booth": "estate", "antique": "antique", "estate": "estate", "online": "online", "auction": "auction"}.get(str(KINDS[kind_of(who)].where), "estate"))
-	var inst := GameState.story_give(id, src, p, who)
+	var where := str(route(id).get("where", KINDS[kind_of(who)].where))
+	var src: String = source if source != "" else str({"booth": "booth", "antique": "antique", "estate": "estate", "online": "online", "auction": "auction"}.get(where, "estate"))
+	if inst.is_empty():
+		inst = GameState.story_give(id, src, p, who)
+		if not inst.is_empty():
+			inst["provenance"] = "Bought back from %s. The real one: it never left the registry." % LK.holder_label(who)
+	else:
+		inst["paid"] = p
+		inst["source"] = src
+		inst["ask_price"] = 0
+		inst["authentic"] = true
+		inst["story"] = true
+		LK.mark_from(inst, who)
+		GameState.add_item(inst)
+		ItemDB.record_price(id, p, src)
 	if inst.is_empty() or LK.state(id) != "yours":
 		return {}
-	inst["provenance"] = "Bought back from %s. %s" % [LK.holder_label(who), "The real one: it never left the registry."]
-	GameState.flags["lk_back_" + id.trim_prefix("larkspur_")] = GameState.day
+	var fk := "lk_back_" + id.trim_prefix("larkspur_")
+	if not GameState.flags.has(fk):
+		GameState.flags[fk] = GameState.day
+	GameState.stats["lk_buybacks"] = int(GameState.stats.get("lk_buybacks", 0)) + 1
 	if id == "larkspur_cake_stand" and who == "vivian":
 		GameState.flags["stand_from_vivian"] = 1
 	GameState.refresh_story_flags()
@@ -407,6 +600,22 @@ static func recover(id: String, price := -1, source := "") -> Dictionary:
 
 static func decline(id: String) -> void:
 	LK.entry(id)["declined"] = GameState.day
+
+## Who had a piece before its current holder (the history's last other holder; "" if none).
+static func prev_holder(id: String) -> String:
+	var h: Array = LK.entry(id).get("history", [])
+	var cur := LK.holder(id)
+	for i in range(h.size() - 1, -1, -1):
+		var w := str(h[i].get("holder", ""))
+		if w != cur and w != "":
+			return w
+	return ""
+
+## June's ticket for a piece she holds: why it's over her estimate (the chain price).
+static func ticket_note(id: String) -> String:
+	var pv := prev_holder(id)
+	var came := "It came to me from %s" % LK.holder_label(pv) if pv != "" and pv != "player" else "It came to me the long way round"
+	return "Over my estimate, I know. %s, and every pair of hands a Larkspur passes through adds to it. I'd ask Vivian the same. — J.A." % came
 
 ## The buy-back conversation: whoever has it (or their go-between) offers it back at the registry price.
 ## host: a Node for the item card (optional). Returns true if you bought it.
@@ -420,54 +629,76 @@ static func offer_scene(id: String, host: Node = null) -> bool:
 	var short := str(LK.SHORT[id]).to_lower()
 	var hl := LK.holder_label(str(e.holder))
 	var kd := kind_of(str(e.holder))
+	if kd == "customer" and str(r.where) == "booth":
+		e["pitched"] = int(e.get("pitched", 0)) + 1
 	VN.begin()
 	VN.show_char(who, "thinking", "center")
 	var lines: Array = []
+	var pm := Palette.money_str(price)
 	match kd:
 		"customer":
-			lines = ["You know that Larkspur %s you sold me? I've loved having it. But I keep thinking it belongs with the rest of the set." % short,
-				"I'd let it go back to you. %s, and it's yours." % Palette.money_str(price)]
+			if who == "june":
+				lines = ["I had a word with %s about your Larkspur %s, dear. They'll let it go, through me." % [hl, short],
+					"%s. That's their price, not mine, and they'd like it to go back to you." % pm]
+			else:
+				lines = ["You know that Larkspur %s you sold me? I've loved having it. But I keep thinking it belongs with the rest of the set." % short,
+					"I'd let it go back to you. %s, and it's yours." % pm]
 		"buyer":
 			lines = ["That Larkspur %s that went out of your booth? I found out who bought it. A nice woman from the river road." % short,
-				"She'll sell it, through me. %s, and I'll have it wrapped by closing." % Palette.money_str(price)]
+				"She'll sell it, through me. %s, and I'll have it wrapped by closing." % pm]
+		"june":
+			var pv := prev_holder(id)
+			lines = ["I've something behind the counter for you, dear. The Larkspur %s. The real one.%s" % [short, (" I had it off %s." % LK.holder_label(pv)) if pv != "" and pv != "player" else ""],
+				"%s. I'm not haggling with myself about it, and I'd ask Vivian the same." % pm]
 		"reyes_family":
-			lines = ["Abuela's creamer's still here, hon. The boys still need the roof.", "%s. The family would rather it went to you than anyone." % Palette.money_str(price)]
-		"ines":
-			lines = ["My cousin Inés has the creamer now. She's got it on a shelf with her cactus.", "I asked. For you she'd take %s. She says the cactus will cope." % Palette.money_str(price)]
+			lines = ["Abuela's creamer's still here, hon. The boys still need the roof.", "%s. The family would rather it went to you than anyone." % pm]
+		"reyes_cousin":
+			lines = ["My cousin Lucía has Abuela's creamer now. She's got it on a shelf with her cactus.", "I asked. For you she'd take %s. She says the cactus will cope." % pm]
 		"swapline", "swapline_seller", "city_buyer":
 			lines = ["Yo. That Larkspur %s? I tracked the buyer down. %s." % [short, LK.cap(hl)],
-				"They'll flip it back to you for %s. Cash, porch pickup, no funny business. I checked." % Palette.money_str(price)]
+				"They'll flip it back to you for %s. Cash, porch pickup, no funny business. I checked." % pm]
 		"collector":
-			lines = ["%s asked me to pass something on. About a Larkspur %s." % [LK.cap(hl), short], "%s and it comes back to you. Collectors. They always want a little more than they paid." % Palette.money_str(price)]
+			lines = ["%s asked me to pass something on. About a Larkspur %s." % [LK.cap(hl), short], "%s and it comes back to you. Collectors. They always want a little more than they paid." % pm]
 		"panama_dealer":
-			lines = ["The fella in the Panama hat left me his card. He's not sentimental about that %s." % short, "%s, he says, before he takes it to the city for good." % Palette.money_str(price)]
+			lines = ["The fella in the Panama hat left me his card. He's not sentimental about that %s." % short, "%s, he says, before he takes it to the city for good." % pm]
+		"vivian":
+			lines = ["The %s? Yes, darling, I have it. Of course I have it." % short, "%s. That's my price. I don't haggle with my grandmother's work." % pm]
 		_:
-			lines = ["The %s? Yes, darling, I have it. Of course I have it." % short, "%s. That's my price. I don't haggle with my grandmother's work." % Palette.money_str(price)]
+			lines = ["%s asked me to find the %s a good home, darling. I said I knew just the person." % [LK.cap(hl), short], "%s. Their price, and I'm not haggling over Agnes's work." % pm]
+	var vv := who == "vivian"
 	for l in lines:
-		await VN.say(who, l, "smile" if kd != "vivian" else "thinking")
+		await VN.say(who, l, "smile" if not vv else "thinking")
 	hear(id)
 	var card: CanvasLayer = null
 	if host != null and is_instance_valid(host):
 		var PinCard = load("res://scenes/booth/pin_card.gd")
 		var mv := int(e.get("moves", 0))
+		var cw := clock_word(id)
+		var foot := "She won't sell it to anyone else."
+		if cw == "any day now":
+			foot = "It moves on any day now, and later is pricier."
+		elif cw == "another week or so":
+			foot = "Another week or so, then it moves on, pricier."
+		elif cw != "":
+			foot = "A couple of weeks yet, then it moves on, pricier."
 		card = PinCard.show_card(host, {"cid": who if not who in ["june", "marisol", "benny", "gus", "vivian"] else "", "header": "The real one, back", "ids": [id],
 			"title": str(LK.SHORT[id]), "lines": ["Held by %s" % hl, ("Changed hands %d time%s" % [mv, "" if mv == 1 else "s"]) if mv > 0 else "Hasn't moved on yet"],
-			"money": price, "money_label": "Their price", "foot": "Later is pricier: it moves on if you wait." if str(e.get("next", "")) != "" else "She won't sell it to anyone else.", "foot_bad": false})
-	var opts := ["Buy it back — %s" % Palette.money_str(price), "Not today"]
+			"money": price, "money_label": "Their price", "foot": foot, "foot_bad": cw == "any day now"})
+	var opts := ["Buy it back — %s" % pm, "Not today"]
 	var ch: int = await VN.ask("Larkspur %s, the genuine one. One of each in the world." % short, opts, "")
 	if card:
 		card.dismiss()
 	var got := false
 	if ch == 0:
 		if GameState.money < price:
-			await VN.say(who, "No rush. Come back when you've got it together." if kd != "vivian" else "Come back when you can afford it, darling.", "neutral")
+			await VN.say(who, "No rush. Come back when you've got it together." if not vv else "Come back when you can afford it, darling.", "neutral")
 			decline(id)
 		else:
 			GameState.advance_time(15)
 			got = not recover(id, price).is_empty()
 			if got:
 				VN.show_char(who, "laugh", "center")
-				await VN.say(who, "There. Back where it belongs." if kd != "vivian" else "Look after it. She painted every one of those violets.", "smile")
+				await VN.say(who, "There. Back where it belongs." if not vv else "Look after it. She painted every one of those violets.", "smile")
 				Toast.show_toast("Larkspur %s: back in your stock" % short, "story", "star", 3.0)
 	else:
 		decline(id)
@@ -475,13 +706,61 @@ static func offer_scene(id: String, host: Node = null) -> bool:
 	await VN.finish()
 	return got
 
+# =============================================================================================
+# Vivian's table (Pellerin's): her pieces, once a week, opt-in
+# =============================================================================================
+static func week() -> int:
+	return (GameState.day - 1) / 7 + 1
+
+## Pieces Vivian sells (hers, or held for someone else at the end of a chain), optionally only the ones
+## you could pay for right now.
+static func vivian_pieces(affordable := false) -> Array:
+	var out: Array = []
+	for id in LK.PIECES:
+		var r := route(id)
+		if r.is_empty() or str(r.kind) != "buy" or str(r.who) != "vivian":
+			continue
+		if affordable and GameState.money < int(r.price):
+			continue
+		out.append(id)
+	return out
+
+## Vivian sets out her table at most once a week, and only with something you could buy.
+static func vivian_table_due() -> bool:
+	return int(GameState.flags.get("lk_vtable_week", 0)) != week() and not vivian_pieces(true).is_empty()
+
+## One opt-in topic for everything Vivian holds: "Vivian's table" or "Not today" (either way, that's the
+## week's table). Step 9 adds her clock and the cashless ways back (cashless_routes) here.
+static func vivian_table(host: Node = null) -> void:
+	if not vivian_table_due():
+		return
+	GameState.flags["lk_vtable_week"] = week()
+	var ids := vivian_pieces(true)
+	var names: Array = []
+	for id in ids:
+		names.append(str(LK.SHORT[id]).to_lower())
+	VN.begin()
+	VN.hide_char("gus")   # her table, her scene
+	VN.show_char("vivian", "smile", "center")
+	await VN.say("vivian", "I've a little table by the gate this week, darling. Agnes's work. Since you're here.", "smile")
+	var ch: int = await VN.ask("On Vivian's table: the Larkspur %s." % " and ".join(names) if names.size() <= 2 else "On Vivian's table: Larkspur pieces, %d of them." % names.size(),
+		["See Vivian's table", "Not today"], "")
+	if ch != 0:
+		await VN.say("vivian", "Next week, then. Don't expect the prices to wait for you.", "smile")
+	else:
+		for id in ids:
+			if LK.state(str(id)) == "elsewhere" and GameState.money >= int(route(str(id)).get("price", 0)):
+				await offer_scene(str(id), host)
+	await VN.finish()
+
 ## Plays every buy-back offer waiting at a venue (once a day each), and passes on the next-hop rumours its
-## person knows. Await it from the venue's arrival.
+## person knows; at Pellerin's, Vivian's table when it's due. Await it from the venue's arrival.
 static func venue_offers(where: String, host: Node = null) -> void:
 	var src := str({"antique": "june", "estate": "marisol", "online": "benny", "auction": "gus"}.get(where, ""))
 	var heard := hear_at(src) if src != "" else []
 	var offers := offers_at(where)
-	if heard.is_empty() and offers.is_empty():
+	var table := where == "auction" and vivian_table_due()
+	if heard.is_empty() and offers.is_empty() and not table:
 		return
 	VN.begin()
 	for id in heard:
@@ -489,4 +768,6 @@ static func venue_offers(where: String, host: Node = null) -> void:
 		await VN.say(src, told_line(str(id)), "thinking")
 	for id in offers:
 		await offer_scene(str(id), host)
+	if table:
+		await vivian_table(host)
 	await VN.finish()

@@ -130,7 +130,6 @@ func _closed_today() -> void:
 	VN.begin()
 	VN.show_char("marisol", "smile", "center")
 	await VN.say("marisol", "We're all packed up here, hon. What's left goes to the church rummage. Come find me at the next one.", "smile")
-	await GameState.lark().chains().venue_offers("estate", self)
 	await VN.finish()
 	Router.goto("hub")
 

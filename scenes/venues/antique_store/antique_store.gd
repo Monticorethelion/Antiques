@@ -324,13 +324,21 @@ func _on_item(e: Dictionary, node: Control) -> void:
 	while true:
 		e.inst["ask_price"] = int(e.price)
 		var locked := int((_cy.locked as Dictionary).get(e.key, -1)) == GameState.day
-		var acts: Array = ["Haggle" if not locked else "Ticket stands", "Pay $%d" % int(e.price)]
+		# rw8: a genuine Larkspur piece June holds (a holder chain brought it): she doesn't haggle over it,
+		# and her ticket says why it's over her estimate
+		var lark := bool(e.get("lark", false))
+		var acts: Array = ["Haggle" if not locked and not lark else "Ticket stands", "Pay $%d" % int(e.price)]
+		if lark:
+			acts.reverse()   # paying is the way forward; "Ticket stands" just explains why there's no haggling
 		if not asked:
 			acts.append("Ask June")
 		var title := "JUNE'S TICKET · $%d" % int(e.price)
 		if str(e.display) == "back":
 			title = "FROM THE BACK ROOM · $%d" % int(e.price)
-		var act: String = await ItemCard.present(e.inst, {"title": title, "actions": acts})
+		var co := {"title": title, "actions": acts}
+		if lark:
+			co["note"] = GameState.lark().chains().ticket_note(str(e.inst.id))
+		var act: String = await ItemCard.present(e.inst, co)
 		e.inst["ask_price"] = 0
 		if act == "Ask June":
 			asked = true
@@ -345,8 +353,12 @@ func _on_item(e: Dictionary, node: Control) -> void:
 			await haggle(e)
 		elif act == "Ticket stands":
 			VN.begin()
-			VN.show_char("june", "annoyed", "center")
-			await VN.say("june", "We've had that conversation today, dear. The ticket stands.", "annoyed")
+			if lark:
+				VN.show_char("june", "thinking", "center")
+				await VN.say("june", "Not on this one, dear. Rosalind's set isn't something I haggle over. The ticket's what it cost to bring it back, and it's the same for anyone.", "thinking")
+			else:
+				VN.show_char("june", "annoyed", "center")
+				await VN.say("june", "We've had that conversation today, dear. The ticket stands.", "annoyed")
 			await VN.finish()
 			continue
 		break
@@ -400,7 +412,14 @@ func haggle(e: Dictionary) -> void:
 		(_cy.locked as Dictionary)[e.key] = GameState.day
 
 func purchase(e: Dictionary, price: int, haggled := false) -> void:
-	if not Kit.buy(e.inst, price, "antique", "Albright's: " + str(ItemDB.get_def(str(e.inst.id)).get("name", ""))):
+	if bool(e.get("lark", false)):
+		# rw8: June's genuine Larkspur piece comes back through the holder chains (vouched for by June,
+		# lk_back_<piece>, the registry's history)
+		if GameState.lark().chains().recover(str(e.inst.id), price, "antique", e.inst).is_empty():
+			Toast.show_toast("Not enough cash.", "bad")
+			return
+		Toast.show_toast("Larkspur %s: back in your stock" % str(GameState.lark().SHORT[str(e.inst.id)]).to_lower(), "story", "star", 3.0)
+	elif not Kit.buy(e.inst, price, "antique", "Albright's: " + str(ItemDB.get_def(str(e.inst.id)).get("name", ""))):
 		Toast.show_toast("Not enough cash.", "bad")
 		return
 	(_cy.bought as Array).append(e.key)
@@ -475,7 +494,9 @@ func _talk_june() -> void:
 	VN.show_char("june", "neutral", "center")
 	var opts: Array = ["Any set pieces about?", "What's the best thing in the shop?", "Just browsing, thanks"]
 	# rw8: June's finder service for a Larkspur piece sold to someone nobody named opens the topic too
-	if GameState.flag("p6_june_larkspur_hint") or not GameState.lark().chains().offers_at("antique").is_empty():
+	# (and a piece she holds herself, on her table or behind the counter)
+	if GameState.flag("p6_june_larkspur_hint") or not GameState.lark().chains().offers_at("antique", "", false).is_empty() \
+			or GameState.lark().june_piece() != "":
 		opts.insert(2, "About the Larkspur set...")
 	var c: int = await VN.ask("June peers at you over her cat-eye glasses.", opts, "june")
 	if c == 2 and opts.size() == 4:
@@ -545,7 +566,9 @@ func _larkspur_talk() -> void:
 	for id in missing:
 		if LK.state(str(id)) == "elsewhere" and LC.kind_of(LK.holder(str(id))) != "buyer":
 			if LK.holder(str(id)) == "june":
-				await VN.say("june", "The %s is on my back-room table, dear. The real one. %s, and I'm not haggling with myself about it." % [str(LK.SHORT[str(id)]).to_lower(), Palette.money_str(int(LK.entry(str(id)).get("price", 0)))], "smile")
+				if LC.backroom_open():
+					await VN.say("june", "The %s is on my back-room table, dear. The real one. %s, and I'm not haggling with myself about it." % [str(LK.SHORT[str(id)]).to_lower(), Palette.money_str(int(LK.entry(str(id)).get("price", 0)))], "smile")
+				# (back room not open to you yet: she offers it at the counter, below)
 			else:
 				await VN.say("june", "The %s? %s has it now, last I heard. One of each in the world, dear. It hasn't gone anywhere you can't follow." % [str(LK.SHORT[str(id)]).to_lower(), LK.cap(LK.holder_label(LK.holder(str(id))))], "thinking")
 			break
@@ -553,7 +576,7 @@ func _larkspur_talk() -> void:
 	# service for a piece sold to someone nobody named
 	for id in LC.hear_at("june"):
 		await VN.say("june", LC.told_line(str(id)), "thinking")
-	for id in LC.offers_at("antique"):
+	for id in LC.offers_at("antique", "", false):   # you asked: offered even when it's out of reach today
 		await LC.offer_scene(str(id), self)
 	var pool: Array = leads.filter(func(x): return missing.has(x[2]) and LK.state(str(x[2])) in ["unknown", "rumoured"])
 	if pool.is_empty():

@@ -30,7 +30,7 @@ if flag:creamer_left_with_family -> ines
 if flag:marisol_creamer_sold -> ines
 jump want
 label ines
-vivian[surprised]: The creamer. The Reyes girl, Inés. My grandmother gave it to her. For washing her brushes. It's in her diary.
+vivian[surprised]: The creamer. Marisol's grandmother, Inés Reyes. She was a girl at the works, and my grandmother gave it to her. For washing her brushes. It's in her diary.
 label want
 show vivian neutral center normal
 vivian: I don't want the set to sell it, darling. I want it in a glass case at the historical society.
@@ -46,7 +46,7 @@ vivian: I have the cake stand. You have... a respectable pile. Between us, we're
 show vivian farleft
 choice "She slides a business card across the table. On the back she's written: *Partners?*"
   "Partners. We bring it home together." -> ally  [set flag:vivian_ally=1]  [rel vivian+4]
-  "Sell me the cake stand. Nine hundred." -> buy  [if money>=900]
+  "Sell me the cake stand. {lk_price:larkspur_cake_stand}." -> buy  [if lk_afford:larkspur_cake_stand]
   "No. May the best dealer win." -> rival  [set flag:vivian_rival=1]  [rel vivian-2]
 label offer_both
 vivian: You have the pieces. I have the information, the money and the Buick.
@@ -56,9 +56,10 @@ choice "She slides a business card across the table. On the back she's written: 
 label buy
 # staged: keeps the face clear of the choice menu
 show vivian center
-vivian[annoyed]: You're haggling with my grandmother's cake stand.
-vivian[thinking]: ...Nine hundred. And the card in the case says her name. Promise me that.
-call buy_piece larkspur_cake_stand 900 antique vivian
+vivian[annoyed]: You want my grandmother's cake stand. Of course you do.
+# rw8: her price is the registry's (900 if she won it in week 6; more if it reached her along a chain)
+vivian[thinking]: ...{lk_price:larkspur_cake_stand}. And the card in the case says her name. Promise me that.
+call buy_back larkspur_cake_stand antique
 set stand_from_vivian=1
 set promised_agnes=1
 set vivian_rival=1

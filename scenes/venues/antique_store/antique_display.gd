@@ -351,13 +351,15 @@ func _draw_floor() -> void:
 	draw_colored_polygon(PackedVector2Array([Vector2(0, 80), Vector2(260, 80), Vector2(760, 720), Vector2(0, 720)]), Color(1, 0.9, 0.62, 0.07))
 
 func _draw_back() -> void:
-	draw_rect(Rect2(0, 80, 1280, 640), Color("#2c2a30"))
+	# the room fills a wider screen (1560 x 720 phones): the brick wall runs to the right edge
+	var w := maxf(1280.0, size.x)
+	draw_rect(Rect2(0, 80, w, 640), Color("#2c2a30"))
 	# brick back wall
 	for row in 16:
 		var y := 80.0 + row * 28
 		var off := 0.0 if row % 2 == 0 else 40.0
 		var x := -off
-		while x < 1280:
+		while x < w:
 			draw_rect(Rect2(x + 2, y + 2, 76, 24), Color("#4a3a38") if (int(x / 80) + row) % 3 else Color("#54403c"))
 			x += 80
 	# shelving with dust sheets
