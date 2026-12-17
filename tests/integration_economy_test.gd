@@ -288,9 +288,11 @@ func run() -> void:
 	check(GameState.flag("game_over") != true, "the average player survives four weeks of rent")
 	check(paid >= 3, "rent paid on time most weeks (%d of 4)" % paid)
 	check(GameState.money < 12000, "but it's not a cakewalk: money stays modest after four weeks ($%d)" % GameState.money)
-	# takings grow with the booth's name: money keeps climbing past week 3 instead of levelling off
+	# takings grow with the booth's name: money keeps climbing past week 3 instead of levelling off.
+	# rw6: the name now grows more slowly once it's known (and the rent ramp keeps climbing), so for this
+	# one-shift player week 4 adds a couple of hundred after rent, not $300+ (late game was too easy)
 	if weekly_money.size() >= 4:
-		check(int(weekly_money[3]) - int(weekly_money[2]) > 300, "week 4 still grows the bank ($%d -> $%d)" % [weekly_money[2], weekly_money[3]])
+		check(int(weekly_money[3]) - int(weekly_money[2]) > 100, "week 4 still grows the bank ($%d -> $%d)" % [weekly_money[2], weekly_money[3]])
 	# the jackpot curve: a guaranteed sleeper every 2-3 trips to the thrift / Swapline / estates
 	var jtrips := 0
 	for k in ["thrift", "online", "estate"]:

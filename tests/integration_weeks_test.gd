@@ -1,152 +1,75 @@
 extends "res://tools/test_base.gd"
-## Integration: three players over the first three weeks (the rent ramp), using the real thrift stock,
-## the starter stock, the workshop's cleaning, the real booth customers, haggles and walk-outs, and
-## GameState's day loop with partial rent. Each day: one thrift trip (rw5: the expert skips a picked-over
-## floor), the workshop, shifts.
-##   naive:   buys the 3 cheapest pieces, never cleans, 2 shifts a day
-##   average: judges pieces by the notebook guide (+-30%), buys up to 5 that look like 1.8x, cleans, 3 shifts
-##   expert:  reads true value, buys up to 8, cleans, 2 shifts timed for the lunch and after-work rushes
-## (rw1: visitors follow the hour and thin out over back-to-back shifts; naive and average shift blind)
-## Targets (DESIGN §5): the expert ends week 3 with $800+, the naive player is still trading (strikes allowed).
-const TData := preload("res://scenes/venues/thrift/thrift_data.gd")
+## Integration: three players over the whole twelve-week season (the rent ramp: $200, $275, $350, rising
+## to $600 by week 12), on the rework's day shape: busy and quiet hours, Dot minding the booth, fresh and
+## stale stock, weekly trends, the venue rhythm. Real venue stock, starter stock, the workshop's cleaning,
+## the real booth customers, haggles and walk-outs, GameState's day loop with partial rent.
+## The players live in tests/lib/econ_sim.gd (shared with tests/rw6_loop_guardrails_test.gd):
+##   naive:   blind habits. The thrift every morning (picked over or not), the 3 cheapest pieces, never
+##            cleans, two shifts straight after, whatever the hour. Never leaves Dot in charge.
+##   average: some timing. The thrift unless the map says it's picked over (then the phone), June on her
+##            Monday, judges by the notebook guide (+-30%), cleans, the lunch and after-work rushes. Says yes
+##            to Dot when she offers and takes her "Lower to $X" on a balked piece; never rests stale stock
+##            or re-tags for the week.
+##   expert:  the planner. Reads true value. Re-tags on Monday, rests what's gone stale, thrifts on a floor
+##            worth walking (new racks Tue / Fri, spaced trips), else the phone; the lunch rush; the
+##            afternoon wherever's fresh (June Mon / Thu, Gus Wed / Sat, Marisol Fri); the after-work rush;
+##            the evening Swapline batch. Dot minds every hour they're away.
+## Targets (DESIGN §5): the expert ends week 3 with $800+, the naive player is still trading after week 3
+## (strikes allowed), playing well beats playing carelessly. rw6, the rest of the season: the careless
+## player feels the rent by mid-season, the average player's bank keeps growing but rent takes a real
+## share, and the expert has real money for the late game without income running away from week 1.
+const Sim := preload("res://tests/lib/econ_sim.gd")
 const BL := preload("res://scenes/booth/booth_logic.gd")
-const VR := preload("res://scenes/hub/venue_rhythm.gd")
-var rng := RandomNumberGenerator.new()
-var profile := "naive"
-var shift_log := []
-
-func thrift() -> void:
-	var d := GameState.day
-	# rw5: the expert knows a floor they were on yesterday is picked over (new racks Tue / Fri) and gives
-	# it a day; the naive and average players go every morning regardless
-	if profile == "expert" and VR.picked_over("thrift", d):
-		return
-	GameState.begin_trip("thrift")
-	GameState.advance_time(30 + 45)
-	var deal := TData.deal_for_day(d)
-	var stk: Dictionary = TData.floor_now()
-	var ents: Array = []
-	for st in ["shelves","rack","bin"]:
-		for e in stk[st]:
-			ents.append(e)
-	var picks: Array = []
-	if profile == "naive":
-		ents.sort_custom(func(a, b): return int(a.price) < int(b.price))
-		picks = ents.slice(0, 3)
-	else:
-		var sc: Array = []
-		for e in ents:
-			var p := TData.effective_price(e, deal)
-			var v := 0.0
-			if profile == "expert":
-				var c: Dictionary = e.inst.duplicate(); c["dirt"] = 8
-				v = ItemDB.market_value(c)
-			else:
-				v = float(BL.known_value(e.inst).value) * rng.randf_range(0.75, 1.3)
-			if v >= p * 1.8 and v - p >= 6:
-				sc.append([v / p, e])
-		sc.sort_custom(func(a, b): return a[0] > b[0])
-		for s in sc.slice(0, 8 if profile == "expert" else 5):
-			picks.append(s[1])
-	for e in picks:
-		var p := TData.effective_price(e, deal)
-		if GameState.money - p < GameState.next_rent() * 0.5:
-			break
-		GameState.spend(p, "Bought at thrift")
-		TData.take(e)
-		var inst: Dictionary = e.inst.duplicate(true)
-		inst["paid"] = p
-		GameState.add_item(inst)
-
-func workshop() -> void:
-	if profile == "naive":
-		return
-	var n := 0
-	for it in GameState.inventory:
-		if int(it.get("dirt", 0)) > 25 and n < 6:
-			it["dirt"] = 8
-			n += 1
-	GameState.advance_time(20 * n)
-
-func stock() -> void:
-	BL.ensure_booth()
-	for it in GameState.inventory:
-		if BL.slot_of(str(it.uid)) >= 0:
-			continue
-		var s := BL.best_free_slot(it)
-		if s < 0:
-			continue
-		it["ask_price"] = BL.default_ask(it)
-		GameState.booth[s] = str(it.uid)
-
-func shift() -> void:
-	if BL.booth_uids().is_empty():
-		GameState.advance_time(120)
-		return
-	var ap := int(BL.appeal().score)
-	var vis: Array = BL.shift_visitors(rng, ap)
-	var take := 0; var prof := 0; var walked := 0; var sold := 0
-	for cid in vis:
-		var u := BL.pick_item(str(cid), rng, ap)
-		if u == "":
-			continue
-		var it := GameState.get_item(u)
-		var neg := BL.neg_start(str(cid), it, ap, rng)
-		var price := 0
-		if str(neg.state) == "instant":
-			price = int(neg.offer)
-		elif int(neg.offer) >= int(neg.ask) * 0.85:
-			price = int(neg.offer)
-		else:
-			var r := BL.neg_counter(neg, BL.round_offer(lerpf(float(neg.offer), float(neg.ask), 0.6)), rng)
-			if str(r.result) == "walk":
-				walked += 1
-			else:
-				price = int(r.offer)
-		if price > 0:
-			var res := BL.record_sale(str(cid), it, price)
-			take += price; prof += int(res.profit); sold += 1
-	shift_log.append("%d/%d/%d" % [take, prof, walked])
-	GameState.advance_time(120)
-
-func run_profile(p: String, days: int) -> String:
-	profile = p
-	GameState.new_game()
-	GameState.give_starter_stock()
-	rng.seed = 99
-	var out := []
-	for d in range(1, days + 1):
-		if GameState.flag("game_over"):
-			out.append("GAMEOVER")
-			break
-		shift_log = []
-		thrift()
-		workshop()
-		stock()
-		if p == "expert":
-			# rw1: the expert times the booth for the lunch and after-work rushes (and has the
-			# hours between for anything else) instead of standing there all afternoon
-			for at in [12 * 60, 17 * 60]:
-				GameState.minute = maxi(GameState.minute, at)
-				stock()
-				shift()
-		else:
-			var nsh := 2 if p == "naive" else 3
-			for k in nsh:
-				stock()
-				shift()
-		var m0 := GameState.money
-		GameState.end_day()
-		out.append("d%d $%d(%d) inv%d rep%d %s" % [d, m0, GameState.money, GameState.inventory.size(), GameState.reputation, ",".join(shift_log)])
-	return "\n".join(out)
+const SEED := 99
 
 func run() -> void:
-	var end := {}
+	BL.register_cast()
+	var res := {}
 	for p in ["naive", "average", "expert"]:
-		print("=== ", p)
-		print(run_profile(p, 21))
-		end[p] = {"money": GameState.money, "over": GameState.flag("game_over") == true, "strikes": GameState.rent_strikes}
-		print("%s: $%d after week 3 rent, strikes %d, game over %s" % [p, GameState.money, GameState.rent_strikes, str(GameState.flag("game_over"))])
-	check(int(end.expert.money) >= 800, "the expert ends week 3 with $800+ ($%d)" % int(end.expert.money))
-	check(not bool(end.naive.over), "the naive player survives three weeks (strikes allowed)")
-	check(int(end.average.money) > int(end.naive.money), "playing well beats playing carelessly")
+		var S = Sim.new()
+		var r: Dictionary = S.play(p, GameState.SEASON_DAYS, SEED)
+		res[p] = r
+		print("=== %s: $%d (book worth $%d) at the end, strikes %d%s; %.0f active hours (%.0f selling, %.0f sourcing), book worth $%.0f/hour; shifts sold %d for $%d, Dot sold %d for $%d" % [
+			p, r.money, r.worth, r.strikes, ", GAME OVER on day %d" % (int(r.day) - 1) if bool(r.over) else "", r.hours, r.shift_h, r.source_h, Sim.per_hour(r),
+			r.sold, r.shift, r.dot_n, r.dot])
+		print(Sim.table(r))
+	# for reference (no targets): the expert's planner with the average player's eye (the notebook guide,
+	# +-30%), the closest of these to a good human player who hasn't learned true values yet
+	var R = Sim.new()
+	var ref: Dictionary = R.play("planner_avg", GameState.SEASON_DAYS, SEED)
+	print("=== reference, the planner with the guide eye: $%d (book worth $%d) at the end, strikes %d; %.0f active hours, $%.0f/hour" % [ref.money, ref.worth, ref.strikes, ref.hours, Sim.per_hour(ref)])
+	print(Sim.table(ref))
+	var wk := func(p: String, w: int) -> Dictionary:
+		var ws: Array = res[p].weeks
+		return ws[w - 1] if ws.size() >= w else {"money": 0, "worth": 0, "over": true, "strikes": 2}
+	# --- the first three weeks (the old targets) ---------------------------------------------------------
+	var e3: Dictionary = wk.call("expert", 3)
+	var n3: Dictionary = wk.call("naive", 3)
+	var a3: Dictionary = wk.call("average", 3)
+	check(int(e3.money) >= 800, "the expert ends week 3 with $800+ ($%d)" % int(e3.money))
+	check(not bool(n3.over), "the naive player survives three weeks (strikes allowed; $%d)" % int(n3.money))
+	check(int(a3.money) > int(n3.money), "playing well beats playing carelessly ($%d vs $%d after week 3)" % [int(a3.money), int(n3.money)])
+	check(int(e3.worth) > int(a3.worth), "...and the planner beats the average player ($%d vs $%d)" % [int(e3.worth), int(a3.worth)])
+	# --- the season ----------------------------------------------------------------------------------------
+	# the careless player can't coast: by mid-season (week 8) the rent has caught them (a missed rent, or
+	# the booth gone) or left them with little to spare
+	var n8: Dictionary = wk.call("naive", 8)
+	check(bool(n8.over) or int(n8.strikes) > 0 or int(n8.money) < 600, "the careless player feels the rent by mid-season (week 8: $%d, strikes %d, closed %s)" % [int(n8.money), int(n8.strikes), str(n8.over)])
+	# the average player gets through the season, but rent takes a real bite: the second half's weekly gain
+	# (after rent) is well under the first three weeks'
+	var a: Dictionary = res.average
+	check(not bool(a.over), "the average player gets through all twelve weeks")
+	var a_early := float(int(wk.call("average", 3).worth) - 400) / 3.0
+	var a_late := float(int(wk.call("average", 12).worth) - int(wk.call("average", 6).worth)) / 6.0
+	print("average: +$%.0f a week (book worth, after rent) in weeks 1-3, +$%.0f a week in weeks 7-12" % [a_early, a_late])
+	check(a_late < a_early * 0.8, "...but the rent ramp bites: weeks 7-12 gain less a week than weeks 1-3 ($%.0f vs $%.0f)" % [a_late, a_early])
+	check(a_late > 0.0, "...while a steady player still gets ahead ($%.0f a week)" % a_late)
+	# the expert has real money to spend on the late game, but income doesn't run away after week 1:
+	# weeks 9-12 earn no more than ~1.6x a week what weeks 2-4 did (was: the name maxed out in two weeks)
+	var x: Dictionary = res.expert
+	var x_early := float(int(wk.call("expert", 4).worth) - int(wk.call("expert", 1).worth)) / 3.0
+	var x_late := float(int(wk.call("expert", 12).worth) - int(wk.call("expert", 8).worth)) / 4.0
+	print("expert: +$%.0f a week in weeks 2-4, +$%.0f a week in weeks 9-12 (rent $%d-$%d)" % [x_early, x_late, GameState.rent_for_week(9), GameState.rent_for_week(12)])
+	check(not bool(x.over) and int(x.money) >= 8000, "the expert ends the season with real money for the late game ($%d)" % int(x.money))
+	check(x_late <= x_early * 1.6, "...but late-season income doesn't run away ($%.0f a week vs $%.0f)" % [x_late, x_early])
+	check(int(x.worth) > int(a.worth) * 2, "skill pays over a season: the expert's book worth is over twice the average player's ($%d vs $%d)" % [int(x.worth), int(a.worth)])

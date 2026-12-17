@@ -756,8 +756,8 @@ static func valuation(cid: String, inst: Dictionary, appeal_score: int) -> Dicti
 		v *= 1.08
 	if is_regular(cid):
 		v *= 1.06
-	# a booth with a name: as your reputation grows, people trust your tags (up to +25% at 100)
-	v *= 1.0 + 0.25 * clampf(float(GameState.reputation) / 100.0, 0.0, 1.0)
+	# a booth with a name: as your reputation grows, people trust your tags (up to +REP_PRICE at 100: +20%)
+	v *= 1.0 + REP_PRICE * clampf(float(GameState.reputation) / 100.0, 0.0, 1.0)
 	var affinity := int(GameState.relationships.get(cid, 0))
 	v *= 1.0 + clampf(affinity * 0.01, -0.08, 0.08)
 	if traits.has("knows_worth"):
@@ -767,6 +767,36 @@ static func valuation(cid: String, inst: Dictionary, appeal_score: int) -> Dicti
 	var budget := float(d.get("budget_max", 200))
 	v = minf(v, budget)
 	return {"max": maxi(1, int(round(v))), "interest": interest, "notes": notes, "market": int(mv)}
+
+## rw6: what a booth with a name adds to what people will pay, at reputation 100 (was 0.25: with the
+## name maxed by mid-season it made every late sale a quarter dearer for nothing new).
+const REP_PRICE := 0.2
+
+## rw6: the share of browsers who'd pick something up from a full, fresh, well-priced booth who actually do (the rest
+## are only looking). The demand side of the economy: with a mix of venues you can buy more than two
+## rush shifts sell, so the hours you spend selling (and Dot's) are what's scarce.
+const BROWSE_KEEP := 0.7
+
+## rw6: the town only buys so much. Each purchase from your booth (yours or Dot's) in the last
+## SATED_DAYS days makes a named customer this much less likely to pick anything up today. Walk-ins are
+## new faces every day. This is what keeps a flood of stock from selling twice as fast as a full booth:
+## past a point, more pieces don't make more buyers.
+const SATED_DAYS := 3
+const SATED_KEEP := 0.55
+
+static func recent_buys(cid: String, d: int = -1) -> int:
+	if d < 0:
+		d = GameState.day
+	if is_walkin(cid) or not GameState.customers.has(cid):
+		return 0
+	var n := 0
+	for b in cstate(cid).get("bought", []):
+		if b is Dictionary and int(b.get("day", -99)) > d - SATED_DAYS and int(b.get("day", -99)) <= d:
+			n += 1
+	return n
+
+static func sated_keep(cid: String) -> float:
+	return pow(SATED_KEEP, float(recent_buys(cid)))
 
 ## Which booth piece a customer picks up (uid) or "" if nothing appeals. Weighted by interest
 ## and by how the tag compares to what they'd pay.
@@ -805,6 +835,9 @@ static func pick_item(cid: String, rng: RandomNumberGenerator, appeal_score: int
 	# rw3: a booth where much of the stock has sat a week or more feels picked over: people leave
 	# without picking anything up (on top of the stale pieces being passed over one by one)
 	keep *= float(stock_age().keep_factor())
+	# rw6: plenty of people only browse; and someone who's bought from you in the last few days has
+	# spent their treat money for now (strangers off the street are always new)
+	keep *= BROWSE_KEEP * sated_keep(cid)
 	if rng.randf() > keep:
 		return ""
 	var r := rng.randf() * total
@@ -1478,12 +1511,24 @@ static func record_sale(cid: String, inst: Dictionary, price: int, where: String
 		newreg = true
 		GameState.add_reputation(1)
 	var paid := int(inst.get("paid", 0))
-	# word of mouth: every second happy customer nudges the booth's name up (more visitors, better prices)
+	# word of mouth: happy customers nudge the booth's name up (more visitors, better prices). rw6: a new
+	# name gets talked about fast (a point every 2 sales at 0), an established one slowly (every 4 at 50,
+	# every 6 at 100), so "Local legend" is a season's work, not a fortnight's
 	if where == "booth" and price >= paid:
 		GameState.stats["rep_sales"] = int(GameState.stats.get("rep_sales", 0)) + 1
-		if int(GameState.stats.rep_sales) % 2 == 0:
+		var word := float(GameState.stats.get("rep_word", 0.0)) + 1.0 / rep_sales_per_point()
+		if word >= 1.0:
+			word -= 1.0
 			GameState.add_reputation(1)
+		GameState.stats["rep_word"] = word
 	return {"new_regular": newreg, "profit": price - paid}
+
+## rw6: happy booth sales per reputation point from word of mouth, at the booth's current name:
+## REP_WORD_BASE at 0, one more per REP_WORD_STEP points (2 at 0, 4 at 50, 6 at 100).
+const REP_WORD_BASE := 2.0
+const REP_WORD_STEP := 25.0
+static func rep_sales_per_point() -> float:
+	return REP_WORD_BASE + float(GameState.reputation) / REP_WORD_STEP
 
 # =============================================================================================
 # Requests

@@ -16,8 +16,8 @@ extends "res://tools/test_base.gd"
 ##   what's new since the last one
 ## - story scenes that take Dot away (the diner, the day she shuts early) close the booth those hours
 ## - economy (three weeks, as integration_weeks_test's expert): one shift + Dot beats one shift alone
-##   by ~10-20%; two rush shifts + Dot is no worse than without; sourcing twice a day and leaving
-##   everything to Dot earns real money but clearly less than the expert
+##   by ~15-35% (rw6: was ~10-20%); two rush shifts + Dot is no worse than without; sourcing twice a day
+##   and leaving everything to Dot earns real money but clearly less than the expert
 
 const BL := preload("res://scenes/booth/booth_logic.gd")
 const DM := preload("res://scenes/booth/dot_minder.gd")
@@ -419,9 +419,17 @@ func run() -> void:
 		print(r[0])
 	check(int(two_on.money) >= int(two_off.money), "two rush shifts + Dot is no worse than without: she only gets what you didn't sell ($%d vs $%d)" % [two_on.money, two_off.money])
 	check(int(one_on.worth) >= int(one_off.worth), "one shift + Dot never loses money any more ($%d vs $%d)" % [one_on.worth, one_off.worth])
-	check(int(one_on.shift) >= int(one_off.shift * 0.95), "...and she doesn't eat into your own shift's sales ($%d vs $%d)" % [one_on.shift, one_off.shift])
+	# rw6: one evening shift no longer clears the booth (half its browsers only look, and last week's
+	# buyers are sated), so what's left after your shift is Dot's next day: a few of the pieces your next
+	# shift would have sold go to her instead. Her sales still come on top: your shift keeps 90%+ of its
+	# takings and the two of you sell well over what you'd sell alone. (Was: your shift >= 95% alone.)
+	check(int(one_on.shift) >= int(one_off.shift * 0.9), "...and she hardly eats into your own shift's sales ($%d vs $%d)" % [one_on.shift, one_off.shift])
+	check(int(one_on.shift) + int(one_on.dot) >= int(one_off.shift * 1.15), "...her sales come on top of yours ($%d + $%d vs $%d alone)" % [one_on.shift, one_on.dot, one_off.shift])
 	var gain := float(trip_on.worth) / maxf(1.0, float(trip_off.worth)) - 1.0
-	check(gain >= 0.08 and gain <= 0.25, "with the freed hours spent buying, one shift + Dot beats one shift alone by ~10-20%% (+%d%% book worth: $%d vs $%d)" % [int(round(gain * 100)), trip_on.worth, trip_off.worth])
+	# rw6: with the second trip's stock outrunning one shift, Dot's tag-price sales are the outlet for the
+	# surplus, so she's worth more than the old ~10-20% (bounds were 8-25%, passing narrowly). The upper
+	# bound still keeps her a help, not the game: her hours sell ~1/10 of what yours do.
+	check(gain >= 0.1 and gain <= 0.45, "with the freed hours spent buying, one shift + Dot beats one shift alone by ~15-35%% (+%d%% book worth: $%d vs $%d)" % [int(round(gain * 100)), trip_on.worth, trip_off.worth])
 	check(int(trip_on.shift) >= int(trip_off.shift * 0.85), "...mostly on top of your shift's sales ($%d vs $%d)" % [trip_on.shift, trip_off.shift])
 	check(int(away.worth) < int(two_off.worth) * 0.6, "leaving it all to Dot (even buying twice a day) earns clearly less than the expert ($%d vs $%d)" % [away.worth, two_off.worth])
 	check(int(away.dot) >= 600, "but Dot's tag-price sales add up to something real ($%d over three weeks)" % away.dot)

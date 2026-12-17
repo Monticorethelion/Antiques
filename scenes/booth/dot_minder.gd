@@ -44,7 +44,7 @@ const MT := preload("res://scenes/hub/market_trends.gd")
 const COMMISSION := 0.15
 ## Dot's own browsers per traffic-hour, as a share of the booth's pull for an ordinary hour
 ## (base_visitors / 2). They don't come out of the day's crowd.
-const DOT_TRICKLE := 0.25
+const DOT_TRICKLE := 0.3
 ## A piece has to have been on the shelf this many days before Dot will sell it (new arrivals are
 ## yours to show first).
 const NEW_DAYS := 1
