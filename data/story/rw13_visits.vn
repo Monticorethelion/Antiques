@@ -343,11 +343,12 @@ end
 label ike_e3
 bg thrift_store_eve 0.8
 show ike thinking center
-"Ike has a little brass clock propped on a shelf over the hotplate. It's ten minutes fast. He doesn't fix it."
-ike: Galley clock. The Marguerite. Twelve years I cooked under that clock.
-ike: Kept it ten minutes fast so supper was never late. Still never late.
+"Ike has a cheap tin alarm clock propped on a shelf over the hotplate. It's four minutes fast. He doesn't fix it."
+ike: Galley on the Marguerite had a clock. Brass. Hung over the range. Twelve years I cooked under it.
+ike: Ran four minutes fast. Nobody ever fixed it. Supper was never late.
 ike[smile]: Sea, I don't miss. The clock, I'd go back for.
-"He ladles out the soup at what the clock says is eight. It's ten to."
+ike[thinking]: They broke her up for scrap. Clock went with her, I guess. This one's from the drugstore. Keeps the habit.
+"He ladles out the soup at what the tin clock says is eight. It's four minutes to."
 end
 
 label ike_e4

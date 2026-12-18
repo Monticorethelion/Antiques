@@ -23,6 +23,19 @@ const KINDS := {
 	"sketchbook": {"items": ["agnes_sketchbook"], "cap": "RUTH BELLWEATHER'S SEWING ROOM", "title": "Agnes Thorne's Sketchbook",
 		"sub": "Pencil and watercolour, 1927 to 1945. The Larkspur shapes, a girl at a basin, violets in threes.",
 		"note": "Inside the cover:\nA.T. 1927\nLast page: 1945", "note_pos": Vector2(706, 236), "note_w": 200.0},
+	# rw15: Ike's provenance chapters (data/story/rw15_chapters.vn): the object each one opens with
+	"ike_menu": {"items": [], "cap": "IN A COOKBOOK FROM MILL STREET", "title": "A Christmas menu, hand-lettered",
+		"sub": "Capitals, with a ruler line under every word. His hand.",
+		"note": "On the back,\nin pencil:\nBest Christmas\nI had out there.\n— E."},
+	"ike_letter": {"items": [], "cap": "INSIDE A PEA COAT FROM MILL STREET", "title": "A letter, never posted",
+		"sub": "Square capitals. Stamped three years ago. Sealed.",
+		"note": "No postmark.\nIt never left\nhis pocket."},
+	"ike_clock": {"items": ["marguerite_clock"], "cap": "ON THE BACK STEP · FOR MR. MENDEL · NOT A DONATION", "title": "The Marguerite's Galley Clock",
+		"sub": "Wrapped in a galley apron. Stopped at four minutes to twelve.",
+		"note": "He wound this\nevery Sunday\nuntil he couldn't.\n— Nora"},
+	"ike_menu_framed": {"items": ["marguerite_menu"], "cap": "FROM IKE'S APRON POCKET", "title": "The Marguerite's Christmas Menu",
+		"sub": "In a frame from the housewares bin, the glass polished till it squeaks.",
+		"note": "Somebody ought\nto look at it\nproperly. Once.\n— Ike"},
 	"set": {"items": ["larkspur_teapot", "larkspur_creamer", "larkspur_sugar_bowl", "larkspur_cake_stand", "larkspur_vase"],
 		"cap": "ONE TABLE · FIRST TIME IN NINETY-SIX YEARS", "title": "The Larkspur Set",
 		"sub": "Teapot, creamer, sugar bowl, cake stand, vase. Painted by Agnes Thorne.",
@@ -93,6 +106,13 @@ func _ready() -> void:
 		var xs := [260.0, 450.0, 640.0, 830.0, 1030.0]
 		for i in n:
 			_add_art(str(ids[i]), Vector2(xs[i], 360 - (sizes[i] - 170.0) * 0.4), sizes[i])
+	if kind == "ike_clock":
+		# the cracked glass over a stopped clock (drawn over its art)
+		var ov := Control.new()
+		ov.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		ov.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		ov.draw.connect(func(): _draw_crack(ov, Vector2(centre_x + 34, 296)))
+		_root.add_child(ov)
 	var cap := Palette.label(str(d.cap), Palette.font_ui_black, 16, Palette.BRASS_LIGHT)
 	cap.position = Vector2(0, 556)
 	cap.size = Vector2(1280 if str(d.note) == "" else 1040, 24)
@@ -180,11 +200,15 @@ func _draw_fx() -> void:
 	# a cloth / table edge the piece sits on
 	var ty := 500.0
 	ci.draw_colored_polygon(PackedVector2Array([Vector2(cx - 470, ty), Vector2(cx + 470, ty), Vector2(cx + 560, 560), Vector2(cx - 560, 560)]),
-		Color("#5a2c34") if kind != "crate_lid" else Color("#4a3426"))
+		Color("#4a3426") if kind in WOOD else Color("#5a2c34"))
 	ci.draw_line(Vector2(cx - 470, ty), Vector2(cx + 470, ty), Color(1, 0.85, 0.6, 0.35), 2.0)
 	Palette.draw_glow(ci, Vector2(cx, ty + 4), 300, Color(0, 0, 0, 0.35), 6)
 	if kind == "crate_lid":
 		_draw_lid(ci, Vector2(cx, 340))
+	elif kind == "ike_menu":
+		_draw_menu(ci, Vector2(cx, 300))
+	elif kind == "ike_letter":
+		_draw_letter(ci, Vector2(cx, 330))
 	elif kind == "vase":
 		# crumpled newspaper and the crate rim behind the vase
 		for i in 7:
@@ -246,6 +270,77 @@ func _draw_lid(ci: CanvasItem, c: Vector2) -> void:
 	ci.draw_string(Palette.font_ui_black, Vector2(-170, 30), "FRAGILE  ·  THIS SIDE UP", HORIZONTAL_ALIGNMENT_LEFT, -1, 26, ink)
 	ci.draw_string(Palette.font_ui_black, Vector2(-170, 76), "DELIVER K. KESSLER, RIDGE RD.", HORIZONTAL_ALIGNMENT_LEFT, -1, 24, ink)
 	ci.draw_set_transform(Vector2.ZERO, 0, Vector2.ONE)
+
+## rw15: the kinds that sit on a sorting table (wood), not velvet.
+const WOOD := ["crate_lid", "ike_menu", "ike_letter", "ike_clock"]
+
+## rw15: the hand-lettered menu card that fell out of a cookbook (chapter 1).
+func _draw_menu(ci: CanvasItem, c: Vector2) -> void:
+	ci.draw_set_transform(c, 0.035, Vector2.ONE)
+	var r := Rect2(-175, -225, 350, 440)
+	ci.draw_rect(Rect2(r.position + Vector2(10, 14), r.size), Color(0, 0, 0, 0.4))
+	ci.draw_rect(r, Color("#efe1bd"))
+	ci.draw_rect(Rect2(r.position, Vector2(r.size.x, 18)), Color("#e3d2a6"))
+	ci.draw_rect(r, Palette.INK, false, 3.0)
+	var ink := Color("#2b1f18", 0.88)
+	var lines := [["CHRISTMAS", 40, Color("#8f2f2a", 0.92)], ["ROAST PORK, CRACKLING", 21, ink], ["POTATOES THREE WAYS", 21, ink],
+		["RED CABBAGE", 21, ink], ["PLUM DUFF, CUSTARD", 21, ink], ["COFFEE (THE REAL STUFF)", 21, ink], ["FOR FORTY.", 24, ink], ["I.M.", 24, ink]]
+	var y := r.position.y + 70.0
+	for ln in lines:
+		var fs := int(ln[1])
+		var w := Palette.font_ui_black.get_string_size(str(ln[0]), HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
+		ci.draw_string(Palette.font_ui_black, Vector2(-w * 0.5, y), str(ln[0]), HORIZONTAL_ALIGNMENT_LEFT, -1, fs, ln[2])
+		# a ruler line under every word
+		ci.draw_line(Vector2(-w * 0.5 - 6, y + 6), Vector2(w * 0.5 + 6, y + 6), Color(Palette.INK, 0.55), 1.4)
+		y += 26.0 + fs * 0.8 + (10.0 if str(ln[0]) == "COFFEE (THE REAL STUFF)" else 0.0)
+	# a sprig of holly in the corner
+	var h := Vector2(r.end.x - 46, r.end.y - 40)
+	for k in 2:
+		ci.draw_colored_polygon(PackedVector2Array([h, h + Vector2(-26 + k * 40, -14), h + Vector2(-16 + k * 34, -26), h + Vector2(-4 + k * 18, -10)]), Color("#4f7a4b"))
+	ci.draw_circle(h + Vector2(-2, 2), 5, Color("#b84a3a"))
+	ci.draw_circle(h + Vector2(7, 5), 5, Color("#c46a5a"))
+	ci.draw_set_transform(Vector2.ZERO, 0, Vector2.ONE)
+
+## rw15: the envelope out of the pea coat (chapter 2): stamped, sealed, never posted.
+func _draw_letter(ci: CanvasItem, c: Vector2) -> void:
+	ci.draw_set_transform(c, -0.04, Vector2.ONE)
+	var r := Rect2(-280, -150, 560, 300)
+	ci.draw_rect(Rect2(r.position + Vector2(10, 14), r.size), Color(0, 0, 0, 0.4))
+	ci.draw_rect(r, Color("#ece0c4"))
+	# a fold across it and the soft wear of a pocket
+	ci.draw_line(Vector2(r.position.x, -6), Vector2(r.end.x, 4), Color(Palette.INK, 0.14), 3.0)
+	ci.draw_rect(r, Palette.INK, false, 3.0)
+	# the stamp: three years old, never franked
+	var st := Rect2(r.end.x - 108, r.position.y + 20, 78, 92)
+	ci.draw_rect(st, Color("#f6efe0"))
+	ci.draw_rect(st.grow(-7), Color("#2f6f73"))
+	ci.draw_circle(st.get_center() + Vector2(0, -6), 16, Color("#e9c86a"))
+	ci.draw_rect(Rect2(st.position.x + 14, st.end.y - 26, 50, 10), Color("#f6efe0", 0.85))
+	for i in 9:
+		ci.draw_circle(Vector2(st.position.x + 4 + i * 8.75, st.position.y), 2.6, Color("#ece0c4"))
+		ci.draw_circle(Vector2(st.position.x + 4 + i * 8.75, st.end.y), 2.6, Color("#ece0c4"))
+	var ink := Color("#22252e", 0.9)
+	var y := -30.0
+	for ln in ["ISAAC MENDEL", "C/O SECOND CHANCES", "RIVER ROAD", "LARKSPUR FALLS"]:
+		ci.draw_string(Palette.font_ui_black, Vector2(-150, y), ln, HORIZONTAL_ALIGNMENT_LEFT, -1, 28 if ln == "ISAAC MENDEL" else 24, ink)
+		y += 40.0
+	ci.draw_set_transform(Vector2.ZERO, 0, Vector2.ONE)
+
+## rw15: a starred crack across the clock's glass (chapter 3: it comes to Ike stopped).
+func _draw_crack(ci: CanvasItem, c: Vector2) -> void:
+	var col := Color(1, 1, 1, 0.75)
+	var sh := Color(0.1, 0.08, 0.06, 0.45)
+	var rays := [[Vector2(-1, -0.2), 110.0], [Vector2(0.6, -1), 96.0], [Vector2(0.9, 0.5), 70.0], [Vector2(-0.4, 1), 84.0], [Vector2(-0.9, 0.6), 52.0]]
+	for rd in rays:
+		var dir: Vector2 = (rd[0] as Vector2).normalized()
+		var p := c
+		var steps := 5
+		for k in steps:
+			var q: Vector2 = p + dir.rotated(0.22 * (1 if k % 2 == 0 else -1)) * (float(rd[1]) / steps)
+			ci.draw_line(p + Vector2(1, 1), q + Vector2(1, 1), sh, 2.2, true)
+			ci.draw_line(p, q, col, 1.6, true)
+			p = q
+	ci.draw_circle(c, 3.0, col)
 
 func _on_input(e: InputEvent) -> void:
 	if e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT and _can_close:

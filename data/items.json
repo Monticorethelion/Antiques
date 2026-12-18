@@ -2173,6 +2173,53 @@
    "added": 9,
    "loot": false,
    "keepsake": true
+  },
+  "marguerite_clock": {
+   "id": "marguerite_clock",
+   "name": "Ship's Galley Clock",
+   "category": "clocks_tech",
+   "subcategory": "ship's clock",
+   "era": "1950s",
+   "maker": "Harbour & Lyle",
+   "base_value": 180,
+   "rarity": 4,
+   "size": "s",
+   "set_id": null,
+   "tells": [
+    "Brass case the size of a dinner plate, screwed to a bulkhead mount",
+    "Eight-day movement, wound with a key on Sundays",
+    "Runs four minutes fast. It always has"
+   ],
+   "repro_chance": 0.0,
+   "flavour": "Hung over a galley range for twelve years, and in a bosun's front room for twenty more.",
+   "workshop_minutes": 240,
+   "material": "metal",
+   "added": 15,
+   "loot": false
+  },
+  "marguerite_menu": {
+   "id": "marguerite_menu",
+   "name": "Hand-Lettered Christmas Menu",
+   "category": "books_paper",
+   "subcategory": "menu card",
+   "era": "1990s",
+   "maker": "Isaac Mendel",
+   "base_value": 30,
+   "rarity": 2,
+   "size": "s",
+   "set_id": null,
+   "tells": [
+    "Hand-lettered in capitals, a ruler line under every word",
+    "'FOR FORTY. I.M.' at the foot",
+    "'Best Christmas I had out there. E.' on the back, in pencil"
+   ],
+   "repro_chance": 0.0,
+   "flavour": "Roast pork, potatoes three ways, plum duff out of a pillowcase. For forty.",
+   "workshop_minutes": 30,
+   "material": "paper",
+   "added": 15,
+   "loot": false,
+   "keepsake": true
   }
  }
 }

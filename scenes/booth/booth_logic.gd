@@ -436,8 +436,9 @@ static func booth_uids() -> Array:
 		if u == null or str(u) == "":
 			continue
 		var it: Dictionary = GameState.get_item(str(u))
-		# rw14: a piece set aside as a gift is never on sale, even if a stale slot still names it
-		if not it.is_empty() and not GameState.is_set_aside(it):
+		# rw14: a piece set aside as a gift is never on sale, even if a stale slot still names it (rw15: nor a
+		# friend's object held for their chapter)
+		if not it.is_empty() and not GameState.is_set_aside(it) and not GameState.is_chapter_held(it):
 			out.append(str(u))
 	return out
 

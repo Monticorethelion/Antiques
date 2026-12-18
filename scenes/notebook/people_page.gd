@@ -8,7 +8,9 @@ extends RefCounted
 ##               "About" (the player's handwriting, filling in tier by tier and as the story allows),
 ##               "Likes" and "Things they've mentioned" (hint lines heard in chats; blanks for the ones still
 ##               to come: "(keep chatting)", "(once we're friends)", or "(in time)" while the story hasn't
-##               got there), "Gifts" (rw14: set aside for them, given, not for them) and
+##               got there), "Story" (rw15, under About: their provenance chapters: the ones told, the next one by title
+##               once you're close enough, with where to find them or what it waits on), "Gifts" (rw14:
+##               set aside for them, given, not for them) and
 ##               "Lately" (one line a day, story scenes by name, chat-only days folded).
 ##   A friend not met yet: a faded cameo, "not met yet" and a wax seal; their page stays sealed.
 ##   PeoplePage.left(nb, root) / PeoplePage.right(nb, root)   (nb = the notebook, for its pen helpers)
@@ -18,6 +20,7 @@ const FR := preload("res://autoload/friendship.gd")
 const PA := preload("res://scenes/notebook/people_art.gd")
 const GF := preload("res://autoload/gifts.gd")
 const SetAside := preload("res://scenes/hub/set_aside.gd")
+const CH := preload("res://autoload/chapters.gd")
 
 static func ids() -> Array:
 	return FR.friends()
@@ -66,7 +69,12 @@ static func _row(nb, npc: String) -> Control:
 		marks.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		marks.draw.connect(func(): PA.draw_buttons(marks, Vector2(16, 18), t, prog, 10.0, 36.0))
 		r.add_child(marks)
-	if FR.pending_tierup(npc) > -9:
+	if met and CH.status(npc) == "ready":
+		# rw15: their next chapter is ready: a red-pen note and a little letter
+		var nl: Label = nb._hand("something's on %s mind" % CH.pron(npc), 20, nb.RED_PEN)
+		nl.position = Vector2(268, 2)
+		r.add_child(nl)
+	elif FR.pending_tierup(npc) > -9:
 		# a tier-up line is waiting for the next visit: a small red-pen note
 		var nl: Label = nb._hand("has something to say", 20, nb.RED_PEN)
 		nl.position = Vector2(286, 2)
@@ -107,6 +115,9 @@ static func right(nb, root: Control) -> void:
 	# rw14: what a story piece you gave them left behind (a lasting line, in teal ink)
 	for k in GF.keeps_lines(npc):
 		sc.add_row(_bullet(nb, str(k), Palette.TEAL.darkened(0.3), Palette.TEAL))
+	# rw15: what their story left behind (a lasting line, in plum ink)
+	for k in CH.bio_lines(npc):
+		sc.add_row(_bullet(nb, str(k), Palette.PLUM.darkened(0.25), Palette.PLUM))
 	if FR.bio_more(npc) > 0:
 		var ml := Control.new()
 		ml.custom_minimum_size = Vector2(470, 34)
@@ -119,6 +130,8 @@ static func right(nb, root: Control) -> void:
 		mt.position = Vector2(30, 2)
 		ml.add_child(mt)
 		sc.add_row(ml)
+	# --- story (rw15): right under About, it's what the friendship opens ---------------------------
+	_story(nb, sc, npc)
 	# --- likes / things they've mentioned ----------------------------------------------------------
 	sc.add_row(nb._section("Likes"))
 	for h in FR.hints(npc, "likes"):
@@ -134,6 +147,55 @@ static func right(nb, root: Control) -> void:
 		sc.add_row(nb._section("Lately"))
 		sc.add_row(_lately(nb, hist))
 	sc.add_spacer(24)
+
+## rw15: "Story": their provenance chapters (CH.story_rows): each one told, numbered, with its title and
+## what happened (by the choices made); the next one by title once it's close (red pen and a little letter
+## when it's ready: "Something's on Ike's mind" and where to find him; pencil while it waits on a few days
+## or an object to mend); "(more to his story, once we're closer)" before that; a closing line once told.
+static func _story(nb, sc, npc: String) -> void:
+	if not CH.has_arc(npc):
+		return
+	sc.add_row(nb._section("Story"))
+	var rows := CH.story_rows(npc)
+	for r in rows:
+		sc.add_row(_story_row(nb, r))
+	if CH.finished(npc):
+		sc.add_row(nb._wrap_hand("(%s story, told: \"%s\")" % [CH.pron(npc), str(CH.arc(npc).get("arc", ""))], 450, 21, nb.PENCIL))
+
+static func _story_row(nb, r: Dictionary) -> Control:
+	var st := str(r.state)
+	var hb := HBoxContainer.new()
+	hb.add_theme_constant_override("separation", 4)
+	var ic := Control.new()
+	ic.custom_minimum_size = Vector2(30, 36)
+	ic.draw.connect(func():
+		if st == "done":
+			# a numbered ink circle
+			ic.draw_circle(Vector2(15, 18), 11, Color(Palette.PLUM, 0.16))
+			ic.draw_arc(Vector2(15, 18), 11, 0, TAU, 20, Palette.PLUM, 1.6, true)
+			ic.draw_string(Palette.font_ui_black, Vector2(4, 24), str(r.n), HORIZONTAL_ALIGNMENT_CENTER, 22, 15, Palette.PLUM)
+		elif st == "ready":
+			_letter(ic, Vector2(15, 18), nb.RED_PEN)
+		else:
+			ic.draw_string(Palette.font_hand, Vector2(8, 26), "?", HORIZONTAL_ALIGNMENT_LEFT, -1, 26, nb.PENCIL))
+	hb.add_child(ic)
+	var col := VBoxContainer.new()
+	col.add_theme_constant_override("separation", 0)
+	if str(r.title) != "":
+		var tcol: Color = Palette.PLUM.darkened(0.2) if st == "done" else (nb.RED_PEN if st == "ready" else nb.PENCIL)
+		col.add_child(nb._wrap_hand(("%d · %s" % [int(r.n), str(r.title)]), 428, 26, tcol))
+	var bcol: Color = Palette.INK if st == "done" else (nb.RED_PEN if st == "ready" else nb.PENCIL)
+	col.add_child(nb._wrap_hand(str(r.text), 428, 22 if st != "done" else 23, bcol))
+	hb.add_child(col)
+	return hb
+
+## A little folded letter (a chapter waiting).
+static func _letter(ci: CanvasItem, c: Vector2, col: Color) -> void:
+	var r := Rect2(c - Vector2(12, 8), Vector2(24, 17))
+	ci.draw_rect(r, Palette.PAPER_LIGHT)
+	ci.draw_rect(r, col, false, 1.8)
+	ci.draw_polyline(PackedVector2Array([r.position, c + Vector2(0, 2), Vector2(r.end.x, r.position.y)]), col, 1.8, true)
+	ci.draw_circle(c + Vector2(0, 3), 3.2, col)
 
 ## rw14: "Gifts": a piece set aside for them (tap it to put it back in stock), what you've given them,
 ## newest first ("Gave: ... · loved it (I knew she'd like it)", a repeat marked), and the things you've

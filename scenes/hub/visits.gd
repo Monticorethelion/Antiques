@@ -15,6 +15,10 @@ extends RefCounted
 ##     week's gift is already given; their reaction, warmth via FR.add), day or evening. gift_note(npc)
 ##     is the " · you'll bring her the ..." on the slip's visit note and the evening ledger's button. A
 ##     visit also says where a past gift lives now (GF.remembered: once per gift).
+##   * Rework step 15: when the friend's next provenance chapter is ready and set at this spot (autoload/
+##     chapters.gd), FR.visit_preview hands back the chapter instead (v.chapter, v.script): it plays from
+##     data/story/rw15_chapters.vn (flag chap_eve = an evening), FR.commit_visit tells it (CH.complete: the
+##     chapter's warmth on top, an object held or given), and its own toast says what came of it.
 ##   const Visits := preload("res://scenes/hub/visits.gd")
 
 const FR := preload("res://autoload/friendship.gd")
@@ -100,6 +104,7 @@ static func play_day(npc: String, scene_key: String) -> Dictionary:
 	if pk != "":
 		msg += " " + pk.substr(0, 1).to_upper() + pk.substr(1) + "."
 	Toast.show_toast(msg, "good", "people", 4.5, "visit")
+	chapter_toast(r)
 	r.merge(v)
 	r["gift"] = g
 	return r
@@ -126,8 +131,16 @@ static func play_evening(npc: String) -> Dictionary:
 	var r := FR.commit_visit(v)
 	await _remember(npc)
 	r["gift"] = await SetAside.present(npc, true)
+	chapter_toast(r)
 	r.merge(v)
 	return r
+
+## rw15: a chapter told: its own toast (the story star), saying what came of it.
+static func chapter_toast(r: Dictionary) -> void:
+	var c: Dictionary = r.get("ch", {})
+	if c.is_empty() or str(c.get("toast", "")) == "":
+		return
+	Toast.show_toast(str(c.toast), "story", "star", 5.0, "chapter")
 
 ## rw14: a past gift, where it lives now (once per gift, the oldest first).
 static func _remember(npc: String) -> void:
@@ -141,6 +154,11 @@ static func _remember(npc: String) -> void:
 	await VN.finish()
 
 static func _play(v: Dictionary) -> void:
+	# rw15: a chapter of their story (data/story/rw15_chapters.vn); flag chap_eve picks its evening opening
+	if str(v.get("chapter", "")) != "":
+		GameState.flags["chap_eve"] = 1 if bool(v.get("evening", false)) else 0
+		await VN.play(str(v.get("script", "rw15_chapters")), str(v.label))
+		return
 	if str(v.get("label", "")) != "":
 		await VN.play(SCRIPT, str(v.label))
 		return

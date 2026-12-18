@@ -23,6 +23,11 @@ extends CanvasLayer
 ##     of their taste pencilled over it; after the day's chat (and any visit) their cameo stays tagged
 ##     "A GIFT FOR" until you've given it. Giving plays their reaction (scenes/hub/set_aside.gd present).
 ##     A day or evening visit hands the piece over at the end of the visit by itself (visits.gd).
+##   * Rework step 15: a friend whose next provenance chapter is ready to play here (CH.ready_here: their
+##     chapter, set at the spot they're at, and an hour to sit) carries a little sealed letter on their
+##     cameo, the tag reads "ON HIS MIND · 1 H" once today's chat is done, and the slip's visit button reads
+##     "Something's on Ike's mind · 1 h" (the note says "a chapter of his story"). The visit plays the
+##     chapter (scenes/hub/visits.gd).
 ## `enabled` (default true) lets a probe switch the prompts off; `shown` keeps the chats that were booked;
 ## `toasts` the tier-ups that were announced (tests).
 
@@ -32,6 +37,7 @@ const ChatSlip := preload("res://scenes/hub/chat_slip.gd")
 const Visits := preload("res://scenes/hub/visits.gd")
 const GF := preload("res://autoload/gifts.gd")
 const SetAside := preload("res://scenes/hub/set_aside.gd")
+const CH := preload("res://autoload/chapters.gd")
 ## Scenes where nobody chats (menus and the notebook).
 const QUIET := ["title", "hub", "notebook", "office", "workshop"]
 const ARRIVE_DELAY := 0.9
@@ -166,9 +172,11 @@ func _layout_prompts() -> void:
 ## "chat" while today's chat is still to come, else "sit" (a visit is open), else "gift" (rw14: a piece
 ## set aside for them to give).
 func _mode(npc: String) -> String:
+	# rw15: "+story" while their chapter is ready here (the cameo's letter badge)
+	var st := "+story" if CH.ready_here(npc, _key) else ""
 	if FR.can_chat(npc):
-		return "chat"
-	return "sit" if FR.can_visit(npc, _key) else "gift"
+		return "chat" + st
+	return ("sit" + st) if FR.can_visit(npc, _key) else "gift"
 
 func _clear_prompts() -> void:
 	for p in _prompts.values():
@@ -185,8 +193,10 @@ func _make_prompt(npc: String) -> Control:
 	b.mouse_filter = Control.MOUSE_FILTER_STOP
 	b.visible = false
 	b.set_meta("npc", npc)
-	var mode := _mode(npc)
-	b.set_meta("mode", mode)
+	var mode_full := _mode(npc)
+	var story := mode_full.ends_with("+story")
+	var mode := mode_full.trim_suffix("+story")
+	b.set_meta("mode", mode_full)
 	b.tooltip_text = {"chat": "Chat with ", "sit": "Sit with ", "gift": "A gift for "}.get(mode, "") + FR.name_of(npc)
 	b.draw.connect(func():
 		var c := PROMPT_SIZE * 0.5
@@ -198,7 +208,17 @@ func _make_prompt(npc: String) -> Control:
 		b.draw_arc(bc, 13, 0, TAU, 20, Palette.INK, 1.6, true)
 		b.draw_colored_polygon(PackedVector2Array([bc + Vector2(-7, 9), bc + Vector2(-12, 16), bc + Vector2(-1, 11)]), Palette.PAPER_LIGHT)
 		for k in 3:
-			b.draw_circle(bc + Vector2(-5 + k * 5, 0), 1.8, Palette.INK))
+			b.draw_circle(bc + Vector2(-5 + k * 5, 0), 1.8, Palette.INK)
+		if story:
+			# rw15: a little sealed letter at the cameo's foot: a chapter of their story is waiting
+			var lc := c + Vector2(-24, 26)
+			var lr := Rect2(lc - Vector2(15, 10), Vector2(30, 21))
+			b.draw_rect(Rect2(lr.position + Vector2(1, 2), lr.size), Color(0, 0, 0, 0.25))
+			b.draw_rect(lr, Palette.PAPER_LIGHT)
+			b.draw_rect(lr, Palette.INK, false, 1.6)
+			b.draw_polyline(PackedVector2Array([lr.position, lc + Vector2(0, 3), Vector2(lr.end.x, lr.position.y)]), Palette.INK, 1.6, true)
+			b.draw_circle(lc + Vector2(0, 4), 4.6, Color("#a8443a"))
+			b.draw_circle(lc + Vector2(0, 4), 2.2, Color("#d9786a")))
 	# mouse buttons only: a touch arrives as both a touch and an emulated click, and the slip that opens
 	# under the finger mustn't take the second one as "close"
 	b.gui_input.connect(func(e: InputEvent):
@@ -213,7 +233,10 @@ func _make_prompt(npc: String) -> Control:
 	var nm := FR.name_of(npc)
 	tag.draw.connect(func():
 		Palette.draw_paper(tag, Rect2(Vector2.ZERO, tag.size), 7 + npc.length(), Palette.PAPER, {"amp": 1.5, "shadow": 1.0})
-		tag.draw_string(Palette.font_ui_black, Vector2(14, 20), {"chat": "CHAT WITH", "sit": "SIT WITH · 1 H", "gift": "A GIFT FOR"}.get(mode, ""), HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color(Palette.INK, 0.7))
+		var cap: String = {"chat": "CHAT WITH", "sit": "SIT WITH · 1 H", "gift": "A GIFT FOR"}.get(mode, "")
+		if story and mode == "sit":
+			cap = "ON %s MIND · 1 H" % CH.pron(npc).to_upper()
+		tag.draw_string(Palette.font_ui_black, Vector2(14, 20), cap, HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Palette.DANGER if story and mode == "sit" else Color(Palette.INK, 0.7))
 		tag.draw_string(Palette.font_hand, Vector2(14, 42), nm, HORIZONTAL_ALIGNMENT_LEFT, tag.size.x - 20, 24, Palette.INK))
 	b.add_child(tag)
 	add_child(b)
@@ -243,8 +266,10 @@ func open_chat(npc: String) -> Dictionary:
 	if c.is_empty():
 		# rw13: today's chat is done, but there's time to sit: their offer and the button
 		if FR.can_visit(npc, _key):
+			# rw15: with their chapter ready here, its own line ("Something on the back step this morning.")
+			var cho: Dictionary = CH.ready_at(npc, FR.spot_key(npc))
 			c = {"npc": npc, "name": FR.name_of(npc), "kind": "offer", "points": 0, "tier": FR.tier(npc),
-				"text": str(FR.spot_now(npc).get("offer", "Stay a while?"))}
+				"text": str(cho.get("offer", "")) if str(cho.get("offer", "")) != "" else str(FR.spot_now(npc).get("offer", "Stay a while?"))}
 		elif can_gift:
 			# rw14: you've brought something: their hello and the gift button
 			c = {"npc": npc, "name": FR.name_of(npc), "kind": "gift", "points": 0, "tier": FR.tier(npc),
@@ -256,7 +281,7 @@ func open_chat(npc: String) -> Dictionary:
 	var vp := get_viewport().get_visible_rect().size
 	var s = ChatSlip.make(c, float(a.slip))
 	if FR.can_visit(npc, _key):
-		s.visit_txt = "%s · 1 h" % FR.visit_text(npc)
+		s.visit_txt = "%s · 1 h" % (CH.on_mind(npc) if CH.ready_here(npc, _key) else FR.visit_text(npc))
 		s.visit_note = FR.visit_note(npc) + (Visits.gift_note(npc) if not can_gift else "")
 	if can_gift:
 		var gi := GF.waiting_for(npc)

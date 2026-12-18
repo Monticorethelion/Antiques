@@ -911,7 +911,8 @@
     },
     {
      "tier": 3,
-     "label": "ike_e3"
+     "label": "ike_e3",
+     "flag": "!ch_ike_2"
     },
     {
      "tier": 4,
@@ -924,13 +925,27 @@
     "Ike prices a whole bin of mugs in the time it takes you to price four. He doesn't say anything. He doesn't have to.",
     "A quiet hour. The radio plays the farm report. Ike hums along to the hog prices.",
     "You find a twenty in a coat pocket. Ike puts it in the jar marked HONEST, which is fuller than you'd expect.",
-    "Ike shows you the three things he checks on every lamp: the cord, the switch, the smell. \"Smell's the one that saves you.\""
+    "Ike shows you the three things he checks on every lamp: the cord, the switch, the smell. \"Smell's the one that saves you.\"",
+    {
+     "t": "Out back, the pea coat still hangs on the back of the door, not the rail. Ike sorts round it like it's a person standing there.",
+     "flag": "ch_ike_2"
+    }
    ],
    "eve_quiet": [
     "Ike ladles soup into two enamel mugs and you sort the night's last rack in comfortable silence. It's very good soup.",
     "An evening tagging coats for the morning. Ike checks every pocket before it goes on the rail. Every single one.",
     "The stray cat comes to the back door at eight sharp. Ike feeds it and tells it, firmly, that it is not his cat.",
-    "Ike teaches you to fold a sweater the way the thrift folds them. Your sweater looks like a dropped pie. He refolds it without comment."
+    "Ike teaches you to fold a sweater the way the thrift folds them. Your sweater looks like a dropped pie. He refolds it without comment.",
+    {
+     "t": "The Marguerite's clock ticks on its nail over the hotplate. Ike looks up at it before he ladles, every time, the way you'd nod to an old friend across a room.",
+     "spot": "backroom",
+     "flag": "ch_ike_4"
+    },
+    {
+     "t": "Ike winds the galley clock: Sunday's job, he says, but he can't wait till Sunday. Eight turns, slow. 'Emil's way.'",
+     "spot": "backroom",
+     "flag": "ch_ike_4"
+    }
    ],
    "met_flag": "p6_met_ike",
    "chat_pts": 2,

@@ -1,0 +1,266 @@
+# Rework step 15: provenance chapters (autoload/chapters.gd, data/chapters.json). Each plays in place of a
+# visit with the friend (a day visit out back, or an evening): flag chap_eve = 1 for an evening. Choices set
+# flags the later chapters, the Story page, the About line and the ending read. Never moves rel: the
+# chapter's warmth is booked by CH.complete.
+
+# =====================================================================================================
+# IKE · "Four Minutes Fast"
+#   1 Christmas, for Forty        a menu card in a donated cookbook      (Friend; after his tier-2 scene)
+#   2 The Letter in the Pea Coat  a letter in a donated coat's pocket    (Close; after his galley scene)
+#   3 A Box at the Back Door      the galley clock, left at the back step (a few days on: Nora's reply)
+#   4 Four Minutes Fast           the clock, mended on your bench         (an evening: supper)
+# =====================================================================================================
+
+# -----------------------------------------------------------------------------------------------------
+# 1 · Christmas, for Forty
+# -----------------------------------------------------------------------------------------------------
+label ike_c1
+if flag:chap_eve -> c1_eve
+bg thrift_store 0.6
+"Out back, Ike has one box waiting on the sorting table: cookbooks, a whole shelf's worth, tied with kitchen string. Somebody's labelled the side in marker. STRAND, MILL ST."
+jump c1_in
+label c1_eve
+bg thrift_store_eve 0.8
+"After closing. The hotplate ticks as it cools. Ike has one box waiting on the table: cookbooks, a whole shelf's worth, tied with kitchen string. Somebody's labelled the side in marker. STRAND, MILL ST."
+label c1_in
+show ike neutral center
+ike: House clearance. Came in this morning. Cookbooks.
+ike[smile]: Your department now. I'll do the string.
+"He cuts it without looking. You lift them out one by one: church-supper collections, a diner's guide to soups, a fat red one with a broken spine."
+"The red one is soft with use. Every margin is pencilled. 'Less salt.' 'Double this.' 'Dad likes it burnt.' 'NO.'"
+ike[thinking]: See. Somebody cooked. Somebody cooked for somebody.
+"You turn it over to look at the spine, and something slides out from between the pages and lands face up on the table."
+"A card. Stiff and yellow, hand-lettered in capitals, with a ruler line under every word."
+call show_piece ike_menu
+"CHRISTMAS. ROAST PORK, CRACKLING. POTATOES THREE WAYS. RED CABBAGE. PLUM DUFF, CUSTARD. COFFEE (THE REAL STUFF). FOR FORTY. I.M."
+"Ike stops. Then he does a thing you've never once seen him do: he pulls his reading glasses down off his head and puts them on his nose."
+"He reads it the way he looks at a donation. Properly. Once. Then again."
+ike[thinking]: That's my hand.
+ike: Ruler under every line. Did that so nobody could say they couldn't read it.
+ike[smile]: Somebody always said it anyway.
+"He turns the card over. On the back, in a different pencil and a different hand, someone has written one line."
+"'Best Christmas I had out there. E.'"
+"Ike puts his glasses back up on his head. The card he keeps."
+ike[neutral]: Hm.
+show ike farleft
+choice "He's still holding it. Carefully, by the edges."
+  "\"For forty?\"" -> c1_ask  [set flag:ike_c1_asked=1]
+  "Say nothing. Hand him the next book." -> c1_quiet  [set flag:ike_c1_quiet=1]
+label c1_ask
+show ike center
+ike[thinking]: Forty. Give or take. Forty-one some nights, if the weather brought us somebody.
+ike: Plum duff for forty is a lot of plum duff. You boil it in a pillowcase.
+you: A pillowcase?
+ike[smile]: Clean one. Mostly.
+ike[neutral]: Long story. Not today.
+"He says it kindly. It's still a door closing. But you notice he says 'not today', and not 'no'."
+jump c1_end
+label c1_quiet
+show ike center
+"You pass him the diner's guide to soups. He takes it, and turns its pages, and doesn't see any of them."
+"For a while the only sounds are paper and the radio, low, doing the farm prices."
+ike[thinking]: ...Thanks.
+"He doesn't say for what. He doesn't have to."
+label c1_end
+"He slides the card into the bib pocket of his apron, behind the pencil, and pats it once, the way you check for keys."
+ike[thinking]: Strand. Mill Street.
+ike: Knew a Strand once. Long way from here.
+ike[neutral]: Box is sorted. Red one goes on the shelf behind the till. Don't price it.
+"It goes up on the shelf with the other things he won't sell, spine out, where he can see it from the register."
+end
+
+# -----------------------------------------------------------------------------------------------------
+# 2 · The Letter in the Pea Coat
+# -----------------------------------------------------------------------------------------------------
+label ike_c2
+if flag:chap_eve -> c2_eve
+bg thrift_store 0.6
+"Out back, a rail of donated coats waits to be checked. Ike checks every pocket before a coat goes out front. Every single one."
+jump c2_in
+label c2_eve
+bg thrift_store_eve 0.8
+"Rack night. A rail of donated coats waits by the hotplate to be tagged for the morning. Ike checks every pocket before a coat goes out. Every single one."
+label c2_in
+show ike neutral center
+ike: More from Mill Street. Coats, this time. Same house.
+"You take them off the rail and he goes through them. A bus ticket. A button. A grocery list: eggs, bread, stamps."
+"The fifth is a navy pea coat, heavy as a wet dog, its buttons stamped with anchors. Ike's hand goes into the inside pocket and stops there."
+"He draws out an envelope. Stamped. Sealed. Never posted."
+call show_piece ike_letter
+"He holds it out so you can read the front. Square capitals, the kind they teach you when somebody's life might depend on reading them."
+"ISAAC MENDEL. C/O SECOND CHANCES. RIVER ROAD. LARKSPUR FALLS."
+ike[surprised]: ...
+if flag:ike_c1_asked -> c2_asked
+ike[thinking]: You never asked about that menu card. Noticed that.
+ike: 'E.' on the back. That's Emil. Emil Strand. Bosun on the Marguerite. Twelve years on the same ship, him and me.
+jump c2_who
+label c2_asked
+ike[thinking]: You asked who the forty were. Here's one.
+ike: Emil Strand. Bosun on the Marguerite. Twelve years on the same ship, him and me.
+label c2_who
+ike: Never knew he'd come ashore here. Never knew anything. A ship's done, you go your way. That's how it is.
+ike[thinking]: Mill Street's three streets from here.
+"He puts his glasses down. Then up again. Then he holds the envelope out to you, at arm's length, like it's hot."
+ike[annoyed]: Eyes are no good for this.
+show ike farleft
+choice "He isn't looking at the envelope. He's looking at the coat."
+  "Open it carefully and read it to him." -> c2_read  [set flag:ike_c2_read=1]
+  "\"It's yours, Ike. Read it yourself. I'll be right here.\"" -> c2_his  [set flag:ike_c2_his=1]
+label c2_read
+show ike center
+"You slit it along the top with his twine knife, so the envelope can be kept. One page. The same square capitals, smaller."
+"'Ike. Saw your name in the Gazette, a piece about the thrift. Larkspur Falls. Three streets from my front door, all these years, and you making soup for strangers same as ever.'"
+"'I have something of yours. When they broke the old girl up at the yard I went aboard the last day and took the galley clock off the bulkhead. Nobody stopped me. I told myself I was keeping it for you.'"
+"'Then I didn't know where you were. Then I knew, and I was ashamed I'd kept it so long. It still runs four minutes fast. I never touched it. Come by for it. Bring nothing. Emil.'"
+"There's a P.S., squeezed in at the bottom."
+"'P.S. The plum duff was terrible. We ate all of it.'"
+"You fold it along its creases. Ike is looking at the hotplate as if it said something."
+ike[thinking]: ...It wasn't terrible.
+ike: It was a pillowcase in a gale. Stove on gimbals, swinging like a church bell. It was the best it could be.
+jump c2_end
+label c2_his
+show ike center
+"He holds it a long moment. Then he slits it along the top with his twine knife, carefully, so the envelope can be kept, and reads it with his glasses on his nose."
+"You fold coats and don't watch him. You hear him turn it over. You hear him read it again."
+ike[thinking]: He had the clock.
+ike: Galley clock. Off the bulkhead. Went aboard the day they broke her up and took it. Kept it for me, he says.
+ike: Never touched it. Still runs four minutes fast.
+"Then, out of nowhere, Ike laughs: one bark, surprised out of him like a cough."
+ike[laugh]: 'P.S. The plum duff was terrible. We ate all of it.'
+ike[smile]: It wasn't terrible. It was a pillowcase in a gale. It was the best it could be.
+label c2_end
+"The envelope has no postmark. The stamp on it is three years old. You both look at the coat on the table."
+ike[thinking]: Coats come in a box like that when somebody's gone. Books first, then coats. That's the order.
+ike[worried]: Three streets. Three years he had this in his pocket.
+"Nobody says anything for a while. The radio does the weather. Rain by morning."
+ike[thinking]: Somebody packed those boxes. Somebody's clearing that house.
+ike[neutral]: Got an address now. I'll write.
+"He props the envelope against the coffee tin, where he'll see it first thing. The pea coat he hangs on the back of the door, not the rail."
+ike: That one's not for sale.
+end
+
+# -----------------------------------------------------------------------------------------------------
+# 3 · A Box at the Back Door
+# -----------------------------------------------------------------------------------------------------
+label ike_c3
+if flag:chap_eve -> c3_eve
+bg thrift_store 0.6
+"Out back, Ike hasn't started sorting. There's a single box on the table, and he's standing next to it the way you'd stand next to something that might go off."
+jump c3_in
+label c3_eve
+bg thrift_store_eve 0.8
+"After closing. The soup's on, but Ike isn't stirring it. There's a single box on the table, and he's standing next to it the way you'd stand next to something that might go off."
+label c3_in
+show ike thinking center
+ike: Back step. This morning. Before Linda got in. Taped twice.
+"Written on the lid, in a careful, rounded hand: FOR MR. MENDEL. NOT A DONATION."
+ike: Wrote to Mill Street. Daughter wrote back. Nora. Said she'd drop something by.
+ike[annoyed]: Haven't opened it. Not opening it. You open it.
+"You peel the tape. Inside, wrapped in a white cotton apron gone the colour of weak tea, is something heavy and round."
+"A brass ship's clock, the size of a dinner plate. The glass is starred with a crack. The hands stand at four minutes to twelve, and they don't move."
+call show_piece ike_clock
+"Ike knows it before the apron's all the way off. You watch him know it: by the weight, maybe, or the smell of brass polish no box can keep in."
+ike[thinking]: ...Galley clock.
+ike: Hung over the range. Right over my shoulder. Twelve years, every supper, I'd look up at that clock.
+ike: Cook doesn't get to look at the sea much. Got to look at something.
+"There's a note folded into the apron. He nods at it. You read it out."
+"'Mr. Mendel. Dad talked about you more than he talked about the sea. Mendel never once served supper late, he'd say, like it was the finest thing a man could be.'"
+"'He wound this every Sunday until he couldn't. It stopped in the spring and I didn't know how to start it again. I'm sorry it comes to you stopped. Nora Strand.'"
+ike[worried]: Stopped in the spring.
+"He picks the clock up and holds it against his chest a moment, the way you'd hold a cat that doesn't want holding. Then he sets it down, very gently, face up."
+ike[thinking]: These hands know knives. Not springs. I'd finish it off.
+ike: You've got a bench.
+"He pushes the clock an inch across the table toward you. It is, you suspect, the most he's asked of anyone in a very long time."
+show ike farleft
+choice "The clock sits between you, four minutes to twelve."
+  "\"I'll mend it. And when it's going, we ask Nora to supper.\"" -> c3_nora  [set flag:ike_c3_nora=1]
+  "\"I'll mend it. Then it's yours, Ike. Just you and the clock.\"" -> c3_alone  [set flag:ike_c3_alone=1]
+label c3_nora
+show ike center
+ike[surprised]: Supper.
+ike[thinking]: Haven't cooked for a table in eighteen years. Pot of soup on a hotplate isn't a table.
+ike: She'd come?
+you: She wrapped it in his apron, Ike.
+"He looks at the apron for a long while."
+ike[smile]: Yeah. Okay. Supper. The Christmas card. Whole thing.
+ike: I'll find a pillowcase.
+jump c3_end
+label c3_alone
+show ike center
+ike[thinking]: Just me and the clock.
+ike[smile]: Me and the clock and the not-my-cat. Plenty.
+ike[neutral]: I'll write Nora. Tell her it's going, when it's going. She'll want to know it's going.
+label c3_end
+"You wrap it back in the apron to carry. It's heavier than it looks. Most things that matter are."
+ike[thinking]: Don't rush it. Twenty years it waited. It can wait a week.
+ike[neutral]: ...Don't take a week.
+end
+
+# -----------------------------------------------------------------------------------------------------
+# 4 · Four Minutes Fast (an evening: you bring the clock back, mended)
+# -----------------------------------------------------------------------------------------------------
+label ike_c4
+bg thrift_store_eve 0.8
+"After closing, the back room of Second Chances smells like a holiday nobody's announced."
+"There's a table where the sorting table was: two doors off the furniture rail, laid across trestles, set with plates that have never matched anything in their lives."
+show ike neutral center
+ike: You brought it.
+"You set the clock down and take the apron off it. New glass. The brass rubbed back to the colour of honey. And under it all, steady and small, the tick."
+"Ike doesn't touch it. He bends down until his ear is an inch from the case, and he listens, with his eyes shut."
+ike[thinking]: ...That's it. That's the sound.
+ike: Forty men asleep, the sea going, and that. Over the range. Every night.
+ike: Didn't know I'd forgotten it till now.
+if flag:ike_c3_nora -> c4_nora
+"There are three places. One for you, one for Ike, and one for Linda, who says she isn't staying, and sits down."
+"The not-my-cat has a saucer of its own, by the door."
+jump c4_menu
+label c4_nora
+"There are four places. Linda says she isn't staying, and sits down."
+"Nora Strand comes in out of the cold at five to six, with her father's square jaw and a bottle of something, and stops in the doorway when she hears the tick."
+"She doesn't say anything. She puts her hand flat on the table, the way you'd steady yourself on a deck."
+"Ike doesn't make a speech. He pulls out her chair, and he hands her a bowl."
+label c4_menu
+show ike smile center
+"Then he feeds you. The whole card, line by line, in the order it was lettered."
+"Roast pork, with crackling that shatters. Potatoes three ways, because one way would be lazy. Red cabbage. Coffee: the real stuff."
+"The plum duff comes out of a pillowcase. It's dense as a doorstop, it tastes like Christmas in a storm, and it is not terrible. It is the best it could be."
+if flag:ike_c3_nora -> c4_nora2
+"Linda has seconds of everything and says, twice, that she isn't hungry."
+"Ike eats last, standing up, the way cooks do, and watches every plate."
+jump c4_hang
+label c4_nora2
+"Nora laughs at the pillowcase until she has to wipe her eyes, and then she just wipes her eyes."
+"Over the duff she tells you about her father: how he laid the table every night like the crew was coming, and how he'd look up at the clock before he sat down."
+ike[thinking]: He'd look at the clock. Yeah. Everybody looked at the clock.
+label c4_hang
+show ike neutral center
+"After, Ike climbs onto a crate and hangs the clock on the nail over the hotplate. That nail's been there the whole time you've known him. Nothing on it. Waiting."
+"Then he takes the clock down again, opens the back, and holds it out to you with the little setting knob under your thumb."
+ike: You fixed it. You set it.
+"He holds up his wristwatch so you can see. Seven minutes past seven."
+show ike farleft
+choice "The second hand is going round. Which time?"
+  "Four minutes fast. The way it always ran." -> c4_fast  [set flag:ike_clock_fast=1]
+  "The right time. He's ashore now." -> c4_true  [set flag:ike_clock_true=1]
+label c4_fast
+show ike center
+"You turn the hands to eleven minutes past. Ike watches you do it, and his mouth does something complicated."
+ike[smile]: Four minutes fast. Supper's never late.
+ike[thinking]: Emil never fixed it either. Twenty years. Figured it was the clock's business.
+jump c4_end
+label c4_true
+show ike center
+"You set it to seven minutes past exactly. Ike watches the second hand go once round the dial, honest, in step with the rest of the world."
+ike[thinking]: Right time.
+ike[smile]: Huh. Thirty years running four minutes ahead. Might be time I stopped.
+ike: Supper'll still never be late. That part's me, not the clock.
+label c4_end
+"He hangs it back on its nail. The tick fills the little room like the room was built for it, which, it turns out, it was."
+"Then he reaches into his apron's bib pocket and brings out the menu card. He's put it in a cheap frame from the housewares bin, the glass polished until it squeaks."
+call show_piece ike_menu_framed
+ike: For you.
+you: Ike, it's yours. It's your hand.
+ike[annoyed]: Got the clock. Clock's the thing that keeps time. Card's the thing that remembers it.
+ike[thinking]: Somebody ought to look at it properly. Once. Then it can go anywhere.
+ike[smile]: Not anywhere. Your office. On the wall. Straight.
+end

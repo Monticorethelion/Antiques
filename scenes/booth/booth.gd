@@ -794,6 +794,11 @@ func place(uid: String, s: int) -> bool:
 		BL.note("%s isn't for sale. It's a keepsake: it stays in the office." % ItemDB.display_name(it), "bad")
 		PSfx.play("error")
 		return false
+	if GameState.is_chapter_held(it):
+		# rw15: a friend's object, held for their chapter (Ike's galley clock: mend it, take it back)
+		BL.note("%s isn't for sale. %s" % [ItemDB.display_name(it), load("res://autoload/chapters.gd").block_reason(it)], "bad")
+		PSfx.play("error")
+		return false
 	if GameState.is_set_aside(it):
 		# rw14: set aside as a gift: tap it to put it back in stock first
 		BL.note("%s is set aside for %s. To sell it after all, open its tag and choose Back in stock." % [ItemDB.display_name(it), Palette.cast_name(str(it.aside))], "bad")

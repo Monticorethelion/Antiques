@@ -127,6 +127,7 @@ var foot_traffic: Dictionary = {}
 ## Points = (relationships[npc] - prel) * FR.REL_PTS + warm.
 var friendship: Dictionary = {}
 const FR := preload("res://autoload/friendship.gd")
+const CH := preload("res://autoload/chapters.gd")
 ## rw12 round 2: Vivian's rel in a new game (the rival band; enc_stand reads rel relative to this).
 const VIVIAN_START := -2
 ## rw10: Mall Standing state (autoload/mall_standing.gd): credited pieces, tier, scenes seen, exhibitions.
@@ -1305,9 +1306,14 @@ func is_keepsake(inst: Dictionary) -> bool:
 func is_set_aside(inst: Dictionary) -> bool:
 	return not inst.is_empty() and str(inst.get("aside", "")) != ""
 
-## rw14: nobody sells it: a keepsake (rw9) or a piece set aside as a gift.
+## rw15: an object held for a friend's chapter (the Marguerite's clock, until you bring it back to Ike):
+## inst.ch_hold = the chapter it's for (autoload/chapters.gd).
+func is_chapter_held(inst: Dictionary) -> bool:
+	return CH.is_held(inst)
+
+## rw14: nobody sells it: a keepsake (rw9) or a piece set aside as a gift (rw15: or held for a chapter).
 func not_for_sale(inst: Dictionary) -> bool:
-	return is_keepsake(inst) or is_set_aside(inst)
+	return is_keepsake(inst) or is_set_aside(inst) or is_chapter_held(inst)
 
 func _buyer_pick(cats: Array) -> Dictionary:
 	var best := {}
@@ -1840,6 +1846,7 @@ func load_game(slot: int = 0) -> bool:
 	# rw12: a save from before friendship tiers gets an entry per friend at the tier its ints give
 	friendship = d.get("friendship", {}) if d.get("friendship", {}) is Dictionary else {}
 	FR.migrate()
+	CH.heal()
 	pad_booth()
 	# rw9: a keepsake never sits on a shelf for sale (rw14: nor a piece set aside as a gift)
 	for i in booth.size():

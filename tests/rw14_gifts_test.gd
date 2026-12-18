@@ -799,6 +799,12 @@ func season(routine: String) -> Dictionary:
 		GameState.day = d
 		GameState.minute = GameState.DAY_START
 		var wd := GameState.weekday_index()
+		# rw15: a friend's object held for their chapter (Ike's galley clock) is mended the day after it
+		# comes to you (a morning at the bench), so the chapter that wants it back can be told
+		for it in GameState.inventory:
+			if str(it.get("ch_hold", "")) != "" and not bool(it.get("repaired", false)):
+				it["repaired"] = true
+				it["condition"] = 90
 		for s in story.get(d, []):
 			FR.add_rel(str(s[1]), int(s[2]), "story:" + str(s[3]))
 			GameState.set_flag("beat_" + str(s[3]), true)
