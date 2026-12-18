@@ -2791,6 +2791,13 @@
      "tier": 3,
      "text": "Keeps a list of every piece she ever lost to Rosalind. It's short. She's proud of that.",
      "said": "Rosalind beat me eleven times in ten years. I have the list. I take it out on bad days."
+    },
+    {
+     "id": "vivian_wagebook",
+     "tier": 0,
+     "flag": "hs_agnes",
+     "text": "Has seen the works wage book at the Historical Society. Fourteen dollars a week, and two extra for the Larkspur set.",
+     "said": "Hazel showed me the wage book, darling. 'A. Thorne. Painting room.' Two dollars extra for the Larkspur set. Two dollars. I've asked for a photograph of the page."
     }
    ],
    "chat": {

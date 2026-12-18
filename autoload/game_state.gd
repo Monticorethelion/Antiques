@@ -150,6 +150,12 @@ const LK := preload("res://autoload/larkspur.gd")
 ## this week (wk, n)}. A save from before it has none: nothing offered yet.
 var favours: Dictionary = {}
 const FV := preload("res://autoload/favours.gd")
+## rw19: the Historical Society (autoload/society.gd "HS"): {open (the day Hazel came), visits, files read,
+## pieces researched, loans (lent pieces live here, out of the inventory, until they come back), gifts, the
+## Society's points, the plaque and the glass negatives paid for}. A save from before it: {} (not opened yet).
+var society: Dictionary = {}
+static func HS() -> GDScript:
+	return load("res://autoload/society.gd")
 ## rw10: Mall Standing (the mall's shared name: Sleepy -> Talked about -> Destination -> Landmark)
 const MS := preload("res://autoload/mall_standing.gd")
 ## True while you run a booth shift yourself (not saved): Dot has nothing to mind then.
@@ -218,6 +224,7 @@ func new_game() -> void:
 	friendship = {}
 	FR.migrate()
 	favours = {}
+	society = {}
 	customers = {}
 	perks = []
 	decor = {}
@@ -409,6 +416,10 @@ func end_day() -> void:
 	_check_jobs()
 	# rw17: June's finds come in with the morning (and a find left a week goes in her window)
 	fav_news.append_array(FV.morning())
+	# rw19: a loan comes home from the Historical Society's case; the plaque goes up at the works
+	var hs_news: Array = HS().night()
+	if not hs_news.is_empty():
+		pending_events.append({"type": "society_news", "lines": hs_news})
 	if not fav_news.is_empty():
 		pending_events.append({"type": "favour_news", "lines": fav_news})
 	# rw8: Larkspur pieces held elsewhere move on along their chains (Vivian at the end), pricier each move;
@@ -457,6 +468,10 @@ func book_worth() -> int:
 	var w := money
 	for it in inventory:
 		w += maxi(0, int(it.get("paid", 0)))
+	# rw19: a piece lent to the Historical Society's case is still yours
+	for l in society.get("loans", []):
+		if typeof(l) == TYPE_DICTIONARY and l.get("inst") is Dictionary:
+			w += maxi(0, int((l.inst as Dictionary).get("paid", 0)))
 	return w
 
 func _log_pace() -> void:
@@ -719,6 +734,7 @@ func _game_over(why: String) -> void:
 const VENUE_SCHEDULE := {
 	"estate": [4, 5],        # Fri, Sat
 	"auction": [2, 5],       # Wed, Sat
+	"society": [1, 3, 5],    # rw19: the Historical Society, Tue, Thu, Sat (10 AM to 3 PM; once Hazel's asked you up)
 }
 
 func venue_open(key: String) -> bool:
@@ -727,6 +743,8 @@ func venue_open(key: String) -> bool:
 		key = "antique"
 	if forced_open(key):
 		return true
+	if key == "society" and not HS().unlocked():
+		return false
 	if VENUE_SCHEDULE.has(key):
 		return weekday_index() in VENUE_SCHEDULE[key]
 	return true
@@ -791,6 +809,7 @@ func venue_days(key: String) -> String:
 	match key:
 		"estate": return "Fri & Sat"
 		"auction": return "Wed & Sat"
+		"society": return "Tue, Thu & Sat"
 	return "Every day"
 
 ## Days from today until `key` is next open (0 = today).
@@ -1576,6 +1595,9 @@ func _on_vn_hook(name: String, args: Array) -> void:
 		"rw9":
 			# rw9: Vivian's ways back and the sketchbook hunt (autoload/vivian_hunt.gd hook): call rw9 <what> [arg]
 			LK.chains().vivian().hook(args)
+		"society":
+			# rw19: call society open (Hazel's invitation: the Historical Society's pin goes on the map)
+			HS().hook(args)
 		"standing":
 			# rw10: call standing <kind> <points> [key]: an exhibition (or other mall event) for Mall Standing
 			if args.size() >= 2:
@@ -1778,7 +1800,7 @@ func _to_dict() -> Dictionary:
 		"decor": decor, "decor_owned": decor_owned, "notebook": notebook, "workshop_jobs": workshop_jobs,
 		"listings": listings, "ledger": ledger, "stats": stats, "rent_log": rent_log, "rent_owed": rent_owed,
 		"rent_strikes": rent_strikes, "rent_grace_until": rent_grace_until, "perk_points_spent": perk_points_spent,
-		"acquired_log": acquired_log, "pending_events": pending_events, "foot_traffic": foot_traffic, "dot_minding": dot_minding, "market": market, "venue_log": venue_log, "larkspur": larkspur, "standing": standing, "friendship": friendship, "favours": favours, "uid": _uid_counter, "seed": rng.seed, "rng_state": rng.state,
+		"acquired_log": acquired_log, "pending_events": pending_events, "foot_traffic": foot_traffic, "dot_minding": dot_minding, "market": market, "venue_log": venue_log, "larkspur": larkspur, "standing": standing, "friendship": friendship, "favours": favours, "society": society, "uid": _uid_counter, "seed": rng.seed, "rng_state": rng.state,
 		"saved_at": Time.get_datetime_string_from_system(),
 	}
 
@@ -1861,6 +1883,9 @@ func load_game(slot: int = 0) -> bool:
 	FR.migrate()
 	# rw17: favours (a save from before them: nothing offered yet; the next chat or visit offers it)
 	favours = d.get("favours", {}) if d.get("favours", {}) is Dictionary else {}
+	# rw19: the Historical Society (a save from before it: not opened yet; Hazel comes the next due morning)
+	society = d.get("society", {}) if d.get("society", {}) is Dictionary else {}
+	HS().on_load()
 	CH.heal()
 	pad_booth()
 	# rw9: a keepsake never sits on a shelf for sale (rw14: nor a piece set aside as a gift)

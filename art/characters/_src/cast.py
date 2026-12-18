@@ -965,4 +965,134 @@ JUNE.update(arm=dict(sleeve=("#6b4a6e", "#523654", "#8b6a8f"), cuff=("#d9826e", 
             expr_override=dict(thinking=dict(lid="closed")))
 
 
-CAST = {"dot": DOT, "benny": BENNY, "vivian": VIVIAN, "gus": GUS, "marisol": MARISOL, "ike": IKE, "june": JUNE}
+# ---------------------------------------------------------------- HAZEL (rework step 19: the Historical Society)
+# Hazel Kowalczyk, 66: forty years the Gazette's librarian, now the Society's honorary archivist. Auburn hair
+# gone mostly grey, swept back into a bun with two pencils through it; round tortoiseshell half-glasses on a
+# beaded chain; a rust cardigan over a cream blouse with a round collar; white cotton archive gloves in the
+# cardigan pocket.
+HZ = ("#b9a49a", "#8f7a72", "#6e5b55", "#e2d4cc")   # grey with the auburn still in it
+HZ_AUB = "#9a5a42"
+
+
+def hazel_hair_back(d, C):
+    h = HZ
+    # the bun, high at the back of the head (the viewer's left: she faces right)
+    d.shaded(smooth([(176, 222), (186, 186), (214, 166), (248, 170), (262, 196), (254, 232), (228, 250), (196, 248)]),
+             h[1], [(smooth([(176, 220), (214, 214), (232, 248), (196, 250)]), h[2])], sw=3.6)
+    for s_ in ["M190 196C204 184 226 180 246 188", "M184 214C204 204 230 204 252 214", "M192 234C210 230 228 232 244 238"]:
+        d.line(s_, 2.0, op=0.45)
+    # two pencils through the bun (yellow, one with its pink eraser showing)
+    d.path("M160 236L262 168", "none", "#3b2a20", 9)
+    d.path("M160 236L262 168", "none", "#e0b43a", 5.5)
+    d.path("M262 168L272 162", "none", "#3b2a20", 7)
+    d.path("M262 168L270 163", "none", "#f0d6a8", 4)
+    d.path("M170 168L256 242", "none", "#3b2a20", 9)
+    d.path("M170 168L256 242", "none", "#e0b43a", 5.5)
+    d.path("M170 168L162 161", "none", "#3b2a20", 9)
+    d.path("M170 168L163 162", "none", "#e88a8a", 5.5)
+    # the hair mass behind the head
+    d.shaded(smooth([(198, 250), (220, 206), (262, 180), (312, 172), (364, 184), (400, 220), (414, 280), (408, 330),
+                     (380, 330), (230, 330), (204, 320)]), h[1], [], sw=3.5)
+
+
+def hazel_hair_front(d, C):
+    h = HZ
+    # swept back from a side parting, close to the head, over the ear, into the bun
+    outer = [(208, 330, 'c'), (198, 286), (204, 242), (232, 204), (272, 182), (318, 176), (362, 188), (396, 218),
+             (412, 262), (410, 300, 'c'), (398, 290), (384, 262), (360, 244), (330, 236), (300, 236), (272, 244),
+             (252, 260), (240, 286), (232, 318, 'c')]
+    dd = smooth(outer, True, 1.0)
+    shades = [
+        (smooth([(196, 280), (236, 262), (238, 332), (200, 334)]), h[1]),
+        (smooth([(250, 196), (300, 184), (352, 192), (388, 214), (350, 206), (300, 200), (262, 210)]), h[3]),
+        (smooth([(300, 236), (350, 244), (388, 270), (360, 258), (320, 248)]), h[1]),
+    ]
+    d.shaded(dd, h[0], shades, rim=('#fff0dc', 0.7, -6, 3, 8))
+    # the auburn that's left, in the strands
+    for s_ in ["M232 214C264 196 304 188 344 192", "M222 236C250 216 290 206 330 208", "M212 268C222 244 240 226 262 214",
+               "M392 230C402 252 406 274 406 296"]:
+        d.line(s_, 2.4, col=HZ_AUB, op=0.55)
+    for s_ in ["M246 204C280 220 320 228 360 240", "M214 300C222 270 238 248 262 232", "M372 214C390 236 400 262 402 290"]:
+        d.line(s_, 2.0, op=0.4)
+    d.line("M318 178C322 196 326 214 334 236", 2.6, op=0.55)  # parting
+
+
+def hazel_glasses(d, C, expr):
+    """Round tortoiseshell half-glasses low on the nose, a beaded chain from each arm down past the jaw."""
+    fr = ("#7a4a2a", "#4a2a18", "#b07a4a")
+    dy = {"surprised": -3, "laugh": -2}.get(expr, 0)
+    near = (262, 372 + dy)
+    far = (352, 370 + dy)
+    for (cx, cy, rx) in [(near[0], near[1], 27), (far[0], far[1], 20)]:
+        d.path("M%s %sA%s 17 0 0 0 %s %s" % (cx - rx, cy - 4, rx, cx + rx, cy - 4), "#f6efe6", None, 0, op=0.12)
+        d.path("M%s %sA%s 17 0 0 0 %s %s L%s %s" % (cx - rx, cy - 4, rx, cx + rx, cy - 4, cx - rx, cy - 4), "none", INK, 7)
+        d.path("M%s %sA%s 17 0 0 0 %s %s L%s %s" % (cx - rx, cy - 4, rx, cx + rx, cy - 4, cx - rx, cy - 4), "none", fr[0], 4)
+        d.line("M%s %sL%s %s" % (cx - rx + 6, cy - 4, cx - rx + 16, cy - 4), 1.6, col=fr[2], op=0.9)
+    # bridge and the near arm back to the ear
+    d.line("M289 %sC298 %s 322 %s 332 %s" % (366 + dy, 360 + dy, 360 + dy, 366 + dy), 4)
+    d.line("M235 %sL206 %s" % (366 + dy, 356 + dy), 4)
+    # lens glints
+    d.line("M248 %sL258 %s" % (380 + dy, 374 + dy), 2.6, col="#ffffff", op=0.8)
+    d.line("M344 %sL352 %s" % (378 + dy, 373 + dy), 2.2, col="#ffffff", op=0.75)
+    # the beaded chain, from the near arm down behind the jaw
+    for i in range(9):
+        t = i / 8.0
+        x = 206 - 6 * t + 10 * t * t
+        y = 360 + dy + 150 * t
+        d.circle(x, y, 3.0, "#c9a24a" if i % 2 else "#a8c4c8", INK, 1.2)
+
+
+def hazel_body(d, C):
+    cg = ("#b0573f", "#8e4332", "#6e3226", "#cf7a5e")   # rust cardigan
+    bl = ("#f4ead7", "#ddcbab")
+    # blouse with a round collar
+    d.path(poly([(240, 495), (362, 500), (334, 800), (300, 800)]), bl[0])
+    d.path("M302 560L334 560L326 780L308 780Z", bl[1], op=0.6)
+    card = smooth([
+        (246, 500), (205, 522), (150, 552), (112, 586), (94, 640), (94, 760), (104, 900, 'c'), (508, 900, 'c'),
+        (516, 760), (520, 644), (502, 592), (464, 558), (410, 530), (360, 506, 'c'),
+        (346, 568), (332, 650), (324, 770, 'c'), (310, 650), (290, 566), (256, 510, 'c')])
+    shades = [
+        (smooth([(70, 560), (150, 560), (170, 700), (176, 900), (70, 900)]), cg[1]),
+        (smooth([(130, 600), (152, 760), (160, 900), (130, 900), (110, 700)]), cg[2], 0.5),
+        (smooth([(460, 600), (500, 640), (520, 900), (470, 900)]), cg[1], 0.8),
+        (smooth([(300, 560), (330, 700), (330, 900), (290, 900), (280, 700)]), cg[1], 0.7),
+        (smooth([(400, 540), (470, 560), (505, 600), (460, 590)]), cg[3]),
+    ]
+    d.shaded(card, cg[0], shades, rim=('#ffd8b0', 0.5, -6, 3, 8))
+    # round blouse collar
+    d.shaded(smooth([(248, 496), (300, 514), (360, 500), (352, 530), (300, 548), (256, 526)]), bl[0], [("M250 520L356 520L350 540L260 540Z", bl[1])], sw=3)
+    d.line("M300 514L300 548", 2.4, op=0.6)
+    # cardigan buttons (wooden) down the near edge
+    for y in (600, 668, 736, 804):
+        d.circle(312, y, 7, "#8a5a3b", INK, 2.2)
+        d.circle(310, y - 2, 2, "#c9a27a")
+    # ribbed hem band and cuffs hint
+    d.line("M134 606C144 680 154 780 168 900", 3.2)
+    d.line("M478 602C472 680 466 780 456 900", 3.2)
+    # white cotton archive gloves folded over the pocket edge (near side)
+    d.shaded(smooth([(170, 742), (226, 736), (232, 760), (176, 770)]), "#ffffff", [("M170 760L232 756L232 770L176 770Z", "#e6e0d6")], sw=3)
+    d.shaded(smooth([(176, 724), (220, 716), (228, 740), (180, 746)]), "#fbf7f0", [], sw=3)
+    d.rect(158, 756, 92, 70, cg[1], INK, 3, rx=6)
+    d.line("M166 770L242 770", 2.2, op=0.4)
+    # a brass pin: the Society's little bell
+    d.path("M412 616C412 600 432 600 432 616L436 628L408 628Z", "#c9a24a", INK, 2.4)
+    d.circle(422, 632, 3.5, "#c9a24a", INK, 1.6)
+
+
+def hazel_earring(d, C):
+    d.circle(212, 398, 5.5, "#f6efe0", INK, 2)
+
+
+HAZEL = dict(
+    dy=16, skin=("#f0c7a8", "#d49a7c", "#fbdcc6"), iris="#6a7a4a", iris_dark="#2e3820", iris_lt="#a4b47a",
+    brow="#8f7a72", brow_w=8, lashes=True, age=2, blush="#e0866e", blush_k=0.9, rim="#ffd8b0",
+    hairshadow=smooth([(222, 262), (300, 250), (360, 262), (396, 292), (390, 306), (350, 282), (300, 270), (234, 290)]),
+    hair_back=hazel_hair_back, hair_front=hazel_hair_front, body=hazel_body, earring=hazel_earring,
+    extras=lambda d, C, e: hazel_glasses(d, C, e),
+)
+HAZEL.update(arm=dict(sleeve=("#b0573f", "#8e4332", "#cf7a5e"), cuff=("#8e4332", "#6e3226"), ribbed=True, w=(80, 58), hand=0.98),
+             poses=dict(laugh="chest", worried="chest", annoyed="cross", surprised="open", thinking="glasses"))
+
+
+CAST = {"dot": DOT, "benny": BENNY, "vivian": VIVIAN, "gus": GUS, "marisol": MARISOL, "ike": IKE, "june": JUNE, "hazel": HAZEL}

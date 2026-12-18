@@ -171,6 +171,22 @@ func _build() -> void:
 		pl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		pl.custom_minimum_size.x = 470
 		col.add_child(pl)
+	# rw19: what the Historical Society's archive turned up (autoload/society.gd research / a loan to its case)
+	var hs_doc: Variant = inst.get("hs_doc", null)
+	if hs_doc is Dictionary or inst.has("hs_shown"):
+		var hl := Label.new()
+		var hs_bits: Array = []
+		if hs_doc is Dictionary:
+			hs_bits.append("Historical Society: " + str(hs_doc.get("note", "")))
+		if inst.has("hs_shown"):
+			hs_bits.append("Shown at the Historical Society.")
+		hl.text = " ".join(hs_bits)
+		hl.add_theme_font_override("font", Palette.font_hand)
+		hl.add_theme_font_size_override("font_size", 21)
+		hl.add_theme_color_override("font_color", Color("#7a3a2c"))
+		hl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		hl.custom_minimum_size.x = 470
+		col.add_child(hl)
 	# a seller's note in red pen (rw8: why June's ticket on a Larkspur piece is over her estimate)
 	var note_t := str(opts.get("note", ""))
 	if note_t != "":

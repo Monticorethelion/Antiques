@@ -17,6 +17,11 @@ var teaser := ""           # tiny third line: today's hook ("Sale today: the Whi
 var badge := ""            # rw5 venue rhythm: a ribbon on the tag's top edge ("NEW RACKS TODAY", "PICKED OVER")
 var badge_col := Palette.TEAL
 var tag_offset := Vector2(30, -10)
+## rw19: the tag sits exactly at tag_offset (a negative x doesn't flip it to the pin's left)
+var tag_exact := false
+## rw19: a place the painted town map doesn't have (the Historical Society): the pin and a little schoolhouse
+## are drawn here instead
+var painted := false
 var _t := randf() * 10.0
 var _tag: _Tag
 var _hit: Button
@@ -105,7 +110,7 @@ func _size_tag() -> void:
 	_tag.size = Vector2(w, 94 if teaser != "" else 70)
 	_tag.custom_minimum_size = _tag.size
 	_tag.position = tag_offset
-	if tag_offset.x < 0:
+	if tag_offset.x < 0 and not tag_exact:
 		_tag.position.x = -_tag.size.x - 30
 
 func refresh() -> void:
@@ -119,7 +124,37 @@ func _process(d: float) -> void:
 	_t += d
 	queue_redraw()
 
+## rw19: the Historical Society isn't on the painted map: a little white schoolhouse with a bell cupola on the
+## hill road, and a map pin in the venue's colour standing on it.
+func _draw_painted() -> void:
+	var ink := Palette.INK
+	var b := Vector2(0, 14)
+	draw_rect(Rect2(b + Vector2(-21, -6), Vector2(42, 20)), Color(0, 0, 0, 0.18))
+	draw_rect(Rect2(b + Vector2(-20, -10), Vector2(40, 20)), Color("#f4ecdc"))
+	for k in 3:
+		draw_line(b + Vector2(-20, -4 + k * 6), b + Vector2(20, -4 + k * 6), Color(ink, 0.25), 1.0)
+	draw_rect(Rect2(b + Vector2(-4, 0), Vector2(8, 10)), Color("#8a5a3b"))
+	for wx in [-14.0, 8.0]:
+		draw_rect(Rect2(b + Vector2(wx, -6), Vector2(6, 7)), Color("#a8c4c8"))
+	var roof := PackedVector2Array([b + Vector2(-24, -10), b + Vector2(0, -24), b + Vector2(24, -10)])
+	draw_colored_polygon(roof, Color("#7a3a2c"))
+	draw_polyline(PackedVector2Array([roof[0], roof[1], roof[2], roof[0]]), ink, 1.6, true)
+	draw_rect(Rect2(b + Vector2(-20, -10), Vector2(40, 20)), ink, false, 1.6)
+	# the pin, in the venue's colour, its tip on the roof
+	var col: Color = HV.VENUES[key].color if HV.VENUES.has(key) else Palette.ROSE
+	var tip := Vector2(0, -6)
+	var cc := tip + Vector2(0, -26)
+	draw_circle(cc + Vector2(2, 3), 13, Color(0, 0, 0, 0.2))
+	draw_colored_polygon(PackedVector2Array([tip, cc + Vector2(-11, 6), cc + Vector2(11, 6)]), col)
+	draw_circle(cc, 13, col)
+	draw_arc(cc, 13, deg_to_rad(150), deg_to_rad(390), 24, ink, 2.0, true)
+	draw_line(cc + Vector2(-11, 7), tip, ink, 2.0, true)
+	draw_line(cc + Vector2(11, 7), tip, ink, 2.0, true)
+	draw_circle(cc, 5, Color("#f4ead7"))
+
 func _draw() -> void:
+	if painted:
+		_draw_painted()
 	# soft pulse ring under the painted pin's tip
 	var c := Vector2(0, -2)
 	var ph := fmod(_t * 0.6, 1.0)
@@ -129,7 +164,9 @@ func _draw() -> void:
 		draw_circle(c, 5, Color(Palette.INK, 0.25))
 	else:
 		draw_circle(c, 6, Color(Palette.INK, 0.2))
-	# a dotted leader from pin to tag
+	# a dotted leader from pin to tag (none for a tag sitting straight above its pin)
+	if tag_exact:
+		return
 	var tag_anchor := _tag.position + Vector2(0 if _tag.position.x > 0 else _tag.size.x, _tag.size.y * 0.5) if _tag else c
 	var a := c + (tag_anchor - c).normalized() * 12
 	var n := int(a.distance_to(tag_anchor) / 7)

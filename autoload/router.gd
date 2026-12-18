@@ -13,6 +13,8 @@ const SCENES := {
 	"venue_estate": "res://scenes/venues/estate/estate.tscn",
 	"venue_online": "res://scenes/venues/online/online.tscn",
 	"venue_auction": "res://scenes/venues/auction/auction.tscn",
+	# rw19: the Historical Society (scenes/venues/society/society.gd; autoload/society.gd)
+	"venue_society": "res://scenes/venues/society/society.tscn",
 }
 
 signal scene_changed(key: String)

@@ -27,9 +27,22 @@ const VENUES := {
 	"online": {"name": "Swapline", "kind": "Online marketplace", "owner": "benny", "travel": 45, "route": "venue_online",
 		"bg": "", "pin": Vector2(-1, -1), "color": Color("#2f6f73"),
 		"blurb": "Blurry photos, chatty sellers, the odd scammer. Browsing is free; a pickup is a 45-minute drive."},
+	# rw19: the Historical Society, up the hill road in the old Number Two schoolhouse (autoload/society.gd). On
+	# the map only once Hazel has asked you up (HS.unlocked()); its pin and the little schoolhouse are drawn by
+	# map_pin.gd (`painted`), its tag sits above the pin (`tag_exact`), clear of the Estate Sale pin.
+	"society": {"name": "Historical Society", "kind": "Archive & reading room", "owner": "hazel", "travel": 20, "route": "venue_society",
+		"bg": "society_room", "pin": Vector2(175, 176), "tag": Vector2(-118, -128), "tag_exact": true, "painted": true, "color": Color("#a8503c"),
+		"blurb": "Hazel Kowalczyk's archive in the old schoolhouse. Bring a piece with a where-from and she'll find the rest. Lend to the case, read the town's past. It all takes hours you'd spend at the booth."},
 }
 
 const ORDER := ["estate", "thrift", "mall", "antique", "auction"]
+
+## The pins on the map today: the Historical Society joins once Hazel has asked you up (rw19).
+static func order() -> Array:
+	var o: Array = ORDER.duplicate()
+	if load("res://autoload/society.gd").unlocked():
+		o.append("society")
+	return o
 
 static func pin_screen(key: String) -> Vector2:
 	var v: Dictionary = VENUES[key]
@@ -133,6 +146,8 @@ static func pin_teaser(key: String) -> String:
 			return ""
 		"auction":
 			return "Units at 10 AM" if GameState.venue_open("auction") else ""
+		"society":
+			return ""
 		"antique":
 			if VR.june_new_today(GameState.day):
 				return "New stock in the vitrine"
@@ -202,6 +217,17 @@ static func status(key: String) -> Array:
 		return ["Home base", Palette.WOOD]
 	if GameState.minutes_left_today() <= 0:
 		return ["Closed for the night", Palette.DANGER]
+	if key == "society":
+		# rw19: open three days a week, ten till three
+		var HS = load("res://autoload/society.gd")
+		match str(HS.enter_reason()):
+			"day":
+				return ["Opens %s" % Palette.weekday_short(HS.next_open()), Palette.ROSE.darkened(0.15)]
+			"late":
+				return ["Closed at 3 PM", Palette.ROSE.darkened(0.15)]
+		if GameState.minute + int(HS.TRAVEL) < int(HS.OPEN):
+			return ["%d min · Opens 10 AM" % int(HS.TRAVEL), Palette.MONEY]
+		return ["%d min · Open till 3" % int(HS.TRAVEL), Palette.MONEY]
 	if done_today(key):
 		return ["Done today", Palette.INK_SOFT]
 	if not GameState.venue_open(key):

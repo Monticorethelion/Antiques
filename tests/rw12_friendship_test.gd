@@ -72,6 +72,8 @@ func data_ok() -> void:
 	# rw18: Vivian's stall at the Nest (scenes/hub/vivian_booth.gd sets it)
 	beats["vivian_booth"] = true
 	beats["!vivian_booth"] = true
+	# rw19: the Historical Society's wage book (autoload/society.gd read_file("wages") sets it)
+	beats["hs_agnes"] = true
 	for npc in ["dot", "benny", "vivian", "gus", "marisol", "ike", "june"]:
 		check(order.has(npc), "%s has a page" % npc)
 		var d := FR.def(npc)

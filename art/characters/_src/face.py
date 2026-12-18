@@ -55,7 +55,7 @@ PIVOT = (300, 475)
 HS_ORIGIN = (306, 352)
 H_SCALE = {
     "dot": (0.95, 0.98), "benny": (0.97, 1.05), "vivian": (0.92, 1.06), "gus": (1.08, 1.0),
-    "marisol": (1.0, 0.97), "ike": (1.06, 1.03), "june": (1.05, 0.95),
+    "marisol": (1.0, 0.97), "ike": (1.06, 1.03), "june": (1.05, 0.95), "hazel": (0.98, 0.99),
 }
 
 NEAR_EYE = (270, 352)
@@ -101,6 +101,10 @@ SHAPES = {
                 ew=0.92, eh=0.8, tilt=4, ir=12, hood=1, bw=15, arch=2, bstyle="bushy",
                 nw=1.3, nt=1, ny=3, mw=0.95, lf=0.9, age=2),
     # 60s, round face with full cheeks, lifted eyes, fine drawn brows, broad short nose, full lips
+    # 66, long oval with a firm chin, keen level eyes, straight brows, a long fine nose, a precise mouth
+    "hazel": dict(fj=(380, 432), ch=(324, 470), cw=12, nj=(248, 448), cheek=0,
+                  ew=0.98, eh=0.9, tilt=1, ir=12.5, hood=1, bw=8, arch=4, bstyle="plain",
+                  nw=0.95, nt=2, ny=2, bump=1, mw=0.94, lf=0.85, age=2),
     "june": dict(fj=(388, 442), ch=(322, 471), cw=17, nj=(240, 450), cheek=7, nc=(211, 384),
                  ew=1.0, eh=0.94, tilt=-3, ir=12.5, hood=1, bw=7, arch=10, bstyle="sharp",
                  nw=1.38, nt=-3, ny=1, mw=1.02, lf=1.3, age=2),
