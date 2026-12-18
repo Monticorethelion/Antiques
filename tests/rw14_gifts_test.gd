@@ -816,6 +816,8 @@ func season(routine: String) -> Dictionary:
 		for s in story.get(d, []):
 			FR.add_rel(str(s[1]), int(s[2]), "story:" + str(s[3]))
 			GameState.set_flag("beat_" + str(s[3]), true)
+			# rw16 round 2: when it played (the story-day guard keeps a friend's chapter off a big beat's day)
+			GameState.set_flag("beat_%s_at" % str(s[3]), d * 1440 + GameState.DAY_START)
 		if d == 7:
 			GameState.set_flag("beat_w1_first_sunday", true)
 		var plan: Array = [["booth", 14], ["venue_online", 10]]

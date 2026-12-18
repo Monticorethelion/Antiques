@@ -531,7 +531,7 @@ label marisol_d4_again
 "Between customers, Marisol sets the jar on the sideboard again, the dented lid, the buttons, the keys. It's never as full as it looks. It's always a little fuller than last time."
 "She holds up a little brass key, still warm from her pocket."
 marisol[thinking]: That's this house. Doesn't open anything I can find. Yet.
-marisol[laugh]: You've seen my jar tipped out on a dining table and you've never once asked me what any of it's worth. That's why I keep showing you.
+marisol[laugh]: You've seen my jar tipped out on a dining table and you've never asked me what any of it's worth. That's why I keep showing you.
 end
 
 # =====================================================================================================

@@ -64,7 +64,7 @@
     },
   "clement": {
     "name": "Clement", "full_name": "Clement Okafor", "age": 88,
-    "role": "Benny's grandad; Okafor Radio & Repair, Canal Street, 1961-2004 (rw16: no portrait, a voice)",
+    "role": "Benny's grandad; Okafor Radio & Repair, Canal Street, 1961-2012 (rw16: no portrait, a voice)",
     "color": "#3d6b5e", "portrait_dir": "", "expressions": []
   },
   "abel": {
@@ -79,12 +79,17 @@
   },
   "priya": {
     "name": "Priya", "full_name": "Priya Nair", "age": 16,
-    "role": "Drummer of the Staplers; bought 48 Clipboards records for five dollars (rw16: no portrait, a voice)",
+    "role": "Plays keys in the Staplers; ended up with the 48 Clipboards records from Unit Nine (rw16: no portrait, a voice)",
     "color": "#6a5a9a", "portrait_dir": "", "expressions": []
   },
   "celia": {
     "name": "Celia", "full_name": "Celia Thorne", "age": 76,
     "role": "Vivian's mother; a fourth-floor flat in the city; once owned a cabinet of Sorrel glass (rw16: no portrait, a voice)",
     "color": "#9a6a4a", "portrait_dir": "", "expressions": []
+  },
+  "delgado": {
+    "name": "Mrs. Delgado", "full_name": "Pilar Delgado", "age": 84,
+    "role": "Played the St. Brigid's hall piano on Sundays for thirty-eight years; does the altar flowers (rw16: no portrait, a voice)",
+    "color": "#7a4a5a", "portrait_dir": "", "expressions": []
   }
 }

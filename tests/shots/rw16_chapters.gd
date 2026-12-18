@@ -54,7 +54,7 @@ func _setup(npc: String, d: int, hh: int) -> void:
 		var e := FR.entry(str(f))
 		e["chat_day"] = -1
 		e["visit_day"] = -1
-		e["vis_seen"] = {"%s_d2" % f: 1}
+		e["vis_seen"] = {"%s_d2" % f: 1, "%s_d3" % f: 1}
 	GameState.friendship.erase("eve")
 	var fc = GameState.friend_chat()
 	if fc:
@@ -80,12 +80,22 @@ func _on_line(_sp, t) -> void:
 	_lines += 1
 	_last = str(t)
 
-## Steps the VN to its end: shots of the 2nd line, a close-up, the choice and the 5th line after the choice.
+## rw16 round 2: waits for the line on screen to finish typing (a shot never catches "Lot Nu"), then a beat.
+func _line_done() -> void:
+	for k in 100:
+		if not VN.active or VN._state != 1:
+			break
+		await wait(0.1)
+	await wait(0.35)
+
+## Steps the VN to its end: shots of the 2nd line, a close-up, the choice and the 5th line after the choice
+## (and Marisol's parish hall, the first line with it behind).
 func _drive(tag: String, pick: int) -> void:
 	_lines = 0
 	var after_choice := -1
 	var shot_open := false
 	var shot_after := false
+	var shot_hall := false
 	for i in 400:
 		for c in tree.root.get_children():
 			if c.get_script() and str(c.get_script().resource_path).ends_with("piece_reveal.gd") and not c.closing:
@@ -111,11 +121,16 @@ func _drive(tag: String, pick: int) -> void:
 			continue
 		if not shot_open and _lines >= 2:
 			shot_open = true
-			await wait(0.6)
+			await _line_done()
 			await shot("rw16_%d_%s_open" % [W, tag])
+		if not shot_hall and VN._bg.current.begins_with("parish_hall") and _lines >= 2:
+			shot_hall = true
+			await wait(0.7)
+			await _line_done()
+			await shot("rw16_%d_%s_hall" % [W, tag])
 		if after_choice >= 0 and not shot_after and _lines >= after_choice + 5:
 			shot_after = true
-			await wait(0.6)
+			await _line_done()
 			await shot("rw16_%d_%s_after" % [W, tag])
 		await advance_dialogue(1, 0.25)
 
@@ -255,7 +270,9 @@ func _benny() -> void:
 	await goto("venue_online")
 	await _settle()
 	await _play("benny", "here", "venue_online", "benny_c2", 1)
-	_next("benny", 4, ["Mon", "Fri"], 17, 3)
+	# chapter 3 waits for day 45 (rw16 round 2 pacing)
+	GameState.day = maxi(GameState.day, 45)
+	_next("benny", 0, ["Mon", "Fri"], 17, 3)
 	await _bg_hub()
 	await _play("benny", "eve", "", "benny_c3", 1)
 	await _after_arc("benny", "okafor_tags")
@@ -291,9 +308,10 @@ func _gus() -> void:
 	await _after_arc("gus", "clipboards_record")
 
 func _marisol() -> void:
-	await _setup("marisol", 32, 10)
+	# after the Reyes sale (the brothers are in her story), from day 35
+	await _setup("marisol", 35, 10)
 	_tier("marisol", 1)
-	GameState.day = _day_on(32, ["Fri"])
+	GameState.day = _day_on(35, ["Fri"])
 	await _arrive("venue_estate", "marisol_c1", 1, "marisol_1")
 	_next("marisol", 4, ["Wed"], 17, 2)
 	await _bg_hub()
@@ -319,6 +337,15 @@ func _vivian() -> void:
 	await _play("vivian", "eve", "", "vivian_c3", 0)
 	await _after_arc("vivian", "celia_sorrel_dish")
 
+## rw16 round 2: the story-day guard on the People page (Dot's chapter 1 ready, but it's the Window Walk).
+func _guard() -> void:
+	await _setup("dot", 49, 11)
+	_tier("dot", 2)
+	check(CH.unmet("dot", CH.current("dot")) == ["story"], "the Window Walk: only the story-day guard holds Dot's chapter (%s)" % str(CH.unmet("dot", CH.current("dot"))))
+	await goto("notebook", {"tab": "people", "person": "dot"})
+	await wait(1.0)
+	await shot("rw16_%d_guard_people" % W)
+
 ## The ending's lines for Dot (told, the hen on your shelf, June at pie) and Vivian (the Nest).
 func _ending() -> void:
 	await _setup("dot", 84, 17)
@@ -337,7 +364,7 @@ func _ending() -> void:
 		for k in ["facing the door", "comes to pie", "charges for a stall"]:
 			if _last.find(k) >= 0 and not got.has(k):
 				got[k] = true
-				await wait(0.6)
+				await _line_done()
 				await shot("rw16_%d_ending_%s" % [W, k.replace(" ", "_")])
 		if VN._choice.visible:
 			VN._choice._on_pick(0)
@@ -359,6 +386,7 @@ func run() -> void:
 		await _gus()
 		await _marisol()
 		await _vivian()
+		await _guard()
 		VN.line_shown.disconnect(_on_line)
 		await _ending()
 		VN.line_shown.connect(_on_line)

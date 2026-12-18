@@ -36,6 +36,10 @@ extends RefCounted
 ##   "enter"  as soon as you arrive at a venue where they are at a spot in `at` (the venue settles, then it
 ##            plays before any chat: an auction's tailgate, Marisol at the door of a sale): entering().
 ##   "after"  rw16: once a sale where they are is over (the auction's wrap-up, before the haul: after_here()).
+## rw16 round 2: `after_at` (spots where an "after" chapter plays only after the sale, never as a visit, and
+## the only spots "after" plays at); a flag gate can read "name>=n"; the story-day guard (story_day(): the
+## town's days, a set piece pending, a big beat played today, days 83-84 before free play) holds every
+## friend's next chapter, Ike's too: "waiting", the Story row "Not today".
 ## rw16 (the rest of the cast): `flags` entries can be lists (any one of them), `give` can be a list with
 ## `if` (give_of), the cast's arcs live in data/story/rw16_chapters.vn (`script`).
 ## `seen` counts as met once their tier has passed the chapter's (tier >= tier + 1: those scenes are no
@@ -166,7 +170,8 @@ static func mins(ch: Dictionary) -> int:
 	return int(ch.get("mins", 60))
 
 ## What npc's chapter `ch` still waits on (empty = nothing): "order" (an earlier chapter's untold), "met",
-## "tier", "day", "seen", "flags", "after", "item", "bench". Where you are isn't part of it (see ready()).
+## "tier", "day", "seen", "flags", "after", "item", "bench", and rw16 round 2 "story" (today belongs to the
+## story: story_day()). Where you are isn't part of it (see ready()).
 static func unmet(npc: String, ch: Dictionary) -> Array:
 	var out: Array = []
 	if ch.is_empty():
@@ -193,9 +198,7 @@ static func unmet(npc: String, ch: Dictionary) -> Array:
 				out.append("flags")
 				break
 			continue
-		var s := str(f)
-		var on := FR.flag_on(s.substr(1) if s.begins_with("!") else s)
-		if on == s.begins_with("!"):
+		if not FR.gate_open(str(f)):
 			out.append("flags")
 			break
 	if not p.is_empty() and is_done(str(p.id)):
@@ -211,7 +214,56 @@ static func unmet(npc: String, ch: Dictionary) -> Array:
 			out.append("item")
 		elif GameState.is_on_bench(str(it.get("uid", ""))):
 			out.append("bench")
+	if story_day() != "":
+		out.append("story")
 	return out
+
+# ============================================================================================
+# rw16 round 2: the story-day guard (every friend's chapters, Ike's too)
+# ============================================================================================
+## Beats that make a day the story's own: the set pieces (an `event` on the map), the chapter cards and the
+## season's last days. A chapter never shares a day with one of these.
+const BIG_BEATS := ["ch1_end", "ch2_end", "w12_eve", "finale"]
+
+static func _sd() -> GDScript:
+	return load("res://scenes/hub/story_director.gd")
+
+static func _big(b: Dictionary) -> bool:
+	return b.has("event") or b.has("chapter") or BIG_BEATS.has(str(b.get("id", "")))
+
+## Why today belongs to the story, not a friend's chapter ("" = it doesn't): the town's day (the Window
+## Walk, Founders' Day: "town"); a set piece still waiting in its window (the Reyes sale weekend, June's
+## stand, the teapot listing: "beat"); a big beat played today (a chapter card, the end of a chapter:
+## "beat"); the season's last two days, until you've chosen to play on ("finale").
+static func story_day(d := -1) -> String:
+	if d < 0:
+		d = GameState.day
+	if GameState.MS.event_on(d) != "":
+		return "town"
+	var fp := bool(GameState.flags.get("free_play", false))
+	if not fp and d >= 83 and d <= 84:
+		return "finale"
+	var SD := _sd()
+	for b in SD.beats():
+		if not _big(b):
+			continue
+		var at: Variant = GameState.flags.get("beat_%s_at" % str(b.id), null)
+		if at != null and int(at) / 1440 == d:
+			return "beat"
+		if b.has("event") and not SD.seen(b) and d >= int(b.day) and d <= SD._until(b) and d == GameState.day and _cond_light(b):
+			return "beat"
+	return ""
+
+## A beat's `if` without the story director's refresh (that reconciles the Larkspur registry: too heavy for a
+## check the People page and the chat slip make every frame they're built).
+static func _cond_light(b: Dictionary) -> bool:
+	var c := str(b.get("if", ""))
+	if c == "":
+		return true
+	for part in c.split("&&"):
+		if not VNParser.eval_cond(part.strip_edges()):
+			return false
+	return true
 
 ## "done" (arc told / none), "ready" (it can play now, at one of its spots), "waiting" (close enough, but
 ## a few days / an object still to bring), "locked" (not close enough yet, or their own scenes come first).
@@ -223,7 +275,7 @@ static func status(npc: String) -> String:
 	if u.is_empty():
 		return "ready"
 	for k in u:
-		if not str(k) in ["after", "item", "bench"]:
+		if not str(k) in ["after", "item", "bench", "story"]:
 			return "locked"
 	return "waiting"
 
@@ -235,6 +287,14 @@ static func ready_at(npc: String, spot_k: String, way := "visit") -> Dictionary:
 		return {}
 	var at: Array = ch.get("at", [])
 	if not at.is_empty() and not at.has(spot_k):
+		return {}
+	# rw16 round 2: a spot in `after_at` is the end of a sale there: the chapter plays only "after" at it
+	# (Gus's loading dock is never an ordinary visit on the tailgate mid-sale), and "after" only plays there
+	var aft: Array = ch.get("after_at", [])
+	if way == "after":
+		if not aft.is_empty() and not aft.has(spot_k):
+			return {}
+	elif aft.has(spot_k):
 		return {}
 	return ch
 
@@ -330,6 +390,9 @@ static func choice_flags(ch: Dictionary) -> Array:
 			if not out.has(str(d[k])):
 				out.append(str(d[k]))
 	return out
+
+## The Story row on a day that belongs to the story (story_day()).
+const STORY_WAIT := "Not today: the town's got other things on. Another day."
 
 const SCENE_FLAGS := ["chap_eve", "chap_spot", "chi_mend_pro", "chi_mend_rough", "chi_mend_fine", "chi_clean"]
 
@@ -505,6 +568,9 @@ static func story_rows(npc: String) -> Array:
 				var wt: Dictionary = c.get("wait", {})
 				var why := "item" if u.has("item") else ("bench" if u.has("bench") else "after")
 				var wtxt := pick_text(wt.get(why, wt.get("after", "")))
+				if u.size() == 1 and u[0] == "story":
+					# only the story-day guard: a quiet word, not the chapter's own wait line
+					wtxt = STORY_WAIT
 				row.text = wtxt if wtxt != "" else "In a few days."
 			_:
 				row.title = ""

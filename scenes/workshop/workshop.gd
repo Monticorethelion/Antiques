@@ -229,7 +229,8 @@ func _refresh_info() -> void:
 	var bits := PackedStringArray()
 	if paid > 0:
 		bits.append("Paid %s" % Palette.money_str(paid))
-	if bool(inst.get("repaired", false)):
+	if bool(inst.get("repaired", false)) and not GameState.is_keepsake(inst):
+		# rw16 round 2: a keepsake comes as it was given (nothing was mended), so no "Repaired"
 		bits.append("Repaired")
 	if GameState.booth.has(sel_uid):
 		bits.append("On a booth shelf (comes down while it's on the bench)")

@@ -1,5 +1,5 @@
 {
- "_doc": "Rework step 15: provenance chapters (autoload/chapters.gd, CH). A friend's own story, told in a short ordered chain of chapters, each opened by an OBJECT from their past. Per friend: arc (the Story section's heading), pron (his/her: 'something's on his mind'), chapters in order. A chapter: id (unique; done = flags.ch_<id> = day), n, title, object (what opens it, in words), label (VN label in script, default data/story/rw15_chapters.vn), at (the friend's spot keys where it can play: day visit spots and evening spots), how (how it can start: 'visit' = in place of a visit at a spot in `at` (the default), 'chat' = in place from the chat slip wherever they are at a spot in `at`, no time to sit needed, 'enter' = as soon as you arrive at a venue where they are at a spot in `at`), mins (minutes of the clock it takes in place, default 60), requirements (all must hold): tier (friendship tier at least), after (days since the previous chapter was done), day (game day at least), seen (any of these visit scenes seen first, until their tier has passed the chapter's: keeps the visit scenes' order coherent), flags (all on; '!x' = off), item ({id, repaired}: a held object you must bring: in your stock, mended if asked, off the bench). where (how to find them for it, People page), offer (their line on the chat slip when it's ready there: a string or [{t, if}]), wait ({after|item|bench: text or [{t, if}]} shown on the People page while it waits), results: warm (warmth, FR.add, never rel), hear (hint ids now known: the story told it), hold ({id, condition, dirt, provenance, for}: an object into your stock, not for sale or gifting while chapter `for` is ahead), take (an item id: the held object leaves your stock, back to them; only the instance held for this chapter when one was), give ({id, keepsake, provenance}: into your stock; a keepsake comes clean, whole and appraised), defaults ([[flag, flag, default]]: if the scene's choice set neither, the default is set: sims, skipped scenes), done (the Story section's line once told: a string or [{t, if}] by the scene's choices), bio (a lasting About line: string or [{t, if}]), toast. Rework step 16: every friend has an arc (data/story/rw16_chapters.vn via `script`). `how` can also be 'after' (once a sale where they are is over: the auction's wrap-up, Visits.play_after). `flags` entries can be lists (any one of them). `give` can be a list of {if, id, keepsake, provenance} (the first that holds), and provenance can be [{t, if}].",
+ "_doc": "Rework step 15: provenance chapters (autoload/chapters.gd, CH). A friend's own story, told in a short ordered chain of chapters, each opened by an OBJECT from their past. Per friend: arc (the Story section's heading), pron (his/her: 'something's on his mind'), chapters in order. A chapter: id (unique; done = flags.ch_<id> = day), n, title, object (what opens it, in words), label (VN label in script, default data/story/rw15_chapters.vn), at (the friend's spot keys where it can play: day visit spots and evening spots), how (how it can start: 'visit' = in place of a visit at a spot in `at` (the default), 'chat' = in place from the chat slip wherever they are at a spot in `at`, no time to sit needed, 'enter' = as soon as you arrive at a venue where they are at a spot in `at`), mins (minutes of the clock it takes in place, default 60), requirements (all must hold): tier (friendship tier at least), after (days since the previous chapter was done), day (game day at least), seen (any of these visit scenes seen first, until their tier has passed the chapter's: keeps the visit scenes' order coherent), flags (all on; '!x' = off), item ({id, repaired}: a held object you must bring: in your stock, mended if asked, off the bench). where (how to find them for it, People page), offer (their line on the chat slip when it's ready there: a string or [{t, if}]), wait ({after|item|bench: text or [{t, if}]} shown on the People page while it waits), results: warm (warmth, FR.add, never rel), hear (hint ids now known: the story told it), hold ({id, condition, dirt, provenance, for}: an object into your stock, not for sale or gifting while chapter `for` is ahead), take (an item id: the held object leaves your stock, back to them; only the instance held for this chapter when one was), give ({id, keepsake, provenance}: into your stock; a keepsake comes clean, whole and appraised), defaults ([[flag, flag, default]]: if the scene's choice set neither, the default is set: sims, skipped scenes), done (the Story section's line once told: a string or [{t, if}] by the scene's choices), bio (a lasting About line: string or [{t, if}]), toast. Rework step 16: every friend has an arc (data/story/rw16_chapters.vn via `script`). `how` can also be 'after' (once a sale where they are is over: the auction's wrap-up, Visits.play_after). `flags` entries can be lists (any one of them); a flag can read 'name>=n' (FR.gate_open). rw16 round 2: after_at (spots where the chapter plays only 'after', at the end of a sale there, never as a visit; 'after' plays only there); every chapter waits out the story's own days (CH.story_day: the town's days, a set piece pending, a big beat played today, days 83-84). `give` can be a list of {if, id, keepsake, provenance} (the first that holds), and provenance can be [{t, if}].",
  "friends": {
   "dot": {
    "arc": "Paid in Full",
@@ -19,7 +19,7 @@
       "chat"
      ],
      "tier": 2,
-     "day": 14,
+     "day": 21,
      "seen": [
       "dot_d2",
       "dot_e2"
@@ -27,7 +27,7 @@
      "where": "Dot at the Nest: on her stool behind the till, any day (between your shifts).",
      "offer": "Sit a minute. Somebody's bringing me glass, and I want a witness.",
      "results": {
-      "warm": 4,
+      "warm": 2,
       "defaults": [
        [
         "dot_c1_asked",
@@ -52,7 +52,7 @@
      "id": "dot_2",
      "n": 2,
      "title": "Six Prices",
-     "object": "the price tickets under the hen, steamed off one by one",
+     "object": "the six price tickets under the hen, steamed off one by one",
      "label": "dot_c2",
      "at": [
       "till",
@@ -78,7 +78,7 @@
       "after": "Dot says one evening this week. Give her a few days."
      },
      "results": {
-      "warm": 5,
+      "warm": 3,
       "hear": [
        "dot_hen"
       ],
@@ -91,11 +91,11 @@
       ],
       "done": [
        {
-        "t": "We steamed the tickets off the hen: Ike's 75¢, St. Agatha's rummage, June's $12.50, Walter Albright's $4 off the truck, and under them all a square of shoebox lid: '$1. D.' Dot sold it at sixteen. Her mother's hen. June ought to see her father's ticket, I said. Dot said June would be unbearable.",
+        "t": "We steamed six tickets off the hen: Ike's 75¢, St. Agatha's rummage 50¢, June's $12.50, a Hagen farm-sale lot tag ($3 the box), Walter Albright's $4 off the truck, and under them all a square of shoebox lid: '$1. D.' Dot sold it at sixteen. Her mother's hen. June ought to see her father's ticket, I said. Dot said June would be unbearable.",
         "if": "flag:dot_c2_june"
        },
        {
-        "t": "We steamed the tickets off the hen: Ike's 75¢, St. Agatha's rummage, June's $12.50, Walter Albright's $4 off the truck, and under them all a square of shoebox lid: '$1. D.' Dot sold it at sixteen. Her mother's hen. It stays between us and the hen."
+        "t": "We steamed six tickets off the hen: Ike's 75¢, St. Agatha's rummage 50¢, June's $12.50, a Hagen farm-sale lot tag ($3 the box), Walter Albright's $4 off the truck, and under them all a square of shoebox lid: '$1. D.' Dot sold it at sixteen. Her mother's hen. It stays between us and the hen."
        }
       ],
       "toast": "Dot's story, chapter 2: Six Prices"
@@ -140,7 +140,7 @@
       "after": "Dot's still doing sums about the hen. A few days."
      },
      "results": {
-      "warm": 6,
+      "warm": 4,
       "defaults": [
        [
         "dot_c3_take",
@@ -153,7 +153,7 @@
         "if": "flag:dot_c3_take",
         "id": "milk_glass_hen",
         "keepsake": true,
-        "provenance": "Dot's mother's milk-glass hen: the first thing Dorothea Kessler ever sold, for a dollar, at sixteen, in 1971. Six prices in fifty-five years. Her ticket round its neck: SOLD 1971. NOT FOR SALE."
+        "provenance": "Dot's mother's milk-glass hen: the first thing Dorothea Kessler ever sold, for a dollar, at sixteen, in 1971, to Walter Albright. Six prices in fifty-five years. Her ticket round its neck: SOLD 1971. NOT FOR SALE."
        },
        {
         "id": "dot_first_ticket",
@@ -163,31 +163,38 @@
       ],
       "done": [
        {
-        "t": "June came to the diner with her father's ledger: 'From a girl at the market. $1. Sold same day, $4. THAT ONE WILL BE IN THE TRADE.' Dot took off her glasses. Then she ticketed the hen SOLD 1971 and gave it to me. It faces the door.",
+        "t": "June brought her father's ledger: 'FROM A GIRL AT THE MARKET, $1. SOLD SAME DAY, MRS. HAGEN, $4. GIRL TALKED FOR ELEVEN MINUTES. PAID HER TO STOP.' Dot says she had it down to nine by August. She ticketed the hen SOLD 1971. NOT FOR SALE and gave it to me. It faces my office door.",
         "if": [
          "flag:dot_c2_june",
          "flag:dot_c3_take"
         ]
        },
        {
-        "t": "June came to the diner with her father's ledger: 'From a girl at the market. $1. Sold same day, $4. THAT ONE WILL BE IN THE TRADE.' Dot took off her glasses. The hen lives on her till now, ticketed SOLD 1971. She gave me her first ticket, pinned to a card.",
+        "t": "June brought her father's ledger: 'FROM A GIRL AT THE MARKET, $1. SOLD SAME DAY, MRS. HAGEN, $4. GIRL TALKED FOR ELEVEN MINUTES. PAID HER TO STOP.' Dot says she had it down to nine by August. The hen lives on her till now, ticketed SOLD 1971. NOT FOR SALE. She gave me her first ticket, pinned to a card.",
         "if": "flag:dot_c2_june"
        },
        {
-        "t": "Four miles in fifty-five years, Dot worked out: the hen never got further than that from where she sold it. She ticketed it SOLD 1971. NOT FOR SALE, and gave it to me. It faces the door.",
+        "t": "Four miles in fifty-five years, Dot worked out: the hen has never been further than that from where she sold it. She ticketed it SOLD 1971. NOT FOR SALE, and gave it to me. It faces my office door.",
         "if": "flag:dot_c3_take"
        },
        {
-        "t": "Four miles in fifty-five years, Dot worked out: the hen never got further than that from where she sold it. It lives on her till now, ticketed SOLD 1971. NOT FOR SALE. She gave me her first ticket, pinned to a card: PAID IN FULL."
+        "t": "Four miles in fifty-five years, Dot worked out: the hen has never been further than that from where she sold it. It lives on her till now, ticketed SOLD 1971. NOT FOR SALE. She gave me her first ticket, pinned to a card: PAID IN FULL."
        }
       ],
       "bio": [
        {
-        "t": "June Albright comes to Thursday pie now, some weeks, to be right about her father. Dot lets her, some weeks.",
+        "t": "Her mother's milk-glass hen is in my office, facing the door, ticketed in her pencil: SOLD 1971. NOT FOR SALE. June Albright comes to Thursday pie some weeks, to read Dot her father's complaints.",
+        "if": [
+         "flag:dot_c2_june",
+         "flag:dot_c3_take"
+        ]
+       },
+       {
+        "t": "Her mother's milk-glass hen sits on the till, ticketed SOLD 1971. NOT FOR SALE. June Albright comes to Thursday pie some weeks, to read Dot her father's complaints.",
         "if": "flag:dot_c2_june"
        },
        {
-        "t": "Her mother's milk-glass hen is on my shelf, facing the door, ticketed in her pencil: SOLD 1971. NOT FOR SALE.",
+        "t": "Her mother's milk-glass hen is in my office, facing the door, ticketed in her pencil: SOLD 1971. NOT FOR SALE.",
         "if": "flag:dot_c3_take"
        },
        {
@@ -196,7 +203,11 @@
       ],
       "toast": "Dot's story, chapter 3: Paid in Full · a keepsake from Dot"
      },
-     "script": "rw16_chapters"
+     "script": "rw16_chapters",
+     "seen": [
+      "dot_d3",
+      "dot_e3"
+     ]
     }
    ]
   },
@@ -226,7 +237,7 @@
      "where": "Benny shooting listings at the Nest (Tuesday, Thursday, Saturday afternoons), or packing orders at his flat on Monday or Friday evening.",
      "offer": "Farm-sale radio. I'm doing the guts shot. Hold the screwdriver?",
      "results": {
-      "warm": 2,
+      "warm": 1,
       "defaults": [
        [
         "benny_c1_call",
@@ -270,7 +281,7 @@
       "after": "Benny posted the tag. Give the county a few days to open its radios."
      },
      "results": {
-      "warm": 2,
+      "warm": 1,
       "defaults": [
        [
         "benny_c2_road",
@@ -323,7 +334,7 @@
       "give": {
        "id": "okafor_tags",
        "keepsake": true,
-       "provenance": "Blank repair tags from Okafor Radio & Repair, 3 Canal Street, which shut in 2004 with four hundred left. Given by Clement Okafor, eighty-eight, the night his grandson mended the bench radio: 'Write one line in everything you mend.'"
+       "provenance": "Blank repair tags from Okafor Radio & Repair, 3 Canal Street, which shut in 2012 with four hundred left. Given by Clement Okafor, eighty-eight, the night his grandson mended the bench radio: 'Write one line in everything you mend.'"
       },
       "done": [
        {
@@ -345,7 +356,12 @@
       ],
       "toast": "Benny's story, chapter 3: Fix It Yourself · Okafor repair tags, a keepsake"
      },
-     "script": "rw16_chapters"
+     "script": "rw16_chapters",
+     "day": 45,
+     "seen": [
+      "benny_d3",
+      "benny_e3"
+     ]
     }
    ]
   },
@@ -704,7 +720,7 @@
      "tier": 3,
      "after": 3,
      "where": "June at Albright's: behind the counter (mornings, and all day Monday, Thursday, Saturday), at her bench by the window most other afternoons, or tea after closing on Wednesday or Saturday.",
-     "offer": "Mr. Quarrie is coming at eleven, with terms. Stay. I want a witness.",
+     "offer": "Mr. Quarrie is coming with terms. Stay. I want a witness.",
      "wait": {
       "after": "Mr. Quarrie's 'considering his position'. A few days."
      },
@@ -734,18 +750,22 @@
       "bio": "Biscuit has a second home at 14 Tannery Row, where he's the Admiral. Abel Quarrie comes to tea on Sundays and June does his crossword in pen in front of him.",
       "toast": "June's story, chapter 3: Terms · the spare jumper is a keepsake"
      },
-     "script": "rw16_chapters"
+     "script": "rw16_chapters",
+     "seen": [
+      "june_d3",
+      "june_e3"
+     ]
     }
    ]
   },
   "marisol": {
-   "arc": "For When It's Needed",
+   "arc": "Seven Buttons",
    "pron": "her",
    "chapters": [
     {
      "id": "marisol_1",
      "n": 1,
-     "title": "Seven Buttons",
+     "title": "A Button Short",
      "object": "a jar of small things, one from every sale",
      "label": "marisol_c1",
      "at": [
@@ -757,7 +777,8 @@
      ],
      "tier": 1,
      "flags": [
-      "beat_ch1_end"
+      "beat_ch1_end",
+      "beat_ch2_marisol_sale"
      ],
      "where": "Marisol at her estate sale, Friday or Saturday. She'll meet you at the door.",
      "offer": "Hon! Emergency. Dining room. Bring your loupe.",
@@ -772,22 +793,23 @@
       ],
       "done": [
        {
-        "t": "Lucía's marrying Tomás, the fireman who says her coffee is fine, in her mamá's dress, seven glass buttons down the back, one gone. Marisol tipped out her jar, one thing from every sale. I found a near match under the loupe. 'Give it to her,' I said. 'It's needed.'",
+        "t": "Lucía's marrying Tomás, the fireman who says her coffee is fine, in her mamá's dress: seven glass buttons down the back, one gone. Marisol tipped out her jar, one thing from every sale. I found a near match from the Iverson sale under the loupe. 'Give it to her,' I said.",
         "if": "flag:marisol_c1_give"
        },
        {
-        "t": "Lucía's marrying Tomás, the fireman who says her coffee is fine, in her mamá's dress, seven glass buttons down the back, one gone. Marisol tipped out her jar, one thing from every sale. I found a near match under the loupe. 'Lend it,' I said. It goes back in the jar with a wedding in it."
+        "t": "Lucía's marrying Tomás, the fireman who says her coffee is fine, in her mamá's dress: seven glass buttons down the back, one gone. Marisol tipped out her jar, one thing from every sale. I found a near match from the Iverson sale under the loupe. 'Lend it,' I said. It goes back in the jar after the wedding."
        }
       ],
-      "toast": "Marisol's story, chapter 1: Seven Buttons"
+      "toast": "Marisol's story, chapter 1: A Button Short"
      },
-     "script": "rw16_chapters"
+     "script": "rw16_chapters",
+     "day": 35
     },
     {
      "id": "marisol_2",
      "n": 2,
      "title": "The Key in the Vestry",
-     "object": "forty-one keys from the jar, and a locked piano",
+     "object": "a locked piano in St. Brigid's parish hall, and the woman doing the altar flowers",
      "label": "marisol_c2",
      "at": [
       "sale",
@@ -801,7 +823,7 @@
      "tier": 2,
      "after": 4,
      "where": "Marisol at her estate sale (Friday, Saturday), her porch after a Saturday sale, or Wednesday supper at hers.",
-     "offer": "Hon. Lucía's got a problem with a piano.",
+     "offer": "Hon. Lucía's got a problem with a piano. Got an hour?",
      "wait": {
       "after": "Marisol's ringing round about the hall. A few days."
      },
@@ -816,21 +838,24 @@
       ],
       "done": [
        {
-        "t": "The parish hall piano on Ferry Street has been locked since 1998. We tried all forty-one keys from the jar; the thirty-ninth, from St. Brigid's vestry cupboard, opened it. Ten feet from the piano for twenty-eight years. Rubén will play Abuela's song with one finger.",
+        "t": "St. Brigid's hall piano on Ferry Street has been locked since 1998. Not lost: Mrs. Delgado, who played it thirty-eight years, locked it herself the night it was called surplus, and hid the key in the vestry under the hymn numbers. Rubén's learning Abuela's song from her, two fingers.",
         "if": "flag:marisol_c2_ruben"
        },
        {
-        "t": "The parish hall piano on Ferry Street has been locked since 1998. We tried all forty-one keys from the jar; the thirty-ninth, from St. Brigid's vestry cupboard, opened it. Ten feet from the piano for twenty-eight years. Marisol's ringing Mrs. Delgado, who played there forty years."
+        "t": "St. Brigid's hall piano on Ferry Street has been locked since 1998. Not lost: Mrs. Delgado, who played it thirty-eight years, locked it herself the night it was called surplus, and hid the key in the vestry under the hymn numbers. She'll play Abuela's song at the wedding, once there's a tuner. She knows it from somewhere."
        }
       ],
       "toast": "Marisol's story, chapter 2: The Key in the Vestry"
      },
-     "script": "rw16_chapters"
+     "script": "rw16_chapters",
+     "flags": [
+      "beat_ch2_marisol_sale"
+     ]
     },
     {
      "id": "marisol_3",
      "n": 3,
-     "title": "Somebody Who Isn't Family",
+     "title": "Ferry Street",
      "object": "tables down the middle of Ferry Street",
      "label": "marisol_c3",
      "at": [
@@ -871,25 +896,25 @@
          "if": "flag:marisol_c1_lend"
         },
         {
-         "t": "From Marisol, at Lucía's wedding on Ferry Street: a jam jar of your own. The first thing in it, the button that nearly did: right glass, wrong shank. The second, a ribbon off the cake.",
+         "t": "From Marisol, at Lucía's wedding on Ferry Street: a jam jar of your own. The first thing in it, the button that nearly did: right glass, wrong shank, as far as the dress and no further. The second, a ribbon off the cake.",
          "if": "flag:marisol_c3_ribbon"
         },
         {
-         "t": "From Marisol, at Lucía's wedding on Ferry Street: a jam jar of your own. The first thing in it, the button that nearly did: right glass, wrong shank. The second, one of Lucía's paper coffee cups, folded flat."
+         "t": "From Marisol, at Lucía's wedding on Ferry Street: a jam jar of your own. The first thing in it, the button that nearly did: right glass, wrong shank, as far as the dress and no further. The second, one of Lucía's paper coffee cups, folded flat."
         }
        ]
       },
       "done": [
        {
-        "t": "Lucía married Tomás with the tables down the middle of Ferry Street, every one from a sale. Mrs. Delgado played Abuela's song: it has a name, and a second verse. Marisol gave me a jar of my own, a button in it.",
+        "t": "Lucía married Tomás with the tables down the middle of Ferry Street, every one from a sale. Mrs. Delgado played Abuela's song on the tuned piano: it has a name, and a second verse. Marisol gave me a jar of my own, a button in it.",
         "if": "flag:marisol_c2_delgado"
        },
        {
-        "t": "Lucía married Tomás with the tables down the middle of Ferry Street, every one from a sale. Rubén played Abuela's song with one finger, two wrong notes, both right. Marisol gave me a jar of my own, a button in it."
+        "t": "Lucía married Tomás with the tables down the middle of Ferry Street, every one from a sale. Rubén played Abuela's song with two fingers and the same two wrong notes he played at every lesson. Mrs. Delgado clapped loudest. Marisol gave me a jar of my own, a button in it."
        }
       ],
       "bio": "Lucía married Tomás on Ferry Street. The hall piano's unlocked now. Marisol started a second jar the same night, and so did I.",
-      "toast": "Marisol's story, chapter 3: Somebody Who Isn't Family · a jar of your own, a keepsake"
+      "toast": "Marisol's story, chapter 3: Ferry Street · a jar of your own, a keepsake"
      },
      "script": "rw16_chapters"
     }
@@ -903,7 +928,7 @@
      "id": "gus_1",
      "n": 1,
      "title": "Unit Nine, Row F",
-     "object": "a box in a stray unit: forty-eight copies of one record",
+     "object": "a box behind a canoe in a lot on the sheet: forty-eight copies of one record",
      "label": "gus_c1",
      "at": [
       "auction",
@@ -919,7 +944,7 @@
      "where": "Gus at Pellerin's on an auction day (Wednesday, Saturday), or at the Nest on a Thursday, coffee with Dot.",
      "offer": "Friend. Got a situation. Got a box.",
      "results": {
-      "warm": 6,
+      "warm": 2,
       "defaults": [
        [
         "gus_c1_call",
@@ -929,11 +954,11 @@
       ],
       "done": [
        {
-        "t": "In a stray unit, Unit Nine, Row F, a box marked UNSOLD: forty-eight copies of The Clipboards, Live at the Grange, 1981. Gus has been telling folks for forty years his is the last copy. I said call it like any other lot. Full patter.",
+        "t": "Unit Nine, Row F, on the sheet: Duke Lomax's unit, the Clipboards' old manager. Behind his canoe, a box marked UNSOLD: forty-eight copies of Live at the Grange, 1981. Duke had forgotten them. Gus has been telling folks for forty years his is the last copy. I said call it like any other lot. Full patter.",
         "if": "flag:gus_c1_call"
        },
        {
-        "t": "In a stray unit, Unit Nine, Row F, a box marked UNSOLD: forty-eight copies of The Clipboards, Live at the Grange, 1981. Gus has been telling folks for forty years his is the last copy. I said give them away, one to everybody on the rope."
+        "t": "Unit Nine, Row F, on the sheet: Duke Lomax's unit, the Clipboards' old manager. Behind his canoe, a box marked UNSOLD: forty-eight copies of Live at the Grange, 1981. Duke had forgotten them. Gus has been telling folks for forty years his is the last copy. I said give them away, one to everybody on the rope."
        }
       ],
       "toast": "Gus's story, chapter 1: Unit Nine, Row F"
@@ -964,7 +989,7 @@
       "after": "The records are out in the county. Give it a few days."
      },
      "results": {
-      "warm": 6,
+      "warm": 2,
       "defaults": [
        [
         "gus_c2_yes",
@@ -1007,7 +1032,7 @@
       "after": "The Staplers want one more rehearsal. Gus is going Tuesday. A few days."
      },
      "results": {
-      "warm": 8,
+      "warm": 6,
       "defaults": [
        [
         "gus_c3_call",
@@ -1018,21 +1043,24 @@
       "give": {
        "id": "clipboards_record",
        "keepsake": true,
-       "provenance": "The Clipboards, Live at the Grange, 1981: copy forty-nine of fifty, from the box in Unit Nine, Row F. Signed by the Staplers in four colours of pen, and by Gus: SOLD! TO MY FRONT ROPE."
+       "provenance": "The Clipboards, Live at the Grange, 1981: one of the forty-eight from the box behind Duke Lomax's canoe in Unit Nine, Row F, kept back by Priya Nair of the Staplers. Signed by the Staplers in four colours of pen, and by Gus: SOLD! TO MY FRONT ROPE."
       },
       "done": [
        {
-        "t": "After the sale, on the loading dock: the Staplers and Gus Pellerin, second from the left, nine songs. The rope wanted more, so he called the encore like a lot: going once, going twice, SOLD to the loading dock. He gave me copy forty-nine, signed.",
+        "t": "After the sale, on the loading dock: the Staplers and Gus Pellerin, second from the left, nine songs. The rope wanted more, so he called the encore like a lot: going once, going twice, SOLD to the loading dock. He gave me one from the box, signed.",
         "if": "flag:gus_c3_call"
        },
        {
-        "t": "After the sale, on the loading dock: the Staplers and Gus Pellerin, second from the left, nine songs. They only know nine, so they played Rope Line Blues twice, and the second time Gus sang it. He gave me copy forty-nine, signed."
+        "t": "After the sale, on the loading dock: the Staplers and Gus Pellerin, second from the left, nine songs. They only know nine, so they played Rope Line Blues twice, and the second time Gus sang it. He gave me one from the box, signed."
        }
       ],
       "bio": "Plays bass with the Staplers, four teenagers, on Pellerin's loading dock after the first sale of the month. Calls the encore like a lot.",
       "toast": "Gus's story, chapter 3: One Night Only · a signed record, a keepsake"
      },
-     "script": "rw16_chapters"
+     "script": "rw16_chapters",
+     "after_at": [
+      "auction"
+     ]
     }
    ]
   },
@@ -1059,13 +1087,13 @@
      "flags": [
       [
        "beat_w9_vivian_truce",
-       "beat_rw9_sketchbook_dot"
+       "sk_stage>=4"
       ]
      ],
      "where": "Vivian at her table by Pellerin's gate on an auction day (Wednesday, Saturday), or her shop window on a Monday evening.",
      "offer": "Darling. Come and look at something. Don't touch it.",
      "results": {
-      "warm": 8,
+      "warm": 6,
       "defaults": [
        [
         "vivian_c1_who",
@@ -1075,11 +1103,11 @@
       ],
       "done": [
        {
-        "t": "An amber Sorrel dish, labelled C.T. · 2ND SHELF · 1961: Celia Thorne's. Vivian sold her mother's cabinet of glass at twenty to open her shop, and has bought back thirty of its thirty-one pieces in twenty-five years. I asked who for. Her mother, in the city, for her birthday. It's a surprise.",
+        "t": "An amber Sorrel dish, labelled C.T. · 2ND SHELF · 1979: Celia Thorne's. Vivian sold her mother's cabinet of glass at twenty to open her shop, and has bought back thirty of its thirty-one pieces in twenty-five years. I asked who for. Her mother, in the city, for her birthday. It's a surprise.",
         "if": "flag:vivian_c1_who"
        },
        {
-        "t": "An amber Sorrel dish, labelled C.T. · 2ND SHELF · 1961: Celia Thorne's. Vivian sold her mother's cabinet of glass at twenty to open her shop, and has bought back thirty of its thirty-one pieces in twenty-five years. The last is a rose cake plate in Ohio. The man won't sell."
+        "t": "An amber Sorrel dish, labelled C.T. · 2ND SHELF · 1979: Celia Thorne's. Vivian sold her mother's cabinet of glass at twenty to open her shop, and has bought back thirty of its thirty-one pieces in twenty-five years. The last is a rose cake plate in Ohio. The man won't sell."
        }
       ],
       "bio": "Her buying trips to the city are Sunday lunch with her mother, Celia, four floors up with no lift. She brings back one perfect thing and a complaint, usually about her mother.",
@@ -1107,7 +1135,7 @@
       "after": "Vivian is dressing a window. It takes her a week. It always has."
      },
      "results": {
-      "warm": 10,
+      "warm": 8,
       "defaults": [
        [
         "vivian_c2_know",
@@ -1117,11 +1145,11 @@
       ],
       "done": [
        {
-        "t": "Monday's window: her mother's cabinet, thirty pieces on four shelves, and an ultraviolet lamp. Lights out, and the green glass glows. Celia did it every Christmas Eve: the cabinet's party. Celia's coming next Monday. Vivian's rehearsed nine words to the bathroom mirror.",
+        "t": "Monday's window: her mother's cabinet, thirty pieces on four shelves, and an ultraviolet lamp. Lights out, and the green glass glows. Celia did it every Christmas Eve: the cabinet's party. Celia's coming in to see it. Vivian's rehearsed nine words to the bathroom mirror.",
         "if": "flag:vivian_c2_know"
        },
        {
-        "t": "Monday's window: her mother's cabinet, thirty pieces on four shelves, and an ultraviolet lamp. Lights out, and the green glass glows. Celia did it every Christmas Eve: the cabinet's party. Celia's coming next Monday. I'm working the lamp, on Vivian's nod."
+        "t": "Monday's window: her mother's cabinet, thirty pieces on four shelves, and an ultraviolet lamp. Lights out, and the green glass glows. Celia did it every Christmas Eve: the cabinet's party. Celia's coming in to see it. I'm working the lamp, on Vivian's nod."
        }
       ],
       "toast": "Vivian's story, chapter 2: Lights Out"
@@ -1148,7 +1176,7 @@
       "after": "Celia's coming in from the city on a Monday. Vivian is pretending to be calm."
      },
      "results": {
-      "warm": 12,
+      "warm": 10,
       "defaults": [
        [
         "vivian_c3_nest",
@@ -1159,7 +1187,7 @@
       "give": {
        "id": "celia_sorrel_dish",
        "keepsake": true,
-       "provenance": "Sorrel Glassworks, amber, from the second shelf of Celia Thorne's cabinet: sold by her daughter at twenty to open Thorne Fine Antiques, bought back twenty-five years later, and given to you the night the cabinet glowed again on Market Street. Celia never liked the amber."
+       "provenance": "Sorrel Glassworks, amber, from the second shelf of Celia Thorne's cabinet (labelled in her hand, 1979): sold by her daughter at twenty to open Thorne Fine Antiques, bought back over twenty-five years, and given to you the night the cabinet glowed again on Market Street. Celia never liked the amber."
       },
       "done": [
        {
@@ -1171,6 +1199,10 @@
        }
       ],
       "bio": [
+       {
+        "t": "Her mother's Sorrel glass is in booth nineteen at the Nest now, on four shelves at Celia's height. Celia comes in on the first Monday of the month to complain about the amber.",
+        "if": "flag:vivian_booth"
+       },
        {
         "t": "Her mother's Sorrel glass is still in her window, for now. She's asked Dot what the Nest charges for a stall. 'Purely academic, darling.'",
         "if": "flag:vivian_c3_nest"

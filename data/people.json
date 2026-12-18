@@ -540,8 +540,8 @@
     }
    ],
    "visit_txt": "Give Benny a hand",
-   "visit_pts": 5,
-   "eve_pts": 7,
+   "visit_pts": 4,
+   "eve_pts": 5,
    "visits": [
     {
      "tier": 0,
@@ -1280,8 +1280,8 @@
     }
    ],
    "visit_txt": "Sit with June at her bench",
-   "visit_pts": 5,
-   "eve_pts": 7,
+   "visit_pts": 4,
+   "eve_pts": 6,
    "visits": [
     {
      "tier": 0,
@@ -1330,7 +1330,7 @@
     "June tells you the history of every brooch she's wearing this week. There are two. It takes the hour.",
     "You polish a silver cream jug while June talks a customer out of a bad buy and into a better one. They leave delighted and lighter.",
     {
-     "t": "An hour at June's bench. Biscuit isn't in the window: it's Wednesday. June does the Gazette crossword in pen and says 'cheek' under her breath at fourteen across.",
+     "t": "An hour at June's bench. June does the Gazette crossword in pen and says 'cheek' under her breath at fourteen across. Biscuit, in the window, in his jumper, doesn't look up.",
      "flag": [
       "ch_june_3"
      ]

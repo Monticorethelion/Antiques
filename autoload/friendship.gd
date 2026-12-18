@@ -325,6 +325,10 @@ static func gate_open(g: Variant) -> bool:
 	var gs := str(g)
 	if gs.begins_with("!"):
 		return not flag_on(gs.substr(1))
+	# rw16 round 2: "name>=n" (a stage reached: Vivian's chapter 1 opens at sk_stage>=4, the sketchbook traded)
+	if gs.contains(">="):
+		var v: Variant = GameState.flags.get(gs.get_slice(">=", 0).strip_edges(), null)
+		return (typeof(v) == TYPE_INT or typeof(v) == TYPE_FLOAT) and float(v) >= gs.get_slice(">=", 1).to_float()
 	return flag_on(gs)
 
 static func met(npc: String) -> bool:

@@ -15,8 +15,13 @@ extends "res://tools/test_base.gd"
 ## - partial endings: a line for every partial state of every arc
 ## - save / load mid-arc; old saves start every arc at chapter 1
 ## - pacing: rw14's seasons (average, devoted, greedy) with rw16's enter / after chapters: the chapter days
-##   per friend, nobody Kindred before day 42, an average player finishes a couple of arcs and hears part
-##   of the others
+##   per friend, nobody Kindred before day 44 (a margin over 42), an average player finishes two or three
+##   arcs (Ike's among them) and hears part of every other
+## - rw16 round 2 (the critic's review): regressions for the gating bugs (Gus's dock never a mid-sale
+##   visit, never after leaving early; Marisol's brothers only after the Reyes sale; Vivian's chapter on the
+##   truce or the sketchbook traded, not the hunt's start), the story-day guard (every friend, Ike too), the
+##   ending's contradictions (Vivian's stall / booth, Gus's dock twice), the facts (ages, dates, counts) and
+##   the tics
 
 const FR := preload("res://autoload/friendship.gd")
 const CH := preload("res://autoload/chapters.gd")
@@ -54,9 +59,9 @@ const SAYS := {
 	"dot": ["SECOND CHANCES. 75¢", "$1. D.", "SOLD 1971. NOT FOR SALE."],
 	"benny": ["She sings now.", "Forty-one radios!", "Fix it yourself."],
 	"june": ["a capital A", "There's the Admiral.", "basis for negotiation"],
-	"marisol": ["Seven glass buttons", "VESTRY · CUPBOARD 3", "Abuela's song"],
+	"marisol": ["Seven glass buttons", "SURPLUS", "Abuela's song"],
 	"gus": ["LIVE AT THE GRANGE · 1981", "THE STAPLERS PLAY THE CLIPBOARDS", "Rope Line Blues"],
-	"vivian": ["C.T. · 2ND SHELF · 1961.", "Watch the top shelf.", "I gave it to you to sell."],
+	"vivian": ["C.T. · 2ND SHELF · 1979.", "Watch the top shelf.", "I gave it to you to sell."],
 }
 ## The ending's line once the arc is told, by the set of choices (0 / 1), and for chapters 2 and 1 told.
 const END_FULL := {
@@ -68,7 +73,7 @@ const END_PART := {
 	"dot": ["milk-glass hen under my till", "Six tickets in an envelope"],
 	"benny": ["tag in a walnut radio", "Forty-three of Grandad's radios"],
 	"june": ["mustard jumper", "Terms are being drawn up"],
-	"marisol": ["One came out of my jar", "the key was in the vestry"],
+	"marisol": ["One came out of my jar", "had the key in the vestry"],
 	"gus": ["Forty-eight copies", "flyer on my office door"],
 	"vivian": ["amber dish in my coat pocket", "one in Ohio"],
 }
@@ -81,15 +86,23 @@ var lines: Array = []
 
 func run() -> void:
 	GameState.autosave_enabled = false
+	# instant text: every scene is driven to its end (keeps the run well inside test.sh's 300 s)
+	PatinaSettings.ensure_loaded()
+	var speed := PatinaSettings.text_speed
+	PatinaSettings.text_speed = 1.0
 	var cb := func(_sp, t): lines.append(str(t))
 	VN.line_shown.connect(cb)
 	data_ok()
+	facts()
 	gating()
+	regressions()
+	story_guard()
 	engine()
 	await end_to_end()
 	await partial_endings()
 	save_load()
 	VN.line_shown.disconnect(cb)
+	PatinaSettings.text_speed = speed
 	pacing()
 	GameState.autosave_enabled = true
 
@@ -104,7 +117,7 @@ func fresh(npc: String, d := 20, hh := 14) -> void:
 	GameState.flags["p6_antique"] = {"met": true}
 	GameState.flags["p5_met_gus"] = true
 	GameState.flags["p5_met_marisol_estate"] = true
-	for b in ["ch1_end", "w2_dot_diner", "w1_first_sunday"]:
+	for b in ["ch1_end", "w2_dot_diner", "w1_first_sunday", "ch2_marisol_sale", "w6_vivian_june"]:
 		GameState.flags["beat_" + b] = true
 	GameState.flags["vivian_first"] = "polite"
 	if npc == "vivian":
@@ -128,14 +141,15 @@ func seen(npc: String, label: String) -> void:
 	(e["vis_seen"] as Dictionary)[label] = GameState.day
 
 func day_on(d: int, wds: Array) -> int:
-	for k in 14:
-		if wds.has(FR.WD[GameState.weekday_index(d + k)]):
+	for k in 21:
+		if wds.has(FR.WD[GameState.weekday_index(d + k)]) and GameState.MS.event_on(d + k) == "" and (d + k < 83 or d + k > 84):
 			return d + k
 	return d
 
 ## Moves to the first of these weekdays at least `gap` days on, at hh:00, the day fresh (no visit, evening
 ## or chat with npc yet).
 func go(npc: String, gap: int, wds: Array, hh: int) -> void:
+	GameState.flags.erase("p5_auction_done_day")
 	GameState.day = day_on(GameState.day + gap, wds)
 	GameState.minute = hh * 60
 	var e := FR.entry(npc)
@@ -244,7 +258,7 @@ func data_ok() -> void:
 		var sp := str(c.get("speaker", c.get("who", "")))
 		if sp != "" and sp != "narrator":
 			check(Palette.cast.has(sp), "speaker %s is in the cast" % sp)
-	for v in ["clement", "abel", "lucia", "priya", "celia"]:
+	for v in ["clement", "abel", "lucia", "priya", "celia", "delgado"]:
 		check(Palette.cast.has(v) and src.find("\n%s:" % v) >= 0, "%s is a voice in the cast and speaks" % v)
 	# keeping off the main plot and the stacked tropes
 	var low := ""
@@ -256,8 +270,17 @@ func data_ok() -> void:
 	for w in ["karl", "31c", "kessler unit", "larkspur", "the vase", "died", "dying", "funeral", "passed away", "in the spring", "ashamed", "shame", "clearance", "unposted", "never sent", "grave"]:
 		var rx := RegEx.create_from_string("\\b%s\\b" % w)
 		check(rx.search(low) == null, "the arcs never say '%s'" % w)
-	for w in ["He doesn't have to.", "you suspect", "Most things that matter", "it turns out, was"]:
+	for w in ["He doesn't have to.", "you suspect", "Most things that matter", "it turns out, was", "loveliest wrong note",
+			"three chords and the truth", "by itself, rings once", "both of them right", "crying near the dress"]:
 		check(src.find(w) < 0, "no over-reaching narrator line (%s)" % w)
+	# rw16 round 2: the verbal tics, cut back
+	var low_src := low
+	check(low_src.count("never once") <= 3, "'never once' at most three times (%d)" % low_src.count("never once"))
+	check(src.count("Ohio") <= 2, "Ohio only for Vivian's cake plate (%d)" % src.count("Ohio"))
+	check(src.count("Don't tell") + src.count("Don't ever") <= 3, "'Don't tell...' cut back (%d)" % (src.count("Don't tell") + src.count("Don't ever")))
+	# ...and the main plot's words kept for the main plot: Marisol's arc isn't the Larkspur creamer's motto
+	check(low_src.find("when it's needed") < 0 and str(CH.arc("marisol").arc).find("Needed") < 0, "Marisol's arc doesn't borrow 'for when it's needed'")
+	check(not later.contains("Somebody Who Isn't Family") and src.find("isn't family") < 0, "...nor rw13's 'somebody who isn't family'")
 	# the visit scenes, bios and hints the arcs would contradict now remember them
 	var vis := FileAccess.get_file_as_string("res://data/story/rw13_visits.vn")
 	check(vis.find("if flag:ch_gus_1 -> gus_d4_more") >= 0, "gus_d4 ('last copy') remembers Unit Nine")
@@ -286,9 +309,10 @@ func gating() -> void:
 	check(CH.unmet("dot", CH.current("dot")).has("seen"), "Friend, but dot_d2 / dot_e2 first")
 	check(str(CH.story_rows("dot")[0].text).find("next time we sit a while") >= 0, "...'next time we sit a while'")
 	seen("dot", "dot_d2")
-	check(CH.unmet("dot", CH.current("dot")).has("day"), "...and not before day 14")
 	GameState.day = day_on(14, ["Tue"])
-	eq(CH.status("dot"), "ready", "day 14+, seen: ready")
+	check(CH.unmet("dot", CH.current("dot")).has("day"), "...and not before day 21")
+	GameState.day = day_on(21, ["Tue"])
+	eq(CH.status("dot"), "ready", "day 21+, seen: ready")
 	eq(str(CH.in_place("dot", "booth").get("id", "")), "dot_1", "told in place at the till (chat)")
 	check(CH.ready_here("dot", "booth"), "...or as a visit at the till")
 	check(CH.entering("booth").is_empty(), "never on arrival (no 'enter')")
@@ -323,22 +347,30 @@ func gating() -> void:
 	GameState.minute = GameState.DAY_END - 5
 	check(not CH.after_here("venue_auction").is_empty(), "...whatever the hour (the sale's over)")
 	eq(CH.mins_now(CH.find("gus_3")), 5, "...and only the minutes left in the day")
-	# Vivian: not before the truce or the sketchbook (either opens it), never while a rival
+	# Vivian: not before the truce or the sketchbook traded (either opens it), never while a rival
 	fresh("vivian", 40, 10)
 	GameState.flags.erase("beat_w9_vivian_truce")
 	GameState.day = day_on(40, ["Sat"])
 	check(CH.unmet("vivian", CH.current("vivian")).has("flags"), "Vivian: waits for the truce or the sketchbook")
 	GameState.flags["beat_rw9_sketchbook_dot"] = true
-	check(not CH.unmet("vivian", CH.current("vivian")).has("flags"), "...the sketchbook alone opens it (a list = any)")
+	GameState.flags["sk_stage"] = 1
+	check(CH.unmet("vivian", CH.current("vivian")).has("flags"), "...the sketchbook hunt only starting doesn't open it (review 7)")
+	GameState.flags["sk_stage"] = 3
+	check(CH.unmet("vivian", CH.current("vivian")).has("flags"), "...nor the hunt under way (stage 3)")
+	GameState.flags["sk_stage"] = 4
+	check(not CH.unmet("vivian", CH.current("vivian")).has("flags"), "...the sketchbook traded (sk_stage 4) opens it (a list = any)")
+	GameState.flags.erase("sk_stage")
+	GameState.flags["beat_w9_vivian_truce"] = true
+	check(not CH.unmet("vivian", CH.current("vivian")).has("flags"), "...and so does the truce")
 	GameState.relationships["vivian"] = -2
 	eq(CH.status("vivian"), "locked", "...but never while she's a rival")
 	GameState.relationships["vivian"] = 0
 	eq(str(CH.entering("venue_auction").get("ch", {}).get("id", "")), "vivian_1", "at her table as you arrive")
-	# Marisol: after ch1_end, Friendly, at the door of her sale
+	# Marisol: after ch1_end and the Reyes sale, Friendly, from day 35, at the door of her sale
 	fresh("marisol", 33, 10)
 	GameState.flags.erase("beat_ch1_end")
 	set_tier("marisol", 1)
-	GameState.day = day_on(33, ["Fri"])
+	GameState.day = day_on(35, ["Fri"])
 	check(CH.unmet("marisol", CH.current("marisol")).has("flags"), "Marisol: waits for the end of chapter one (Abuela)")
 	GameState.flags["beat_ch1_end"] = true
 	eq(str(CH.entering("venue_estate").get("ch", {}).get("id", "")), "marisol_1", "at the door of her sale")
@@ -358,6 +390,150 @@ func gating() -> void:
 	told_to("benny", 1, 25)
 	GameState.day = day_on(30, ["Wed"])
 	eq(str(CH.in_place("benny", "venue_online").get("id", "")), "benny_2", "Benny's chapter 2 rings you on Swapline")
+
+
+# =============================================================================================
+## rw16 round 2: the facts the critic checked (ages, dates, counts), read against cast.json and the
+## scenes. Each is the corrected version; the wrong one is gone everywhere.
+func facts() -> void:
+	var src := FileAccess.get_file_as_string(SCRIPT)
+	var all := src + FileAccess.get_file_as_string("res://data/chapters.json") + FileAccess.get_file_as_string("res://data/items.json") \
+		+ FileAccess.get_file_as_string("res://data/cast.json") + FileAccess.get_file_as_string("res://data/story/ending.vn")
+	var cast: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/cast.json"))
+	var year := 1971 + 55   # Dot sold the hen at sixteen in 1971, fifty-five years ago
+	eq(year - int(cast.dot.age), 1955, "Dot: 71 now, sixteen in 1971")
+	# Benny's grandad: 88 now, so forty in March 1978; the shop shut when Benny (26) was twelve
+	eq(1978 - (year - int(cast.clement.age)), 40, "Clement was forty in 1978")
+	check(src.find("Grandad was forty.") >= 0 and src.find("forty-two") < 0, "...and Benny says forty")
+	check(all.find("1961-2012") >= 0 and all.find("shut in 2012") >= 0 and all.find("2004") < 0, "Okafor Radio shut in 2012, when Benny was %d" % (2012 - (year - int(cast.benny.age))))
+	eq(2012 - (year - int(cast.benny.age)), 12, "...twelve, the birthday the broken bench radio came to him")
+	check(src.find("Twenty-eight years she's been thanking him") >= 0, "Grace's radio, 1998: twenty-eight years")
+	# Celia: 76, married about 1977 (the cabinet began on the honeymoon); the label's year is after it
+	check(all.find("1961") < 0 or all.find("2ND SHELF · 1961") < 0, "the Sorrel label isn't 1961 (Celia was 11 and not yet a Thorne)")
+	check(src.find("C.T. · 2ND SHELF · 1979.") >= 0, "the label: 1979, Celia %d and married" % (1979 - (year - int(cast.celia.age))))
+	check(src.find("on their honeymoon") >= 0 and src.find("eight years and charged me") >= 0, "the cabinet began on the honeymoon; the 2009 dealer had it eight years (bought 2001)")
+	eq(year - 25 - (year - int(cast.vivian.age)), 20, "Vivian sold the cabinet at twenty, twenty-five years ago")
+	# Vivian's nine words are nine words
+	var nine := "Mother, it's yours again. I've bought it all back."
+	check(src.find(nine) >= 0, "Vivian's rehearsed line")
+	eq(nine.split(" ").size(), 9, "...is nine words")
+	# Dot's six prices are six tickets, and the hen's route agrees everywhere (Halloran's sister bought it at Ike's)
+	var tickets := ["SECOND CHANCES. 75¢", "ST. AGATHA'S RUMMAGE. 50¢", "$12.50. ALBRIGHT'S", "HAGEN FARM SALE · LOT 112", "OFF THE TRUCK · $4", "\"$1. D.\""]
+	for t in tickets:
+		check(src.find(t) >= 0, "Dot's chapter 2 steams off %s" % t)
+	eq(tickets.size(), 6, "six tickets, six prices")
+	check(src.find("who bought it at Second Chances") >= 0 and src.find("a woman from St. Agatha's") < 0, "the hen's route: Halloran's sister bought it at Ike's; June sold it for a birthday")
+	# Gus: one record from the box of 48, not copy forty-nine of fifty; Priya plays keys
+	check(all.find("forty-nine") < 0, "no 'copy forty-nine' (the box held forty-eight)")
+	check(str(cast.priya.role).find("keys") >= 0 and src.find("on a keyboard") >= 0, "Priya plays keys, in the cast and the scene")
+	check(src.find("A stray. Rent stopped") < 0 and src.find("Sell the lot, Gus") >= 0, "Unit Nine is a lot on today's sheet (its owner selling), not a decades-unpaid stray")
+	# Marisol: seven near-matches counted are seven
+	check(src.find("Clear glass buttons: seven of them. Four are plastic") >= 0, "Marisol's buttons add up (4 + 2 + 1)")
+	check(src.find("Thirty-nine keys to the hymn sheets") < 0, "no garbled hymn-sheet line")
+	check(src.find("bg estate_house 0.6\n\"The parish hall") < 0 and src.find("bg parish_hall") >= 0 and ResourceLoader.exists("res://art/backgrounds/parish_hall.svg"), "the parish hall has its own background")
+	# Walter's ledger is wry now (the third 'secretly proud' elder is cut)
+	check(src.find("THAT ONE WILL BE IN THE TRADE") < 0 and src.find("PAID HER TO STOP") >= 0, "Walter's ledger line: wry, not tender")
+	# the keepsakes live in the office (the hen isn't 'on my shelf')
+	check(all.find("on my shelf, facing the door") < 0 and all.find("on your shelf, facing the door") < 0, "the hen faces the office door")
+
+## rw16 round 2: the critic's gating bugs, each as a regression.
+func regressions() -> void:
+	# 1. Gus's gig (chapter 3) never plays as an ordinary visit on the tailgate mid-sale, Saturday at eleven
+	fresh("gus", 30, 11)
+	told_to("gus", 2, 20)
+	set_tier("gus", 2)
+	GameState.day = day_on(30, ["Sat"])
+	GameState.minute = 11 * 60
+	check(FR.can_visit("gus", "venue_auction"), "Gus can be visited at the sale (his tailgate)")
+	var vp := FR.visit_preview("gus", "venue_auction")
+	check(not vp.is_empty() and str(vp.get("chapter", "")) == "", "...but the visit is a tailgate visit, not the gig (%s)" % str(vp.get("chapter", "")))
+	check(CH.ready_at("gus", "auction", "visit").is_empty(), "ready_at refuses 'visit' at the after-only spot")
+	eq(str(CH.after_here("venue_auction").get("ch", {}).get("id", "")), "gus_3", "...the gig waits for the end of the sale")
+	check(CH.ready_at("gus", "porch", "after").is_empty(), "'after' plays only at the sale (after_at)")
+	GameState.minute = FR.EVE_FROM + 30
+	check(CH.ready_tonight("gus") == (FR.evening_options().any(func(o): return str(o.npc) == "gus")), "...the porch evening can still be the gig")
+	for npc in ARCS:
+		for c in CH.chapters(npc):
+			if CH.ways(c).has("after"):
+				check(not (c.get("after_at", []) as Array).is_empty(), "%s: an 'after' chapter names its after-only spots" % c.id)
+	# 2. leaving the sale early isn't the end of it: the wrap-up plays an 'after' chapter only when finished
+	var auc := FileAccess.get_file_as_string("res://scenes/venues/auction/auction.gd")
+	check(auc.find("func _wrap_up(finished := true)") >= 0, "the auction's wrap-up knows whether the sale finished")
+	var back := auc.substr(auc.find("func _on_back()"), 400)
+	check(back.find("_wrap_up(false)") >= 0, "...heading home early wraps up unfinished")
+	var wrap := auc.substr(auc.find("func _wrap_up("), 2200)
+	var pa := wrap.find("play_after(")
+	check(pa > 0 and wrap.rfind("if finished:", pa) > 0, "...and play_after runs only when finished")
+	var sheet := auc.substr(auc.find("func _show_sheet()"), 200)
+	check(sheet.find("_wrap_up()") >= 0, "...the last unit called (or the sun down) is a finished sale")
+	# 3. Marisol's brothers only after the Reyes sale introduces them
+	var src := FileAccess.get_file_as_string(SCRIPT)
+	for c in CH.chapters("marisol"):
+		var from := src.find("label %s\n" % c.label)
+		var to := src.find("\n# ----", from + 10)
+		var body := src.substr(from, (to - from) if to > 0 else -1)
+		if body.find("Rubén") >= 0 or body.find("Danny") >= 0:
+			var gated := false
+			for f in c.get("flags", []):
+				if str(f) == "beat_ch2_marisol_sale":
+					gated = true
+			gated = gated or CH.chapters("marisol").any(func(x): return int(x.n) < int(c.n) and (x.get("flags", []) as Array).has("beat_ch2_marisol_sale"))
+			check(gated, "%s names the brothers only after the Reyes sale" % c.id)
+	fresh("marisol", 31, 10)
+	GameState.flags.erase("beat_ch2_marisol_sale")
+	set_tier("marisol", 3)
+	GameState.day = 31
+	check(CH.unmet("marisol", CH.current("marisol")).has("flags"), "devoted on day 31, before the Reyes sale: Marisol's chapter 1 waits")
+	told_to("marisol", 1, 25)
+	check(CH.unmet("marisol", CH.current("marisol")).has("flags"), "...and chapter 2 too (an old save with chapter 1 told early)")
+	GameState.flags["beat_ch2_marisol_sale"] = true
+	GameState.day = 36
+	check(not CH.unmet("marisol", CH.current("marisol")).has("flags"), "...after it, open")
+	eq(int(CH.find("marisol_1").get("day", 0)), 35, "Marisol's chapter 1 from day 35 (after the sale's weekend)")
+
+## rw16 round 2: the story-day guard. A friend's chapter never shares a day with the story's own: the town's
+## days, a set piece still waiting, a big beat played today, the season's last two days. Every friend's,
+## Ike's too. It waits ("Not today"), never locks.
+func story_guard() -> void:
+	fresh("dot", 30, 11)
+	set_tier("dot", 2)
+	seen("dot", "dot_d2")
+	GameState.day = day_on(30, ["Tue"])
+	eq(CH.status("dot"), "ready", "Dot's chapter 1 ready on an ordinary Tuesday (day %d)" % GameState.day)
+	for d in [49, 77]:
+		GameState.day = d
+		eq(CH.story_day(), "town", "day %d is the town's (%s)" % [d, GameState.MS.event_on(d)])
+		check(CH.unmet("dot", CH.current("dot")).has("story"), "...Dot's chapter waits")
+		eq(CH.status("dot"), "waiting", "...waiting, not locked")
+		check(CH.ready_at("dot", "till", "visit").is_empty() and CH.ready_at("dot", "till", "chat").is_empty(), "...not as a visit, not in place")
+		eq(str(CH.story_rows("dot")[0].text), CH.STORY_WAIT, "...the Story row says not today")
+	for d in [83, 84]:
+		GameState.day = d
+		eq(CH.story_day(), "finale", "day %d: the season's end" % d)
+	GameState.flags["free_play"] = true
+	GameState.day = 83
+	eq(CH.story_day(), "", "...not once you play on (free play)")
+	GameState.flags.erase("free_play")
+	# a set piece still waiting in its window (the Reyes sale), and a big beat played today
+	GameState.day = 33
+	GameState.flags.erase("beat_ch2_marisol_sale")
+	eq(CH.story_day(), "beat", "the Reyes sale weekend, the sale not yet seen")
+	GameState.flags["beat_ch2_marisol_sale"] = true
+	GameState.flags["beat_ch2_marisol_sale_at"] = 32 * 1440 + 600
+	eq(CH.story_day(), "", "...seen yesterday: the day after is free")
+	GameState.day = 52
+	GameState.flags["beat_ch2_end_at"] = 52 * 1440 + 540
+	eq(CH.story_day(), "beat", "the end of chapter two played this morning")
+	GameState.day = 53
+	eq(CH.story_day(), "", "...tomorrow is free")
+	# engine-wide: Ike's chapters too
+	fresh("ike", 49, 10)
+	set_tier("ike", 2)
+	seen("ike", "ike_d2")
+	check(CH.unmet("ike", CH.current("ike")).has("story"), "Ike's chapter waits out the Window Walk too")
+	GameState.day = 50
+	check(not CH.unmet("ike", CH.current("ike")).has("story"), "...and is ready the day after")
+	# the sim's seasons never tell a chapter on a story day (checked in pacing())
 
 func engine() -> void:
 	fresh("dot", 40, 14)
@@ -413,7 +589,7 @@ func _drive_vn(done: Array, pick := 0, max_steps := 900) -> void:
 				VN._choice._on_pick(mini(pick, VN._choice._cards.size() - 1))
 			else:
 				VN._advance()
-		await wait(0.03)
+		await wait(0.02)
 
 func _play(npc: String, step: Array, pick: int) -> Dictionary:
 	var out := [false, {}]
@@ -451,14 +627,17 @@ func _ending(npc: String) -> void:
 func end_to_end() -> void:
 	for npc in ARCS:
 		for pick in [0, 1]:
-			fresh(npc, 22, 10)
+			fresh(npc, 35 if npc == "marisol" else 22, 10)
 			seen(npc, "%s_d2" % npc)
+			seen(npc, "%s_d3" % npc)
 			if npc == "vivian" and pick == 1:
 				GameState.flags["sk_stage"] = 4
 			var plan: Array = PLAN[npc]
 			for i in 3:
 				var step: Array = plan[i]
 				set_tier(npc, int(step[4]))
+				var id0 := "%s_%d" % [npc, i + 1]
+				GameState.day = maxi(GameState.day, int(CH.find(id0).get("day", 0)) - (0 if i == 0 else 5))
 				go(npc, 0 if i == 0 else 5, step[2], int(step[3]))
 				lines.clear()
 				reveals.clear()
@@ -509,13 +688,24 @@ func partial_endings() -> void:
 			else:
 				var want: String = END_PART[npc][n - 1]
 				check(lines.any(func(x): return x.find(want) >= 0), "%s's ending after chapter %d: '%s'" % [npc, n, want])
-	# Gus's Kindred line remembers the loading dock
+	# Gus's Kindred line after the loading dock: the next song, not the dock told twice (review 11)
 	fresh("gus", 80, 17)
 	told_to("gus", 3, 60)
 	set_tier("gus", 4)
 	await _ending("gus")
-	check(lines.any(func(x): return x.find("Nobody booed") >= 0), "Gus's Kindred ending after the loading dock")
+	check(lines.any(func(x): return x.find("a new song") >= 0), "Gus's Kindred ending after the loading dock: the next song")
 	check(not lines.any(func(x): return x.find("They booed") >= 0), "...not the old one")
+	eq(lines.filter(func(x): return x.find("loading dock") >= 0).size(), 1, "...the loading dock once in his lines")
+	# Vivian's story line with step 18's stall: her glass is in booth nineteen, not 'what she charges'
+	fresh("vivian", 80, 17)
+	told_to("vivian", 3, 60)
+	GameState.flags["vivian_c3_nest"] = 1
+	GameState.flags["vivian_booth"] = true
+	await _ending("vivian")
+	check(lines.any(func(x): return x.find("THORNE AT THE NEST") >= 0), "Vivian's stall line (step 18's flag)")
+	check(lines.any(func(x): return x.find("booth nineteen") >= 0), "...her story line says the glass is in booth nineteen")
+	check(not lines.any(func(x): return x.find("charges for a stall") >= 0), "...not that she's asking what a stall costs")
+	eq(str(CH.bio_lines("vivian")[-1]).find("booth nineteen") >= 0, true, "...and so does her About line")
 
 func save_load() -> void:
 	fresh("dot", 40, 14)
@@ -557,18 +747,32 @@ func pacing() -> void:
 		check(kd < 0 or kd >= 42, "average: %s not Kindred before day 42 (%d)" % [n, kd])
 		if CH.finished(str(n)):
 			fin += 1
-	var heard := FR.friends().filter(func(n): return CH.told(str(n)) > 0).size()
-	check(fin >= 2, "an average player finishes a couple of arcs in the season (%d)" % fin)
-	check(heard >= 6, "...and hears some of nearly everyone's (%d of 7)" % heard)
-	for npc in ["dot", "benny"]:
-		check(CH.told(npc) >= 2, "average: %s's arc is well under way (%d)" % [npc, CH.told(npc)])
+		_no_story_days(str(n), "average")
+	# review 8: two or three arcs told by an average player, Ike's among them, and part of every other one
+	check(fin >= 2 and fin <= 3, "an average player finishes two or three arcs in the season (%d)" % fin)
+	check(CH.finished("ike"), "...Ike's among them")
+	for n in FR.friends():
+		check(CH.told(str(n)) >= 1, "...and hears part of %s's (%d told)" % [n, CH.told(str(n))])
+	check(int(avg.reached["dot"][4]) < 0 or int(avg.reached["dot"][4]) >= 62, "average: Dot's warmth from her story doesn't rush her Kindred (day %d)" % int(avg.reached["dot"][4]))
 	for npc in ARCS:
 		check(CH.told(npc) == 0 or CH.done_day("%s_1" % npc) >= 14, "average: %s's first chapter not in week one or two (d%d)" % [npc, CH.done_day("%s_1" % npc)])
+	var low := 99
 	for kind in ["devoted", "greedy"]:
 		for npc in ARCS:
 			var s: Dictionary = sim.season(kind + ":" + npc)
 			print("rw16 pacing %s:%-8s reached %s  chapters %s" % [kind, npc, str(s.reached[npc]), _days(npc)])
 			for n in FR.friends():
 				var k2 := int(s.reached[n][4])
-				check(k2 < 0 or k2 >= 42, "%s:%s: %s not Kindred before day 42 (day %d)" % [kind, npc, n, k2])
+				check(k2 < 0 or k2 >= 44, "%s:%s: %s not Kindred before day 44 (a margin over 42) (day %d)" % [kind, npc, n, k2])
+				if k2 > 0:
+					low = mini(low, k2)
 			check(CH.finished(npc), "%s:%s: the arc is told in the season" % [kind, npc])
+			_no_story_days(npc, kind)
+	print("rw16 pacing: earliest Kindred of any devoted / greedy season: day %d" % low)
+
+## No chapter of npc's was told on a story day (the guard, as the season sim saw it).
+func _no_story_days(npc: String, kind: String) -> void:
+	for c in CH.chapters(npc):
+		if CH.is_done(str(c.id)):
+			var d := CH.done_day(str(c.id))
+			check(GameState.MS.event_on(d) == "" and (d < 83 or d > 84), "%s: %s not told on a town day or the season's end (day %d)" % [kind, c.id, d])
