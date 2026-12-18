@@ -803,8 +803,9 @@ func play(r: String, days: int, seed_i: int = 99) -> Dictionary:
 	rng.seed = seed_i
 	GameState.new_game()
 	GameState.market = {"seed": 20261217 + seed_i * 7919}
-	if favours_on:
-		# (the favours' dice read the run id: fixed per seed so a friendly season replays the same)
+	if favours_on or hartwells_on:
+		# (the favours' dice read the run id: fixed per seed so a friendly season replays the same; rw20: so do
+		# Hartwell's catalogues, estimates and bidders)
 		GameState.stats["run_id"] = "sim_%d" % seed_i
 	GameState.give_starter_stock()
 	hours = {"source": 0.0, "shift": 0.0, "workshop": 0.0}
