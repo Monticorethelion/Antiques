@@ -103,10 +103,13 @@ func _ready() -> void:
 	tw.tween_property(self, "position:x", position.x + 24.0, 0.28).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 
 ## The visit part's height: the pencilled note (if any) and the button.
+## rw14 UI: with a gift part above, a dashed rule and a little room keep the two apart.
 func _visit_h() -> float:
-	return BTN_H + 10.0 + _note_lines.size() * NOTE_LH
+	return BTN_H + 10.0 + _note_lines.size() * NOTE_LH + (GAP_GV if gift_txt != "" else 0.0)
 
 ## rw14: the gift part's height (above the visit part).
+const GAP_GV := 12.0
+
 func _gift_h() -> float:
 	return BTN_H + 10.0 + _gift_lines.size() * NOTE_LH if gift_txt != "" else 0.0
 
@@ -220,13 +223,18 @@ func _draw() -> void:
 		draw_polyline(PackedVector2Array([Vector2(x, fy - 8), Vector2(x + 6, fy - 1), Vector2(x + 17, fy - 16)]), fcol, 2.4, true)
 	elif kind == "tierup":
 		PA.draw_button(self, Vector2(x + 10, fy - 7), 9, true)
-	# rw14: what you know of their taste, over the gift button
+	# rw14: what you know of their taste, over the gift button (in the button's teal)
 	var gy := _text_h() + 16.0
 	for ln in _gift_lines:
-		draw_string(Palette.font_hand, Vector2(112, gy), str(ln), HORIZONTAL_ALIGNMENT_LEFT, W - 124.0, NOTE_FS, Color("#34527a"))
+		draw_string(Palette.font_hand, Vector2(112, gy), str(ln), HORIZONTAL_ALIGNMENT_LEFT, W - 124.0, NOTE_FS, Palette.TEAL.darkened(0.35))
 		gy += NOTE_LH
-	# rw13: what the hour brings, over the button
+	# rw13: what the hour brings, over the button (in the button's plum; below a dashed rule when the
+	# gift part is above, so neither note reads as the other button's)
 	var ny := _text_h() + _gift_h() + 16.0
+	if gift_txt != "" and visit_txt != "":
+		var ry := _text_h() + _gift_h() + 4.0
+		draw_dashed_line(Vector2(112, ry), Vector2(W - 16.0, ry), Color(PA.PENCIL, 0.55), 1.5, 7.0)
+		ny += GAP_GV
 	for ln in _note_lines:
-		draw_string(Palette.font_hand, Vector2(112, ny), str(ln), HORIZONTAL_ALIGNMENT_LEFT, W - 124.0, NOTE_FS, Color("#34527a"))
+		draw_string(Palette.font_hand, Vector2(112, ny), str(ln), HORIZONTAL_ALIGNMENT_LEFT, W - 124.0, NOTE_FS, Palette.PLUM.darkened(0.25) if gift_txt != "" else Color("#34527a"))
 		ny += NOTE_LH

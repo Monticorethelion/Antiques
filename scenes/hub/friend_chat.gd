@@ -257,7 +257,7 @@ func open_chat(npc: String) -> Dictionary:
 	var s = ChatSlip.make(c, float(a.slip))
 	if FR.can_visit(npc, _key):
 		s.visit_txt = "%s · 1 h" % FR.visit_text(npc)
-		s.visit_note = FR.visit_note(npc)
+		s.visit_note = FR.visit_note(npc) + (Visits.gift_note(npc) if not can_gift else "")
 	if can_gift:
 		var gi := GF.waiting_for(npc)
 		s.gift_txt = "Give it to %s" % FR.name_of(npc)

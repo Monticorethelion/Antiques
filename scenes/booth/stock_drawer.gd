@@ -185,7 +185,8 @@ func _make_tile(it: Dictionary) -> Control:
 	var art := BL.art(it, 76)
 	art.position = Vector2((TILE.x - 76) * 0.5, 14)
 	if faded:
-		art.modulate = Color(1, 1, 1, 0.55)
+		# rw14: a gift set aside stays clearly visible (it's the piece you chose); the rest fade back
+		art.modulate = Color(1, 1, 1, 0.85 if aside != "" else 0.55)
 	c.add_child(art)
 	var def: Dictionary = ItemDB.get_def(str(it.id))
 	var kv: Dictionary = BL.known_value(it)
@@ -217,12 +218,8 @@ func _make_tile(it: Dictionary) -> Control:
 		var pt := ("Tag %s" % Palette.money_str(ask)) if ask > 0 else ("≈ %s" % Palette.money_str(int(kv.value)))
 		c.draw_string(Palette.font_hand, Vector2(8, 138), pt, HORIZONTAL_ALIGNMENT_LEFT, TILE.x - 14, 19, Palette.MONEY.darkened(0.2) if ask > 0 else Palette.INK_SOFT)
 		if aside != "":
-			# a string tied round the parcel: two lines across the art and a little bow
-			var sc := Color(badge_col, 0.85)
-			c.draw_line(Vector2(TILE.x * 0.5, 26), Vector2(TILE.x * 0.5, 92), sc, 3.0)
-			c.draw_line(Vector2(18, 58), Vector2(TILE.x - 18, 58), sc, 3.0)
-			c.draw_arc(Vector2(TILE.x * 0.5 - 7, 52), 6, 0, TAU, 14, sc, 2.5, true)
-			c.draw_arc(Vector2(TILE.x * 0.5 + 7, 52), 6, 0, TAU, 14, sc, 2.5, true)
+			# a ribbon round the parcel: the card's edge in their colour (clear of the art)
+			Palette.draw_round_rect(c, r.grow(-4), 7, Color(0, 0, 0, 0), Color(badge_col, 0.9), 3.0)
 		if badge != "":
 			var bfs := 13 if aside != "" else 11
 			var bw := Palette.font_ui_black.get_string_size(badge, HORIZONTAL_ALIGNMENT_LEFT, -1, bfs).x + 14

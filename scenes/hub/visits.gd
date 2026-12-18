@@ -10,14 +10,31 @@ extends RefCounted
 ##     fr_eve_spot says which, for scenes set in two places), the warmth; the day then ends as usual
 ##     (rent, the next morning's events all unchanged; Dot's Sunday office sherry is only offered when the
 ##     till covers the rent, FR.evening_options).
-##   * Rework step 14: a piece set aside for the friend you visit is handed over at the end of the visit
-##     (scenes/hub/set_aside.gd present: their reaction, warmth via FR.add), day or evening.
+##   * Rework step 14: a piece set aside for the friend you visit can be handed over at the end of the
+##     visit (scenes/hub/set_aside.gd present(npc, true): asked first, "Give it now?", saying so if this
+##     week's gift is already given; their reaction, warmth via FR.add), day or evening. gift_note(npc)
+##     is the " · you'll bring her the ..." on the slip's visit note and the evening ledger's button. A
+##     visit also says where a past gift lives now (GF.remembered: once per gift).
 ##   const Visits := preload("res://scenes/hub/visits.gd")
 
 const FR := preload("res://autoload/friendship.gd")
 const SD := preload("res://scenes/hub/story_director.gd")
 const SCRIPT := "rw13_visits"
 const SetAside := preload("res://scenes/hub/set_aside.gd")
+const GF := preload("res://autoload/gifts.gd")
+
+## rw14: " · the Shell Cameo Pendant's waiting for her" for the visit's note ("" if nothing's set aside), and
+## a warning when this week's gift is already given.
+static func gift_note(npc: String, short := false) -> String:
+	var it := GF.waiting_for(npc)
+	if it.is_empty() or GF.friend_block(npc) != "":
+		return ""
+	if short:
+		return " · your gift for %s goes too" % SetAside._obj(npc)
+	var t := " · you can give %s the %s" % [SetAside._obj(npc), str(ItemDB.get_def(str(it.id)).get("name", "piece"))]
+	if GF.week_used(npc):
+		t += " (this week's gift is given)"
+	return t
 
 ## Why no evening visit tonight, at the hub's level: "" (you can), "over" (game over), "story" (a story
 ## scene has the evening: w12_eve), else FR.evening_block(): done / early / late / rent / none.
@@ -73,8 +90,9 @@ static func play_day(npc: String, scene_key: String) -> Dictionary:
 		return {}
 	await _play(v)
 	var r := FR.commit_visit(v)
-	# rw14: you brought something along
-	var g: Dictionary = await SetAside.present(npc)
+	await _remember(npc)
+	# rw14: you brought something along (asked first)
+	var g: Dictionary = await SetAside.present(npc, true)
 	GameState.advance_time(FR.VISIT_MINS)
 	var nm := FR.name_of(npc)
 	var msg := "An hour with %s. %s" % [nm, "You're a little closer." if int(r.get("points", 0)) > 0 else "Good company."]
@@ -106,9 +124,21 @@ static func play_evening(npc: String) -> Dictionary:
 	GameState.flags["fr_eve_spot"] = str(v.spot)
 	await _play(v)
 	var r := FR.commit_visit(v)
-	r["gift"] = await SetAside.present(npc)
+	await _remember(npc)
+	r["gift"] = await SetAside.present(npc, true)
 	r.merge(v)
 	return r
+
+## rw14: a past gift, where it lives now (once per gift, the oldest first).
+static func _remember(npc: String) -> void:
+	var m := GF.remembered(npc)
+	if m.is_empty():
+		return
+	GF.mark_remembered(npc, int(m.i))
+	VN.begin()
+	VN.show_char(npc, "smile", "center")
+	await VN.say("", str(m.text))
+	await VN.finish()
 
 static func _play(v: Dictionary) -> void:
 	if str(v.get("label", "")) != "":

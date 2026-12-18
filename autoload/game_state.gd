@@ -1393,6 +1393,9 @@ func accept_call() -> String:
 			return "You no longer have it"
 		if is_on_bench(str(it.uid)):
 			return "It's on the workshop bench"
+		if is_set_aside(it):
+			# rw14: a gift held back for a friend isn't for sale (put it back in stock first)
+			return "It's set aside for %s" % Palette.cast_name(str(it.get("aside", "")))
 		var nm := str(ItemDB.get_def(str(it.id)).get("name", "piece"))
 		ItemDB.record_price(str(it.id), int(c.price), "network")
 		it["sold_for"] = int(c.price)   # rw8: a Larkspur piece's holder remembers what they paid

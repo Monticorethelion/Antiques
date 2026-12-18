@@ -104,6 +104,9 @@ static func right(nb, root: Control) -> void:
 	sc.add_row(nb._section("About"))
 	for b in FR.bio(npc):
 		sc.add_row(_bullet(nb, str(b), Color("#3f3328"), Color(nb.PENCIL, 0.8)))
+	# rw14: what a story piece you gave them left behind (a lasting line, in teal ink)
+	for k in GF.keeps_lines(npc):
+		sc.add_row(_bullet(nb, str(k), Palette.TEAL.darkened(0.3), Palette.TEAL))
 	if FR.bio_more(npc) > 0:
 		var ml := Control.new()
 		ml.custom_minimum_size = Vector2(470, 34)
@@ -151,7 +154,7 @@ static func _gifts(nb, sc, npc: String, t: int) -> void:
 	var lines: Array = []
 	for i in range(given.size() - 1, -1, -1):
 		var g: Dictionary = given[i]
-		var txt := GF.gift_line(g).replace("they'd", SetAside.pronoun(npc) + "'d")
+		var txt := GF.gift_line(g, npc)
 		if bool(g.get("repeat", false)):
 			txt += " (another one)"
 		lines.append(txt)
@@ -161,10 +164,13 @@ static func _gifts(nb, sc, npc: String, t: int) -> void:
 		sc.add_row(nb._wrap_hand("(and %d more before that)" % (lines.size() - 6), 450, 21, nb.PENCIL))
 	for dl in GF.known_dislikes(npc):
 		sc.add_row(_bullet(nb, "Not for %s: %s" % [SetAside._obj(npc), str(dl)], Color("#7a4a3a"), Palette.DANGER))
+	var fond := GF.known_fond(npc)
+	if not fond.is_empty():
+		sc.add_row(_bullet(nb, "Seemed pleased with: %s" % ", ".join(fond).to_lower(), Color("#34527a"), nb.BLUE_PEN))
 	if waiting.is_empty() and given.is_empty():
 		sc.add_row(nb._wrap_hand("(nothing yet. Tap a piece in your booth and \"Set aside…\" to keep it back for %s.)" % SetAside._obj(npc), 450, 21, nb.PENCIL))
 	elif t >= 0:
-		sc.add_row(nb._wrap_hand("(one gift a week counts; a thing %s loves counts most)" % SetAside.pronoun(npc), 450, 21, nb.PENCIL))
+		sc.add_row(nb._wrap_hand("(one gift a week counts; the very thing %s loves counts most, and a fine one more)" % SetAside.pronoun(npc), 450, 21, nb.PENCIL))
 
 static func _top(nb, npc: String, met: bool, t: int) -> Control:
 	var top := Control.new()

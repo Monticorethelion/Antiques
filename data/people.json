@@ -230,7 +230,17 @@
       "clocks_tech",
       "tools_signs"
      ],
-     "gift": "Now that measures honestly. It's going by the till, where I can't lose it. That's where I lost the last four."
+     "gift": "Now that measures honestly. It's going by the till, where I can't lose it. That's where I lost the last four.",
+     "short": "things that measure honestly",
+     "items": [
+      "ridgeway_spirit_level",
+      "pocket_watch"
+     ],
+     "subs": [
+      "level",
+      "watch"
+     ],
+     "near": "You remembered I like a good tool. This isn't one, quite. But I can see what you were thinking, and I'll allow it."
     },
     {
      "id": "dot_ledgers",
@@ -240,7 +250,9 @@
      "cats": [
       "books_paper"
      ],
-     "gift": "Somebody's sums. Oh, look, they carried a one wrong. I'll be up all night with this, {name}. Thank you."
+     "gift": "Somebody's sums. Oh, look, they carried a one wrong. I'll be up all night with this, {name}. Thank you.",
+     "short": "old ledgers and receipt books",
+     "near": "Not a ledger, {name}. But it's paper with a past, and you were thinking of me. I'll read it with my tea."
     },
     {
      "id": "dot_cups",
@@ -251,11 +263,16 @@
       "glass_ceramics",
       "kitchenware"
      ],
-     "gift": "A cup. With a saucer. Somebody raised you properly, {name}.",
-     "items": [
-      "hollis_bluebird_teacup",
-      "hollis_bluebird_saucer"
-     ]
+     "gift": "Proper china for proper tea. Not a mug in sight. Somebody raised you properly, {name}.",
+     "short": "a proper cup and saucer",
+     "makers": [
+      "Hollis & Wren Potteries"
+     ],
+     "subs": [
+      "teacup",
+      "saucer"
+     ],
+     "near": "Not a cup and saucer. But it's from the right cupboard, and I noticed you thought of my tea."
     },
     {
      "id": "dot_specs",
@@ -265,10 +282,9 @@
      "cats": [
       "trinkets"
      ],
-     "makers": [
-      "Pellham Optical"
-     ],
-     "gift": "I'll try them on, say no, and keep them in the drawer anyway. That's the highest honour I give."
+     "gift": "I'll try them on, say no, and keep them in the drawer anyway. That's the highest honour I give.",
+     "short": "old spectacles",
+     "near": "Not spectacles. But it'll sit nicely in the drawer with the ones I've said no to. That's a compliment."
     }
    ],
    "mentions": [
@@ -384,7 +400,8 @@
       ],
       "tier": 2,
       "like": "dot_cups",
-      "line": "Bluebird. Ros drank out of one of these every morning and complained about the handle every morning. I'll drink out of it. I'll complain about the handle."
+      "line": "Bluebird. Ros drank out of one of these every morning and complained about the handle every morning. I'll drink out of it. I'll complain about the handle.",
+      "keeps": "Drinks her tea from the Bluebird cup you gave her. Complains about the handle every morning."
      }
     ],
     "liked": [
@@ -408,7 +425,11 @@
       "items": [
        "souvenir_mug"
       ],
-      "line": "A mug. You've heard my views on mugs. It'll hold paperclips beautifully."
+      "line": "A mug. You've heard my views on mugs. It'll hold paperclips beautifully.",
+      "short": "mugs",
+      "subs": [
+       "mug"
+      ]
      },
      {
       "id": "dot_toys",
@@ -416,13 +437,18 @@
       "cats": [
        "toys"
       ],
-      "line": "And what would I do with this? Wind it up and let it run the till? ...Don't answer that."
+      "line": "And what would I do with this? Wind it up and let it run the till? ...Don't answer that.",
+      "short": "toys"
      }
     ],
     "copy": "It's a copy, {name}. A decent one. I'll keep it anyway, and I'll know.",
     "again": "Another one? I've still got the last one. It's on the shelf, being looked at.",
     "week": "Twice in one week? You'll spoil me, and then where will we be. Keep the next one for your booth.",
-    "set": "This goes with the one you brought me before. Now they've got each other. That's more than most of us get."
+    "set": "This goes with the one you brought me before. Now they've got each other. That's more than most of us get.",
+    "shown": [
+     "Dot nods at the till: the {item} you gave her sits beside it, where she can see it and pretend she can't.",
+     "Dot mentions the {item} you gave her. It's on the office shelf, being looked at."
+    ]
    }
   },
   "benny": {
@@ -586,7 +612,13 @@
      "makers": [
       "Whirligig Works"
      ],
-     "gift": "No way. Okay, I'm filming this. Wind it up. Wind it up! ...I'm not selling it. Don't look at me like that."
+     "gift": "No way. Okay, I'm filming this. Wind it up. Wind it up! ...I'm not selling it. Don't look at me like that.",
+     "short": "wind-up tin toys",
+     "subs": [
+      "tin toy",
+      "wind-up toy"
+     ],
+     "near": "Not a wind-up! But it's a toy, and toys film great. Thirty views at least. Thank you!"
     },
     {
      "id": "benny_knobs",
@@ -596,7 +628,9 @@
      "cats": [
       "tools_signs"
      ],
-     "gift": "Proper old hardware! You listened. Nobody listens to me about hardware. I'm keeping it. I'm keeping it forever."
+     "gift": "Proper old hardware! You listened. Nobody listens to me about hardware. I'm keeping it. I'm keeping it forever.",
+     "short": "old doorknobs",
+     "near": "Not a doorknob. But it's hardware-adjacent, and the doorknob people will respect that. Thank you!"
     },
     {
      "id": "benny_jackets",
@@ -606,7 +640,12 @@
      "cats": [
       "clothing"
      ],
-     "gift": "This is going on right now. Indoors. Over the bomber. Layers are a lifestyle, {name}."
+     "gift": "This is going on right now. Indoors. Over the bomber. Layers are a lifestyle, {name}.",
+     "short": "vintage jackets",
+     "subs": [
+      "workwear"
+     ],
+     "near": "Not a jacket, but it's vintage, and vintage is my whole look. I'll make it work. I'll make it content."
     },
     {
      "id": "benny_radio",
@@ -619,7 +658,12 @@
      "makers": [
       "Brightwater Radio Co."
      ],
-     "gift": "Look at the dial on this. Nobody makes dials any more, it's all screens. This goes on my shelf, not in my listings."
+     "gift": "Look at the dial on this. Nobody makes dials any more, it's all screens. This goes on my shelf, not in my listings.",
+     "short": "old radios",
+     "subs": [
+      "radio"
+     ],
+     "near": "Not a radio. But it's got that old-electronics feel. I'm going to take it apart. I mean, admire it."
     }
    ],
    "mentions": [
@@ -721,7 +765,8 @@
       ],
       "tier": 3,
       "like": "benny_radio",
-      "line": "Brightwater. Grandad had this exact dial on his bench. ...Give me a minute. No, I'm fine. It's the dust."
+      "line": "Brightwater. Grandad had this exact dial on his bench. ...Give me a minute. No, I'm fine. It's the dust.",
+      "keeps": "Keeps the Brightwater radio you gave him on his shelf, not in his listings."
      }
     ],
     "liked": [
@@ -745,7 +790,8 @@
       "cats": [
        "furniture"
       ],
-      "line": "Oh. It's a whole piece of furniture. My flat's over the laundromat, {name}. It's the size of this. I'll make it work. Somehow."
+      "line": "Oh. It's a whole piece of furniture. My flat's over the laundromat, {name}. It's the size of this. I'll make it work. Somehow.",
+      "short": "big furniture"
      },
      {
       "id": "benny_kitchen",
@@ -753,12 +799,17 @@
       "cats": [
        "kitchenware"
       ],
-      "line": "For cooking? I eat cereal over the sink, {name}. But okay. Okay. I'll learn. Maybe."
+      "line": "For cooking? I eat cereal over the sink, {name}. But okay. Okay. I'll learn. Maybe.",
+      "short": "kitchen things"
      }
     ],
     "again": "You got me another one? Now it's a collection. Now I have a collection. Oh no.",
     "week": "Again? Two gifts in a week is a lot of love. Save the next one for a buyer.",
-    "set": "It matches the other one! That's a set now. Sets sell for... no. Not selling. It's a set."
+    "set": "It matches the other one! That's a set now. Sets sell for... no. Not selling. It's a set.",
+    "shown": [
+     "Benny shows you a video. The {item} you gave him is in it, front and centre, on his one shelf.",
+     "Benny says he looked up the {item} you gave him. He's pretending he knew all along."
+    ]
    }
   },
   "ike": {
@@ -917,7 +968,15 @@
      "makers": [
       "Ridgeway Tool Co."
      ],
-     "gift": "Worn handle. Somebody used this right. ...Good. Thanks."
+     "gift": "Somebody used this right. You can tell from the wear. ...Good. Thanks.",
+     "short": "old hand tools",
+     "subs": [
+      "hand drill",
+      "hand plane",
+      "level",
+      "knife"
+     ],
+     "near": "Not a hand tool. But it's honest work. Thanks."
     },
     {
      "id": "ike_enamel",
@@ -931,10 +990,12 @@
       "Meadowlark Enamelware",
       "Bluefield Enamelware"
      ],
-     "gift": "Enamel. Chipped in the right places. Coffee tastes better out of this. Don't argue.",
+     "gift": "Enamel. Chipped in the right places. Good, honest kitchen stuff. ...Thanks.",
      "items": [
       "enamel_coffee_pot"
-     ]
+     ],
+     "short": "enamelware",
+     "near": "Not enamel. But it's kitchen, and kitchen's good. Thanks."
     },
     {
      "id": "ike_cookbooks",
@@ -945,7 +1006,9 @@
       "books_paper",
       "kitchenware"
      ],
-     "gift": "Somebody read this. You can tell. ...I'll read it tonight. All of it."
+     "gift": "Somebody read this. You can tell. ...I'll read it tonight. All of it.",
+     "short": "old cookbooks with notes in",
+     "near": "Not a cookbook. But somebody used it, and that's the part I like. Thanks."
     },
     {
      "id": "ike_galley",
@@ -956,7 +1019,13 @@
       "clocks_tech",
       "trinkets"
      ],
-     "gift": "Brass. Needs polishing. Good. Gives me something to do with my hands."
+     "gift": "Needs polishing. Good. Gives me something to do with my hands.",
+     "short": "ship's brass and galley things",
+     "words": [
+      "Brass",
+      "Copper"
+     ],
+     "near": "Not ship's brass. But it'd sit fine on a galley shelf. Thanks."
     }
    ],
    "mentions": [
@@ -1054,7 +1123,8 @@
       ],
       "tier": 1,
       "like": "ike_enamel",
-      "line": "Blue speckle. Had one just like it, years back. Made a lot of coffee for a lot of people out of one of these. ...Kettle's on. Sit."
+      "line": "Blue speckle. Had one just like it, years back. Made a lot of coffee for a lot of people out of one of these. ...Kettle's on. Sit.",
+      "keeps": "Makes the coffee in the blue enamel pot you gave him. The kettle's always on."
      }
     ],
     "liked": [
@@ -1078,7 +1148,8 @@
       "cats": [
        "jewelry"
       ],
-      "line": "Where'm I going to wear that? The till? ...Thanks. Linda'll like it."
+      "line": "Where'm I going to wear that? The till? ...Thanks. Linda'll like it.",
+      "short": "jewelry"
      },
      {
       "id": "ike_fancy",
@@ -1086,12 +1157,17 @@
       "cats": [
        "glass_ceramics"
       ],
-      "line": "Too fine for these hands. I'll break it by Tuesday. Thanks, though. Really."
+      "line": "Too fine for these hands. I'll break it by Tuesday. Thanks, though. Really.",
+      "short": "fine glass and china"
      }
     ],
     "again": "Another one. Got the last one on the shelf. They can keep each other company.",
     "week": "Twice this week? Save it. Sell it. Pay your rent. ...Thanks, though.",
-    "set": "Goes with the other one. Good. Things ought to be with their own."
+    "set": "Goes with the other one. Good. Things ought to be with their own.",
+    "shown": [
+     "Ike tips his head at the counter: the {item} you gave him sits behind it, where Linda can't price it.",
+     "Ike mentions the {item} you gave him. It's out back, where the cat sleeps. Not his cat."
+    ]
    }
   },
   "june": {
@@ -1247,7 +1323,12 @@
      "cats": [
       "jewelry"
      ],
-     "gift": "A brooch. Turn it over, young person. ...The pin is honest. So are you. Thank you."
+     "gift": "A brooch. Turn it over, young person. ...The pin is honest. So are you. Thank you.",
+     "short": "brooches",
+     "subs": [
+      "brooch"
+     ],
+     "near": "Not a brooch, young person, but it's jewellery with manners. I'll wear it on a Tuesday."
     },
     {
      "id": "june_dovetails",
@@ -1260,7 +1341,9 @@
      "makers": [
       "Pemberton Cabinetmakers"
      ],
-     "gift": "Hand-cut. Look at those tails. Someone took their time, and so did you. I'm touched, dear."
+     "gift": "Hand-cut. Look at those tails. Someone took their time, and so did you. I'm touched, dear.",
+     "short": "good joinery",
+     "near": "No dovetails, dear, but it's honestly made. I'll look at it properly when the shop's quiet."
     },
     {
      "id": "june_bluebird",
@@ -1273,7 +1356,9 @@
      "makers": [
       "Hollis & Wren Potteries"
      ],
-     "gift": "Hollis and Wren. The bluebird faces left, as it should. You've been listening, haven't you."
+     "gift": "Hollis and Wren. The bluebird faces left, as it should. You've been listening, haven't you.",
+     "short": "Hollis & Wren china",
+     "near": "Not Hollis and Wren, dear. But it's from the right cupboard, and you were thinking of me."
     },
     {
      "id": "june_odette",
@@ -1283,7 +1368,8 @@
      "makers": [
       "Maison Odette"
      ],
-     "gift": "Odette. Oh, you terrible person. Now I'll have to wear something that deserves it."
+     "gift": "Odette. Oh, you terrible person. Now I'll have to dress up to deserve it.",
+     "short": "Maison Odette"
     }
    ],
    "mentions": [
@@ -1381,7 +1467,8 @@
       ],
       "tier": 2,
       "like": "june_bluebird",
-      "line": "A Bluebird cup. My mother's had a chip just here. This one doesn't. ...I'll drink from it on birthdays, dear. Hers and mine."
+      "line": "A Bluebird cup. My mother's had a chip just here. This one doesn't. ...I'll drink from it on birthdays, dear. Hers and mine.",
+      "keeps": "Drinks from the Bluebird cup you gave her on birthdays. Hers and her mother's."
      }
     ],
     "liked": [
@@ -1405,7 +1492,8 @@
       "makers": [
        "Gift-shop stock"
       ],
-      "line": "Gift-shop stock, dear. A shrug in porcelain. ...But you meant it kindly, and it can live in the office."
+      "line": "Gift-shop stock, dear. A shrug in porcelain. ...But you meant it kindly, and it can live in the office.",
+      "short": "gift-shop stock"
      },
      {
       "id": "june_toys",
@@ -1413,13 +1501,18 @@
       "cats": [
        "toys"
       ],
-      "line": "A toy. I was never a child, dear. I was born at sixty, with a loupe. ...Biscuit may enjoy it."
+      "line": "A toy. I was never a child, dear. I was born at sixty, with a loupe. ...Biscuit may enjoy it.",
+      "short": "toys"
      }
     ],
     "copy": "It's a copy, young person. A good one. You knew? Then you'll know I'm keeping it for the thought.",
     "again": "Another of these. I have one already, dear. Now I have two, and a story about you.",
     "week": "Twice in one week? You'll be ticketing at a loss. Keep the next one for your shelves.",
-    "set": "It goes with the one you brought before. A pair is a story, dear. One is just an object."
+    "set": "It goes with the one you brought before. A pair is a story, dear. One is just an object.",
+    "shown": [
+     "June mentions the {item} you gave her. It's in her window at Albright's, without a ticket. People ask.",
+     "June mentions the {item} you gave her. It's in the back room, with the things she's fond of the givers of."
+    ]
    }
   },
   "marisol": {
@@ -1637,7 +1730,9 @@
       "books_paper",
       "kitchenware"
      ],
-     "gift": "Somebody used this, hon. You can tell. Look at that, a thumbprint. I love it."
+     "gift": "Somebody used this, hon. You can tell. Look at that, a thumbprint. I love it.",
+     "short": "handwritten recipe cards",
+     "near": "Not a recipe card, hon, but somebody used this and loved it. That's what I like."
     },
     {
      "id": "marisol_linens",
@@ -1652,7 +1747,13 @@
       "Larkspur Falls quilting circle",
       "Fairhaven Linen Co."
      ],
-     "gift": "Someone sat by a window all winter for this. Hon. I'm going to cry on it, and then I'm going to wash it."
+     "gift": "Someone sat by a window all winter for this. Hon. I'm going to cry on it, and then I'm going to wash it.",
+     "short": "hand-stitched linens",
+     "subs": [
+      "linens",
+      "needlework"
+     ],
+     "near": "Not stitched by hand, hon, but it's lived a life. I'll find out whose."
     },
     {
      "id": "marisol_photos",
@@ -1663,10 +1764,12 @@
       "books_paper",
       "art"
      ],
-     "makers": [
-      "Riverbend Photo-Card Co."
+     "gift": "Look at them. Somebody's somebody. I'll find out who, hon. I always do.",
+     "short": "old family photos",
+     "subs": [
+      "portrait"
      ],
-     "gift": "Look at them. Somebody's somebody. I'll find out who, hon. I always do."
+     "near": "Not a family photo, hon, but there's a story in it. I'll find it."
     },
     {
      "id": "marisol_abuela",
@@ -1678,7 +1781,14 @@
       "glass_ceramics"
      ],
      "flag": "beat_ch1_end",
-     "gift": "Abuela would have put this in the cupboard 'for when it's needed'. So that's where it's going."
+     "gift": "Abuela would have put this in the cupboard 'for when it's needed'. So that's where it's going.",
+     "short": "things her abuela would keep",
+     "items": [
+      "hurricane_lamp",
+      "cast_iron_skillet",
+      "copper_jelly_mould"
+     ],
+     "near": "Abuela would have found a use for this. Eventually. I'll keep it, hon, for when it's needed."
     }
    ],
    "mentions": [
@@ -1801,11 +1911,12 @@
       ],
       "tier": 1,
       "like": "marisol_linens",
-      "line": "The quilting circle. Look at the corner, hon: every square's signed. I know half these names. I've cleared some of their houses."
+      "line": "The quilting circle. Look at the corner, hon: every square's signed. I know half these names. I've cleared some of their houses.",
+      "keeps": "The quilting-circle quilt you gave her is on her bed. She knows half the names on it."
      }
     ],
     "liked": [
-     "Oh, hon. That's lovely. That's going right on the kitchen shelf.",
+     "Oh, hon. That's lovely. That's going right where I'll see it every morning.",
      "You picked this for me? I'm showing everyone at the next sale.",
      "This has a story. I don't know it yet. I'll find it."
     ],
@@ -1825,7 +1936,8 @@
       "cats": [
        "clocks_tech"
       ],
-      "line": "A clock! Hon, every house I clear has one that doesn't work. Now I have one that does. I think."
+      "line": "A clock! Hon, every house I clear has one that doesn't work. Now I have one that does. I think.",
+      "short": "clocks and gadgets"
      },
      {
       "id": "marisol_furniture",
@@ -1833,12 +1945,17 @@
       "cats": [
        "furniture"
       ],
-      "line": "Hon. I spend all week carrying other people's furniture. ...It's beautiful. Help me get it to the van."
+      "line": "Hon. I spend all week carrying other people's furniture. ...It's beautiful. Help me get it to the van.",
+      "short": "big furniture"
      }
     ],
     "again": "Another one! Now I've got two, hon. I'll put them side by side.",
     "week": "Twice in one week, hon? Keep the next one for your shelves. Rent's real.",
-    "set": "Hon, it goes with the one you gave me! They've found each other."
+    "set": "Hon, it goes with the one you gave me! They've found each other.",
+    "shown": [
+     "Marisol tells you the {item} you gave her has pride of place at home. She tells everyone where it came from.",
+     "Marisol says the {item} you gave her is by her door, so she sees it on her way out."
+    ]
    }
   },
   "gus": {
@@ -2052,7 +2169,14 @@
      "cats": [
       "tools_signs"
      ],
-     "gift": "Now that's a sign that hollers! Going right on the truck. Sold, to the finest friend in the county!"
+     "gift": "Now that's a sign that hollers! Going right on the truck. Sold, to the finest friend in the county!",
+     "short": "loud old signs",
+     "subs": [
+      "advertising sign",
+      "enamel sign",
+      "trade sign"
+     ],
+     "near": "Not a sign, partner, but it's got a little holler in it. Thank you kindly."
     },
     {
      "id": "gus_records",
@@ -2070,7 +2194,12 @@
      "items": [
       "jazz_records",
       "record_player"
-     ]
+     ],
+     "short": "records and music gear",
+     "subs": [
+      "music"
+     ],
+     "near": "Not records, partner. But it's from the right decade for 'em. I'll play something loud near it."
     },
     {
      "id": "gus_western",
@@ -2081,7 +2210,12 @@
       "jewelry",
       "clothing"
      ],
-     "gift": "Well, look at that. That's got some miles on it. Good miles. Thank you, partner."
+     "gift": "Well, look at that. That's got some miles on it. Good miles. Thank you, partner.",
+     "short": "Western things",
+     "subs": [
+      "boots"
+     ],
+     "near": "Not Western, partner, but it's got a bit of dust on it, and I like dust."
     },
     {
      "id": "gus_trunks",
@@ -2094,7 +2228,13 @@
      "makers": [
       "Tillman Trunk & Bag"
      ],
-     "gift": "A trunk! Somebody was going somewhere. Now it's going somewhere with me."
+     "gift": "Somebody was going somewhere with this. Now it's going somewhere with me.",
+     "short": "old trunks and travel cases",
+     "subs": [
+      "trunk",
+      "bag"
+     ],
+     "near": "Not a trunk, partner, but it's sturdy enough to travel. I'll take it places."
     }
    ],
    "mentions": [
@@ -2195,7 +2335,8 @@
       ],
       "tier": 2,
       "like": "gus_western",
-      "line": "Tooled boots. Look at the stitching on the shaft. Daddy had a pair just like 'em. I'll wear 'em to the next sale and stand up straighter."
+      "line": "Tooled boots. Look at the stitching on the shaft. Daddy had a pair just like 'em. I'll wear 'em to the next sale and stand up straighter.",
+      "keeps": "Wears the tooled boots you gave him to every sale. Stands up straighter in them."
      }
     ],
     "liked": [
@@ -2219,7 +2360,8 @@
       "cats": [
        "art"
       ],
-      "line": "A picture! I'd only hang my hat on it, partner. ...Which, now I think about it, is a compliment."
+      "line": "A picture! I'd only hang my hat on it, partner. ...Which, now I think about it, is a compliment.",
+      "short": "fine art"
      },
      {
       "id": "gus_dainty",
@@ -2227,12 +2369,17 @@
       "cats": [
        "glass_ceramics"
       ],
-      "line": "Dainty! Hands like mine, that's a hazard. I'll keep it up high where I can't reach it."
+      "line": "Dainty! Hands like mine, that's a hazard. I'll keep it up high where I can't reach it.",
+      "short": "dainty china"
      }
     ],
     "again": "Another one? Well, now I've got a pair. A pair beats one. Ask anyone.",
     "week": "Again this week? Save it for your booth, partner. Gus is spoiled enough.",
-    "set": "Goes with the one you gave me before! Now that's a lot. A lot of two."
+    "set": "Goes with the one you gave me before! Now that's a lot. A lot of two.",
+    "shown": [
+     "Gus says the {item} you gave him has pride of place in the auction office. He points at it during sales.",
+     "Gus mentions the {item} you gave him. It's up on a high shelf in the office, safe from his elbows."
+    ]
    }
   },
   "vivian": {
@@ -2411,7 +2558,12 @@
      "cats": [
       "jewelry"
      ],
-     "gift": "Pearls. Hold on. *A small, unladylike bite.* ...Gritty. Real. Darling, you may live."
+     "gift": "Pearls. Hold on. *A small, unladylike bite.* ...Gritty. Real. Darling, you may live.",
+     "short": "pearls",
+     "words": [
+      "Pearl"
+     ],
+     "near": "Not pearls, darling. But it's jewellery, and I'm not made of stone."
     },
     {
      "id": "vivian_art",
@@ -2421,7 +2573,13 @@
      "cats": [
       "art"
      ],
-     "gift": "A good frame. Never mind the painting, darling. The painting is a guest."
+     "gift": "A good frame. Never mind the painting, darling. The painting is a guest.",
+     "short": "small paintings in good frames",
+     "subs": [
+      "oil painting",
+      "portrait"
+     ],
+     "near": "Not a painting, darling, but it's art-adjacent. I'll allow it."
     },
     {
      "id": "vivian_agnes",
@@ -2439,7 +2597,8 @@
       "beat_w9_vivian_truce",
       "beat_rw9_sketchbook_dot"
      ],
-     "gift": "I don't know what to say. I always know what to say."
+     "gift": "I don't know what to say. I always know what to say.",
+     "short": "anything of Agnes Thorne's"
     },
     {
      "id": "vivian_glass",
@@ -2452,7 +2611,9 @@
      "makers": [
       "Sorrel Glassworks"
      ],
-     "gift": "Glass. Good glass. It's going in my window, and I'll pretend I found it."
+     "gift": "Glass. Good glass. It's going in my window, and I'll pretend I found it.",
+     "short": "Sorrel glass",
+     "near": "Not Sorrel, darling. But you were thinking along the right shelf."
     }
    ],
    "mentions": [
@@ -2571,7 +2732,8 @@
       ],
       "tier": 3,
       "like": "vivian_glass",
-      "line": "Sorrel. Mother had one exactly like it, on the second shelf. ...I'm not going to cry in front of you, darling. Turn around."
+      "line": "Sorrel. Mother had one exactly like it, on the second shelf. ...I'm not going to cry in front of you, darling. Turn around.",
+      "keeps": "The Sorrel dish you gave her sits on her second shelf, where her mother kept hers."
      }
     ],
     "liked": [
@@ -2595,7 +2757,8 @@
       "cats": [
        "kitchenware"
       ],
-      "line": "Darling. A kitchen thing. I have a kettle and a man who comes Tuesdays. ...Thank you, though."
+      "line": "Darling. A kitchen thing. I have a kettle and a man who comes Tuesdays. ...Thank you, though.",
+      "short": "kitchen things"
      },
      {
       "id": "vivian_giftshop",
@@ -2603,16 +2766,21 @@
       "makers": [
        "Gift-shop stock"
       ],
-      "line": "Gift-shop stock. Bless. It's going in my office, face to the wall, with love."
+      "line": "Gift-shop stock. Bless. It's going in my office, face to the wall, with love.",
+      "short": "gift-shop stock"
      }
     ],
     "copy": "A copy, darling. A good one. You knew? Then it's a joke, and I do like a joke.",
     "again": "Another one? I have the last one. I'll start a shelf. Don't let it go to your head.",
     "week": "Twice in a week, darling? People will talk. Keep the next one for your customers.",
-    "set": "It goes with the other one. You've been plotting. I approve."
+    "set": "It goes with the other one. You've been plotting. I approve.",
+    "shown": [
+     "Vivian mentions the {item} you gave her. It's in Pellerin's window. She tells people she found it.",
+     "Vivian mentions the {item} you gave her. It's in her office. Facing the room, she adds, not the wall."
+    ]
    }
   }
  },
  "_doc13": "Rework step 13: where they are and visits (autoload/friendship.gd). spots: key -> {venue: the Router scene key you meet them at ('' = somewhere you can't drop in), place (People page), short (map / week card), doing (who's around), visit: true when they've time to sit (a visit costs an hour), offer: their line when you tap to sit, lately (People page)}. week: weekday -> [morning spot, afternoon spot] (mornings until 1 PM). follows + follow_spot: on any day that venue is open (its own days and story days) they're at that spot all day. town_spot: their spot all day on a town day (Window Walk, Founders' Day). away_spot: Dot's spot while a story scene or your evening has her away from the Nest. evening: [{days, spot, place, short, label (the button), lately (People page), bg (VN background; '_eve' = dusk tint), flag, rent (only offered once the till covers tonight's rent), away (Dot's ledger: why the booth shut)}]: their evening spot on those nights (one evening visit a day: you set off between four and six, so it costs the after-work rush; it ends the day). visits / evenings: VN labels in data/story/rw13_visits.vn by tier (and story flag, and spot: only played there); visit_quiet / eve_quiet: one-line visits once those are seen (a string, or {t, spot}: only said there). visit_pts / eve_pts: warmth for the week's first two visits (half for the next two, nothing after; day and evening visits share the count). perk: {txt}: the friend's small turn after a day visit (FR.perk_today / perk_next; the venue it touches reads it).",
- "_doc14": "Rework step 14 (autoload/gifts.gd): each like's 'gift' is what they say when you give them a piece it matches (loved); 'items' names pieces that match it outright. 'gift' per friend: hello (the chat slip when you bring them something), fond (categories they like without a hint), special ({items, tier, like, line}: a piece tied to their story, from the tier that like is told at), liked / neutral / kind (reaction pools), dislikes ({id, text for the People page, cats / makers / items, line}), copy (a dealer's eye spots a reproduction), again (a repeat), week (a second gift in one week), set (a piece that goes with a set piece you gave them before)."
+ "_doc14": "Rework step 14 (autoload/gifts.gd). Each like: 'short' (a few words for the picker and notes), the pieces that ARE the thing ('items' ids, 'makers', 'sets', 'subs' item subcategories, 'words' in the item's name): loved, and the like's own 'gift' line, which must be true of every one of them; and 'cats', the broad field it lives in: liked, with the like's 'near' line (a near miss that names the like, never the object). Write a new 'items'/'subs' entry only where the 'gift' line describes it. 'gift' per friend: hello (the chat slip when you bring them something), fond (categories they like without a hint: liked, the pool's words, and remembered on their page), special ({items, tier, like, line, keeps}: a piece tied to their story, from the tier that like is told at; 'keeps' is the lasting About line it leaves), liked / neutral / kind (reaction pools: never describe the object), dislikes ({id, short, text for the People page, cats / makers / items / subs, line}: checked before any like but a precise one), copy (a dealer's eye spots a reproduction), again (a repeat), week (a second gift in one week), set (a piece that goes with a set piece you gave them before), shown ([loved, other]: a later visit mentions a past gift, {item} = its name). vivian_agnes can't be met by a gift today: every Agnes / Larkspur piece is the hunt's or a keepsake (it stays for a future non-Larkspur Agnes piece)."
 }

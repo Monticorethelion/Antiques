@@ -238,7 +238,7 @@ func _visit_btn(o: Dictionary, n: int) -> Control:
 			b.draw_string(Palette.font_ui_black, Vector2(76, y), str(ln), HORIZONTAL_ALIGNMENT_LEFT, tw, fs, Palette.PAPER_LIGHT)
 			y += 21.0
 		HubGlyphs.draw(b, "moon", Vector2(87, r.end.y - 15), 24, Palette.BRASS_LIGHT)
-		var foot := "ends the day · " + FR.visit_note(npc, true)
+		var foot := "ends the day · " + FR.visit_note(npc, true) + Visits.gift_note(npc, true)
 		b.draw_string(Palette.font_hand, Vector2(100, r.end.y - 8), foot, HORIZONTAL_ALIGNMENT_LEFT, w - 108.0, 18, Palette.BRASS_LIGHT))
 	b.button_down.connect(func(): b.queue_redraw())
 	b.button_up.connect(func(): b.queue_redraw())

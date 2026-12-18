@@ -9,9 +9,11 @@ extends PModal
 ##       gift costs a sale) and how many are set aside (MAX_ASIDE).
 ##   SetAside.idea(inst)                    a gift idea when you bring home a piece a friend you know
 ##       would love (once a day): a toast, tap it to set the piece aside for them.
-##   SetAside.present(npc) -> result        hands npc the piece waiting for them (GF.give) and plays their
-##       reaction over the scene (VN inline): you hand it over, their line, the week's note, "You knew
-##       she'd love it." / what you learned, then a toast with the warmth.
+##   SetAside.present(npc, ask) -> result   hands npc the piece waiting for them (GF.give) and plays their
+##       reaction over the scene (VN inline) with the piece pinned beside them on a card: (a visit asks
+##       first, "Give it now?"), you hand it over (a box, tissue, the van or the Gazette, by what it is),
+##       their line, the week's note, "You knew she'd love it." / what you learned / a dislike / a lasting
+##       line a story piece leaves, then a toast with the warmth.
 
 const GF := preload("res://autoload/gifts.gd")
 const FR := preload("res://autoload/friendship.gd")
@@ -44,7 +46,7 @@ func _build() -> void:
 	var nm := str(ItemDB.get_def(str(inst.get("id", ""))).get("name", "piece"))
 	body.add_child(heading("Set it aside for…"))
 	var kv: Dictionary = BL.known_value(inst)
-	var sub := "%s · would fetch about %s at the booth. A gift costs you the sale; taste counts more than price." % [nm, Palette.money_str(int(kv.get("value", 0)))]
+	var sub := "%s · would fetch about %s at the booth. A gift costs you the sale: the thing they love counts most, a fine one more." % [nm, Palette.money_str(int(kv.get("value", 0)))]
 	var sl := Palette.label(sub, Palette.font_body, 18, Palette.INK_SOFT)
 	sl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	sl.custom_minimum_size.x = 812
@@ -101,7 +103,7 @@ func _cell(npc: String) -> Control:
 		var nw := Palette.font_ui_black.get_string_size(FR.name_of(npc), HORIZONTAL_ALIGNMENT_LEFT, -1, 20).x
 		c.draw_string(Palette.font_hand, Vector2(x + nw + 10, 28), tn, HORIZONTAL_ALIGNMENT_LEFT, CELL.x - x - nw - 20, 20, PA.THREAD)
 		var y := 52.0
-		var ncol := Color("#34527a") if bool(f.sure) else (Palette.DANGER if bool(f.dislike) else Palette.INK_SOFT)
+		var ncol := Color("#34527a") if bool(f.sure) else (Palette.DANGER if bool(f.dislike) else (Color("#4f6a8a") if bool(f.near) or bool(f.fond) else Palette.INK_SOFT))
 		if not ok:
 			ncol = Palette.INK_SOFT
 		for ln in lines:
@@ -164,7 +166,7 @@ static func idea(it: Dictionary) -> void:
 	GameState.flags["gift_idea_day"] = GameState.day
 	var nm := str(ItemDB.get_def(str(it.id)).get("name", "piece"))
 	var f := GF.forecast(npc, it)
-	var t := "Gift idea: %s (%s). Tap to set the %s aside for %s." % [FR.name_of(npc), str(f.text).trim_prefix("you know: "), nm, _obj(npc)]
+	var t := "Gift idea: %s (%s). Tap to set the %s aside for %s." % [FR.name_of(npc), str(f.short), nm, _obj(npc)]
 	var toast := Toast.show_toast(t, "story", "gift", 6.0, "gift_idea")
 	if toast:
 		var uid := str(it.uid)
@@ -181,24 +183,66 @@ static func _obj(npc: String) -> String:
 # ============================================================================================
 # handing it over
 # ============================================================================================
-## Gives npc the piece waiting for them and plays how they take it. Returns GF.give's result ({} if
-## there was nothing to give).
-static func present(npc: String) -> Dictionary:
+## How you hand it over, by what it is: a box for jewelry, tissue for clothes and linens, the van for
+## something big, the Gazette for the rest.
+static func handover_line(npc: String, it: Dictionary) -> String:
+	var def := ItemDB.get_def(str(it.get("id", "")))
+	var nm := str(def.get("name", "piece"))
+	var who := FR.name_of(npc)
+	if str(def.get("size", "s")) == "l":
+		return "You and %s carry the %s in from the van. There was no wrapping it, so you tied a ribbon round it." % [who, nm]
+	match str(def.get("category", "")):
+		"jewelry":
+			return "You hand %s a small box. Inside, on a nest of cotton wool: the %s." % [who, nm]
+		"clothing":
+			return "You hand %s the %s, folded in tissue paper and tied with string." % [who, nm]
+		"furniture":
+			return "You bring the %s over with a bow stuck on top, which is the best you could do." % nm
+	return "You hand %s the %s you set aside, wrapped in last week's Gazette." % [who, nm]
+
+## Gives npc the piece waiting for them and plays how they take it, with the piece pinned beside them
+## (a card: what it is, what you know of their taste, then how it went). ask = true (a visit's end):
+## first ask whether to give it now, saying so if this week's gift is already given; "Keep it" keeps it
+## set aside. Returns GF.give's result ({} if nothing was given).
+static func present(npc: String, ask := false) -> Dictionary:
 	var it := GF.waiting_for(npc)
 	if it.is_empty() or int(FR.entry(npc).get("gift_day", -1)) == GameState.day:
 		return {}
 	var week := GF.week_used(npc)
+	var nm := FR.name_of(npc)
+	var inm := str(ItemDB.get_def(str(it.id)).get("name", "piece"))
+	var f := GF.forecast(npc, it)
+	VN.begin()
+	VN.show_char(npc, "smile", "center")
+	var card = _card(npc, it, f)
+	if ask:
+		# the card steps up and shrinks while the choices are up, clear of them
+		await _card_fit(card, true)
+		var q := "You brought the %s for %s. Give it now?" % [inm, nm]
+		if week:
+			q += " (This week's gift is given: this one would just be kind.)"
+		var pick: int = await VN.ask(q, ["Give it to %s now" % nm, "Keep it for another day"], "")
+		if pick != 0:
+			if card:
+				card.dismiss()
+			await VN.finish()
+			return {}
+		_card_fit(card, false)
 	var r := GF.give(npc, str(it.uid))
 	if r.is_empty():
+		if card:
+			card.dismiss()
+		await VN.finish()
 		return {}
-	var nm := FR.name_of(npc)
 	var expr := str(EXPR.get(str(r.r), "smile"))
 	if bool(r.special):
 		expr = "surprised" if str(r.special_why) == "story" else "laugh"
-	VN.begin()
-	VN.show_char(npc, "smile", "center")
-	await VN.say("", "You hand %s the %s you set aside, wrapped in last week's Gazette." % [nm, str(r.name)])
+	await VN.say("", handover_line(npc, it))
 	await VN.say(npc, str(r.line), expr)
+	if card:
+		card.spec["foot"] = result_text(r, false)
+		card.spec["foot_bad"] = str(r.r) == "kind"
+		card._card.queue_redraw()
 	if week:
 		var wl := str(GF.gift_def(npc).get("week", ""))
 		if wl != "":
@@ -207,13 +251,62 @@ static func present(npc: String) -> Dictionary:
 		await VN.say("", "You knew %s'd love it." % pronoun(npc))
 	elif str(r.learned) != "":
 		await VN.say("", "Noted in People: %s" % str(r.learned))
+	elif str(r.dislike) != "":
+		await VN.say("", "Noted in People: not for %s. %s" % [_obj(npc), str(GF.known_dislikes(npc)[-1]) if not GF.known_dislikes(npc).is_empty() else ""])
+	elif str(r.fond_learned) != "":
+		await VN.say("", "Noted in People: %s seemed pleased with %s." % [pronoun(npc), str(r.fond_learned).to_lower()])
+	if str(r.keeps) != "":
+		await VN.say("", "Noted in People: %s" % str(r.keeps))
+	if card:
+		card.dismiss()
 	await VN.finish()
-	var msg := "Gave %s the %s · %s" % [nm, str(r.name), GF.word(str(r.r))]
-	if int(r.pts) > 0:
-		msg += " · +%d warmth" % int(r.pts)
-	else:
-		msg += " · this week's gift was already given"
-	if str(r.r) == "loved" and bool(r.knew):
-		msg += " · I knew %s'd like it" % pronoun(npc)
-	Toast.show_toast(msg, "good", "gift", 4.5, "gift")
+	Toast.show_toast("Gave %s the %s · %s" % [nm, str(r.name), result_text(r, true)], "good" if str(r.r) != "kind" else "info", "gift", 4.5, "gift")
 	return r
+
+## "loved it · +5 warmth · you knew she'd love it" (the toast; long = false: the card's foot).
+static func result_text(r: Dictionary, long := true) -> String:
+	var npc := str(r.get("npc", ""))
+	var parts: Array = [GF.word(str(r.r))]
+	if int(r.pts) > 0:
+		parts.append("+%d warmth" % int(r.pts))
+	elif bool(r.get("week", false)):
+		parts.append("this week's gift was already given")
+	elif str(r.r) == "kind":
+		parts.append("now you know")
+	if long and str(r.r) == "loved" and bool(r.knew):
+		parts.append("you knew %s'd love it" % pronoun(npc))
+	return " · ".join(parts)
+
+## The piece pinned beside them while they open it.
+static func _card(npc: String, it: Dictionary, f: Dictionary):
+	var host: Node = VN.get_tree().root if VN.is_inside_tree() else null
+	if host == null:
+		return null
+	var PinCard = load("res://scenes/booth/pin_card.gd")
+	var kv: Dictionary = BL.known_value(it)
+	var ln: Array = ["worth about %s" % Palette.money_str(int(kv.get("value", 0)))]
+	var ft := str(f.get("text", ""))
+	if ft.length() > 30 and str(f.get("short", "")) != "":
+		ft = ("you know: " if bool(f.sure) else ("near: " if bool(f.near) else ("not for %s: " % _obj(npc) if bool(f.dislike) else ""))) + str(f.short)
+	ln.append(ft)
+	var c = PinCard.show_card(host, {"cid": npc, "header": "A gift for %s" % FR.name_of(npc), "ids": [str(it.id)],
+		"title": ItemDB.display_name(it), "lines": ln, "foot": ""})
+	var vw: float = host.get_viewport().get_visible_rect().size.x
+	# laid out here (not by the card's own docking, which is for the booth's requests)
+	c.set_process(false)
+	if c._card:
+		c._card.position.x = vw - c._card.size.x - 30.0
+	return c
+
+## Shrinks the card up into the top-right corner while VN choices are up (small = true), or back.
+static func _card_fit(card, small: bool) -> void:
+	if card == null or not is_instance_valid(card) or card._card == null:
+		return
+	if small:
+		await VN.get_tree().create_timer(0.4).timeout
+		if not is_instance_valid(card):
+			return
+	var sc := 0.7 if small else 1.0
+	var tw: Tween = card.create_tween().set_parallel(true)
+	tw.tween_property(card._card, "scale", Vector2(sc, sc), 0.25).set_trans(Tween.TRANS_CUBIC)
+	tw.tween_property(card._card, "position:y", 84.0 if small else 150.0, 0.25).set_trans(Tween.TRANS_CUBIC)
