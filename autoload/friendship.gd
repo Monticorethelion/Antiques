@@ -325,6 +325,10 @@ static func gate_open(g: Variant) -> bool:
 	var gs := str(g)
 	if gs.begins_with("!"):
 		return not flag_on(gs.substr(1))
+	# rw16 round 2: "name>=n" (a stage reached: Vivian's chapter 1 opens at sk_stage>=4, the sketchbook traded)
+	if gs.contains(">="):
+		var v: Variant = GameState.flags.get(gs.get_slice(">=", 0).strip_edges(), null)
+		return (typeof(v) == TYPE_INT or typeof(v) == TYPE_FLOAT) and float(v) >= gs.get_slice(">=", 1).to_float()
 	return flag_on(gs)
 
 static func met(npc: String) -> bool:
@@ -546,7 +550,17 @@ static func bio(npc: String) -> Array:
 
 ## Bio lines still to come (a later tier, or one the story hasn't opened yet).
 static func bio_more(npc: String) -> int:
-	return def(npc).get("bio", []).size() - bio(npc).size()
+	# rw16: a line gated "!flag" is the before-the-story version of a later one: once the story has moved
+	# on it's gone for good, not "more to learn"
+	var n := 0
+	var t := tier(npc)
+	for b in def(npc).get("bio", []):
+		if int(b.get("tier", 0)) <= maxi(t, 0) and _open(b):
+			continue
+		if typeof(b.get("flag", null)) == TYPE_STRING and str(b.flag).begins_with("!"):
+			continue
+		n += 1
+	return n
 
 static func is_known(npc: String, h: Dictionary) -> bool:
 	return (entry(npc).get("heard", []) as Array).has(str(h.get("id", "")))

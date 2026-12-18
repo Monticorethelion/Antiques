@@ -64,6 +64,11 @@ func data_ok() -> void:
 	var beats := {}
 	for b in load("res://scenes/hub/story_director.gd").beats():
 		beats["beat_" + str(b.id)] = true
+	# rw16: a bio line can wait for (or stop at) a told chapter, "ch_<id>" / "!ch_<id>"
+	for a in load("res://autoload/chapters.gd").friends():
+		for c in load("res://autoload/chapters.gd").chapters(str(a)):
+			beats["ch_" + str(c.id)] = true
+			beats["!ch_" + str(c.id)] = true
 	for npc in ["dot", "benny", "vivian", "gus", "marisol", "ike", "june"]:
 		check(order.has(npc), "%s has a page" % npc)
 		var d := FR.def(npc)

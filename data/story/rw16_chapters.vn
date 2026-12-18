@@ -1,0 +1,1186 @@
+# Rework step 16: the rest of the cast's provenance chapters (autoload/chapters.gd, data/chapters.json:
+# each chapter names `script: rw16_chapters`). Same rules as rw15_chapters.vn: a chapter plays in place of a
+# visit (day or evening), in place from the chat slip (CH "chat"), as you arrive (CH "enter") or once a
+# sale is over (CH "after"). Scene flags (CH.prep, cleared after): chap_eve = 1 for an evening; chap_spot =
+# the spot key it plays at. Choices set flags the later chapters, the Story page, the About line and the
+# ending read (CH.prep clears them before a replay). Never moves rel: CH.complete books the warmth.
+#
+# Six arcs, six shapes (none of them a death, a house clearance, an unposted letter or a thing kept out of
+# shame; none of them touches the Larkspur set, Karl or the Kessler unit):
+#   DOT      Paid in Full            a comic ledger: one milk-glass hen, six prices, fifty-five years   (dry)
+#   JUNE     Never Once for Sale     a stakeout: her cat has a second home and a second name           (funny)
+#   BENNY    She Sings Now           a crowd answers: his grandad's repair tags, all over the county   (triumphant)
+#   GUS      One Night Only          the unsold pressing turns up in a lot; teenagers learn the songs  (funny, triumphant)
+#   MARISOL  Seven Buttons           a wedding a button short; a piano locked on purpose              (warm, wry)
+#   VIVIAN   Sorrel                  her mother's glass, bought back for twenty-five years             (bittersweet)
+
+# =====================================================================================================
+# DOT · "Paid in Full"
+#   1 A Hen at the Till    a milk-glass hen in a box of glass, its base a lump of old price tags  (Friend)
+#   2 Six Prices           the six tickets, steamed off one by one: two of them Albrights          (a few days on)
+#   3 Paid in Full         June's father's ledger, or just the two of you; where the hen lives now (Close)
+# =====================================================================================================
+
+# -----------------------------------------------------------------------------------------------------
+# 1 · A Hen at the Till
+# -----------------------------------------------------------------------------------------------------
+label dot_c1
+hide all
+bg mall_interior 0.6
+show dot neutral center
+"A slow hour at the Nest. Dot has you on the spare stool behind the till, initialling dealers' tickets, when a woman in a rain hat sets a cardboard box on the counter."
+dot: Mrs. Halloran. You've brought me glass.
+"Milk glass, white as a cup of milk: a cake plate, two bud vases, a bowl with grapes on the side. Mrs. Halloran is having her kitchen done. New cupboards, glass doors. Nothing in the box matches."
+dot: Twenty for the lot. It goes on the dealers' shelf and somebody makes a living.
+"Mrs. Halloran says twenty-five. Dot says twenty-two, the way other people say amen. Mrs. Halloran takes twenty-two."
+"Dot lifts the last piece out of the newspaper with both hands."
+"It's a hen. A white glass hen sitting on a basket-weave nest, her head turned to one side, one eye on you. The hen is the lid; the nest is the dish."
+call show_piece dot_hen
+dot[surprised]: ...
+"Dot doesn't put it down. She turns it over."
+"Under the nest there isn't one price ticket. There's a lump of them: gummed paper on gummed paper, five or six deep, curling at the edges like pastry."
+"The top one is an orange sticker you know. SECOND CHANCES. 75¢."
+dot[annoyed]: Seventy-five cents. Ike Mendel sold this for seventy-five cents.
+dot: I'm going to have words with that man. Several. In order.
+"Mrs. Halloran, buttoning her rain hat, says she had it off her sister, who bought it at Second Chances, who had it from heaven knows."
+dot[neutral]: Heaven knows is the biggest dealer in this county. Never paid a day's rent.
+"She picks at the corner of the orange sticker with her thumbnail. Then she stops, and lays her thumb flat over it."
+dot[thinking]: Not here. Not with the shop open.
+show dot farleft
+choice "Mrs. Halloran has gone. Dot is still holding the hen."
+  "\"You've seen this hen before.\"" -> dot_c1_ask  [set flag:dot_c1_asked=1]
+  "\"Shall I put it out with the rest of the glass?\"" -> dot_c1_tease  [set flag:dot_c1_tease=1]
+label dot_c1_ask
+show dot center
+dot[thinking]: I've seen a lot of hens. The county's full of hens. Every farmhouse had one for the butter.
+dot: ...This one's got a chip on her comb. Left side.
+"You look. There's a chip on the comb, left side, small as a fingernail."
+dot[neutral]: Lucky guess.
+"She says it to the hen, not to you. You let it go."
+jump dot_c1_end
+label dot_c1_tease
+show dot center
+dot[annoyed]: Put that out, and you'll be pricing doorstops in the car park till Easter.
+dot[laugh]: ...I'm joking. Mostly. Leave her with me.
+dot[thinking]: She's got a chip on her comb. Left side. I'll want to look at that properly.
+label dot_c1_end
+"The hen goes on the shelf under the till, between the receipt book and the tin of rubber bands. The rest of the glass goes to you, to tag for the dealers' shelf."
+dot: Twenty-two dollars, out of my own purse. Don't tell the dealers. They'll all start bringing me hens.
+dot[smile]: One of these days I'll take a warm cloth to those tickets. You can hold the lamp.
+"A dealer comes to the counter with a toast rack and a question about the parking. Dot answers both without looking down. Her hand rests on the edge of the shelf under the till."
+dot[neutral]: Six tickets on her, I'd say. Maybe seven. People used to stick the new price on top of the old one and let the glue argue it out.
+dot[thinking]: The bottom one's always the one that matters. Free lesson.
+you: What's on the bottom one?
+dot[annoyed]: If I knew that, I wouldn't need the lamp.
+"For the rest of the day, she checks the shelf under the till about every quarter of an hour."
+end
+
+# -----------------------------------------------------------------------------------------------------
+# 2 · Six Prices
+# -----------------------------------------------------------------------------------------------------
+label dot_c2
+hide all
+if flag:chap_eve -> dot_c2_eve
+bg mall_interior 0.6
+"A dead patch mid-morning. Dot props her BACK IN TEN MINUTES card against the till and brings the hen out from under it. It will be forty minutes by the end."
+jump dot_c2_in
+label dot_c2_eve
+bg mall_interior_eve 0.8
+"Rent night. The till's counted, twice. Dot pours the sherry, and then, instead of opening the ledger, takes the hen out of the office drawer."
+label dot_c2_in
+show dot neutral center
+dot: Warm water. Cloth. Letter knife. Lamp.
+dot[smile]: You're the lamp.
+"You hold the desk lamp low. Dot lays the warm cloth over the base of the hen and counts to sixty under her breath, the way you'd steep tea."
+"The orange sticker comes away first, in one piece. SECOND CHANCES. 75¢."
+dot: Ike. Seventy-five cents. We've covered Ike.
+"Under it, a strip of masking tape, in ballpoint: ST. AGATHA'S RUMMAGE. 50¢."
+dot[thinking]: Church rummage. Somebody had a clear-out and St. Agatha's had a good Saturday.
+"Under that, a proper paper ticket, the kind that hangs on a thread, the thread long gone and the ticket stuck down with thirty years of somebody's kitchen. Upright black ink. Beautiful capitals."
+"MILK GLASS HEN ON NEST, C.1950. $12.50. ALBRIGHT'S."
+dot[surprised]: Oh, for... June.
+dot[annoyed]: June Albright had this hen in her window and put twelve-fifty on it. She always did overprice glass.
+you: This hen?
+"Dot doesn't answer. She lays the cloth on again and counts to sixty."
+"The next one is a buff lot tag, the corner punched for string, stamped in purple: HAGEN FARM SALE · LOT 112 · KITCHEN BOX. Across it in pencil: SOLD $3."
+dot[thinking]: The Hagens' sale. Ninety-five, the summer they sold up and went to Florida. Half the county's kitchens went through that barn in box lots.
+dot: June bought a box lot and found a hen in it. That's how June buys glass. By the box, then overprices it one at a time.
+"She lays the cloth on again. Sixty."
+"The next ticket is older. A carpenter's flat pencil, pressed hard: ALBRIGHT · FURNITURE & SUNDRIES · OFF THE TRUCK · $4."
+dot[thinking]: Her father. Walter Albright. Sold off the back of a truck at the county market, every Saturday, rain or shine.
+dot: He'd stand on the tailgate and tell you the history of a chair until you bought it to make him stop.
+"One ticket left. Small and square, cut from a shoebox lid with kitchen scissors. The pencil on it is careful, the way people write at sixteen when they want to look older."
+"$1. D."
+"Dot looks at it through her loupe for a long time. You can both read it from across the desk."
+dot[neutral]: Summer of seventy-one. The county market. I was sixteen.
+dot: It was my mother's hen. A wedding present from an aunt she couldn't stand. She hated the hen nearly as much.
+dot[laugh]: She said, Dorothea, if you can find anybody fool enough to pay for that thing, you can keep the money.
+dot[smile]: I found Walter Albright. Took me eleven minutes of talking. He gave me a dollar, and before I'd got round the end of the row he'd put four on it.
+dot[thinking]: Three dollars he made on me. I've been in the trade ever since, trying to get them back.
+dot: He sold her to a farm wife that afternoon. Mrs. Hagen, I'd put money on it. She'd have wanted a hen for the eggs.
+"She sets the little square ticket on the blotter, square to the edge."
+dot: Spent the dollar on a loupe. Brass, from the hardware shop on Mill Street. Number one. I lost it inside a week.
+show dot farleft
+choice "Six tickets in a row on the blotter. Two of them say Albright."
+  "\"June ought to see her father's ticket.\"" -> dot_c2_june  [set flag:dot_c2_june=1]
+  "\"This stays between us and the hen.\"" -> dot_c2_secret  [set flag:dot_c2_secret=1]
+label dot_c2_june
+show dot center
+dot[annoyed]: June Albright will be unbearable. She'll say her father had an eye. She'll say it for a month.
+dot[thinking]: ...He did have an eye. That's the worst of it.
+dot: Fine. I'll ring her. Not today.
+jump dot_c2_end
+label dot_c2_secret
+show dot center
+dot[smile]: Good. You can keep your mouth shut. That's half this job.
+dot: June would have that ticket framed over her till by Friday, and I'd never hear the end of it.
+dot[thinking]: Though it's a good ticket. Walter wrote a good ticket.
+label dot_c2_end
+"She scrapes the last of the old glue off the nest with her letter knife and buffs it with the corner of her cardigan."
+"The hen comes up white. The chip on her comb, left side, is still there."
+dot[neutral]: That's Walter's tailgate. He knocked her on it reaching for his wallet.
+dot: Six prices. Up, down, up, down. Everybody had a go at her but me.
+dot[smile]: Don't look at me like that. I'm not finished with her.
+end
+
+# -----------------------------------------------------------------------------------------------------
+# 3 · Paid in Full
+# -----------------------------------------------------------------------------------------------------
+label dot_c3
+hide all
+if flag:chap_eve -> dot_c3_eve
+bg mall_interior 0.6
+"Today the hen is on the counter beside the till, in plain sight, just out of a customer's reach."
+jump dot_c3_in
+label dot_c3_eve
+bg diner_eve 0.8
+"Pie night. Dot has brought the hen to the diner in a hatbox and set it on the table between the ketchup and the sugar. Rhoda comes over twice to look at it and is sent away twice."
+label dot_c3_in
+if flag:dot_c2_june -> dot_c3_june
+show dot neutral center
+dot: I've been doing sums. You know I like sums.
+dot: She went from my mother's dresser to Walter's truck. Walter's truck to the Hagens' kitchen. The Hagens' barn sale to June's window. June's window to somebody's birthday. St. Agatha's rummage. Ike's shelf. Mrs. Halloran's sister. Mrs. Halloran's kitchen. My till.
+dot[thinking]: Fifty-five years, and I've drawn it on a map. She's never been more than four miles from where I sold her.
+dot[smile]: Four miles. People go further for a decent pie.
+"The six tickets are in a small envelope in her cardigan pocket. She takes them out and lays them in a row, the dollar at the end."
+dot: Fifty-five years in this trade. I've never bought a thing back. Bad business. You had your price.
+dot[laugh]: This one cost me twenty-two dollars to get back. Twenty-two times what I sold her for. Worst margin of my career.
+dot[thinking]: Ros used to say I'd sell the shoes off my feet if somebody asked nicely. She wasn't wrong. Good brogues, 1983.
+dot: But every time I make change, there she is under the till, looking at me sideways with that chipped comb.
+dot[neutral]: You don't get many second goes at a first sale. Most of mine are in landfill. One's in the county museum, labelled wrong.
+jump dot_c3_choice
+label dot_c3_june
+show dot neutral left
+show june neutral right
+"June Albright arrives exactly on time, in her good brooch, carrying a ledger bound in green cloth."
+june: Dorothea.
+dot: June.
+june: You said there was a ticket of my father's. I've brought one of his.
+"Dot takes a small envelope from her cardigan pocket and lays the six tickets in a row, the dollar at the end, Walter's beside it. June looks at Walter's for a long moment and says nothing about the hand."
+"She opens the ledger at a page kept with a bus ticket. The same flat carpenter's pencil. The same pressed-hard hand."
+"JULY 1971. MILK GLASS HEN ON NEST, BASKET. FROM A GIRL AT THE MARKET, $1. SOLD SAME DAY, MRS. HAGEN, $4."
+"And under it, smaller, squeezed in afterwards: GIRL TALKED FOR ELEVEN MINUTES. PAID HER TO STOP."
+dot[surprised]: ...
+june[smile]: He told that one for years, my mother said. As a warning to other dealers. The girl who out-talked Walter Albright on his own tailgate.
+june: When the hen came back to me in a box lot from the Hagen sale in ninety-five, I knew it from his telling. I put twelve-fifty on it.
+dot[annoyed]: You overprice glass.
+june[laugh]: I priced it to sit in my window a while. It sat there a year. Then a woman bought it for her sister's birthday and I was cross for a week.
+dot[thinking]: Paid me to stop. The nerve of the man. He made three dollars on me and a story for twenty years.
+june: In pencil. My father never wrote anything in ink he might have to take back.
+"Dot reads the line twice. Then she laughs, once, the way she laughs at a dealer's excuse for being late with the rent."
+dot: Eleven minutes. I had it down to nine by the end of that summer. He never bought another thing off me.
+june[smile]: He wrote down every sale for forty years, Dorothea. Yours is the only one with a complaint attached.
+dot[smile]: Best review I ever had.
+hide june
+show dot neutral center
+label dot_c3_choice
+"Dot takes a fresh ticket from her cardigan pocket and writes on it in pencil, in the same careful square hand, fifty-five years older."
+"SOLD 1971. NOT FOR SALE."
+dot: That's the last price anybody puts on her.
+dot[thinking]: Now. Where she lives.
+dot: You've been at this a season. You've sat on Ros's stool and you've held my lamp, and you haven't once asked me for a discount.
+dot[smile]: The first thing I ever sold, I'd like to see in a good dealer's office. She's yours, if you want her.
+show dot farleft
+choice "Dot holds out the hen. Her ticket's tied round its neck with a bit of till ribbon."
+  "\"I'll take her. Facing the door.\"" -> dot_c3_take  [set flag:dot_c3_take=1]
+  "\"She belongs on your till, Dot.\"" -> dot_c3_till  [set flag:dot_c3_till=1]
+label dot_c3_take
+show dot center
+dot[laugh]: Facing the door. Good. She likes to see who's coming in.
+dot: Somebody'll offer you money for her. They always do. You say she's sold. You say a girl sold her for a dollar and never stopped.
+"She wraps the hen in the Gazette's market column and hands it over, and then, just once, pats the parcel."
+jump dot_c3_end
+label dot_c3_till
+show dot center
+dot[surprised]: On my till.
+dot[thinking]: ...Where I'd see her every time I made change.
+dot[smile]: All right. But you're having something.
+"She takes the little square ticket from the end of the row, the one cut from a shoebox lid, and pins it to a clean white card with one of her tailor's pins."
+"Under it, in pencil, she writes: PAID IN FULL. D."
+dot: My first ticket. The dollar's long gone. This is the receipt.
+label dot_c3_end
+if flag:chap_eve -> dot_c3_end_eve
+"Out on the floor, a dealer calls for Dot about a cabinet key. For once, she doesn't hurry."
+jump dot_c3_last
+label dot_c3_end_eve
+"Rhoda comes over a third time, with the pie, and this time Dot lets her look."
+label dot_c3_last
+dot[thinking]: Fifty-five years in the trade, and my best deal's still the first one. A hen nobody wanted, a dollar, and a man who paid me to stop talking.
+dot[neutral]: There. That's the whole story of my first sale. Shorter than you'd think, for fifty-five years.
+dot[smile]: Now go and sell something. One of us has to keep the margins up.
+end
+
+# =====================================================================================================
+# JUNE · "Never Once for Sale"
+#   1 A Jumper with an A on It   Biscuit comes home in a hand-knitted jumper                  (Friend)
+#   2 Fourteen Tannery Row       after closing, you follow the cat (a tea evening only)        (a few days on)
+#   3 Terms                      the man who knitted it comes to Albright's to negotiate      (Close)
+# =====================================================================================================
+
+# -----------------------------------------------------------------------------------------------------
+# 1 · A Jumper with an A on It
+# -----------------------------------------------------------------------------------------------------
+label june_c1
+hide all
+if flag:chap_eve -> june_c1_eve
+if flag:chap_spot=counter -> june_c1_counter
+bg antique_store 0.6
+"June is at her bench by the window. She isn't working. She's looking at the cat."
+jump june_c1_in
+label june_c1_counter
+bg antique_store 0.6
+"June is behind the counter. She isn't serving anybody. She's looking at the cat."
+jump june_c1_in
+label june_c1_eve
+bg antique_store_eve 0.8
+"Albright's after closing. The kettle's working itself up to a whistle. June isn't watching it. She's looking at the cat."
+label june_c1_in
+show june annoyed center
+"Biscuit is asleep in his window, where he has slept for eleven years. He is wearing a jumper."
+"It's hand-knitted, mustard yellow, with a ribbed neck and four neat holes for his legs. On the back, in brown wool, a capital A."
+call show_piece june_jumper
+june: He came in through the coal hatch at eight this morning, dressed. I have not dressed that cat in eleven years. Nobody has.
+june[thinking]: Someone measured him. Look at the shoulders. That's a fitted garment, young person.
+june: And an A. Not even a B.
+"She has the jumper's hem between finger and thumb, the way she'd feel the weave of a sampler. You lean in. Two-ply, a little coarse. The cuffs are turned with a proper picot edge."
+june[thinking]: Picot. Whoever this is has knitted for fifty years and doesn't care who knows it.
+june: Mrs. Pruitt at the wool shop sells this mustard. She told me so herself, in 1994, at length. She sells perhaps a ball a year.
+you: So you could ask Mrs. Pruitt who bought it.
+june[annoyed]: And have it round the town by teatime that June Albright is making enquiries about her own cat? Certainly not.
+"Biscuit opens one eye at his name, looks at June, and closes it again."
+june[annoyed]: Don't you look at me like that. You're the one wearing it.
+show june farleft
+choice "June has a pair of scissors in her hand. She hasn't decided what they're for."
+  "\"Maybe the A is for Albright.\"" -> june_c1_a  [set flag:june_c1_a=1]
+  "\"He's put on weight, June. Somebody's feeding him.\"" -> june_c1_fed  [set flag:june_c1_fed=1]
+label june_c1_a
+show june center
+june[laugh]: Albright. Oh, that's kind. That's very kind and quite wrong.
+june[thinking]: Nobody calls him Albright. He's a Biscuit. It's on his bowl.
+"She lifts him out of the window. He hangs from her hands like a bag of flour, purring."
+june[surprised]: ...He smells of sardines. I don't buy sardines. I've never bought a sardine in my life.
+jump june_c1_end
+label june_c1_fed
+show june center
+june[annoyed]: He has not put on...
+"She lifts him out of the window. He hangs from her hands like a bag of flour, purring."
+june[thinking]: He's put on weight.
+june: And he smells of sardines. I don't buy sardines, young person. I have never bought a sardine in my life.
+label june_c1_end
+june: Eleven years in that window. People offer me money for him every week. I tell them he's never once been for sale.
+june[worried]: It never occurred to me to say he wasn't for lending.
+"She doesn't cut the jumper off. She turns back a sleeve cuff that's rucked up, so it won't rub, and puts him back in the sun."
+june[neutral]: The coal hatch. He goes out after I lock up and he's home by eight. I've always known that.
+june[thinking]: I assumed he went somewhere disreputable. I find I'd have preferred it.
+"Biscuit, in the sun, rolls a quarter turn so the A faces the street. A woman on the pavement stops and points it out to her husband."
+june[annoyed]: And now he's a window display. Eleven years I've dressed that window. One morning in somebody's knitting and he stops traffic.
+if flag:chap_eve -> june_c1_again
+june: Come for tea one evening, after closing. Wednesday or Saturday. And wear something dark.
+end
+label june_c1_again
+june: Come again another tea night. Wednesday or Saturday. And wear something dark.
+end
+
+# -----------------------------------------------------------------------------------------------------
+# 2 · Fourteen Tannery Row
+# -----------------------------------------------------------------------------------------------------
+label june_c2
+hide all
+bg antique_store_eve 0.8
+show june neutral center
+"Albright's after closing. June has made the tea and poured it into a thermos, which you have never seen her do. She's wearing a navy coat you've never seen either."
+june: My plain coat. I bought it to fight the bypass at the county hearing. It wants a second outing.
+june: Lights off. Kettle off. Biscuit thinks I've gone up to bed.
+"You sit in the dark behind the counter. The shop clock ticks. At twenty past nine the coal hatch clanks."
+"A mustard-yellow shape goes up the area steps, along the railings and away, unhurried, tail up."
+june: Go.
+bg night_street 0.8
+"You follow at a cat's pace, which is slower than you'd think. June keeps up in her heels without a sound."
+"Biscuit crosses Market Street at the lights, but not when they're green. He takes the alley behind the bakery. He turns down Tannery Row."
+"Halfway down, at number fourteen, a front door is already opening. Light comes out, and a voice."
+abel: There he is. There's the Admiral. In you come. It's sardines.
+"The cat goes in like he owns the place. The door doesn't quite shut."
+"Through the front window: a narrow room full of books, an armchair with a cushion on it the exact shape of Biscuit, and a tall old man in a cardigan putting down a saucer."
+"On the table by the armchair, a stack of Gazettes, every one folded to the crossword. Every one filled in."
+june[surprised]: That's... that is Abel Quarrie.
+you: You know him?
+june[annoyed]: Know him. He sets the Gazette crossword. Every morning for nine years I've done it in pen, and every morning for nine years he's put in one clue I can't get.
+june: He calls it a 'little rest'. I've written to the editor. Twice.
+"In the window, Abel Quarrie lowers himself into the armchair. The cat climbs into his lap and he starts to read aloud from the paper. It sounds like the cricket scores."
+show june farleft
+choice "June has her hand on Abel Quarrie's front gate."
+  "\"Knock. Now. Before you change your mind.\"" -> june_c2_knock  [set flag:june_c2_knock=1]
+  "\"Go home and write to him. In your ticket hand.\"" -> june_c2_note  [set flag:june_c2_note=1]
+label june_c2_knock
+show june center
+"June knocks. Three short raps, like a dealer at a back door."
+abel: Yes? ...Oh. Mrs. Albright. Of the corner.
+june: That is my cat.
+abel: That's the Admiral. He's been coming three years. Wednesdays and Saturdays, and most nights between.
+june[annoyed]: Three years. To eat sardines and wear knitwear.
+abel: He chose the colour. I held up three wools and he sat on the mustard.
+abel: ...Would you like to come in? There's tea. I've a crossword wants finishing.
+june[thinking]: Not tonight, Mr. Quarrie. I shall call on you properly. With terms.
+jump june_c2_end
+label june_c2_note
+show june center
+june[thinking]: In my ticket hand. Yes. You're learning.
+bg antique_store_eve 0.6
+"June walks home faster than she came. At the counter she takes a fresh ticket from the drawer, uncaps her fountain pen, and writes in her sharp, upright capitals."
+"BISCUIT. CAT. NOT FOR SALE. NOT FOR LENDING. ENQUIRIES WITHIN. J. ALBRIGHT."
+june: It goes on his collar in the morning. Mr. Quarrie can read. He sets crosswords.
+label june_c2_end
+june[smile]: Three years. The cheek of the man. The cheek of the cat.
+june[thinking]: Not for sale, I've been telling people. And all that time he's been out on loan to a crossword setter.
+"She says it crossly. Then, at nothing you can see, she laughs once and pretends it was the tea."
+end
+
+# -----------------------------------------------------------------------------------------------------
+# 3 · Terms
+# -----------------------------------------------------------------------------------------------------
+label june_c3
+hide all
+if flag:chap_eve -> june_c3_eve
+bg antique_store 0.6
+"On the counter at Albright's: this morning's Gazette, folded to the crossword, done in pen. All but one clue."
+jump june_c3_in
+label june_c3_eve
+bg antique_store_eve 0.8
+"Tea after closing. On the counter, beside the good cups: this morning's Gazette, folded to the crossword, done in pen. All but one clue."
+label june_c3_in
+show june neutral center
+"14 ACROSS. Proud shopkeeper's cat, never once for sale (7)."
+if flag:june_c2_note -> june_c3_reply
+june: He's put my cat in the crossword. Three thousand people do that crossword.
+jump june_c3_word
+label june_c3_reply
+june: He's answered my ticket. In the paper. In front of three thousand people.
+label june_c3_word
+june[smile]: B, I, S, C, U, I, T. It's the first clue of his I've got in under a minute in nine years.
+"She doesn't fill it in. She leaves it blank, and caps her pen."
+"The shop bell goes. Abel Quarrie comes in sideways, the way tall men do through old doors, holding a paper bag. Biscuit, in the window, in the mustard jumper, doesn't move."
+abel: Mrs. Albright. I've brought sardines. Not for you. As a basis for negotiation.
+june: Mr. Quarrie. Sit. Not there, that's Biscuit's. There.
+june[thinking]: My terms. He sleeps here. He's fed here. The jumper comes off in my shop, and his name is Biscuit.
+abel: Wednesdays and Saturdays at mine, as at present. The jumper stays on; he's a cold-natured animal. And at mine, his name is the Admiral.
+june[annoyed]: He's never been in the navy.
+abel: Nor have I, Mrs. Albright. It's aspirational.
+june: You've had him three years, Mr. Quarrie. Three years of my cat, and not one word.
+abel: I assumed he was a stray, Mrs. Albright. He has the manners of one. He arrives without knocking and leaves without thanks.
+june[thinking]: ...That is fair.
+if flag:june_c2_note -> june_c3_ticket
+abel: And then you knocked on my door, Mrs. Albright, and said 'That is my cat' in a voice I last heard from my headmaster. I went straight back in and set fourteen across.
+jump june_c3_look
+label june_c3_ticket
+abel: And then he came home with a ticket on his collar. NOT FOR SALE. NOT FOR LENDING. ENQUIRIES WITHIN. J. ALBRIGHT. So I enquired. In the paper.
+label june_c3_look
+"They both turn and look at you, the way two dealers look at a third when the price has stuck."
+show june farleft
+choice "Two dealers, one cat. Both of them are waiting for you."
+  "\"Split the week. Wednesdays and Saturdays at Tannery Row.\"" -> june_c3_days  [set flag:june_c3_days=1]
+  "\"Open the window and let Biscuit decide.\"" -> june_c3_cat  [set flag:june_c3_cat=1]
+label june_c3_days
+show june center
+june[thinking]: Wednesdays and Saturdays. My tea nights. He'd be out, and I'd be...
+june: Then you'll come to tea on Sundays, Mr. Quarrie, and bring the crossword unfinished, and I shall do it in pen in front of you.
+abel: That seems fair. Brutal, but fair.
+"They shake on it across the counter, like a sale. June writes it up in the day book, with the date."
+jump june_c3_end
+label june_c3_cat
+show june center
+"June opens the window. Biscuit gets up, stretches, and walks the length of the counter to Abel's paper bag. He sniffs the sardines."
+"Then he walks back to June, sits down on her foot, and goes to sleep."
+june[laugh]: Well! There's your answer.
+abel: Mrs. Albright, he's sitting on the sardines' side of you.
+june[smile]: ...Wednesdays and Saturdays. And tea on Sundays, and bring the crossword unfinished.
+"They both claim to have won. Neither of them says it to the cat."
+label june_c3_end
+abel: I knitted two, you know. I wasn't sure of his size.
+"From the paper bag, under the sardines, he brings out a second jumper. Mustard yellow, ribbed neck, a brown A on the back. A little roomier."
+june[laugh]: He's not wearing two.
+june: Give it to the young person. They found you out.
+"Abel hands it over with a small bow. It smells faintly of sardines and very much of wool."
+june[smile]: Never once for sale. Lent out on Wednesdays and Saturdays. I'll have to have the sign repainted.
+end
+
+# =====================================================================================================
+# BENNY · "She Sings Now"
+#   1 A Tag Inside the Set   a repair tag in a radio he's shooting: his grandad's hand        (Friend)
+#   2 Forty-One Radios       he posts the tag; the county opens its radios                    (a few days on)
+#   3 Fix It Yourself        Grandad Clement comes up the stairs to supervise                 (Close)
+# Clement Okafor, eighty-eight, is alive, well and rude: Okafor Radio & Repair, Canal Street, 1961-2012.
+# =====================================================================================================
+
+# -----------------------------------------------------------------------------------------------------
+# 1 · A Tag Inside the Set
+# -----------------------------------------------------------------------------------------------------
+label benny_c1
+hide all
+if flag:chap_eve -> benny_c1_eve
+bg mall_interior 0.6
+"Benny's set up in your aisle with his reflector and a 1950s radio in walnut veneer, the kind with a dial like a sunset."
+jump benny_c1_in
+label benny_c1_eve
+bg night_street 0.8
+"Parcel night at Benny's flat over the laundromat. On the one clear corner of the table: a 1950s radio in walnut veneer, the kind with a dial like a sunset."
+label benny_c1_in
+show benny smile center
+benny: Twenty bucks at a farm sale out past the dam. Doesn't work. Buyers love a 'doesn't work'. Everybody thinks they're the one who'll fix it.
+benny: I'm doing the guts shot. People love guts. Screwdriver?
+"You hand him the screwdriver. Four screws, and the back comes off in a puff of dust that smells of hot wire from fifty years ago."
+"Inside: glass valves like little bottles, cloth-covered wire, and a manila tag tied to the chassis with string."
+call show_piece benny_tag
+"The tag is printed across the top and written on below, in a slanting hand. OKAFOR RADIO & REPAIR · 3 CANAL ST. 'Halvorsen set. New output valve, aerial rewired. She sings now.' C.O. 14.3.78."
+benny[surprised]: ...
+benny: That's Grandad. C.O. That's Grandad's shop. He wrote in them?
+"He turns the tag over. On the back, the same hand: 'Tell Mrs. H. to stop putting it on the windowsill. Damp.'"
+benny[laugh]: He wrote her a note. Inside the radio. Where she'd never see it.
+benny[thinking]: I grew up in that shop. Under the counter, with a box of valves and a comic, till I was twelve. I never looked inside a set after he'd closed it up.
+"He holds the tag under his ring light. The hand slants hard to the right, as if every word was in a hurry to get to the next radio."
+benny: Fourteenth of March, seventy-eight. That's... Grandad was forty. Younger than my dad is now.
+benny[laugh]: I've only ever seen him old. In my head he was born in a waistcoat.
+show benny farleft
+choice "Benny's holding the tag like it might go off."
+  "\"Call him. Right now.\"" -> benny_c1_call  [set flag:benny_c1_call=1]
+  "\"You're not listing this one, are you.\"" -> benny_c1_keep  [set flag:benny_c1_keep=1]
+label benny_c1_call
+show benny center
+"He puts it on speaker. It rings eleven times. Benny says Grandad counts the rings to see who's serious."
+clement: Okafor.
+benny: Grandad, it's me. I've got a Halvorsen set here, walnut, from out past the dam. There's a tag in it. Your tag. 'She sings now.'
+clement: Halvorsen. Seventy-eight. Mrs. Halvorsen put it on the windowsill every spring for the sun, and every spring the damp got in the aerial.
+clement: I told her. I wrote it down. Did she read it?
+benny[laugh]: It's still tied to the chassis, Grandad.
+clement: Then no. Is it singing?
+benny[worried]: It's... no. It doesn't work.
+"There's a pause on the line long enough to fit a whole opinion."
+clement: Then why are you ringing me, Benedict? Fix it yourself.
+"He hangs up. Benny stares at the phone."
+benny[laugh]: He's eighty-eight. He's been saying that to me since I was six.
+jump benny_c1_end
+label benny_c1_keep
+show benny center
+benny[thinking]: I was going to. Twenty in, sixty out. Easy money.
+benny: I can't put Grandad's handwriting on Swapline next to some guy selling his ex's golf clubs.
+"He ties the tag back onto the chassis, exactly where it was, and does the knot twice."
+benny[smile]: He's eighty-eight and he knows every set he ever touched. If I sold one with his tag in it, he'd hear about it by Tuesday.
+label benny_c1_end
+benny[thinking]: You know my radio? The one on my shelf that doesn't work?
+benny: It's his. His bench radio, from the shop. When he shut up shop he gave it to me. Already broken.
+benny: Every birthday since I was twelve I've asked him to fix it. Every birthday, same answer.
+benny[laugh]: 'Fix it yourself.' Fourteen years. The man is a wall.
+"He screws the back onto the Halvorsen set and doesn't take the guts shot after all."
+end
+
+# -----------------------------------------------------------------------------------------------------
+# 2 · Forty-One Radios
+# -----------------------------------------------------------------------------------------------------
+label benny_c2
+hide all
+if flag:chap_eve -> benny_c2_eve
+if flag:chap_spot=phone -> benny_c2_phone
+bg mall_interior 0.6
+"Benny is in your aisle, not shooting anything. His phone is face down on a shelf, buzzing every few seconds, edging toward the drop."
+jump benny_c2_in
+label benny_c2_phone
+bg mall_exterior 0.6
+"Your phone lights up: Benny, on video, from the bench outside the Nest. Behind his face, his notifications are stacking up like plates."
+jump benny_c2_in
+label benny_c2_eve
+bg night_street 0.8
+"Parcel night. Nobody's packing anything. Benny is sitting on the floor against the couch with his phone, which buzzes every few seconds."
+label benny_c2_in
+show benny surprised center
+benny: Okay. So. I posted the tag. Just the tag. 'Anybody else got one of these inside their radio?'
+benny: That was Tuesday. It's at forty-one.
+benny[laugh]: Forty-one radios! People all over the county are taking the backs off their radios and sending me my grandad's handwriting!
+"He scrolls. Tag after tag, the same slanting hand under the same printed top: OKAFOR RADIO & REPAIR."
+benny: Listen. 'Mr. Vance. Dropped in the bath again. Stop listening to the cricket in the bath. 1983.'
+benny: 'Pastor Agu. Tuned to the gospel station and LEFT there, as instructed. 1991.' It's still on the gospel station. She sent a video.
+benny: 'Rhoda's Diner, kitchen. Fat in the speaker. Do not keep the radio on the fryer. 1979.' Rhoda says it's still on the fryer.
+if flag:chap_spot=phone -> benny_c2_cam
+"He's laughing too hard to read the next one, so he hands you the phone."
+jump benny_c2_grace
+label benny_c2_cam
+"He's laughing too hard to read the next one, so he holds it up to the camera."
+label benny_c2_grace
+"'For Grace, from her dad. Valves off my own bench. She'll want it loud. C.O. 1998.'"
+benny[thinking]: Grace is my mum.
+benny: That's the radio in Mum's kitchen. I've listened to it my whole life. I never knew he built it.
+"He doesn't say anything for a bit. The phone buzzes twice."
+benny: People want a video. A series. 'Grandad's Tags.' Every radio, every tag, every kitchen.
+benny[thinking]: I rang Mum. I read her the tag. She went quiet and then she said, 'He told me he got it at a sale.'
+benny[laugh]: Twenty-eight years she's been thanking him for a bargain. He built it on his bench, valves off his own shelf, and let her think he'd haggled.
+benny: That's the most Grandad thing I've ever heard. He'd rather be thought cheap than soft.
+"The phone buzzes. A photo: a kitchen radio on a fridge, its back off, a tag held up beside it by a hand with a wedding ring. 'Mr. Vance says he has NOT listened in the bath since 1983.'"
+benny[laugh]: He has. Everybody knows he has. You can see the tide mark.
+show benny farleft
+choice "Benny's thumb is hovering over the record button."
+  "\"Go and see them. All forty-one. Take him with you.\"" -> benny_c2_road  [set flag:benny_c2_road=1]
+  "\"Don't film the radios. Film him reading his tags.\"" -> benny_c2_grandad  [set flag:benny_c2_grandad=1]
+label benny_c2_road
+show benny center
+benny[laugh]: Road trip. Grandad in the van, with a cushion. Forty-one stops. He'll hate it.
+benny[smile]: He'll love hating it. He'll tell every one of them what they did to their aerial.
+jump benny_c2_end
+label benny_c2_grandad
+show benny center
+benny[laugh]: Him, reading his own tags out loud on my livestream. Oh, he's going to be so rude.
+benny[smile]: It's going to be the best thing I ever put on the internet.
+label benny_c2_end
+benny[thinking]: And then I'm going to ask him again. About my radio.
+benny: Fourteen years. Maybe he'll crack in front of an audience.
+"The phone buzzes. Forty-two."
+end
+
+# -----------------------------------------------------------------------------------------------------
+# 3 · Fix It Yourself
+# -----------------------------------------------------------------------------------------------------
+label benny_c3
+hide all
+if flag:chap_eve -> benny_c3_eve
+bg mall_interior 0.6
+"Benny has cleared a shelf in your aisle and put a reading lamp on it. Under the lamp: the radio from his shelf. Brown Bakelite, a cracked dial, a little brass plate on the back. OKAFOR RADIO & REPAIR."
+jump benny_c3_in
+label benny_c3_eve
+bg night_street 0.8
+"Benny's flat. Every parcel has been pushed against the walls. In the middle of the table, under the brightest lamp he owns: the radio from his shelf. Brown Bakelite, a cracked dial, a little brass plate on the back. OKAFOR RADIO & REPAIR."
+label benny_c3_in
+"In the one good chair sits a small, upright old man in a three-piece suit and a flat cap, with his hands folded on a walking stick."
+show benny smile center
+benny: Grandad, this is {name}. {name}, my grandad. Clement Okafor.
+clement: The one with the steady hands. He goes on about your hands.
+if flag:benny_c2_road -> benny_c3_road
+clement: I've been on his television. A lady from the Methodist choir wrote in to ask whether I'm single. I told her I'm eighty-eight, not desperate.
+jump benny_c3_ask
+label benny_c3_road
+clement: Three Saturdays in that van. Forty-one radios. Thirty-eight singing, two in the wrong houses, and one should never have been built. I told the man in 1981.
+label benny_c3_ask
+benny: Grandad. Please. My radio.
+clement: Whose radio?
+benny: ...Yours. From the bench.
+clement: It was mine. I gave it to you. A man gives his grandson a broken radio, Benedict. What is he saying?
+benny[thinking]: ...Fix it yourself.
+clement: Fourteen years to hear it. Lamp.
+"He means you. You hold the lamp."
+"His hands shake now, a fine fast tremor, like a station that won't quite come in. He doesn't touch the set. He points, and Benny's hands go where he points."
+clement: Back off. Four screws. Good. Now look. Don't touch. Look.
+clement: Big valve on the left, black at the top. That's your trouble. There's a spare in my waistcoat. Left pocket.
+"Benny takes a small cardboard box out of his grandfather's waistcoat pocket. Inside, in tissue, a new valve."
+benny[surprised]: How long have you had that in your pocket?
+clement: Since you were twelve. In case you asked properly.
+"It takes an hour. The red wire. No, the other red wire. 'You're holding that iron like a pencil. Your mother holds a pencil like that.' You keep the lamp still the whole time."
+"Then Benny turns the knob. A click. A hum that grows. Then a choir, faint, then not faint, coming out of seventy years of Bakelite like it's been waiting in the next room."
+benny[laugh]: She sings! Grandad! She sings!
+clement: Of course she sings. I never sold a radio that didn't.
+"Clement takes a manila tag from his top pocket and a pencil from behind his ear, and holds them out to his grandson."
+clement: Write it. One line. In every set you mend, you write one line, so somebody knows a person was here.
+show benny farleft
+choice "Benny holds the pencil over the tag. He looks at you."
+  "\"'She sings now.' Like his.\"" -> benny_c3_sings  [set flag:benny_c3_sings=1]
+  "\"'Fixed it myself.'\"" -> benny_c3_myself  [set flag:benny_c3_myself=1]
+label benny_c3_sings
+show benny center
+"Benny writes it in capitals, slowly, under his grandfather's old tag: SHE SINGS NOW. B.O."
+clement: Capitals. Hm. Your handwriting was always a crime.
+jump benny_c3_end
+label benny_c3_myself
+show benny center
+"Benny writes it slowly, under his grandfather's old tag: FIXED IT MYSELF. FOURTEEN YEARS. B.O."
+clement[laugh]: Ha! Fourteen years. Put the lamp on it too.
+"So Benny adds, smaller: LAMP: {name}."
+label benny_c3_end
+"Clement reaches into his jacket and puts something in your hand: a bundle of blank manila tags on a loop of string, OKAFOR RADIO & REPAIR printed across every one."
+clement: Shop shut with four hundred of those left. Write a line in everything you mend. Forty years on, somebody will ring your grandson about it.
+benny[smile]: He's never given me any.
+clement: You can buy your own. You've got a following.
+end
+
+# =====================================================================================================
+# GUS · "One Night Only"
+#   1 Unit Nine, Row F    a lot on the sheet holds the unsold pressing: 48 copies of his band's record (Acquaintance)
+#   2 Rope Line Blues     a flyer: four teenagers have learned the songs, and want him on bass     (a few days on)
+#   3 One Night Only      after the sale, the loading dock                                         (Friend)
+# =====================================================================================================
+
+# -----------------------------------------------------------------------------------------------------
+# 1 · Unit Nine, Row F
+# -----------------------------------------------------------------------------------------------------
+label gus_c1
+hide all
+if flag:chap_spot=nest -> gus_c1_nest
+bg storage_facility 0.6
+"Before the first door goes up, Gus catches your eye over the crowd and jerks his head at the office. He looks like a man who's swallowed a harmonica."
+jump gus_c1_in
+label gus_c1_nest
+bg mall_interior 0.6
+"Thursday at the Nest. Gus is at the till with Dot, the coffee and next week's sale sheet, and a cardboard box he keeps one boot on, as if it might try to leave."
+label gus_c1_in
+show gus worried center
+gus: Friend. I've got a situation. I need a level head, and you're the levelest head I know who isn't Dot.
+gus: Unit Nine, Row F. On the sheet. Duke Lomax's unit. Duke managed my old band, back when. Retired to Tucson, kept the unit on.
+gus: Rang me last week. 'Sell the lot, Gus. I'm never coming back for a canoe.' So I did the inventory, like the law says. Rolled her up, flashlight, eight seconds, like always.
+gus: Canoe. Lawn chairs. Forty years of fishing magazines. And behind the canoe, this.
+"He lifts his boot off the box. On the side, in old marker: UNSOLD · RETURN TO DUKE."
+"Inside, standing on their edges, packed tight as a deck of cards: records. All the same record."
+call show_piece gus_record
+"A homemade sleeve, photocopied and glued: four young men in a hayloft, the one on the left mostly hair and a bass guitar. THE CLIPBOARDS · LIVE AT THE GRANGE · 1981."
+gus[worried]: Forty-eight of 'em.
+gus: We pressed fifty. I bought mine. Darlene bought hers: our one fan. She married the drummer. Duke said he'd shift the rest.
+gus[laugh]: Duke shifted them behind his canoe. I rang him last night. He said, 'Oh, them. Sell 'em, Gus.' He'd forgotten they were in there. And I've been telling folks forty years that my copy's the last one in the world.
+gus[thinking]: It's Duke's lot, and Duke says sell. I can't bid on my own sale. I can't leave it off the sheet. And I can't call forty-eight copies of my own face to the rope like it's the county fair. A man's got some pride.
+gus: ...A man's got a little pride.
+you: Which one's you?
+gus[laugh]: Left. The hair. I had hair, friend. I had hair like a haystack in a wind.
+gus[thinking]: Played the Grange Hall every other Friday for two summers. Forty people some nights, and thirty-nine of 'em there for the pie.
+gus: We cut that record in one go. One microphone in the rafters. You can hear the pie sale in the quiet bits.
+"He slides one out of its sleeve to show you. The label's printed crooked. The vinyl is black and clean, and in forty-five years nobody's put a needle on it."
+gus[thinking]: Forty-eight records nobody ever played. That's the saddest thing I ever found in a unit, friend, and I once found a wedding cake.
+show gus farleft
+choice "Gus is holding one record by its edges, the way you'd hold a hot plate."
+  "\"Call it, Gus. Like any other lot. Full patter.\"" -> gus_c1_call  [set flag:gus_c1_call=1]
+  "\"Give them away. One to everybody on the rope.\"" -> gus_c1_give  [set flag:gus_c1_give=1]
+label gus_c1_call
+show gus center
+gus[surprised]: Full patter. On my own record.
+gus[laugh]: ...Well, why not? Stuff deserves a send-off. Even my stuff. Especially my stuff.
+"He tries it out, quietly, to the box: 'Folks, a local classic, forty-eight copies, light wear, one bass player, do I hear a dollar.'"
+gus[smile]: Nobody's going to bid. You know that. I know that. Lot Number Nine knows that.
+jump gus_c1_end
+label gus_c1_give
+show gus center
+gus[thinking]: I'll buy the box off Duke myself. A dollar. Then they're mine to give. One each. Like a party favour. 'Thank you for coming, here's a record nobody wanted in 1981.'
+gus[laugh]: Ha! I like it. A send-off. They can use 'em for coasters. That's what I did with mine for a while.
+label gus_c1_end
+gus[thinking]: Don't tell Dot I got misty over a cardboard box.
+"He puts the lid back on the box and his boot back on the lid."
+gus: Forty-eight. Forty-five years. I'll be durned.
+end
+
+# -----------------------------------------------------------------------------------------------------
+# 2 · Rope Line Blues
+# -----------------------------------------------------------------------------------------------------
+label gus_c2
+hide all
+if flag:chap_eve -> gus_c2_eve
+if flag:chap_spot=nest -> gus_c2_nest
+bg storage_facility 0.6
+"Gus meets you at the gate, holding a sheet of paper flat against his chest like a winning ticket."
+jump gus_c2_in
+label gus_c2_nest
+bg mall_interior 0.6
+"Thursday. Gus is at the till with Dot and the coffee, holding a sheet of paper flat against his chest like a winning ticket."
+jump gus_c2_in
+label gus_c2_eve
+bg storage_facility_eve 0.8
+"Gus's porch. No record on tonight. He's holding a sheet of paper flat against his chest like a winning ticket."
+label gus_c2_in
+show gus surprised center
+if flag:gus_c1_call -> gus_c2_sold
+gus: Gave 'em out, one to a customer, like you said. Folks were very polite about it.
+gus: Except one girl at the back in big headphones. Came back for a second. Then a third. Then she asked if she could have the box.
+jump gus_c2_flyer
+label gus_c2_sold
+gus: Called it. Full patter. Do I hear a dollar. Not a peep. Do I hear fifty cents.
+gus[laugh]: Then a girl at the back in big headphones puts up her whole arm and says 'Five. For the lot.' Sold! To the young lady in the headphones! Best five dollars of my career.
+label gus_c2_flyer
+gus: Her name's Priya. Sixteen. She's got a band. Four of 'em, out of somebody's garage. The Staplers.
+"He turns the paper round. It's a flyer, photocopied, with a drawing of a bass player in a cowboy hat."
+"THE STAPLERS PLAY THE CLIPBOARDS · PELLERIN'S LOADING DOCK · AFTER THE SALE · BRING A CHAIR."
+gus[thinking]: They've learned the songs. All nine. Off the record. Rope Line Blues. Grange Hall Stomp. The slow one I wrote about a tractor.
+gus: And they want the bass player.
+gus[worried]: Friend, I call sales to two hundred people. I've sold a combine harvester to a man who came in for a lawn chair. I've never been nervous in my life.
+gus: I haven't held a bass since 1981. My hands are sweating holding the flyer.
+gus[thinking]: Darlene used to say I played bass like I was calling a sale. Too fast, and very sure of myself.
+gus: She came to every Grange night. Sat at the front with her knitting. Didn't drop a stitch, even on the loud ones.
+you: Will she come?
+gus[smile]: She'll come. She'll bring the knitting. She says she's got to see this to believe it, and then she's going to tell everybody she didn't.
+gus[thinking]: Priya's got the songs better than we ever had 'em. She plays my bass line on a keyboard, with her left hand, and she's put a bit in the middle I never thought of.
+gus[laugh]: It's better. I told her so. She said, 'I know.' Sixteen!
+gus: She asked me what the songs were about. I told her the tractor one's about a tractor. She said 'Mr. Pellerin, it's obviously about a girl.'
+gus[smile]: ...It's about a girl.
+show gus farleft
+choice "Gus looks at the drawing of himself. It's very flattering about the hat."
+  "\"Do it, Gus. Lot Number Nine would want you to.\"" -> gus_c2_yes  [set flag:gus_c2_yes=1]
+  "\"I'll be on the front rope. Bidding high.\"" -> gus_c2_rope  [set flag:gus_c2_rope=1]
+label gus_c2_yes
+show gus center
+gus[laugh]: Lot Number Nine wants his dinner and a warm truck. But he does like a bass line.
+gus[smile]: All right. All right! Fetch the bass out of the attic, Augustin. Mind the wasps.
+jump gus_c2_end
+label gus_c2_rope
+show gus center
+gus[surprised]: Front rope.
+gus[smile]: I said that to you once. Ha. You remembered.
+gus: All right. Front rope, then. If you're there, I'm there. Somebody fetch me the bass out of the attic. Mind the wasps.
+label gus_c2_end
+gus[thinking]: They've asked for one rehearsal. One. They practise every night. I said I'd come Tuesday and they looked at me like I'd said I'd come in a horse and cart.
+gus[laugh]: Kids!
+end
+
+# -----------------------------------------------------------------------------------------------------
+# 3 · One Night Only
+# -----------------------------------------------------------------------------------------------------
+label gus_c3
+hide all
+if flag:chap_eve -> gus_c3_eve
+bg storage_facility_eve 0.8
+"The last unit's sold and nobody's leaving. Folding chairs are coming out of car boots all along the rope. On the loading dock, four teenagers are plugging things into other things."
+jump gus_c3_in
+label gus_c3_eve
+bg storage_facility_eve 0.8
+"Porch night, except the porch is empty and the loading dock isn't. Folding chairs all along the rope. Four teenagers are plugging things into other things."
+label gus_c3_in
+"There's a man selling hot dogs out of a cooler. Benny is filming. Lot Number Nine is sitting on a hay bale at the front like he paid for it."
+priya: Mr. Pellerin? We're ready when you are.
+show gus worried center
+"Gus is standing at the side of the dock in his good bolo and a bass guitar older than Priya's mother, with a strap made out of a seat belt."
+gus: Friend. My hands are going.
+"Darlene is in the second row with her knitting. She holds up one needle at him, like a conductor. He looks away quickly."
+priya: Mr. Pellerin, it's just like the record. You come in on the second bar. We've practised it every night for a fortnight.
+gus: Every night. Friend, did you hear that? Every night.
+if flag:gus_c2_rope -> gus_c3_rope
+gus[thinking]: Lot Number Nine's watching. He'll know if I chicken out. He knows everything.
+jump gus_c3_play
+label gus_c3_rope
+"You take your place on the front rope, right in the middle. Gus sees you there and his shoulders come down an inch."
+gus[smile]: Front rope. Bidding high. All right.
+label gus_c3_play
+priya: One, two, one two three four...
+"It's loud. It's a little out of tune. It's Rope Line Blues: a man calling an auction to a girl in the front row who won't look up from her knitting."
+"Gus plays second from the left, the way he does on the record. By the second verse he's stopped looking at his hands. By the chorus he's singing the backing line nobody asked him to sing."
+"Grange Hall Stomp. The slow one about the tractor. Half the rope knows the words by the end, and the other half pretends."
+"Somewhere in the slow one, Darlene stops knitting."
+show gus laugh center
+gus: Thank you! Thank you, folks! We're the Staplers and the Clipboards, and that's... that's nine songs, that's all the songs we've got!
+"The rope won't have it. Somebody starts banging a folding chair. Priya looks at Gus. Gus looks at you."
+show gus farleft
+choice "One more song. Gus is waiting for a sign."
+  "\"Call it, Gus! Call the encore like a lot!\"" -> gus_c3_call  [set flag:gus_c3_call=1]
+  "\"Play Rope Line Blues again. Twice.\"" -> gus_c3_twice  [set flag:gus_c3_twice=1]
+label gus_c3_call
+show gus laugh center
+gus: Folks! One more song! A fine Clipboards original, light wear, one bass player, do I hear a cheer? Do I hear two? Going once! Going twice!
+gus: SOLD, to the loading dock! Hit it, Priya!
+"They play Rope Line Blues again. Faster. The rope bids on every chorus."
+jump gus_c3_end
+label gus_c3_twice
+show gus smile center
+gus: Folks, we only know nine. So here's the first one again, and if you want it, the first one again after that.
+"They play Rope Line Blues twice. The second time, Gus sings the verse himself, a little off the note, the whole way through."
+label gus_c3_end
+show gus smile center
+"Afterwards, when the chairs are going back into car boots, Gus finds you by the rope with a record under his arm. One of the forty-eight: Priya kept one back."
+"It's signed across the sleeve: four teenagers' names in four colours of pen, and, in big confident capitals, SOLD! TO MY FRONT ROPE. GUS."
+gus: Last one in the world. I've decided. Every one I said that about before was practice.
+gus[thinking]: Forty-five years, friend. I'd have stood on that dock forty-five years ago if anybody had asked me.
+gus[laugh]: Nobody asked. Turns out you need a sixteen-year-old with five dollars.
+end
+
+# =====================================================================================================
+# MARISOL · "Seven Buttons"
+#   1 A Button Short        Lucía's wedding dress is a button short; Marisol's jar comes out     (Friendly, after the Reyes sale)
+#   2 The Key in the Vestry  the hall piano's been locked since 1998; Mrs. Delgado knows why    (Friend)
+#   3 Ferry Street           the wedding; a jar of your own                                      (Close)
+# =====================================================================================================
+
+# -----------------------------------------------------------------------------------------------------
+# 1 · A Button Short
+# -----------------------------------------------------------------------------------------------------
+label marisol_c1
+hide all
+bg estate_house 0.6
+show marisol worried center
+"You've barely got a foot in the door of this week's sale when Marisol takes you by the elbow and walks you straight past the line, through the house, into the dining room."
+marisol: Hon. Emergency. Lucía's here.
+"Her cousin Lucía, who makes the coffee, is standing on a dining chair in a white dress with the back undone and a mouthful of pins."
+lucia: Mmf.
+marisol: She's getting married. To Tomás, as soon as the parish hall has a Saturday free. He's a volunteer fireman. He drinks her coffee and says it's fine. We think that's love.
+lucia: It IS fine.
+marisol: It's my Tía Elena's dress. Lucía's mamá wore it in eighty-nine. Seven glass buttons down the back. There are six.
+marisol[thinking]: The seventh went down the drain at the dry cleaner's. The dry cleaner offered us a voucher. A voucher.
+lucia: It doesn't matter.
+marisol: It matters.
+lucia: Mari, it's a button. Nobody looks at the back of a bride.
+marisol[annoyed]: Everybody looks at the back of a bride. That's all they get to look at for the whole of the church part.
+"Marisol puts her bag on the dining table and takes out a jar. A big glass jar, the kind pickles come in, with a dented lid. It's full to the neck of small things."
+marisol: Don't laugh. One thing from every sale I've ever run. Never worth anything. Never for sale.
+marisol[thinking]: Abuela had a drawer like this. I have a jar. Rubén says the jar's worse, because you can see it.
+"She tips it out across the dining table. Buttons, keys, thimbles, a cotton reel, a recipe card folded in four, a lot of buttons. A man from the line puts his head round the door and asks if they're for sale. Marisol says no without looking up."
+"Lucía climbs down and holds out the back of the dress so you can see one of the six: clear glass, cut in facets, on a tiny silver shank."
+"You get out your loupe. Marisol gets out her reading glasses. Lucía gets out the coffee, and nobody drinks it."
+"Clear glass buttons: seven of them. Four are plastic, and light as a seed in your palm. Two are the right glass on the wrong shank, brass."
+"And one is clear faceted glass on a silver shank, a hair smaller than the others, with a chip on one facet you can only see under the loupe."
+marisol[surprised]: That's from the Iverson sale. 2016. It was the only thing in her sewing box that wasn't a pin.
+lucia: Will it do?
+"You hold it against the dress. It isn't the same. It's close enough that nobody in the church will know but you, Marisol and Lucía."
+show marisol farleft
+choice "Marisol's rule is never for sale. She hasn't got a rule for this."
+  "\"Give it to her. That's what it was kept for.\"" -> marisol_c1_give  [set flag:marisol_c1_give=1]
+  "\"Lend it. It goes back in the jar after the wedding.\"" -> marisol_c1_lend  [set flag:marisol_c1_lend=1]
+label marisol_c1_give
+show marisol center
+marisol[laugh]: Given. Fifteen years I've carted this jar round the county, and the first thing anybody wants out of it is a button the size of a lentil.
+marisol[thinking]: Mrs. Iverson had eleven grandchildren and not one of them wanted her sewing box. Now her button's going to a wedding. Don't argue with me, Lucía.
+lucia: I wasn't going to.
+jump marisol_c1_end
+label marisol_c1_lend
+show marisol center
+marisol[smile]: Lent. It goes back in the jar after, and it comes home with a wedding on it.
+lucia: It's a button, Mari.
+marisol: It's a button that's been to a wedding. That's a different button. Ask anyone in this family.
+label marisol_c1_end
+lucia: You're coming. You found the button. You have to come. I'll do the coffee.
+marisol: You will not do the coffee at your own wedding.
+lucia: Somebody has to.
+"Marisol sweeps six hundred small things back into the jar. The sale opens ten minutes late. Nobody in the line minds, until Lucía brings the coffee out."
+end
+
+# -----------------------------------------------------------------------------------------------------
+# 2 · The Key in the Vestry
+# -----------------------------------------------------------------------------------------------------
+label marisol_c2
+hide all
+if flag:chap_eve -> marisol_c2_eve
+bg estate_house 0.6
+"Between customers, Marisol hands the float and her clipboard to Danny, takes off her apron, and says, 'Hon. Ten minutes. Lucía's got a problem with a piano.' It is not ten minutes."
+jump marisol_c2_in
+label marisol_c2_eve
+if flag:chap_spot=kitchen -> marisol_c2_kitchen
+bg estate_house_eve 0.8
+"The float's counted. Instead of saying goodbye to the house, Marisol stands up off the porch step and says, 'Get in the van, hon. Lucía's got a problem with a piano.'"
+jump marisol_c2_in
+label marisol_c2_kitchen
+bg night_street 0.8
+"Wednesday supper at Marisol's, except nobody's sitting down. Lucía's at the stove, stirring the pot too hard. 'There's a problem,' Marisol says, 'with a piano.'"
+label marisol_c2_in
+show marisol neutral center
+marisol: The reception's at the parish hall on Ferry Street. St. Brigid's. Trestle tables, a tea urn the size of a boiler, and an upright piano.
+marisol: Locked. Since 1998. The key went missing the year Father Okonkwo retired, and nobody's played it since.
+marisol[thinking]: Lucía wants Abuela's song. The one she hummed at the sink. None of us know the name of it, but Rubén can pick it out with one finger.
+marisol[smile]: And she wants it on that piano, because that's where Abuela heard it first, at a dance, when she was seventeen.
+marisol: The parish office says the key's lost. The diocese says send a locksmith, at forty dollars an hour, and fill in a form about the piano's historic interest.
+marisol[annoyed]: I've already been through my jar. Forty-one keys. Not one of them goes near it.
+marisol: So we do it the slow way. We ask.
+if flag:chap_eve -> marisol_c2_hall_eve
+bg parish_hall 0.6
+jump marisol_c2_hall
+label marisol_c2_hall_eve
+bg parish_hall_eve 0.6
+label marisol_c2_hall
+"The parish hall is lino, trestles, a smell of floor polish and old hymn books. The piano stands against the end wall under a dust sheet, its lid shut, its little brass keyhole dull."
+"At the sink by the kitchen hatch, a very small woman in a hat with cherries on it is cutting the stems of the altar lilies, one at a time, at an angle."
+marisol: Mrs. Delgado. She played this piano every Sunday for thirty-eight years. If anybody knows about the key, she does.
+delgado: Marisol Reyes. You've grown. Who's this?
+marisol: My friend from the mall. They found Lucía's button.
+delgado: Ah. The button. The whole parish has heard about the button.
+"Marisol explains about the wedding, and the piano, and the key nobody can find. Mrs. Delgado goes on cutting lilies. When she gets to the end of the bunch, she dries her hands."
+delgado: It isn't lost. I locked it.
+marisol[surprised]: You...
+delgado: Nineteen ninety-eight. Father Okonkwo retired, and the new man bought an electric organ for the hall and called this piano surplus. Surplus. He had a fellow coming on the Monday to take it away.
+delgado: So on the Sunday night I locked it and took the key home. A piano you can't open is a piano nobody can sell. The fellow came, tried the lid, and went away again.
+marisol: Mrs. Delgado. That was twenty-eight years ago.
+delgado: The new man left in 2001. I kept meaning to say something.
+"Marisol looks at you. You look at the piano. Mrs. Delgado picks up the next lily."
+you: Where's the key now?
+delgado: Where nobody under seventy would look. The vestry. The box with the hymn numbers.
+"The vestry is a cupboard with ambitions: a mirror, a row of hooks, a wooden box of the painted numbers that go up on the hymn board."
+"You lift out the noughts, the ones, a great many fours. Under the sevens, on a loop of thread, a small brass key with a worn bow. Tied to it, a square of card in pencil: SURPLUS."
+marisol[laugh]: Surplus. She labelled it.
+"Back in the hall, the key slides into the piano lid like it's been waiting, and turns."
+"For a second nobody moves. Down the hall, the tea urn ticks as it cools."
+"Marisol lifts the lid. The keys are the colour of weak tea. Mrs. Delgado comes over, still holding a lily, and plays a chord with her free hand."
+delgado: Flat. Every note of it. It wants a tuner before it wants a wedding.
+"Marisol hums the first line of Abuela's song, under her breath, the way it went at the sink. Mrs. Delgado's hand stops on the keys."
+delgado: Hum that again.
+"Marisol does. Mrs. Delgado frowns at the lilies as if they've been keeping something from her."
+delgado: I know that. I can't put my hand on it. Give me a week.
+show marisol farleft
+choice "Somebody has to play Abuela's song at the wedding."
+  "\"Rubén. It's his song too.\"" -> marisol_c2_ruben  [set flag:marisol_c2_ruben=1]
+  "\"Mrs. Delgado. She's had the key long enough.\"" -> marisol_c2_delgado  [set flag:marisol_c2_delgado=1]
+label marisol_c2_ruben
+show marisol center
+marisol[laugh]: Rubén. One finger. In front of the whole family. He'll be terrified.
+delgado: Then he'd better come on Tuesdays. I'll teach him two fingers. It isn't much harder.
+marisol[smile]: He'll pretend he's doing it for Lucía. He'll be doing it so you can't say he didn't.
+jump marisol_c2_end
+label marisol_c2_delgado
+show marisol center
+delgado: I'll play. If somebody gets a tuner in. I'm not playing a wedding on that.
+marisol[smile]: I'll ring round. And I'll come and hum at you on Tuesday.
+delgado: Hum at me on Monday. I'll have had the weekend to think.
+label marisol_c2_end
+"Marisol locks the piano again, because it's a church hall and she's a Reyes, and holds the key out to Mrs. Delgado."
+marisol: It's yours. You kept it twenty-eight years.
+delgado: I kept it from the new man. It was never mine. Give it to the bride.
+"Marisol puts the key in her pocket, not the jar."
+marisol: Once the hall's booked, hon, you're on the guest list. As 'the button'.
+end
+
+# -----------------------------------------------------------------------------------------------------
+# 3 · Ferry Street
+# -----------------------------------------------------------------------------------------------------
+label marisol_c3
+hide all
+bg estate_house_eve 0.8
+"Saturday. The float's counted at speed. Marisol has her good earrings in already, and a garment bag over her arm."
+marisol: Wedding's tonight, hon. Let's go before Lucía makes the coffee.
+label marisol_c3_in
+bg night_street 0.8
+"They've put the tables down the middle of Ferry Street, outside the parish hall, end to end, with every tablecloth on the street on them, none of them matching. Strings of bulbs from the hall door to the lamp posts."
+show marisol smile center
+"Lucía is in her mother's dress with seven buttons down the back. Tomás is in his fire brigade dress uniform, drinking a cup of something from the urn and saying it's fine."
+"Rubén and Danny were put in charge of the bulbs, and have strung them so the whole street seems to lean a little to the left. Marisol is carrying the cake."
+marisol: Every table on this street came from a sale. That one's from the Iversons. That chair's from the Delgados' kitchen. That urn I sold the church twice.
+marisol[laugh]: I've put half the town's things back in the street for one night. Abuela would say I've lost my mind.
+marisol[thinking]: Then she'd sit down and eat.
+"Lucía comes past with the coffee pot, in her wedding dress, and fills your cup without asking. Tomás says it's fine. It is, in fact, fine."
+lucia: You're the button. Everybody knows you're the button. Tía Rosa wants to shake your hand.
+if flag:marisol_c2_delgado -> marisol_c3_delgado
+"Through the hall doors, the piano. Rubén is sitting at it in his good suit, with two fingers out, looking like a man about to defuse something."
+"He plays Abuela's song, slowly, with the same two wrong notes he played at every Tuesday lesson. Mrs. Delgado, in the front row, winces at both and claps loudest."
+jump marisol_c3_song
+label marisol_c3_delgado
+"Through the hall doors, the piano, tuned. Mrs. Delgado, in the hat with cherries on it, cracks her knuckles at it like an old friend."
+"She plays Abuela's song. It turns out it has a name, and words, and a second verse nobody in the family knew. Half the old people on the street sing it. Lucía holds Tomás's hand very hard."
+label marisol_c3_song
+marisol[thinking]: She hummed that at the sink for sixty years. We never asked what it was.
+marisol: Now it's played, in the hall where she heard it. That was the whole list, hon. Button, piano, song.
+"Later, when the cake is down to crumbs and Danny is asleep in a chair from the Delgados' kitchen, Marisol sits down next to you with the jar on her knee."
+marisol: I've been thinking. Fifteen years, one thing from every house. The jar's full. You know what I'm going to do?
+marisol[smile]: Start another one. And so are you.
+"She puts a small jar in your hands. A jam jar, washed, with a new lid. Inside, on the bottom, one thing."
+call show_piece marisol_jar
+if flag:marisol_c1_lend -> marisol_c3_lent
+"It's the button from the jar with the brass shank, the right glass on the wrong back. The other near miss."
+marisol: The one that nearly did. It got as far as the dress. That counts.
+jump marisol_c3_choice
+label marisol_c3_lent
+"It's the button. Clear faceted glass on a silver shank, a hair small, a chip on one facet. Lucía unpicked it off the dress herself after the first dance and gave it back."
+marisol: Lent, and back. It's been to a wedding. It's the best thing in my jar, so it goes in yours.
+label marisol_c3_choice
+marisol: One thing from every sale. Never worth anything. Never for sale. Those are the rules.
+marisol: What goes in it next, hon? Something from tonight?
+show marisol farleft
+choice "The bulbs, the tables, the urn, the cake crumbs. Marisol waits."
+  "\"A ribbon off the cake.\"" -> marisol_c3_ribbon  [set flag:marisol_c3_ribbon=1]
+  "\"One of Lucía's paper coffee cups.\"" -> marisol_c3_cup  [set flag:marisol_c3_cup=1]
+label marisol_c3_ribbon
+show marisol center
+"You cut a length of white ribbon off what's left of the cake board, and coil it in on top of the button."
+marisol[smile]: Proper. Abuela would approve. She'd also say it was a waste of ribbon.
+jump marisol_c3_end
+label marisol_c3_cup
+show marisol center
+"You fold one of Lucía's paper coffee cups flat, still smelling faintly of what's in the urn, and put it in on top of the button."
+marisol[laugh]: Oh, hon. Lucía's going to be insulted. Good.
+label marisol_c3_end
+"Down the street, somebody's lining everyone up for a photograph under the leaning bulbs."
+marisol[smile]: Come on. Tía Rosa wants the button in the picture, and she means you.
+end
+
+# =====================================================================================================
+# VIVIAN · "Sorrel"
+#   1 The Second Shelf   an amber dish labelled C.T. · 2ND SHELF; her mother's cabinet  (after the truce or the sketchbook)
+#   2 Lights Out         Monday's window: thirty pieces on four shelves, and a lamp               (a few days on)
+#   3 Glow               her mother comes in from the city to see it                              (Friend)
+# Celia Thorne, seventy-six, is alive, in a fourth-floor flat in the city, with opinions.
+# =====================================================================================================
+
+# -----------------------------------------------------------------------------------------------------
+# 1 · The Second Shelf
+# -----------------------------------------------------------------------------------------------------
+label vivian_c1
+hide all
+if flag:chap_eve -> vivian_c1_eve
+bg storage_facility 0.6
+"Vivian's little table by Pellerin's gate: a cloth, a lamp run off Gus's office on an extension lead, three things for sale and one thing very clearly not."
+jump vivian_c1_in
+label vivian_c1_eve
+bg night_street 0.8
+"Monday, Market Street. Thorne Fine Antiques is lit like a stage. Vivian lets you in by the side door and puts one thing on the counter before she's said hello."
+label vivian_c1_in
+show vivian neutral center
+"It's a small dish in amber glass, pressed in ribs and stars, not much bigger than your palm. On its foot, a scrap of gummed paper, the ink gone brown."
+call show_piece vivian_dish
+"C.T. · 2ND SHELF · 1979."
+vivian: Sorrel Glassworks, before the war. A picker had it in a shoebox with some doorknobs, darling. Doorknobs.
+vivian[thinking]: C.T. Celia Thorne. My mother. She labelled every piece in her cabinet, in case of fire. As if a fire would read.
+vivian: Thirty-one pieces. Four shelves. Amber, rose, and the green that glows. My father started it on their honeymoon and never stopped. I ate my breakfast in front of that cabinet every day until I was twenty.
+vivian[neutral]: At twenty I sold all of it to open the shop. Thirty-one pieces, to a dealer in the city, in one afternoon.
+vivian[smile]: Thorne Fine Antiques was built on my mother's glass. And for twenty-five years I've been buying it back. Piece by piece. Mostly at a terrible price, often from people I sold it to.
+"She takes an index card from her coat. Thirty-one lines in a neat, old-fashioned hand. Down the side, in red ink, Vivian's ticks. With this dish, thirty."
+vivian: One to go.
+vivian[thinking]: I keep the card in my coat. I've had three coats since I started it. The card moves house each time, like a cat.
+"She turns the card so you can read it. Each line is a piece and a shelf. Against every tick, in Vivian's smaller hand, a date and a price. Some of the prices have been crossed out and made bigger."
+vivian[annoyed]: That one I bought back from the dealer I sold it to. In 2009. He'd had it on his own shelf for eight years and charged me for every one of them.
+vivian: That one I found in a car boot in a box of jam jars. Two dollars. I nearly wept on the vendor. He gave me a jar for nothing to stop me.
+vivian[neutral]: And this one, a picker. In a shoebox. With doorknobs. Twelve dollars, and he thought he'd done me.
+vivian[smile]: He had, rather. I'd have paid two hundred. Don't ever repeat that, darling, or I'll deny it in writing.
+if flag:sk_stage=4 -> vivian_c1_family
+jump vivian_c1_ask
+label vivian_c1_family
+vivian[smile]: You needn't look like that. You brought me my grandmother's sketchbook. You know perfectly well that wanting things back runs in the family.
+label vivian_c1_ask
+show vivian farleft
+choice "She holds the dish up to the light, then puts it down on the card."
+  "\"Who are you buying it back for?\"" -> vivian_c1_who  [set flag:vivian_c1_who=1]
+  "\"One to go. Which one?\"" -> vivian_c1_count  [set flag:vivian_c1_count=1]
+label vivian_c1_who
+show vivian center
+vivian[surprised]: For... well. For her. Obviously.
+vivian: She's in the city. Seventy-six, a fourth-floor flat with a view of a bus depot. Very much alive, and very much of the opinion that I should come more often.
+vivian[thinking]: Her birthday's in April. I thought: the whole cabinet. Thirty-one pieces, on four shelves, where they were.
+vivian: I haven't told her. It's a surprise. Twenty-five years is a long time to keep a surprise, darling. I'm aware.
+jump vivian_c1_end
+label vivian_c1_count
+show vivian center
+vivian: A rose cake plate with a star in the middle. Top shelf. The one she'd get down on Sundays.
+vivian[annoyed]: A man in Ohio has it. He won't sell. I've offered him twice what it's worth and a weekend in my spare room. He said his wife wouldn't like it. I said that was rather the point.
+vivian[thinking]: It's for her, of course. My mother. Seventy-six, a fourth-floor flat in the city, with a view of a bus depot. The whole cabinet, back, for her birthday.
+label vivian_c1_end
+vivian: My buying trips, darling. Twice a month to the city. One perfect thing and a complaint.
+vivian[smile]: The complaint is usually her. Sunday lunch, four floors up, no lift. She asks what I've bought and I lie.
+"She wraps the amber dish in tissue as carefully as if it were the last one, though it isn't."
+end
+
+# -----------------------------------------------------------------------------------------------------
+# 2 · Lights Out
+# -----------------------------------------------------------------------------------------------------
+label vivian_c2
+hide all
+bg night_street 0.8
+show vivian neutral center
+"Monday. Vivian's window this week is four glass shelves and nothing else. On them, thirty pieces of Sorrel glass, in rows, with gaps where gaps should be."
+"Amber on the bottom. Rose in the middle. Green at the top, the pale green that looks like nothing much under a streetlight."
+vivian: That's how it stood. I drew it from memory and then she corrected the drawing on the phone for forty minutes.
+vivian: Lights off, darling. The switch by your hand.
+"You switch off the window lights. Market Street goes dim. Vivian takes something out of her coat pocket: a squat black lamp with a dark violet lens, the kind mineral collectors use."
+vivian[smile]: Watch the top shelf.
+"She switches it on."
+"The green glass lights up. Not shines: lights, from the inside, a soft, impossible green, like a bottle of the sea held up to the moon. The whole top shelf, glowing in the dark window."
+vivian[thinking]: Uranium. A pinch in the batch, before the war. Perfectly safe, unless you eat it, which I did once, a little, aged four.
+vivian: Christmas Eve, every year, my mother turned off every light in the flat and did this. She said it was the cabinet's party.
+"A man walking his dog on Market Street stops dead and stares at the window. The dog stares too."
+vivian[smile]: They always stop. Every Christmas Eve, people in the flats across the road used to come to their windows to see the Thornes' green lights.
+vivian: My father pretended to be cross about the electricity. It was a two-watt bulb, darling. He just liked to be consulted.
+you: Do you still have the lamp she used?
+vivian[thinking]: This is it. She gave it to me the afternoon I sold the cabinet. She said, 'You'll want it for something.' I've used it to catch forgers ever since.
+vivian: She's coming in to see it, on a Monday. I'm driving her. She hasn't seen it in twenty-five years. I've told her it's 'a window I'm proud of'.
+vivian[worried]: Which is true. And she'll know the cabinet the second she sees it, because she's my mother and she knows everything.
+vivian[thinking]: I've put the shelves at her height, not mine. She's five foot one. I measured the old cabinet from a photograph with a ruler and a protractor and a very long evening.
+vivian: The gap on the top shelf is where the cake plate goes. I tried filling it. I tried a vase. It looked like a lie.
+you: So you left the gap.
+vivian[smile]: I left the gap. She'll see it first. She'll see it before she sees anything else. That's my mother.
+show vivian farleft
+choice "The glass goes on glowing. Vivian doesn't switch the lamp off."
+  "\"Does she know it's all coming back to her?\"" -> vivian_c2_know  [set flag:vivian_c2_know=1]
+  "\"Let me work the lamp. You stand with her.\"" -> vivian_c2_help  [set flag:vivian_c2_help=1]
+label vivian_c2_know
+show vivian center
+vivian[thinking]: No. I've rehearsed it. 'Mother, it's yours again. I've bought it all back.' Nine words. I've said them to the bathroom mirror every night for a week.
+vivian[smile]: The mirror cried. Very moving. I'm hoping for something similar.
+jump vivian_c2_end
+label vivian_c2_help
+show vivian center
+vivian[surprised]: You'd...
+vivian[smile]: Yes. You work the lamp. Lights out on my nod, lamp on on my second nod. Don't miss the nod. I nod once a decade.
+label vivian_c2_end
+vivian[neutral]: Thirty, not thirty-one. The cake plate's still with the man and his wife.
+vivian[thinking]: Thirty is a number for a birthday, darling. Not a cabinet. I hate it.
+"She switches the lamp off. The green goes back to looking like nothing much. The man with the dog walks on, looking back twice."
+end
+
+# -----------------------------------------------------------------------------------------------------
+# 3 · Glow
+# -----------------------------------------------------------------------------------------------------
+label vivian_c3
+hide all
+bg night_street 0.8
+"Monday. Market Street. Vivian's car pulls up outside Thorne Fine Antiques, and she gets out and goes round to open the passenger door, which you have never seen her do for anyone."
+"Celia Thorne is small and white-haired and dressed better than her daughter, which you didn't think was possible. She takes Vivian's arm and doesn't need it."
+if flag:sk_stage=4 -> vivian_c3_sk
+celia: So you're the one from the mall. She mentions you. Crossly, mostly, which is how she mentions people she likes.
+jump vivian_c3_win
+label vivian_c3_sk
+celia: So you're the one who brought her Agnes's sketchbook. She rang me at eleven at night to describe the threes.
+label vivian_c3_win
+show vivian worried center
+vivian: Mother. The window.
+"Celia looks at the window. Four glass shelves. Amber on the bottom, rose in the middle, pale green at the top, a gap where a cake plate should be."
+"She doesn't say anything for long enough that a bus goes by."
+celia: That's my cabinet.
+if flag:vivian_c2_help -> vivian_c3_nod
+vivian: Lights.
+"Vivian switches off the window lights herself and turns on the lamp, a fraction too quickly."
+jump vivian_c3_glow
+label vivian_c3_nod
+"Vivian nods, once. You switch off the window lights. She nods again. You switch on the lamp."
+label vivian_c3_glow
+"The top shelf lights up green from the inside, soft and impossible, glowing out into Market Street."
+celia: Oh, Vivi.
+"For a moment nobody says anything at all."
+celia: The cabinet's party.
+vivian: Mother. It's yours again. I've bought it all back.
+"That's the nine words, in one go. Then, because she's honest about glass, three more."
+vivian: All but one.
+celia[thinking]: You bought it back.
+celia: How long has that taken you, darling?
+vivian: Twenty-five years.
+"Celia turns away from the window and looks at her daughter, properly, the way June looks at dovetails."
+celia: You daft girl. I gave it to you to sell.
+celia: I never liked it much. Your father bought me one piece on our honeymoon, and I was too polite to stop. I liked watching you look at it.
+celia: The day you opened that shop, bought and paid for with my glass, I was so proud I took the bus home the long way round to make it last.
+vivian[surprised]: ...You never said.
+celia: You never asked. You were busy buying it back.
+"Vivian laughs, the short way, the way people laugh when it's that or the other thing."
+celia: Sell it again. Not in here. This shop's a jewellery box, Vivi. Nobody can breathe in a jewellery box.
+celia: Put it somewhere with people. Let some child eat their breakfast in front of it.
+vivian[annoyed]: There's nowhere with people in this town, Mother.
+"Celia turns and looks at you, and raises one eyebrow exactly the way her daughter does."
+celia: Isn't there?
+show vivian farleft
+choice "Both Thornes are looking at you now."
+  "\"The Nest has people. Lots of them, these days.\"" -> vivian_c3_nest  [set flag:vivian_c3_nest=1]
+  "\"Keep it, Vivian. Light it up for her on Mondays.\"" -> vivian_c3_keep  [set flag:vivian_c3_keep=1]
+label vivian_c3_nest
+show vivian center
+vivian[annoyed]: The Nest. Dorothea's leaking skylight and a till from the ark.
+vivian[thinking]: ...With people in it, I suppose. All day.
+celia: She'll think about it, which means yes in three months. I know her.
+vivian: I'll think about it, Mother. That's all.
+jump vivian_c3_end
+label vivian_c3_keep
+show vivian center
+vivian[smile]: Mondays. The first Monday of the month. I'll drive you in.
+celia: You'll drive me in, and I'll complain about the amber, and you'll sell it all eventually anyway.
+vivian: Eventually, Mother. Not on a Monday.
+label vivian_c3_end
+"While the glass goes on glowing, Vivian reaches into her coat and takes out a small tissue parcel. She puts it in your hand."
+"The amber dish. C.T. · 2ND SHELF · 1979."
+vivian: She never liked the amber. You'll like it. You've no taste, darling. It's one of your charms.
+celia: She means thank you. She's never managed the actual words. I did my best.
+vivian[smile]: Mother.
+"Celia stays until the lamp gets warm. On the way back to the car she stops twice to look round at the window, glowing green on Market Street."
+end

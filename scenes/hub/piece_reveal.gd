@@ -3,6 +3,8 @@ extends CanvasLayer
 ## A warm spotlight on velvet, the piece (or the crate lid) large, a title, and a handwritten card.
 ##   await PieceReveal.present("vase")        # also: "sugar_bowl", "crate_lid", "creamer", "set", "sketchbook",
 ##                                            # rw15: "ike_menu", "ike_photo", "ike_clock", "ike_menu_framed"
+##                                            # rw16: "dot_hen", "june_jumper", "benny_tag", "gus_record",
+##                                            #       "marisol_jar", "vivian_dish"
 ## From .vn scripts: `call show_piece <kind>` (GameState opens it; the VN line underneath waits for it).
 
 signal closed
@@ -39,6 +41,25 @@ const KINDS := {
 	"ike_menu_framed": {"items": ["marguerite_menu"], "cap": "FROM IKE'S APRON POCKET", "title": "The Marguerite's Christmas Menu",
 		"sub": "In a frame from the housewares bin, the glass polished till it squeaks.",
 		"note": "Frame: $1.50,\nhousewares bin.\nGlass: polished.\nCard: his."},
+	# rw16: the rest of the cast's chapters (data/story/rw16_chapters.vn). Physical facts only, like rw15's
+	"dot_hen": {"items": ["milk_glass_hen"], "cap": "IN MRS. HALLORAN'S BOX OF GLASS", "title": "A milk glass hen on her nest",
+		"sub": "White glass. The hen is the lid; the nest is the dish.",
+		"note": "A chip on\nthe comb,\nleft side.\nTickets stuck\nunder the nest,\nfive or six deep."},
+	"june_jumper": {"items": ["admiral_jumper"], "cap": "ON BISCUIT, AT EIGHT THIS MORNING", "title": "A hand-knitted jumper, cat-sized",
+		"sub": "Mustard wool, a ribbed neck, four leg holes.",
+		"note": "A capital A\nin brown wool,\non the back.\nSmells of\nsardines."},
+	"benny_tag": {"items": ["okafor_tags"], "cap": "TIED TO A RADIO CHASSIS", "title": "A manila repair tag",
+		"sub": "Printed across the top. Written on below, in pencil, in a slanting hand.",
+		"note": "Tied on with\nstring.\nMore writing\non the back."},
+	"gus_record": {"items": ["clipboards_record"], "cap": "UNIT NINE, ROW F · A BOX OF FORTY-EIGHT", "title": "A homemade record sleeve",
+		"sub": "Photocopied and glued. Four young men in a hayloft.",
+		"note": "Box marked:\nUNSOLD ·\nRETURN TO\nDUKE."},
+	"marisol_jar": {"items": ["reyes_jar"], "cap": "FROM MARISOL, ON FERRY STREET", "title": "A jam jar, washed",
+		"sub": "A new lid. One thing on the bottom.",
+		"note": "Plenty of\nroom left."},
+	"vivian_dish": {"items": ["celia_sorrel_dish"], "cap": "ON VIVIAN'S TABLE", "title": "A small amber glass dish",
+		"sub": "Pressed in ribs and stars, not much bigger than a palm.",
+		"note": "A gummed label\non the foot,\nthe ink gone\nbrown."},
 	"set": {"items": ["larkspur_teapot", "larkspur_creamer", "larkspur_sugar_bowl", "larkspur_cake_stand", "larkspur_vase"],
 		"cap": "ONE TABLE · FIRST TIME IN NINETY-SIX YEARS", "title": "The Larkspur Set",
 		"sub": "Teapot, creamer, sugar bowl, cake stand, vase. Painted by Agnes Thorne.",
@@ -275,7 +296,7 @@ func _draw_lid(ci: CanvasItem, c: Vector2) -> void:
 	ci.draw_set_transform(Vector2.ZERO, 0, Vector2.ONE)
 
 ## rw15: the kinds that sit on a sorting table (wood), not velvet.
-const WOOD := ["crate_lid", "ike_menu", "ike_photo", "ike_clock"]
+const WOOD := ["crate_lid", "ike_menu", "ike_photo", "ike_clock", "dot_hen", "benny_tag", "gus_record"]
 
 ## rw15: the hand-lettered menu card that fell out of a cookbook (chapter 1).
 func _draw_menu(ci: CanvasItem, c: Vector2) -> void:

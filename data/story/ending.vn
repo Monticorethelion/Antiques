@@ -166,6 +166,11 @@ label dot_mid
 dot[smile]: I've ordered a second stool for the till. Somebody's going to have to sit on it, the way things are going.
 
 label dot_f
+# rw16: her story, as far as it got: where the hen lives (3), the six tickets (2), the hen under the till (1)
+if flag:ch_dot_3 -> dot_story
+if flag:ch_dot_2 -> dot_story2
+if flag:ch_dot_1 -> dot_story1
+label dot_f2
 # rw12: a line more by your friendship with dot (SE.prepare: end_friend_dot = GameState.friend_tier)
 if flag:end_friend_dot>=4 -> dot_kindred
 if flag:end_friend_dot>=3 -> dot_close
@@ -179,6 +184,26 @@ dot[smile]: Ros's stool is yours, by the way. I had the wobbly leg fixed. Don't 
 jump benny
 label dot_friend
 dot: You'll be in tomorrow. I've stopped wondering. That's a compliment, in case it went past you.
+jump benny
+
+label dot_story
+if flag:dot_c3_take -> dot_story_take
+dot[smile]: That hen's still on my till. A man offered me forty dollars for her on Tuesday. I told him she was sold in 1971.
+jump dot_story_june
+label dot_story_take
+dot[smile]: I hear my hen's in your office, facing the door. Good. She likes to see who's coming in.
+label dot_story_june
+if flag:dot_c2_june -> dot_story_j
+jump dot_f2
+label dot_story_j
+dot[laugh]: And June Albright comes to pie on Thursdays now, to read me her father's complaints. I let her, about one week in two.
+jump dot_f2
+label dot_story2
+dot[thinking]: Six tickets in an envelope in my cardigan pocket, and one hen. I keep adding them up. I'll tell you when I've decided.
+jump dot_f2
+label dot_story1
+dot[thinking]: There's a milk-glass hen under my till. Don't ask. I'll tell you when I tell you.
+jump dot_f2
 
 label benny
 hide dot
@@ -195,6 +220,11 @@ label benny_mid
 benny[laugh]: Ten thousand followers. Half of them ask about the Nest. The other half ask about my hat.
 
 label benny_f
+# rw16: his story: Grandad's radio singing (3), the forty-one tags (2), the tag in the walnut set (1)
+if flag:ch_benny_3 -> benny_story
+if flag:ch_benny_2 -> benny_story2
+if flag:ch_benny_1 -> benny_story1
+label benny_f2
 # rw12: a line more by your friendship with benny (end_friend_benny = GameState.friend_tier)
 if flag:end_friend_benny>=4 -> benny_kindred
 if flag:end_friend_benny>=3 -> benny_close
@@ -208,6 +238,21 @@ benny[smile]: Ike found me a shop bell at the thrift. Wouldn't take a dollar for
 jump ike
 label benny_friend
 benny: I still say "we" when I talk about the Nest. Nobody's stopped me. I'm taking that as a yes.
+jump ike
+
+label benny_story
+if flag:benny_c3_myself -> benny_story_m
+benny[smile]: Grandad's radio's on my shelf, singing the gospel station. He rings on Sundays to check I haven't retuned it.
+jump benny_f2
+label benny_story_m
+benny[laugh]: Grandad's radio's on my shelf, singing. FIXED IT MYSELF, says the tag. He tells everybody at church. Loudly.
+jump benny_f2
+label benny_story2
+benny[smile]: Forty-three of Grandad's radios now, all over the county, most of them still singing. Not the one on my shelf. Yet.
+jump benny_f2
+label benny_story1
+benny[thinking]: There's a tag in a walnut radio in my flat. Grandad's hand. 'She sings now.' She doesn't. I'm working on it.
+jump benny_f2
 
 label ike
 hide benny
@@ -282,6 +327,11 @@ label june_mid
 june: A gentleman asked me yesterday if I was "the shop near the Magpie's Nest." I've been on that corner thirty-one years.
 
 label june_f
+# rw16: her story: shared custody (3), Tannery Row (2), the jumper (1)
+if flag:ch_june_3 -> june_story
+if flag:ch_june_2 -> june_story2
+if flag:ch_june_1 -> june_story1
+label june_f2
 # rw12: a line more by your friendship with june (SE.prepare: end_friend_june = GameState.friend_tier)
 if flag:end_friend_june>=4 -> june_kindred
 if flag:end_friend_june>=3 -> june_close
@@ -295,6 +345,17 @@ june[smile]: I've written you a ticket, dear. It says NOT FOR SALE. It's for you
 jump marisol
 label june_friend
 june: I put the kettle on at four on Sundays. If you happened by, I might find a second cup.
+jump marisol
+
+label june_story
+june[smile]: Biscuit is at Tannery Row on Wednesdays and Saturdays, being an admiral. Mr. Quarrie comes to tea on Sundays. I do his crossword in pen. He keeps coming.
+jump june_f2
+label june_story2
+june[annoyed]: A man on Tannery Row has been feeding my cat sardines for three years. Terms are being drawn up.
+jump june_f2
+label june_story1
+june[thinking]: Biscuit has been coming home in a mustard jumper with an A on it. I've decided to be dignified about it. For now.
+jump june_f2
 
 label marisol
 hide june
@@ -310,6 +371,11 @@ label marisol_mid
 marisol: Two more families called this month. Word gets round when you treat people's things kindly.
 
 label marisol_f
+# rw16: her story: the wedding (3), the piano (2), the button (1)
+if flag:ch_marisol_3 -> marisol_story
+if flag:ch_marisol_2 -> marisol_story2
+if flag:ch_marisol_1 -> marisol_story1
+label marisol_f2
 # rw12: a line more by your friendship with marisol (end_friend_marisol = GameState.friend_tier)
 if flag:end_friend_marisol>=4 -> marisol_kindred
 if flag:end_friend_marisol>=3 -> marisol_close
@@ -323,6 +389,17 @@ marisol[smile]: Lucía asks after you every Sunday. So does my clipboard. Side d
 jump gus
 label marisol_friend
 marisol: Knock at the side door any time, hon. It sticks. So do I.
+jump gus
+
+label marisol_story
+marisol[laugh]: Lucía and Tomás are back from the coast. She still makes the coffee. He still says it's fine. I'm on jar number two.
+jump marisol_f2
+label marisol_story2
+marisol[smile]: The hall piano on Ferry Street is unlocked. Mrs. Delgado had the key in the vestry for twenty-eight years, hon, on purpose. The wedding's soon.
+jump marisol_f2
+label marisol_story1
+marisol[smile]: Lucía's dress has seven buttons again. One came out of my jar. Abuela would be unbearable about it.
+jump marisol_f2
 
 label gus
 hide marisol
@@ -338,19 +415,40 @@ label gus_mid
 gus[laugh]: Couple of new faces at the Saturday sale. Said they heard about it at the Nest. I said, sold!
 
 label gus_f
+# rw16: his story: the loading dock (3), the flyer (2), the box in Unit Nine (1)
+if flag:ch_gus_3 -> gus_story
+if flag:ch_gus_2 -> gus_story2
+if flag:ch_gus_1 -> gus_story1
+label gus_f2
 # rw12: a line more by your friendship with gus (end_friend_gus = GameState.friend_tier)
 if flag:end_friend_gus>=4 -> gus_kindred
 if flag:end_friend_gus>=3 -> gus_close
 if flag:end_friend_gus>=2 -> gus_friend
 jump vivian
 label gus_kindred
+if flag:ch_gus_3 -> gus_kindred_song
 gus[laugh]: Dug out the old Clipboards record and played it for the whole Saturday crowd. In your honour, partner. They booed. I didn't care.
+jump vivian
+label gus_kindred_song
+# rw16 round 2: the dock's already told in his story line just before: his Kindred line is the next song
+gus[smile]: The Staplers want a new song. I'm writing one about a regular on my front rope, partner. It doesn't rhyme yet. Neither do you.
 jump vivian
 label gus_close
 gus[smile]: Kept a chair by the truck for you. Lot Number Nine sits in it when you're late. He's a good judge.
 jump vivian
 label gus_friend
 gus: Folks ask who that is on the front rope. I say, "That's my regular!" Ha!
+jump vivian
+
+label gus_story
+gus[laugh]: The Staplers play the loading dock after the first sale every month. I'm second from the left. Folks bring chairs!
+jump gus_f2
+label gus_story2
+gus[thinking]: There's a flyer on my office door with a drawing of me in a hat. Very flattering. My hands sweat every time I walk past it.
+jump gus_f2
+label gus_story1
+gus[laugh]: Forty-eight copies of my old band's record turned up behind a canoe in Unit Nine. I'm being a good sport about it. Mostly.
+jump gus_f2
 
 label vivian
 hide gus
@@ -367,6 +465,11 @@ label vivian_booth
 vivian[laugh]: The foot traffic is acceptable. My share of it is more than acceptable. Don't look so pleased with yourself.
 
 label vivian_f
+# rw16: her story: the window glowing for her mother (3), the lamp (2), the amber dish (1)
+if flag:ch_vivian_3 -> vivian_story
+if flag:ch_vivian_2 -> vivian_story2
+if flag:ch_vivian_1 -> vivian_story1
+label vivian_f2
 # rw12: a line more by your friendship with vivian (end_friend_vivian = GameState.friend_tier; she starts a rival)
 if flag:end_friend_vivian>=4 -> vivian_kindred
 if flag:end_friend_vivian>=3 -> vivian_close
@@ -380,6 +483,26 @@ vivian[smile]: I've stopped keeping score with you, darling. Mostly. I've kept t
 jump coda
 label vivian_friend
 vivian: I've told three clients about the Nest. Through gritted teeth. They loved it, naturally.
+
+jump coda
+
+label vivian_story
+if flag:vivian_c3_nest -> vivian_story_nest
+vivian[smile]: On the first Monday of the month I drive Mother in, and the window glows. She still complains about the amber.
+jump vivian_f2
+label vivian_story_nest
+if flag:vivian_booth -> vivian_story_booth
+vivian: Mother's glass is still in my window. For now. I've asked Dorothea what she charges for a stall. Purely academic, darling.
+jump vivian_f2
+label vivian_story_booth
+vivian[smile]: Mother's glass is in booth nineteen, on four shelves, at her height. Children put their noses on it. I let them, darling. Mostly.
+jump vivian_f2
+label vivian_story2
+vivian[thinking]: Thirty pieces of my mother's glass in my window, and one in Ohio. She's coming in to see it. I'm entirely calm.
+jump vivian_f2
+label vivian_story1
+vivian: There's an amber dish in my coat pocket with my mother's initials on the foot. Don't ask, darling.
+jump vivian_f2
 
 # ================================================================== coda
 label coda

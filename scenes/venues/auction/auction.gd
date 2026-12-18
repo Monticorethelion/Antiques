@@ -278,9 +278,11 @@ func _on_back() -> void:
 	if _leaving:
 		return
 	if await ConfirmDialog.ask("Call it a day?", "Gus still has units on the sheet. You can't come back to this sale today.", "Head home", "Stay", "rose"):
-		_wrap_up()
+		_wrap_up(false)
 
-func _wrap_up() -> void:
+## finished: the sale really ran to its end (the last unit called, or the sun went down on it). Leaving early
+## isn't the end of the sale: a chapter that waits for the end (CH "after") doesn't play then.
+func _wrap_up(finished := true) -> void:
 	if _leaving:
 		return
 	_leaving = true
@@ -298,6 +300,10 @@ func _wrap_up() -> void:
 		await VN.say("gus", "Pleasure doin' business! Mind your tailgate on the way out.", "laugh")
 	await VN.finish()
 	var mins := GameState.abs_minute() - start_abs
+	# rw16: a friend's chapter that waits for the end of the sale (Gus's loading dock: Visits.play_after),
+	# only when you stayed to the end (rw16 round 2: not when you head home early)
+	if finished:
+		await load("res://scenes/hub/visits.gd").play_after("venue_auction")
 	await HaulSummary.present({"title": "Auction day haul", "subtitle": "Pellerin Storage Auctions · Day %d" % GameState.day,
 		"items": haul_items, "values": haul_values, "paid": haul_paid, "notes": notes, "minutes": mins})
 	Router.goto("hub")

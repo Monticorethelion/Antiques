@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
+<!-- Okafor Radio & Repair tags (rw16, Benny's arc): manila repair tags on a loop of string, printed tops, reinforced eyelets. Hand-written SVG. -->
+<defs><radialGradient id="sh" cx="0.5" cy="0.5" r="0.5"><stop offset="0" stop-color="#3b2a20" stop-opacity="0.3"/><stop offset="1" stop-color="#3b2a20" stop-opacity="0"/></radialGradient>
+<linearGradient id="m" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ecd49a"/><stop offset="1" stop-color="#cfae68"/></linearGradient></defs>
+<ellipse cx="256" cy="446" rx="190" ry="24" fill="url(#sh)"/>
+<path d="M150 70 Q120 40 170 36 Q240 30 300 60" fill="none" stroke="#e9e0cc" stroke-width="5"/>
+<path d="M150 70 Q120 40 170 36 Q240 30 300 60" fill="none" stroke="#3b2a20" stroke-width="1.5" stroke-dasharray="4 5"/>
+<g transform="rotate(10 300 260)">
+<path d="M246 120 h132 v270 h-132 v-240 Z" fill="#d9bd7c" stroke="#3b2a20" stroke-width="4" stroke-linejoin="round"/></g>
+<path d="M150 112 l40-36 h128 v330 h-168 Z" fill="url(#m)" stroke="#3b2a20" stroke-width="4" stroke-linejoin="round"/>
+<circle cx="190" cy="104" r="13" fill="#b9935a" stroke="#3b2a20" stroke-width="3"/><circle cx="190" cy="104" r="6" fill="#f4ead7" stroke="#3b2a20" stroke-width="2"/>
+<path d="M190 104 Q170 70 150 70" fill="none" stroke="#e9e0cc" stroke-width="5"/>
+<rect x="166" y="132" width="136" height="44" fill="#2f6f73" opacity="0.9"/>
+<g fill="#f4ead7"><rect x="176" y="142" width="18" height="10"/><rect x="198" y="142" width="16" height="10"/><rect x="218" y="142" width="20" height="10"/><rect x="242" y="142" width="16" height="10"/><rect x="262" y="142" width="28" height="10"/>
+<rect x="176" y="158" width="34" height="8"/><rect x="214" y="158" width="18" height="8"/><rect x="236" y="158" width="44" height="8"/></g>
+<g stroke="#b79a5e" stroke-width="2"><path d="M168 206 h132 M168 240 h132 M168 274 h132 M168 308 h132 M168 342 h132 M168 376 h132"/></g>
+</svg>

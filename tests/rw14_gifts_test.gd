@@ -816,6 +816,8 @@ func season(routine: String) -> Dictionary:
 		for s in story.get(d, []):
 			FR.add_rel(str(s[1]), int(s[2]), "story:" + str(s[3]))
 			GameState.set_flag("beat_" + str(s[3]), true)
+			# rw16 round 2: when it played (the story-day guard keeps a friend's chapter off a big beat's day)
+			GameState.set_flag("beat_%s_at" % str(s[3]), d * 1440 + GameState.DAY_START)
 		if d == 7:
 			GameState.set_flag("beat_w1_first_sunday", true)
 		var plan: Array = [["booth", 14], ["venue_online", 10]]
@@ -854,6 +856,14 @@ func season(routine: String) -> Dictionary:
 					if not GameState.flags.has("p5_met_gus") and r.randf() < 0.5:
 						FR.add_rel("gus", 1, "asked Gus for tips")
 					GameState.flags["p5_met_gus"] = true
+			# rw16: a chapter that starts as you arrive (CH "enter": Marisol at the door of her sale, Gus or
+			# Vivian at the auction) plays by itself, before any chat
+			var en: Dictionary = CH.entering(v)
+			if not en.is_empty() and (fav == "" or str(en.npc) == fav):
+				CH.complete(str(en.npc), str(en.ch.id))
+				GameState.advance_time(CH.mins_now(en.ch))
+				if not seen_today.has(str(en.npc)):
+					seen_today.append(str(en.npc))
 			for npc in FR.friends_at(v):
 				if r.randf() < 0.66 or str(npc) == fav:
 					FR.chat(str(npc), v)
@@ -866,6 +876,13 @@ func season(routine: String) -> Dictionary:
 					GameState.advance_time(60)
 					if not seen_today.has(str(npc)):
 						seen_today.append(str(npc))
+			# rw16: a chapter that waits for the end of the sale (the auction's wrap-up: Gus's loading dock)
+			if v == "venue_auction":
+				GameState.minute = maxi(GameState.minute, 15 * 60)
+				var af: Dictionary = CH.after_here(v)
+				if not af.is_empty() and (fav == "" or str(af.npc) == fav):
+					CH.complete(str(af.npc), str(af.ch.id))
+					GameState.advance_time(CH.mins_now(af.ch))
 		var cands: Array = []
 		for npc in FR.friends():
 			var n := str(npc)

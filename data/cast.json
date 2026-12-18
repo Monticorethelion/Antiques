@@ -61,5 +61,35 @@
     "name": "Nora", "full_name": "Nora Strand", "age": 52,
     "role": "Emil's daughter; clearing his Mill Street house since he moved to Linden Court (rw15: no portrait, a voice)",
     "color": "#7a5a3e", "portrait_dir": "", "expressions": []
+    },
+  "clement": {
+    "name": "Clement", "full_name": "Clement Okafor", "age": 88,
+    "role": "Benny's grandad; Okafor Radio & Repair, Canal Street, 1961-2012 (rw16: no portrait, a voice)",
+    "color": "#3d6b5e", "portrait_dir": "", "expressions": []
+  },
+  "abel": {
+    "name": "Abel", "full_name": "Abel Quarrie", "age": 74,
+    "role": "Sets the Gazette crossword; 14 Tannery Row; calls June's cat 'the Admiral' (rw16: no portrait, a voice)",
+    "color": "#5a5f7a", "portrait_dir": "", "expressions": []
+  },
+  "lucia": {
+    "name": "Lucía", "full_name": "Lucía Reyes", "age": 29,
+    "role": "Marisol's cousin; does the coffee at the sales, badly, with love (rw16: no portrait, a voice)",
+    "color": "#8a5a6e", "portrait_dir": "", "expressions": []
+  },
+  "priya": {
+    "name": "Priya", "full_name": "Priya Nair", "age": 16,
+    "role": "Plays keys in the Staplers; ended up with the 48 Clipboards records from Unit Nine (rw16: no portrait, a voice)",
+    "color": "#6a5a9a", "portrait_dir": "", "expressions": []
+  },
+  "celia": {
+    "name": "Celia", "full_name": "Celia Thorne", "age": 76,
+    "role": "Vivian's mother; a fourth-floor flat in the city; once owned a cabinet of Sorrel glass (rw16: no portrait, a voice)",
+    "color": "#9a6a4a", "portrait_dir": "", "expressions": []
+  },
+  "delgado": {
+    "name": "Mrs. Delgado", "full_name": "Pilar Delgado", "age": 84,
+    "role": "Played the St. Brigid's hall piano on Sundays for thirty-eight years; does the altar flowers (rw16: no portrait, a voice)",
+    "color": "#7a4a5a", "portrait_dir": "", "expressions": []
   }
 }

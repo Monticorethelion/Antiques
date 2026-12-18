@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
+<!-- The Clipboards, Live at the Grange (1981), signed (rw16, Gus's arc): photocopied sleeve, four in a hayloft, the record peeking out, signatures in coloured pen. Hand-written SVG. -->
+<defs><radialGradient id="sh" cx="0.5" cy="0.5" r="0.5"><stop offset="0" stop-color="#3b2a20" stop-opacity="0.3"/><stop offset="1" stop-color="#3b2a20" stop-opacity="0"/></radialGradient>
+<radialGradient id="v" cx="0.5" cy="0.5" r="0.5"><stop offset="0" stop-color="#3a3a3a"/><stop offset="1" stop-color="#121212"/></radialGradient></defs>
+<ellipse cx="256" cy="448" rx="200" ry="24" fill="url(#sh)"/>
+<circle cx="330" cy="236" r="150" fill="url(#v)" stroke="#3b2a20" stroke-width="4"/>
+<g fill="none" stroke="#4a4a4a" stroke-width="2"><circle cx="330" cy="236" r="130"/><circle cx="330" cy="236" r="110"/><circle cx="330" cy="236" r="90"/></g>
+<circle cx="330" cy="236" r="40" fill="#c46a5a" stroke="#3b2a20" stroke-width="3"/><circle cx="330" cy="236" r="5" fill="#f4ead7"/>
+<rect x="70" y="80" width="300" height="320" fill="#ebe3d0" stroke="#3b2a20" stroke-width="4"/>
+<rect x="88" y="98" width="264" height="190" fill="#9a8f7a" stroke="#3b2a20" stroke-width="2.5"/>
+<path d="M88 198 L220 118 L352 198" fill="none" stroke="#5e5446" stroke-width="5"/>
+<g fill="#4a4238" stroke="#3b2a20" stroke-width="2">
+<circle cx="132" cy="214" r="20"/><path d="M110 210 q22-34 44 0 q4 26-22 30 q-26-4-22-30" fill="#3b3128"/><rect x="114" y="236" width="36" height="52"/>
+<circle cx="196" cy="222" r="15"/><rect x="182" y="238" width="28" height="50"/>
+<circle cx="250" cy="222" r="15"/><rect x="236" y="238" width="28" height="50"/>
+<circle cx="304" cy="222" r="15"/><rect x="290" y="238" width="28" height="50"/></g>
+<path d="M150 246 L104 288" stroke="#2a241e" stroke-width="7"/>
+<g fill="#3b2a20"><rect x="96" y="304" width="248" height="22"/><rect x="132" y="334" width="176" height="12"/></g>
+<g fill="none" stroke-width="4" stroke-linecap="round"><path d="M100 372 q20-18 40 0 t40 0" stroke="#c46a5a"/><path d="M190 360 q14 20 30 0 q10 24 26 4" stroke="#2f6f73"/><path d="M260 376 q18-16 30 0" stroke="#6b4a6e"/><path d="M300 362 l20 18 l16-18" stroke="#4f8a4b"/><path d="M110 390 h220" stroke="#3b2a20" stroke-width="3"/></g>
+</svg>

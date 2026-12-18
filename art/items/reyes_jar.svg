@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
+<!-- A jam jar with one button in it (rw16, Marisol's arc): washed jam jar, new lid, a faceted glass button on the bottom. Hand-written SVG. -->
+<defs><radialGradient id="sh" cx="0.5" cy="0.5" r="0.5"><stop offset="0" stop-color="#3b2a20" stop-opacity="0.32"/><stop offset="1" stop-color="#3b2a20" stop-opacity="0"/></radialGradient>
+<linearGradient id="g" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#d8e6e2" stop-opacity="0.75"/><stop offset="0.45" stop-color="#f6fbfa" stop-opacity="0.35"/><stop offset="1" stop-color="#b9ccc7" stop-opacity="0.8"/></linearGradient>
+<linearGradient id="l" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#d9b84e"/><stop offset="1" stop-color="#a8832c"/></linearGradient></defs>
+<ellipse cx="256" cy="446" rx="160" ry="24" fill="url(#sh)"/>
+<path d="M150 140 Q140 160 140 200 V400 Q140 432 176 436 H336 Q372 432 372 400 V200 Q372 160 362 140 Z" fill="url(#g)" stroke="#3b2a20" stroke-width="4" stroke-linejoin="round"/>
+<rect x="146" y="92" width="220" height="52" rx="8" fill="url(#l)" stroke="#3b2a20" stroke-width="4"/>
+<g stroke="#8a6a22" stroke-width="3"><path d="M166 98 v40 M186 98 v40 M206 98 v40 M226 98 v40 M246 98 v40 M266 98 v40 M286 98 v40 M306 98 v40 M326 98 v40 M346 98 v40"/></g>
+<g transform="translate(256 396)">
+<ellipse cx="0" cy="6" rx="46" ry="12" fill="#3b2a20" opacity="0.15"/>
+<polygon points="0,-34 30,-17 30,17 0,34 -30,17 -30,-17" fill="#eef6f6" stroke="#3b2a20" stroke-width="3.5"/>
+<polygon points="0,-18 16,-9 16,9 0,18 -16,9 -16,-9" fill="#ffffff" stroke="#8fa5a5" stroke-width="2"/>
+<path d="M0 -34 L0 -18 M30 -17 L16 -9 M30 17 L16 9 M0 34 L0 18 M-30 17 L-16 9 M-30 -17 L-16 -9" stroke="#8fa5a5" stroke-width="2"/>
+<path d="M22 -21 l6 4" stroke="#3b2a20" stroke-width="2"/></g>
+<path d="M170 170 Q160 260 168 380" fill="none" stroke="#ffffff" stroke-width="8" stroke-linecap="round" opacity="0.7"/>
+<rect x="196" y="236" width="120" height="70" rx="4" fill="#f4ead7" stroke="#3b2a20" stroke-width="3"/>
+<g stroke="#3b2a20" stroke-width="3" stroke-linecap="round"><path d="M212 262 h52 M212 282 h86"/></g>
+</svg>

@@ -315,7 +315,7 @@ func open_chat(npc: String) -> Dictionary:
 		var ipc: Dictionary = CH.in_place(npc, _key)
 		var w := int(ipc.get("results", {}).get("warm", 0))
 		s.visit_txt = "%s · %s" % [CH.on_mind(npc), "1 h" if CH.mins(ipc) == 60 else "%d min" % CH.mins(ipc)]
-		s.visit_note = "a chapter of %s story · +%d warmth" % [CH.pron(npc), w]
+		s.visit_note = "a chapter of %s story" % CH.pron(npc) + (" · +%d warmth" % w if w > 0 else "")
 	if can_gift:
 		var gi := GF.waiting_for(npc)
 		s.gift_txt = "Give it to %s" % FR.name_of(npc)

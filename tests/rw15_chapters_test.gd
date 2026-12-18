@@ -61,6 +61,10 @@ func fresh(d := 10, hh := 15, rel := 5) -> void:
 	GameState.day = d
 	GameState.minute = hh * 60
 	GameState.flags["p6_met_ike"] = true
+	# rw16 round 2: the story's set pieces are behind us (the story-day guard would hold a chapter on a day
+	# one of them is still waiting; story_guard() in rw16_cast_chapters_test.gd covers that)
+	for b in ["ch2_marisol_sale", "w6_vivian_june", "w7_teapot_hunt"]:
+		GameState.flags["beat_" + b] = true
 	GameState.relationships["ike"] = rel
 	FR.reset_best()
 	var fc = GameState.friend_chat()
@@ -123,7 +127,7 @@ func next_eve(gap := 1) -> void:
 func data_ok() -> void:
 	var d := CH.defs()
 	check(d.get("friends", {}).has("ike"), "chapters.json has Ike's arc")
-	eq(CH.friends(), ["ike"], "only Ike has an arc so far (the pilot)")
+	check(CH.friends().has("ike") and CH.friends().size() == 7, "Ike's arc and, since step 16, everyone else's")
 	var parsed: Dictionary = VNP.parse(FileAccess.get_file_as_string("res://data/story/rw15_chapters.vn"))
 	eq((parsed.get("errors", []) as Array).size(), 0, "rw15_chapters.vn parses clean %s" % str(parsed.get("errors", [])))
 	for c in parsed.cmds:
@@ -458,7 +462,7 @@ func engine() -> void:
 	for k in 14:
 		GameState.day = 40 + k
 		GameState.minute = 10 * 60
-		if FR.here("gus", "venue_auction"):
+		if FR.here("gus", "venue_auction") and CH.story_day() == "":
 			auct_day = GameState.day
 			break
 	check(auct_day > 0, "a day Gus is at the auction (%d)" % auct_day)
@@ -473,7 +477,7 @@ func engine() -> void:
 	eq(FR.warmth("gus") - w0, 3, "its warmth via FR.add")
 	check(CH.entering("venue_auction").is_empty(), "told once")
 	CH._data = saved
-	eq(CH.friends(), ["ike"], "(test arc removed)")
+	check(not CH.arc("gus").chapters.any(func(c): return str(c.id) == "gus_t1"), "(test arc removed)")
 	GameState.minute = m0
 
 # =============================================================================================
