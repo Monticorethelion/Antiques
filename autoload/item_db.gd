@@ -534,6 +534,12 @@ func market_value(inst: Dictionary, with_set: bool = false) -> int:
 		v *= 0.12
 	if GameState.has_perk("spec_" + str(def.category)):
 		v *= 1.10
+	# rw19: provenance documented at the Historical Society (autoload/society.gd: research, or a loan to its case)
+	# adds DOC_LIFT of a genuine piece's worth, DOC_CAP at most. A copy it found out gets nothing.
+	if inst.has("hs_doc") and bool(inst.get("authentic", true)) and typeof(inst.hs_doc) == TYPE_DICTIONARY and not bool(inst.hs_doc.get("copy", false)):
+		if _hs == null:
+			_hs = load("res://autoload/society.gd")
+		v += float(_hs.doc_lift(v))
 	if with_set and str(def.get("set_id", "")) != "":
 		var prog := set_progress(str(def.set_id))
 		if prog.complete and prog.uids.values().has(inst.get("uid", "")):
@@ -557,6 +563,7 @@ func trend_factor(inst_or_cat, kind: String = "sell") -> float:
 	return float(_mt.sell_factor(inst_or_cat))
 
 var _mt: GDScript = null
+var _hs: GDScript = null
 
 ## What buyers will pay for a piece this week: market value moved by the trend.
 func street_value(inst: Dictionary, with_set: bool = false) -> int:

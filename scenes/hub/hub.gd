@@ -32,6 +32,7 @@ const SE := preload("res://scenes/hub/season_end.gd")
 const MSRef := preload("res://autoload/mall_standing.gd")
 const AroundChip := preload("res://scenes/hub/around_chip.gd")
 const Visits := preload("res://scenes/hub/visits.gd")
+const HS := preload("res://autoload/society.gd")
 
 const MAP_SIZE := Vector2(1280, 720) * HV.MAP_SCALE
 
@@ -193,19 +194,8 @@ func _build_map() -> void:
 	van_pos = HV.pin_screen("mall") + Vector2(-46, 26)
 	van.position = van_pos - van.pivot_offset
 	# pins
-	for k in HV.ORDER:
-		var pin = MapPin.new()
-		pin.key = k
-		pin.title = str(HV.VENUES[k].name)
-		pin.tag_offset = HV.VENUES[k].get("tag", Vector2(30, -10))
-		pin.position = HV.pin_screen(k)
-		var st: Array = HV.status(k)
-		pin.status_text = st[0]
-		pin.status_col = st[1]
-		pin.open = k == "mall" or GameState.venue_open(k)
-		pin.pressed.connect(_on_pin)
-		add_child(pin)
-		pins[k] = pin
+	for k in HV.order():
+		_add_pin(k)
 	# hint under the map
 	hint_l = Palette.label("", Palette.font_hand, 22, Color("#f4ead7"))
 	hint_l.position = Vector2(150, 676)
@@ -214,6 +204,30 @@ func _build_map() -> void:
 	hint_l.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.5))
 	hint_l.add_theme_constant_override("shadow_offset_y", 2)
 	add_child(hint_l)
+
+func _add_pin(k: String) -> void:
+	var pin = MapPin.new()
+	pin.key = k
+	pin.title = str(HV.VENUES[k].name)
+	pin.tag_offset = HV.VENUES[k].get("tag", Vector2(30, -10))
+	pin.tag_exact = bool(HV.VENUES[k].get("tag_exact", false))
+	pin.painted = bool(HV.VENUES[k].get("painted", false))
+	pin.position = HV.pin_screen(k)
+	var st: Array = HV.status(k)
+	pin.status_text = st[0]
+	pin.status_col = st[1]
+	pin.open = _pin_open(k)
+	pin.pressed.connect(_on_pin)
+	add_child(pin)
+	pins[k] = pin
+
+func _pin_open(k: String) -> bool:
+	if k == "mall":
+		return true
+	if k == "society":
+		# rw19: three days a week, ten till three
+		return HS.enter_reason() == ""
+	return GameState.venue_open(k) and GameState.minutes_left_today() > 0 and not HV.done_today(k)
 
 func _draw_light() -> void:
 	# soft cloud shadows drifting over the countryside
@@ -351,12 +365,16 @@ func _time_refresh() -> void:
 # ------------------------------------------------------------------------------------------ state
 func _refresh_all() -> void:
 	SD.sync_events()
+	# rw19: the Historical Society's pin appears the morning Hazel asks you up
+	for k in HV.order():
+		if not pins.has(k):
+			_add_pin(k)
 	for k in pins:
 		var pin = pins[k]
 		var st: Array = HV.status(k)
 		pin.status_text = st[0]
 		pin.status_col = st[1]
-		pin.open = k == "mall" or (GameState.venue_open(k) and GameState.minutes_left_today() > 0 and not HV.done_today(k))
+		pin.open = _pin_open(k)
 		pin.highlight = not GameState.venue_event(k).is_empty()
 		pin.teaser = HV.pin_teaser(k)
 		var bd: Array = HV.badge(k)
@@ -477,6 +495,11 @@ func _enter_flow() -> void:
 		await VB.present()
 		tier_morning = true
 		_refresh_all()
+	# rw19: Hazel Kowalczyk comes to the Nest and asks you up to the Historical Society (once; a quiet morning)
+	if not tier_morning and not _leaving and HS.intro_due():
+		await HS.present_intro()
+		tier_morning = true
+		_refresh_all()
 	# rw4: Monday's Gazette: this week's hot and cold categories (once a week, from week 2), with the
 	# re-tag offer; from Thursday, word about next week's hot category (once a week). Round 2: not on a
 	# morning the standing's scene played (one big moment a morning): they wait for the next hub entry.
@@ -539,6 +562,10 @@ func _present_events() -> void:
 				# rw17: Benny's page sold something overnight; June found what you asked for
 				for l in e.get("lines", []):
 					_quiet_toasts.append([str(l), "good", "people"])
+			"society_news":
+				# rw19: a loan home from the Historical Society's case; the plaque up at the works
+				for l in e.get("lines", []):
+					_quiet_toasts.append([str(l), "good", "sparkle"])
 			"lark_news":
 				# rw8: the Larkspur chase out loud: who sold a piece to whom overnight, a piece about to move
 				for l in e.get("lines", []):

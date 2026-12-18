@@ -22,6 +22,9 @@ const H := 88.0
 			_fit_title.call_deferred()
 		if _spacer:
 			_spacer.visible = v == ""
+## The clock chip's small line ("" = "Closes 9 PM"): a place with its own hours says them (rw19: the
+## Historical Society, "Closes 3 PM").
+var close_note := ""
 @export var show_back := false:
 	set(v):
 		show_back = v
@@ -203,7 +206,7 @@ func refresh() -> void:
 	# rw11: after the season, the free-play year counts its own weeks (matches the hub planner)
 	var wk: String = load("res://scenes/hub/season_end.gd").week_name(dd)
 	_day_chip.set_text("Day %d" % dd, "%s · %s" % [Palette.weekday_short(dd), wk])
-	_clock_chip.set_text(Palette.time_str(GameState.minute), "Closes 9 PM")
+	_clock_chip.set_text(Palette.time_str(GameState.minute), close_note if close_note != "" else "Closes 9 PM")
 	_last_rep = GameState.reputation
 	_rep_chip.meter = clampf(GameState.reputation / 100.0, 0, 1)
 	_rep_chip.set_text(str(GameState.reputation), "Reputation")

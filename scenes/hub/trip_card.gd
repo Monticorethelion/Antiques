@@ -39,6 +39,10 @@ func _build() -> void:
 	var travel := int(v.travel)
 	var arrive := GameState.minute + travel
 	var late := arrive >= GameState.DAY_END - 15
+	# rw19: the Historical Society closes at three (the volunteers go home for their tea)
+	var HS = load("res://autoload/society.gd")
+	if key == "society":
+		late = str(HS.enter_reason(arrive)) == "late"
 	# header picture
 	var head := Control.new()
 	head.custom_minimum_size = Vector2(608, 200)
@@ -106,6 +110,18 @@ func _build() -> void:
 		tl.add_theme_font_override("normal_font", Palette.font_hand)
 		body.add_child(tl)
 	body.add_child(para(str(v.blurb), 19, 600))
+	# rw19: the Society's hours, and what's waiting there
+	if key == "society":
+		var lines: Array = ["[b]%s.[/b]" % str(HS.hours_text())]
+		if open and arrive < int(HS.OPEN):
+			lines.append("You'd be there at %s and wait %d minutes on the step: Hazel unlocks at ten sharp." % [Palette.time_str(arrive), int(HS.OPEN) - arrive])
+		var ln: Dictionary = HS.on_loan()
+		if not ln.is_empty():
+			lines.append("In the case: the %s, back %s." % [str(ItemDB.get_def(str(ln.inst.get("id", ""))).get("name", "piece")), str(HS.day_text(int(ln.back)))])
+		var fd := str(HS.file_due())
+		if fd != "":
+			lines.append("In the boxes: [i]%s[/i]." % str(HS.FILE_TITLES[fd]))
+		body.add_child(para("[color=#6e3226]%s[/color]" % " ".join(lines), 18, 600))
 	# rw5: the thrift's week at a glance (new racks Tue / Fri, your visits, today)
 	if key == "thrift":
 		body.add_child(_rack_week())
@@ -120,7 +136,10 @@ func _build() -> void:
 	body.add_child(row)
 	if travel > 0:
 		row.add_child(_chip("van", "%d min drive" % travel if key != "online" else "Pickups: %d min" % travel, Palette.TEAL))
-		if key != "online":
+		if key == "society" and open and arrive < int(HS.OPEN):
+			# rw19 r2: early, you wait on the step: the chip says what that costs
+			row.add_child(_chip("clock", "Wait till 10 (+%d min)" % (int(HS.OPEN) - arrive), Palette.DANGER))
+		elif key != "online":
 			row.add_child(_chip("clock", "Arrive %s" % Palette.time_str(arrive), Palette.DANGER if late else Palette.PLUM))
 	if key in ["thrift", "antique"]:
 		var lv := VR.last_visit_text(key)

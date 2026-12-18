@@ -32,6 +32,7 @@ const AuData := preload("res://scenes/venues/auction/auction_data.gd")
 const EData := preload("res://scenes/venues/estate/estate_data.gd")
 const FV := preload("res://autoload/favours.gd")
 const FRf := preload("res://autoload/friendship.gd")
+const HS := preload("res://autoload/society.gd")
 
 const ROUTINES := ["naive", "careless", "average", "expert", "old_loop", "june_only", "swap_only", "dot_only", "mixed",
 	"mixed_racks", "mixed_june_gus", "planner_avg", "trip"]
@@ -59,6 +60,23 @@ var friends_plan: Dictionary = {}
 ## favour tallies over the run
 var fav := {"ike_n": 0, "ike_paid": 0, "ike_val": 0, "june_n": 0, "june_paid": 0, "june_val": 0, "prev_n": 0, "prev_paid": 0,
 	"prev_val": 0, "prev_h": 0, "gus_tips": 0, "gus_won": 0}
+## rw19: the "Society player": the average routine, plus the Historical Society once Hazel has asked (the
+## morning intro_due() says so). On its days (Tue / Thu / Sat) after the morning's sourcing and the workshop:
+## drives up (20 min), researches the most valuable piece it can (worth SOC_MIN_RESEARCH+ as the real thing),
+## else reads the next file; keeps a piece in the case (the best one that still adds to the Nest's name), and
+## pays for the plaque / the negatives once the bank's past SOC_PLAQUE_AT / SOC_NEG_AT. The noon rush is
+## missed those days (Dot minds the booth); the after-work rush as usual.
+var society_on := false
+## r2: false = the same Society player without the sinks (no plaque, negatives or membership): the hours'
+## trade-off alone
+var society_sinks := true
+const SOC_MIN_RESEARCH := 120
+const SOC_PLAQUE_AT := 15000
+const SOC_NEG_AT := 15000
+const SOC_MEMBER_AT := 6000
+## back from the Society by a quarter to one: a late-lunch shift still
+const SOC_LUNCH_BY := 12 * 60 + 45
+var soc := {"visits": 0, "docs": 0, "copies": 0, "lift": 0, "lent": 0, "files": 0, "sunk": 0, "hours": 0.0, "leads": 0, "caught": 0, "member": 0}
 var rng := RandomNumberGenerator.new()
 ## rw10: called with the day number after the day's plan, before the night (story events in a sim)
 var day_hook: Callable
@@ -576,7 +594,11 @@ func day_plan() -> void:
 			if wd == 0:
 				antique(4)
 			workshop()
-			rush(12 * 60)
+			if not (society_on and society()):
+				rush(12 * 60)
+			elif GameState.minute <= SOC_LUNCH_BY:
+				# r2: back down the hill in time for the tail of lunch (a short sitting, a member's)
+				rush(GameState.minute)
 			rush(17 * 60)
 			close_shop()
 			# a look at the phone's evening batch on the way home; what it finds goes out tonight for Dot
@@ -779,6 +801,8 @@ func play(r: String, days: int, seed_i: int = 99) -> Dictionary:
 	by_src = {}
 	for k in fav:
 		fav[k] = 0
+	for k in soc:
+		soc[k] = 0
 	_week_mark = _mark()
 	for d in range(1, days + 1):
 		if GameState.flag("game_over"):
@@ -788,6 +812,9 @@ func play(r: String, days: int, seed_i: int = 99) -> Dictionary:
 		if not friends_plan.is_empty():
 			apply_friends(d)
 		read_ledger()
+		# rw19: Hazel's morning at the Nest (the hub's morning flow): the Society opens
+		if society_on and HS.intro_due():
+			HS.open_now()
 		day_plan()
 		if day_hook.is_valid():
 			day_hook.call(d)
@@ -827,7 +854,7 @@ func result() -> Dictionary:
 		"loan": int(GameState.flags.get("dot_loan", 0)), "loans": int(GameState.flags.get("dot_loans", 0)),
 		"dot_share": dot_share_of(int(GameState.stats.get("dot_sales", 0)), shift_sold),
 		"benny_n": int(GameState.stats.get("benny_sales", 0)), "benny": int(GameState.stats.get("benny_takings", 0)), "fav": fav.duplicate(),
-		"dot_saved": int(GameState.stats.get("dot_saved", 0))}
+		"dot_saved": int(GameState.stats.get("dot_saved", 0)), "soc": soc.duplicate(), "hs_sunk": int(soc.sunk), "hs_docs": int(soc.docs)}
 
 ## Dot's share of the pieces sold (hers over hers + your shifts').
 static func dot_share_of(dot_n: int, sold: int) -> float:
@@ -985,3 +1012,69 @@ func _fav_bought(k: String, paid: int, v: float) -> void:
 	fav[k + "_n"] = int(fav[k + "_n"]) + 1
 	fav[k + "_paid"] = int(fav[k + "_paid"]) + paid
 	fav[k + "_val"] = int(fav[k + "_val"]) + int(v)
+
+# =============================================================================================
+# rw19: a morning at the Historical Society (society_on). True when the player went (the noon rush missed).
+# =============================================================================================
+func society() -> bool:
+	if HS.enter_reason() != "":
+		return false
+	# worth the drive? something to research, a file due, a piece for the case, or a sponsorship
+	var pick := {}
+	for it in HS.candidates("research"):
+		if HS.block_reason(it, "research") == "" and HS.worth_as_real(it) >= SOC_MIN_RESEARCH:
+			pick = it
+			break
+	var lend := {}
+	if HS.on_loan().is_empty():
+		for it in HS.candidates("lend"):
+			if HS.block_reason(it, "lend") == "" and HS.points_for(it) > 0 and not BL.booth_uids().has(str(it.uid)):
+				lend = it
+				break
+	var file := HS.file_due() if HS.archive_reason() == "" else ""
+	var sp := ""
+	if not society_sinks:
+		pass
+	elif HS.sponsor_reason("plaque") == "" and GameState.money >= SOC_PLAQUE_AT:
+		sp = "plaque"
+	elif HS.sponsor_reason("neg") == "" and GameState.money >= SOC_NEG_AT:
+		sp = "neg"
+	var mem := society_sinks and HS.sponsor_reason("member") == "" and GameState.money >= SOC_MEMBER_AT
+	if pick.is_empty() and lend.is_empty() and file == "" and sp == "":
+		return false
+	var t0 := GameState.minute
+	go(HS.TRAVEL, "source")
+	wait_until(HS.OPEN)
+	HS.data()["visits"] = int(HS.data().visits) + 1
+	soc.visits = int(soc.visits) + 1
+	var m0 := GameState.minute
+	# (a member's sittings are half an hour shorter: joined at the desk first)
+	if mem and HS.sponsor("member", false):
+		soc.sunk = int(soc.sunk) + HS.MEMBER_COST
+		soc.member = int(soc.member) + 1
+	if not pick.is_empty():
+		var v0 := ItemDB.market_value(pick)
+		var r := HS.research(pick)
+		if bool(r.ok):
+			soc.docs = int(soc.docs) + 1
+			if bool(r.copy):
+				soc.copies = int(soc.copies) + 1
+			soc.lift = int(soc.lift) + ItemDB.market_value(pick) - v0
+	elif file != "":
+		HS.read_file(file)
+		soc.files = int(soc.files) + 1
+		soc.leads = int(soc.leads) + HS.leads().size()
+	if not lend.is_empty() and GameState.minute + HS.DESK_MIN <= HS.CLOSE:
+		var lr: Dictionary = HS.lend(lend)
+		if bool(lr.ok):
+			soc.lent = int(soc.lent) + 1
+		elif bool(lr.get("copy", false)):
+			soc.caught = int(soc.caught) + 1
+	if sp != "" and GameState.minute + HS.DESK_MIN <= HS.CLOSE:
+		if HS.sponsor(sp):
+			soc.sunk = int(soc.sunk) + HS.sponsor_cost(sp)
+	# (the sittings ran the clock themselves: book them as sourcing hours)
+	hours["source"] = float(hours.source) + float(GameState.minute - m0) / 60.0
+	go(HS.TRAVEL, "source")
+	soc.hours = float(soc.hours) + float(GameState.minute - t0) / 60.0
+	return true

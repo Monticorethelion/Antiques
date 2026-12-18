@@ -37,6 +37,12 @@ label complete_card
 "People come in off the street just to look at it. Some of them even buy things."
 "The card reads: *Larkspur Pottery Works, 1927. Painted by Agnes Thorne.*"
 "*Gathered by Rosalind Hale, Dorothea Kessler, and {name}.*"
+# rw19 r2: the Historical Society letters the card (rw19_society.vn file_where / file_wages)
+if flag:hs_agnes -> complete_box
+jump complete_viv
+label complete_box
+"Under it, smaller, in Hazel Kowalczyk's lettering: *See the works' wage book, box 14. Larkspur Falls Historical Society.*"
+label complete_viv
 vivian: The font's wrong. I'll live.
 dot: She cried when she saw the card. Don't let her tell you otherwise.
 show benny laugh center
@@ -53,6 +59,12 @@ show dot smile left
 "All five pieces go on show in the case by the Nest's front door,"
 "on loan from two dealers who still can't agree on the font."
 vivian: Agnes Thorne, 1927. Rosalind Hale. And you, darling, in slightly smaller type. Don't argue.
+# rw19 r2: the Historical Society letters the card
+if flag:hs_agnes -> shared_box
+jump shared_dot
+label shared_box
+"Hazel Kowalczyk came down the hill to letter it, and added a line at the bottom: *See the works' wage book, box 14.*"
+label shared_dot
 dot: Rosalind wanted it home. Turns out home is a glass case with a lot of names on it.
 set ending_verdict="All five Larkspur pieces, together at last, and half the vase is Vivian's. The card in the case has more names on it than anyone planned, and that seems right."
 jump mall
