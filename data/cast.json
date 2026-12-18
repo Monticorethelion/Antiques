@@ -51,5 +51,15 @@
     "signature": "brooch, cat-eye glasses",
     "color": "#b0507a", "head": [170, 155, 290, 290], "portrait_dir": "res://art/characters/june/",
     "expressions": ["neutral", "smile", "laugh", "worried", "annoyed", "surprised", "thinking"]
+  },
+  "emil": {
+    "name": "Emil", "full_name": "Emil Strand", "age": 79,
+    "role": "Bosun of the Marguerite in Ike's galley years; lately of Mill Street, now Linden Court (rw15: no portrait, a voice)",
+    "color": "#46607a", "portrait_dir": "", "expressions": []
+  },
+  "nora": {
+    "name": "Nora", "full_name": "Nora Strand", "age": 52,
+    "role": "Emil's daughter; clearing his Mill Street house since he moved to Linden Court (rw15: no portrait, a voice)",
+    "color": "#7a5a3e", "portrait_dir": "", "expressions": []
   }
 }

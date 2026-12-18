@@ -6,6 +6,7 @@ extends PModal
 ## warmth" or "just company this week"; closes with "visit:<npc>"), or a line saying why not (too early,
 ## too late: you set off by six; the rent first; nobody tonight, and who's expecting you next).
 
+const CH := preload("res://autoload/chapters.gd")
 const HV := preload("res://scenes/hub/hub_venues.gd")
 const PA := preload("res://scenes/notebook/people_art.gd")
 const Visits := preload("res://scenes/hub/visits.gd")
@@ -223,7 +224,10 @@ func _visit_btn(o: Dictionary, n: int) -> Control:
 	b.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	var npc := str(o.npc)
 	var lbl := str(o.get("label", "Visit " + str(o.name)))
+	# rw15: tonight is their chapter
+	var story := not CH.ready_at(npc, str(o.get("spot", ""))).is_empty()
 	b.set_meta("npc", npc)
+	b.set_meta("story", story)
 	b.tooltip_text = lbl
 	b.draw.connect(func():
 		var r := Rect2(Vector2(2, 2), b.size - Vector2(4, 4))
@@ -239,6 +243,14 @@ func _visit_btn(o: Dictionary, n: int) -> Control:
 			y += 21.0
 		HubGlyphs.draw(b, "moon", Vector2(87, r.end.y - 15), 24, Palette.BRASS_LIGHT)
 		var foot := "ends the day · " + FR.visit_note(npc, true) + Visits.gift_note(npc, true)
+		if story:
+			# rw15: their chapter plays tonight: a rose tag on the button's corner, and the foot says so
+			foot = "ends the day · a chapter of %s story" % CH.pron(npc) + Visits.gift_note(npc, true)
+			var tg := "ON %s MIND" % CH.pron(npc).to_upper()
+			var tw2 := Palette.font_ui_black.get_string_size(tg, HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x + 18.0
+			var tr := Rect2(r.end.x - tw2 - 6.0, r.position.y - 8.0, tw2, 22.0)
+			Palette.draw_round_rect(b, tr, 6, Color("#a8443a"), Palette.PAPER_LIGHT, 1)
+			b.draw_string(Palette.font_ui_black, Vector2(tr.position.x + 9, tr.position.y + 16), tg, HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Palette.PAPER_LIGHT)
 		b.draw_string(Palette.font_hand, Vector2(100, r.end.y - 8), foot, HORIZONTAL_ALIGNMENT_LEFT, w - 108.0, 18, Palette.BRASS_LIGHT))
 	b.button_down.connect(func(): b.queue_redraw())
 	b.button_up.connect(func(): b.queue_redraw())

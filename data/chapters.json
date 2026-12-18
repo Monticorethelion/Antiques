@@ -1,0 +1,254 @@
+{
+ "_doc": "Rework step 15: provenance chapters (autoload/chapters.gd, CH). A friend's own story, told in a short ordered chain of chapters, each opened by an OBJECT from their past. Per friend: arc (the Story section's heading), pron (his/her: 'something's on his mind'), chapters in order. A chapter: id (unique; done = flags.ch_<id> = day), n, title, object (what opens it, in words), label (VN label in script, default data/story/rw15_chapters.vn), at (the friend's spot keys where it can play: day visit spots and evening spots), how (how it can start: 'visit' = in place of a visit at a spot in `at` (the default), 'chat' = in place from the chat slip wherever they are at a spot in `at`, no time to sit needed, 'enter' = as soon as you arrive at a venue where they are at a spot in `at`), mins (minutes of the clock it takes in place, default 60), requirements (all must hold): tier (friendship tier at least), after (days since the previous chapter was done), day (game day at least), seen (any of these visit scenes seen first, until their tier has passed the chapter's: keeps the visit scenes' order coherent), flags (all on; '!x' = off), item ({id, repaired}: a held object you must bring: in your stock, mended if asked, off the bench). where (how to find them for it, People page), offer (their line on the chat slip when it's ready there: a string or [{t, if}]), wait ({after|item|bench: text or [{t, if}]} shown on the People page while it waits), results: warm (warmth, FR.add, never rel), hear (hint ids now known: the story told it), hold ({id, condition, dirt, provenance, for}: an object into your stock, not for sale or gifting while chapter `for` is ahead), take (an item id: the held object leaves your stock, back to them; only the instance held for this chapter when one was), give ({id, keepsake, provenance}: into your stock; a keepsake comes clean, whole and appraised), defaults ([[flag, flag, default]]: if the scene's choice set neither, the default is set: sims, skipped scenes), done (the Story section's line once told: a string or [{t, if}] by the scene's choices), bio (a lasting About line: string or [{t, if}]), toast.",
+ "friends": {
+  "ike": {
+   "arc": "Four Minutes Fast",
+   "pron": "his",
+   "chapters": [
+    {
+     "id": "ike_1",
+     "n": 1,
+     "title": "Christmas, for Forty",
+     "object": "a menu card in a donated cookbook",
+     "label": "ike_c1",
+     "at": [
+      "till",
+      "back",
+      "backroom"
+     ],
+     "how": [
+      "visit",
+      "chat"
+     ],
+     "tier": 2,
+     "seen": [
+      "ike_d2",
+      "ike_e2"
+     ],
+     "where": "Ike at Second Chances: at the till in the mornings (he'll get Linda to cover), out back sorting most afternoons, or soup in the back room, Monday or Thursday evening.",
+     "results": {
+      "warm": 4,
+      "defaults": [
+       [
+        "ike_c1_asked",
+        "ike_c1_quiet",
+        "ike_c1_quiet"
+       ]
+      ],
+      "done": [
+       {
+        "t": "A box of cookbooks from a house on Mill Street: the owner's moved up to Linden Court. Out of the red one fell a hand-lettered menu: Christmas, for forty, signed I.M. His hand. I asked who the forty were. 'Not today,' he said. Not 'no'.",
+        "if": "flag:ike_c1_asked"
+       },
+       {
+        "t": "A box of cookbooks from a house on Mill Street: the owner's moved up to Linden Court. Out of the red one fell a hand-lettered menu: Christmas, for forty, signed I.M. His hand. I didn't ask. He put it in his apron pocket and said 'Thanks'."
+       }
+      ],
+      "toast": "Ike's story, chapter 1: Christmas, for Forty"
+     },
+     "offer": "Box came in. Cookbooks. ...Got a minute?"
+    },
+    {
+     "id": "ike_2",
+     "n": 2,
+     "title": "The Coat with Anchor Buttons",
+     "object": "a photograph in a donated pea coat's pocket",
+     "label": "ike_c2",
+     "at": [
+      "till",
+      "back",
+      "backroom"
+     ],
+     "how": [
+      "visit",
+      "chat"
+     ],
+     "tier": 3,
+     "after": 3,
+     "where": "Ike at Second Chances: at the till in the mornings (he'll get Linda to cover), out back sorting most afternoons, or soup in the back room, Monday or Thursday evening.",
+     "wait": {
+      "after": "More boxes coming from that Mill Street house. Give it a few days."
+     },
+     "results": {
+      "warm": 6,
+      "hear": [
+       "ike_clock"
+      ],
+      "defaults": [
+       [
+        "ike_c2_read",
+        "ike_c2_his",
+        "ike_c2_his"
+       ]
+      ],
+      "done": [
+       {
+        "t": "In a pea coat from the same house, a photograph: the Marguerite's galley at Christmas, Ike at twenty-six with a ladle, and Emil Strand, her bosun, laughing. I read him the back. Then Nora Strand came for her dad's coat. Emil's alive, up at Linden Court, three streets and eight years away. Visiting's two till four.",
+        "if": "flag:ike_c2_read"
+       },
+       {
+        "t": "In a pea coat from the same house, a photograph: the Marguerite's galley at Christmas, Ike at twenty-six with a ladle, and Emil Strand, her bosun, laughing. Ike read the back himself, and laughed. Then Nora Strand came for her dad's coat. Emil's alive, up at Linden Court, three streets and eight years away. Visiting's two till four."
+       }
+      ],
+      "toast": "Ike's story, chapter 2: The Coat with Anchor Buttons",
+      "bio": [
+       {
+        "t": "Emil Strand, the Marguerite's bosun, comes down from Linden Court for Thursday supper. Calls the plum duff terrible. Has seconds.",
+        "if": [
+         "flag:ch_ike_4",
+         "flag:ike_c3_supper"
+        ]
+       },
+       {
+        "t": "Goes up to Linden Court on Sundays with soup for Emil Strand, the Marguerite's bosun. They take it off him at the desk.",
+        "if": "flag:ch_ike_4"
+       },
+       {
+        "t": "Cooked twelve years on the Marguerite alongside Emil Strand, her bosun, who turned out to live three streets away. He's up at Linden Court now."
+       }
+      ]
+     },
+     "offer": "More from that house. Coats. ...Got a minute?"
+    },
+    {
+     "id": "ike_3",
+     "n": 3,
+     "title": "A Box at the Back Door",
+     "object": "the galley clock, brought by Emil Strand",
+     "label": "ike_c3",
+     "at": [
+      "till",
+      "back",
+      "backroom"
+     ],
+     "how": [
+      "visit",
+      "chat"
+     ],
+     "tier": 3,
+     "after": 3,
+     "where": "Ike at Second Chances: at the till in the mornings (he'll get Linda to cover), out back sorting most afternoons, or soup in the back room, Monday or Thursday evening.",
+     "wait": {
+      "after": "Two till four, Nora said. Ike's working up to it. Give him a few days."
+     },
+     "results": {
+      "warm": 6,
+      "hold": {
+       "id": "marguerite_clock",
+       "condition": 30,
+       "dirt": 48,
+       "for": "ike_4",
+       "provenance": "The galley clock of the Marguerite. Emil Strand, her bosun, took it off the bulkhead at the breaker's yard and kept it on his front-room wall for twenty years, four minutes fast. It stopped in the move to Linden Court. Mend it and take it back to Ike."
+      },
+      "defaults": [
+       [
+        "ike_c3_supper",
+        "ike_c3_alone",
+        "ike_c3_alone"
+       ]
+      ],
+      "done": [
+       {
+        "t": "Ike never got up to Linden Court, so Emil came to him: up the back step on a stick, with the Marguerite's galley clock in a box, stopped at four minutes to twelve. It's mine to mend. When it's going, Emil and Nora are coming to supper: the whole card.",
+        "if": "flag:ike_c3_supper"
+       },
+       {
+        "t": "Ike never got up to Linden Court, so Emil came to him: up the back step on a stick, with the Marguerite's galley clock in a box, stopped at four minutes to twelve. It's mine to mend, and then it's Ike's to hang. Emil wants a phone call when it's going."
+       }
+      ],
+      "toast": "Ike's story, chapter 3: A Box at the Back Door · the galley clock is yours to mend (not for sale)"
+     },
+     "offer": "Somebody's coming. Stay. ...Please."
+    },
+    {
+     "id": "ike_4",
+     "n": 4,
+     "title": "Four Minutes Fast",
+     "object": "the galley clock, mended",
+     "label": "ike_c4",
+     "at": [
+      "backroom"
+     ],
+     "how": [
+      "visit"
+     ],
+     "tier": 3,
+     "after": 1,
+     "item": {
+      "id": "marguerite_clock",
+      "repaired": true
+     },
+     "where": "Bring the clock to supper: the back room at Second Chances, Monday or Thursday evening.",
+     "wait": {
+      "item": "The Marguerite's clock needs mending first: Repair, at the workshop bench.",
+      "bench": "The clock's still on the workshop bench.",
+      "after": [
+       {
+        "t": "Tomorrow, maybe. Ike's finding a pillowcase, and Nora's bringing her dad.",
+        "if": "flag:ike_c3_supper"
+       },
+       {
+        "t": "Tomorrow, maybe. Ike's finding a pillowcase."
+       }
+      ]
+     },
+     "results": {
+      "warm": 10,
+      "take": "marguerite_clock",
+      "give": {
+       "id": "marguerite_menu",
+       "keepsake": true,
+       "provenance": "Christmas aboard the Marguerite, hand-lettered by her galley cook, Isaac Mendel, with a ruler under every line. 'Best Christmas I had out there. E.' on the back, in Emil Strand's pencil. Found in a cookbook from his Mill Street kitchen; framed by Ike, for you."
+      },
+      "defaults": [
+       [
+        "ike_clock_fast",
+        "ike_clock_true",
+        "ike_clock_fast"
+       ]
+      ],
+      "done": [
+       {
+        "t": "I brought the clock back, going. Ike cooked the whole Christmas card for Emil, Nora, Linda and me, plum duff out of a pillowcase. Emil called it terrible and had seconds. I set the clock four minutes fast. Ike gave me the menu, framed.",
+        "if": [
+         "flag:ike_c3_supper",
+         "flag:ike_clock_fast"
+        ]
+       },
+       {
+        "t": "I brought the clock back, going. Ike cooked the whole Christmas card for Emil, Nora, Linda and me, plum duff out of a pillowcase. Emil called it terrible and had seconds. I set the clock to the right time. Ike gave me the menu, framed.",
+        "if": "flag:ike_c3_supper"
+       },
+       {
+        "t": "I brought the clock back, going. Supper for Ike, Linda and me, plum duff out of the smallest pillowcase he could find. I set the clock four minutes fast, and he held the phone up to it so Emil could hear. He gave me the menu, framed.",
+        "if": "flag:ike_clock_fast"
+       },
+       {
+        "t": "I brought the clock back, going. Supper for Ike, Linda and me, plum duff out of the smallest pillowcase he could find. I set the clock to the right time, and he held the phone up to it so Emil could hear. He gave me the menu, framed."
+       }
+      ],
+      "bio": [
+       {
+        "t": "The Marguerite's galley clock hangs on the nail over his hotplate, four minutes fast. Emil Strand kept it twenty years for him. Supper's never late.",
+        "if": "flag:ike_clock_fast"
+       },
+       {
+        "t": "The Marguerite's galley clock hangs on the nail over his hotplate, keeping the right time for once. Emil Strand kept it twenty years for him. 'Supper's never late. That part's me.'"
+       }
+      ],
+      "toast": "Ike's story, chapter 4: Four Minutes Fast · the Christmas menu, framed, is a keepsake"
+     },
+     "offer": [
+      {
+       "t": "Bring it Thursday. Or Monday. Supper. Emil's coming.",
+       "if": "flag:ike_c3_supper"
+      },
+      {
+       "t": "Bring it Thursday. Or Monday. Supper."
+      }
+     ]
+    }
+   ]
+  }
+ }
+}

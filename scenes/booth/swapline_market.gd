@@ -70,6 +70,8 @@ static func can_list(inst: Dictionary) -> String:
 		return "It's on the workshop bench."
 	if GameState.is_keepsake(inst):
 		return "Not for sale: a keepsake."
+	if GameState.is_chapter_held(inst):
+		return "Not for sale: it goes back to %s." % Palette.cast_name(load("res://autoload/chapters.gd").npc_of(str(inst.get("ch_hold", ""))))
 	return ""
 
 ## Posts a listing and pays the fee. Returns the listing ({} if you can't afford the fee).

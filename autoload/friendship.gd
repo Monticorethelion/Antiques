@@ -310,7 +310,8 @@ static func flag_on(f: String) -> bool:
 		return float(v) != 0.0
 	return str(v) != "" and str(v) != "0"
 
-## A gate: "" (open), a flag, or a list of flags (any one opens it).
+## A gate: "" (open), a flag, or a list of flags (any one opens it). rw15: "!flag" opens while the flag
+## is off (Ike's drugstore-clock evening, only before his chapter tells where the galley clock went).
 static func gate_open(g: Variant) -> bool:
 	if g == null:
 		return true
@@ -318,10 +319,13 @@ static func gate_open(g: Variant) -> bool:
 		if (g as Array).is_empty():
 			return true
 		for f in g:
-			if flag_on(str(f)):
+			if gate_open(str(f)):
 				return true
 		return false
-	return flag_on(str(g))
+	var gs := str(g)
+	if gs.begins_with("!"):
+		return not flag_on(gs.substr(1))
+	return flag_on(gs)
 
 static func met(npc: String) -> bool:
 	return gate_open(def(npc).get("met_flag", null))
@@ -574,6 +578,9 @@ static func why_label(h: Dictionary) -> String:
 	# rw14: "gift:the Brass Compass (loved it)"
 	if why.begins_with("gift:"):
 		return "gave " + why.substr(5)
+	# rw15: "chapter:<title>": a chapter of their story, by name
+	if why.begins_with("chapter:"):
+		return why.substr(8)
 	if why.begins_with("story:"):
 		var sc := why.substr(6)
 		var lbl := str(defs().get("scenes", {}).get(sc, ""))
@@ -783,8 +790,22 @@ static func visit_text(npc: String) -> String:
 static func visit_note(npc: String, evening := false) -> String:
 	var p := visit_points(npc, evening)
 	var w := ("+%d warmth" % p) if p > 0 else "just company this week"
+	# rw15: their chapter would play: say so first (its warmth is on top)
+	var chk := ""
+	if evening:
+		for o in evening_options():
+			if str(o.npc) == npc:
+				chk = str(o.get("spot", ""))
+	else:
+		chk = spot_key(npc)
+	if chk != "" and not _ch().ready_at(npc, chk).is_empty():
+		w = "a chapter of %s story · %s" % [_ch().pron(npc), w]
 	var pk := "" if evening else perk_text(npc)
 	return w if pk == "" else "%s · %s" % [w, pk]
+
+## rw15: the chapter engine (autoload/chapters.gd), loaded on use (it preloads this script).
+static func _ch() -> GDScript:
+	return load("res://autoload/chapters.gd")
 
 # --------------------------------------------------------------------------------------------
 # the friend's small turn: a day visit leaves each friend doing you a small, concrete favour (people.json
@@ -857,6 +878,9 @@ static func _pick_scene(npc: String, evening: bool, spot_k := "") -> Dictionary:
 	for i in pool.size():
 		if typeof(pool[i]) == TYPE_DICTIONARY and str(pool[i].get("spot", spot_k)) != spot_k:
 			continue
+		# rw15: a quiet line can wait for the story (Ike's clock over the hotplate, once it's back)
+		if typeof(pool[i]) == TYPE_DICTIONARY and not gate_open(pool[i].get("flag", null)):
+			continue
 		var last := int(said.get(pre + str(i), -999))
 		if GameState.day - last >= REPEAT_DAYS:
 			return {"label": "", "quiet": quiet_text(pool[i]), "qkey": pre + str(i)}
@@ -892,7 +916,17 @@ static func visit_preview(npc: String, scene_key := "", evening := false, eve :=
 	var out := {"npc": npc, "name": name_of(npc), "evening": evening, "spot": sk, "label": str(sc.get("label", "")),
 		"quiet": _text(npc, str(sc.get("quiet", ""))), "qkey": str(sc.get("qkey", "")), "points": visit_points(npc, evening),
 		"tier": tier(npc), "why": ("evening:" if evening else "visit:") + what, "bg": str(eve.get("bg", "")), "where": scene_key,
-		"perk": "" if evening else perk_text(npc)}
+		"perk": "" if evening else perk_text(npc), "chapter": "", "script": ""}
+	# rw15: their next chapter, ready and set here, takes the visit's place (the visit's warmth and perk stand)
+	var ch: Dictionary = _ch().ready_at(npc, sk)
+	if not ch.is_empty():
+		out["chapter"] = str(ch.id)
+		out["label"] = str(ch.get("label", ""))
+		out["script"] = str(ch.get("script", "rw15_chapters"))
+		out["quiet"] = ""
+		out["qkey"] = ""
+		out["title"] = str(ch.get("title", ""))
+		out["why"] = "chapter:" + str(ch.get("title", ""))
 	return out
 
 ## Books a visit once it's been played: the day's visit (or the day's evening visit) is used, the scene
@@ -912,7 +946,7 @@ static func commit_visit(v: Dictionary) -> Dictionary:
 		# their small turn (perk): today, or their next sale / your next trip
 		e["perk_day"] = GameState.day
 		e["perk_used"] = -1
-	if str(v.get("label", "")) != "":
+	if str(v.get("label", "")) != "" and str(v.get("chapter", "")) == "":
 		if typeof(e.get("vis_seen", null)) != TYPE_DICTIONARY:
 			e["vis_seen"] = {}
 		(e["vis_seen"] as Dictionary)[str(v.label)] = GameState.day
@@ -926,7 +960,16 @@ static func commit_visit(v: Dictionary) -> Dictionary:
 	else:
 		_hist(e, 0, "")
 		r = _after(npc, old)
-	return {"points": pts, "tier": r.tier, "up": r.up}
+	var out := {"points": pts, "tier": r.tier, "up": r.up}
+	# rw15: a chapter told: its results (warmth on top, objects, lines)
+	if str(v.get("chapter", "")) != "":
+		var c: Dictionary = _ch().complete(npc, str(v.chapter))
+		if not c.is_empty():
+			out["ch"] = c
+			out["points"] = pts + int(c.get("warm", 0))
+			out["tier"] = int(c.get("tier", r.tier))
+			out["up"] = bool(r.up) or bool(c.get("up", false))
+	return out
 
 # --------------------------------------------------------------------------------------------
 # the evening visit: one a day, setting off between four and six, to a friend's evening spot; it ends the day

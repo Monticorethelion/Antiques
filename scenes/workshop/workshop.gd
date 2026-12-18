@@ -9,6 +9,7 @@ extends Control
 ## open_shop(), wait_job(job)
 
 const WS := preload("res://scenes/workshop/ws_common.gd")
+const CHP := preload("res://autoload/chapters.gd")
 const Tray := preload("res://scenes/workshop/ws_tray.gd")
 const Bench := preload("res://scenes/workshop/ws_bench.gd")
 const AppraiseGame := preload("res://scenes/workshop/ws_appraise.gd")
@@ -265,6 +266,10 @@ func _status_line(inst: Dictionary) -> String:
 		return "%s on the bench: %s left." % [WS.kind_label(str(j.kind)), ItemDB.duration_label(WS.remaining(j))]
 	if GameState.minutes_left_today() <= 0:
 		return "Lamp's off for tonight. Back at it tomorrow."
+	# rw15 round 2: a keepsake isn't stock; a friend's object is theirs once it's mended
+	if GameState.is_keepsake(inst):
+		return "A keepsake. It stays in the office, not on the booth."
+	var held := GameState.is_chapter_held(inst)
 	var todo := PackedStringArray()
 	if not bool(inst.get("appraised", false)):
 		todo.append("appraise")
@@ -272,6 +277,11 @@ func _status_line(inst: Dictionary) -> String:
 		todo.append("clean")
 	if int(inst.condition) < 90:
 		todo.append("repair")
+	if held:
+		var who := Palette.cast_name(CHP.npc_of(str(inst.get("ch_hold", ""))))
+		if not bool(inst.get("repaired", false)):
+			return "%s's, not for sale. Mend it (repair), then take it back to %s." % [who, who]
+		return ("Mended. Take it back to %s." % who) if int(inst.dirt) <= 15 else ("Mended. A clean wouldn't hurt, then take it back to %s." % who)
 	if todo.is_empty():
 		return "Nothing left to do. It's ready for the booth."
 	return "Could use: " + ", ".join(todo) + "."
@@ -607,6 +617,9 @@ func _finish_repair(inst: Dictionary, r: Dictionary) -> void:
 	inst["condition"] = clampi(int(r.get("cond_new", inst.condition)), 1, 100)
 	inst["repaired"] = true
 	inst["repair_quality"] = snappedf(float(r.get("quality", 0.0)), 0.01)
+	# rw15 round 2: how it was mended (a friend's chapter can tell: the restorer's job, or a botch)
+	inst["repair_pro"] = bool(r.get("pro", false))
+	inst["repair_botched"] = bool(r.get("botched", false))
 	WS.rescale_estimate(inst, mv0)
 	var mv1 := ItemDB.market_value(inst)
 	GameState.advance_time(20)

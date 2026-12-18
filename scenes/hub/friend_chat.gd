@@ -23,6 +23,14 @@ extends CanvasLayer
 ##     of their taste pencilled over it; after the day's chat (and any visit) their cameo stays tagged
 ##     "A GIFT FOR" until you've given it. Giving plays their reaction (scenes/hub/set_aside.gd present).
 ##     A day or evening visit hands the piece over at the end of the visit by itself (visits.gd).
+##   * Rework step 15: a friend whose next provenance chapter is ready to play here (CH.ready_here: their
+##     chapter, set at the spot they're at, and an hour to sit) carries a little sealed letter on their
+##     cameo, the tag reads "ON HIS MIND · 1 H" once today's chat is done, and the slip's visit button reads
+##     "Something's on Ike's mind · 1 h" (the note says "a chapter of his story"). The visit plays the
+##     chapter (scenes/hub/visits.gd). Round 2: a chapter that can start in place (CH "chat": Ike at the
+##     till, where there's no time to sit) keeps their cameo up with the letter after the chat, tagged "ON
+##     HIS MIND" (mode "story"); the slip's button plays it there (Visits.play_here). A chapter that starts
+##     on arrival (CH "enter") plays once the venue has settled, before any chat (once per arrival).
 ## `enabled` (default true) lets a probe switch the prompts off; `shown` keeps the chats that were booked;
 ## `toasts` the tier-ups that were announced (tests).
 
@@ -32,6 +40,7 @@ const ChatSlip := preload("res://scenes/hub/chat_slip.gd")
 const Visits := preload("res://scenes/hub/visits.gd")
 const GF := preload("res://autoload/gifts.gd")
 const SetAside := preload("res://scenes/hub/set_aside.gd")
+const CH := preload("res://autoload/chapters.gd")
 ## Scenes where nobody chats (menus and the notebook).
 const QUIET := ["title", "hub", "notebook", "office", "workshop"]
 const ARRIVE_DELAY := 0.9
@@ -66,6 +75,8 @@ var _card_t := 0.0
 ## rw13: a day visit is playing (no prompts meanwhile); `visits` keeps the visits played (tests, shots)
 var visiting := false
 var visits: Array = []
+## rw15 round 2: this arrival's "enter" chapter has been looked for
+var _enter_tried := false
 ## rw14: gifts handed over from the slip (tests, shots)
 var given: Array = []
 
@@ -80,6 +91,7 @@ func _ready() -> void:
 # ============================================================================================
 func _on_scene(key: String) -> void:
 	_key = key
+	_enter_tried = false
 	_since = 0.0
 	_calm = 0.0
 	_clear_prompts()
@@ -125,6 +137,13 @@ func _tick_prompts(dt: float, calm: bool) -> void:
 			if is_instance_valid(p):
 				p.visible = false
 		return
+	# rw15 round 2: a chapter that starts as you arrive (CH "enter") plays first, once per arrival
+	if not _enter_tried:
+		_enter_tried = true
+		var en: Dictionary = CH.entering(_key)
+		if not en.is_empty():
+			tell_here(str(en.npc), "enter")
+			return
 	_poll -= dt
 	if _poll <= 0.0:
 		_poll = 0.5
@@ -135,6 +154,10 @@ func _tick_prompts(dt: float, calm: bool) -> void:
 				want.append(npc)
 		# rw14: and while there's a piece set aside for them to give
 		for npc in GF.giftable_at(_key):
+			if not want.has(npc):
+				want.append(npc)
+		# rw15 round 2: and while their chapter can be told right here (in place)
+		for npc in CH.in_place_at(_key):
 			if not want.has(npc):
 				want.append(npc)
 		for npc in _prompts.keys():
@@ -166,9 +189,14 @@ func _layout_prompts() -> void:
 ## "chat" while today's chat is still to come, else "sit" (a visit is open), else "gift" (rw14: a piece
 ## set aside for them to give).
 func _mode(npc: String) -> String:
+	# rw15: "+story" while their chapter is ready here (the cameo's letter badge): as a visit, or in place
+	var here_ch := CH.ready_here(npc, _key) or not CH.in_place(npc, _key).is_empty()
+	var st := "+story" if here_ch else ""
 	if FR.can_chat(npc):
-		return "chat"
-	return "sit" if FR.can_visit(npc, _key) else "gift"
+		return "chat" + st
+	if FR.can_visit(npc, _key):
+		return "sit" + st
+	return "story+story" if here_ch else "gift"
 
 func _clear_prompts() -> void:
 	for p in _prompts.values():
@@ -185,9 +213,11 @@ func _make_prompt(npc: String) -> Control:
 	b.mouse_filter = Control.MOUSE_FILTER_STOP
 	b.visible = false
 	b.set_meta("npc", npc)
-	var mode := _mode(npc)
-	b.set_meta("mode", mode)
-	b.tooltip_text = {"chat": "Chat with ", "sit": "Sit with ", "gift": "A gift for "}.get(mode, "") + FR.name_of(npc)
+	var mode_full := _mode(npc)
+	var story := mode_full.ends_with("+story")
+	var mode := mode_full.trim_suffix("+story")
+	b.set_meta("mode", mode_full)
+	b.tooltip_text = {"chat": "Chat with ", "sit": "Sit with ", "gift": "A gift for ", "story": "On the mind of "}.get(mode, "") + FR.name_of(npc)
 	b.draw.connect(func():
 		var c := PROMPT_SIZE * 0.5
 		PA.draw_cameo(b, c, 29, 31, npc, "smile", false, Color("#e9dcc4"), 1.2)
@@ -198,7 +228,17 @@ func _make_prompt(npc: String) -> Control:
 		b.draw_arc(bc, 13, 0, TAU, 20, Palette.INK, 1.6, true)
 		b.draw_colored_polygon(PackedVector2Array([bc + Vector2(-7, 9), bc + Vector2(-12, 16), bc + Vector2(-1, 11)]), Palette.PAPER_LIGHT)
 		for k in 3:
-			b.draw_circle(bc + Vector2(-5 + k * 5, 0), 1.8, Palette.INK))
+			b.draw_circle(bc + Vector2(-5 + k * 5, 0), 1.8, Palette.INK)
+		if story:
+			# rw15: a little sealed letter at the cameo's foot: a chapter of their story is waiting
+			var lc := c + Vector2(-24, 26)
+			var lr := Rect2(lc - Vector2(15, 10), Vector2(30, 21))
+			b.draw_rect(Rect2(lr.position + Vector2(1, 2), lr.size), Color(0, 0, 0, 0.25))
+			b.draw_rect(lr, Palette.PAPER_LIGHT)
+			b.draw_rect(lr, Palette.INK, false, 1.6)
+			b.draw_polyline(PackedVector2Array([lr.position, lc + Vector2(0, 3), Vector2(lr.end.x, lr.position.y)]), Palette.INK, 1.6, true)
+			b.draw_circle(lc + Vector2(0, 4), 4.6, Color("#a8443a"))
+			b.draw_circle(lc + Vector2(0, 4), 2.2, Color("#d9786a")))
 	# mouse buttons only: a touch arrives as both a touch and an emulated click, and the slip that opens
 	# under the finger mustn't take the second one as "close"
 	b.gui_input.connect(func(e: InputEvent):
@@ -213,7 +253,12 @@ func _make_prompt(npc: String) -> Control:
 	var nm := FR.name_of(npc)
 	tag.draw.connect(func():
 		Palette.draw_paper(tag, Rect2(Vector2.ZERO, tag.size), 7 + npc.length(), Palette.PAPER, {"amp": 1.5, "shadow": 1.0})
-		tag.draw_string(Palette.font_ui_black, Vector2(14, 20), {"chat": "CHAT WITH", "sit": "SIT WITH · 1 H", "gift": "A GIFT FOR"}.get(mode, ""), HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color(Palette.INK, 0.7))
+		var cap: String = {"chat": "CHAT WITH", "sit": "SIT WITH · 1 H", "gift": "A GIFT FOR"}.get(mode, "")
+		var red := story and mode != "chat"
+		if red:
+			# (round 2: short enough to sit inside the tag: "ON HIS MIND")
+			cap = "ON %s MIND" % CH.pron(npc).to_upper()
+		tag.draw_string(Palette.font_ui_black, Vector2(14, 20), cap, HORIZONTAL_ALIGNMENT_LEFT, tag.size.x - 20, 13, Palette.DANGER if red else Color(Palette.INK, 0.7))
 		tag.draw_string(Palette.font_hand, Vector2(14, 42), nm, HORIZONTAL_ALIGNMENT_LEFT, tag.size.x - 20, 24, Palette.INK))
 	b.add_child(tag)
 	add_child(b)
@@ -242,9 +287,16 @@ func open_chat(npc: String) -> Dictionary:
 	var can_gift := GF.can_give(npc, _key)
 	if c.is_empty():
 		# rw13: today's chat is done, but there's time to sit: their offer and the button
+		var inpl: Dictionary = CH.in_place(npc, _key)
 		if FR.can_visit(npc, _key):
+			# rw15: with their chapter ready here, its own line ("Something on the back step this morning.")
+			var cho: Dictionary = CH.ready_at(npc, FR.spot_key(npc))
 			c = {"npc": npc, "name": FR.name_of(npc), "kind": "offer", "points": 0, "tier": FR.tier(npc),
-				"text": str(FR.spot_now(npc).get("offer", "Stay a while?"))}
+				"text": CH.offer(cho) if CH.offer(cho) != "" else str(FR.spot_now(npc).get("offer", "Stay a while?"))}
+		elif not inpl.is_empty():
+			# rw15 round 2: no time to sit, but their chapter can be told right here
+			c = {"npc": npc, "name": FR.name_of(npc), "kind": "offer", "points": 0, "tier": FR.tier(npc),
+				"text": CH.offer(inpl) if CH.offer(inpl) != "" else "Got a minute?"}
 		elif can_gift:
 			# rw14: you've brought something: their hello and the gift button
 			c = {"npc": npc, "name": FR.name_of(npc), "kind": "gift", "points": 0, "tier": FR.tier(npc),
@@ -256,8 +308,14 @@ func open_chat(npc: String) -> Dictionary:
 	var vp := get_viewport().get_visible_rect().size
 	var s = ChatSlip.make(c, float(a.slip))
 	if FR.can_visit(npc, _key):
-		s.visit_txt = "%s · 1 h" % FR.visit_text(npc)
-		s.visit_note = FR.visit_note(npc) + (Visits.gift_note(npc) if not can_gift else "")
+		s.visit_txt = "%s · 1 h" % (CH.on_mind(npc) if CH.ready_here(npc, _key) else FR.visit_text(npc))
+		s.visit_note = FR.visit_note(npc) + (Visits.gift_note(npc) if not can_gift and not CH.ready_here(npc, _key) else "")
+	elif not CH.in_place(npc, _key).is_empty():
+		# rw15 round 2: told in place (the till): the chapter's own warmth and time
+		var ipc: Dictionary = CH.in_place(npc, _key)
+		var w := int(ipc.get("results", {}).get("warm", 0))
+		s.visit_txt = "%s · %s" % [CH.on_mind(npc), "1 h" if CH.mins(ipc) == 60 else "%d min" % CH.mins(ipc)]
+		s.visit_note = "a chapter of %s story · +%d warmth" % [CH.pron(npc), w]
 	if can_gift:
 		var gi := GF.waiting_for(npc)
 		s.gift_txt = "Give it to %s" % FR.name_of(npc)
@@ -303,7 +361,31 @@ func _on_slip_closed(s: Control) -> void:
 ## rw13: the slip's "Sit with ... · 1 h": the chat on it counts as read, the slip goes, the visit plays
 ## (an hour of the clock), then the prompts come back as they are.
 func _on_visit(npc: String) -> void:
-	await sit_with(npc)
+	if FR.can_visit(npc, _key):
+		await sit_with(npc)
+	else:
+		await tell_here(npc)
+
+## rw15 round 2: plays npc's chapter in place here (the slip's "Something's on Ike's mind" where there's no
+## time to sit; shot scripts call it too). Returns the result ({} if none was ready).
+func tell_here(npc: String, way := "chat") -> Dictionary:
+	if visiting:
+		return {}
+	if not _slip_c.is_empty() and str(_slip_c.get("kind", "")) != "offer" and not bool(_slip_c.get("_booked", false)):
+		var r := FR.commit_chat(_slip_c)
+		_slip_c["_booked"] = true
+		if not r.is_empty():
+			shown.append(r)
+	if _slip and is_instance_valid(_slip):
+		_slip.dismiss()
+	visiting = true
+	_clear_prompts()
+	var v: Dictionary = await Visits.play_here(npc, _key, way)
+	visiting = false
+	_calm = 0.0
+	if not v.is_empty():
+		visits.append(v)
+	return v
 
 ## Plays a day visit with npc here (the slip's button; shot scripts call it too). Returns the visit.
 func sit_with(npc: String) -> Dictionary:

@@ -103,6 +103,10 @@ static func block_reason(inst: Dictionary) -> String:
 		return "Not this one. It belongs with the Lantern story."
 	if GameState.is_keepsake(inst):
 		return "A keepsake. It stays in the office."
+	# rw15: a friend's provenance object, held for their chapter (the Marguerite's clock goes back to Ike)
+	var chb: String = load("res://autoload/chapters.gd").block_reason(inst)
+	if chb != "":
+		return chb
 	if bool(inst.get("story", false)):
 		return "Not this one. It's part of the story you're in."
 	if inst.has("hustle"):

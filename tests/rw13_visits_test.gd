@@ -373,6 +373,9 @@ func scene_choice() -> void:
 	var v2 := FR.visit_preview("ike", "venue_thrift")
 	check(str(v2.quiet) != str(v.quiet), "no quiet line twice in a week")
 	# a Close friend: the Close scene first, then the Friend one, never the first-week one
+	# (rw15 round 2: a Close Ike's first story chapter would take this visit; his story is set aside here)
+	for i in range(1, 5):
+		GameState.flags["ch_ike_%d" % i] = 1
 	GameState.relationships["ike"] = 9
 	FR.entry("ike")["vis_seen"] = {}
 	eq(str(FR.visit_preview("ike", "venue_thrift").label), "ike_d3", "Close friend: the Close scene first")

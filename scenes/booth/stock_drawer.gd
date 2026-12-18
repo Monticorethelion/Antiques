@@ -4,6 +4,7 @@ extends Control
 ## Cards on display / listed on Swapline / on the workshop bench carry a badge.
 
 const BL := preload("res://scenes/booth/booth_logic.gd")
+const CHP := preload("res://autoload/chapters.gd")
 const SA := preload("res://scenes/booth/stock_age.gd")
 const TILE := Vector2(118, 146)
 const GAP := 8.0
@@ -110,8 +111,8 @@ func _sorted() -> Array:
 		else:
 			free.append(it)
 	free.sort_custom(func(a, b):
-		var la := 1 if (BL.is_listed(str(a.uid)) or BL.on_bench(str(a.uid)) or GameState.is_set_aside(a)) else 0
-		var lb := 1 if (BL.is_listed(str(b.uid)) or BL.on_bench(str(b.uid)) or GameState.is_set_aside(b)) else 0
+		var la := 1 if (BL.is_listed(str(a.uid)) or BL.on_bench(str(a.uid)) or GameState.is_set_aside(a) or GameState.is_chapter_held(a)) else 0
+		var lb := 1 if (BL.is_listed(str(b.uid)) or BL.on_bench(str(b.uid)) or GameState.is_set_aside(b) or GameState.is_chapter_held(b)) else 0
 		if la != lb:
 			return la < lb
 		return ItemDB.market_value(a) > ItemDB.market_value(b))
@@ -177,6 +178,12 @@ func _make_tile(it: Dictionary) -> Control:
 	if aside != "" and badge == "":
 		badge = "FOR " + Palette.cast_name(aside).to_upper()
 		badge_col = Color(str(Palette.cast_info(aside).get("color", "#6b4a6e"))).darkened(0.15)
+	# rw15 round 2: a friend's object held for their chapter (Ike's galley clock): theirs, not stock
+	var held := GameState.is_chapter_held(it)
+	if held and badge == "":
+		var hn := CHP.npc_of(str(it.get("ch_hold", "")))
+		badge = ("FOR %s · TO MEND" if not bool(it.get("repaired", false)) else "FOR %s") % Palette.cast_name(hn).to_upper()
+		badge_col = Color(str(Palette.cast_info(hn).get("color", "#a8443a"))).darkened(0.15)
 	var faded := badge != ""
 	if badge == "" and SA.rest_left(it) > 0 and SA.is_stale(it):
 		# rw3: taken down stale, resting until it can go back up as new
@@ -186,7 +193,7 @@ func _make_tile(it: Dictionary) -> Control:
 	art.position = Vector2((TILE.x - 76) * 0.5, 14)
 	if faded:
 		# rw14: a gift set aside stays clearly visible (it's the piece you chose); the rest fade back
-		art.modulate = Color(1, 1, 1, 0.85 if aside != "" else 0.55)
+		art.modulate = Color(1, 1, 1, 0.85 if aside != "" or held else 0.55)
 	c.add_child(art)
 	var def: Dictionary = ItemDB.get_def(str(it.id))
 	var kv: Dictionary = BL.known_value(it)
@@ -216,8 +223,10 @@ func _make_tile(it: Dictionary) -> Control:
 			ny += 16.0
 		# price line
 		var pt := ("Tag %s" % Palette.money_str(ask)) if ask > 0 else ("≈ %s" % Palette.money_str(int(kv.value)))
+		if held:
+			pt = "not for sale"
 		c.draw_string(Palette.font_hand, Vector2(8, 138), pt, HORIZONTAL_ALIGNMENT_LEFT, TILE.x - 14, 19, Palette.MONEY.darkened(0.2) if ask > 0 else Palette.INK_SOFT)
-		if aside != "":
+		if aside != "" or held:
 			# a ribbon round the parcel: the card's edge in their colour (clear of the art)
 			Palette.draw_round_rect(c, r.grow(-4), 7, Color(0, 0, 0, 0), Color(badge_col, 0.9), 3.0)
 		if badge != "":

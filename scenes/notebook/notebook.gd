@@ -83,6 +83,9 @@ func _ready() -> void:
 	sel_item = str(p.get("item", ""))
 	sel_set = str(p.get("set", ""))
 	sel_person = str(p.get("person", ""))
+	# rw15: a visit's / chapter's toast is about a moment that's passed: the notebook shows it now
+	Toast.clear_key("visit", true)
+	Toast.clear_key("chapter", true)
 	# The whole notebook sits on a slightly scaled "stage" so some desk (and its props) shows around it.
 	stage = Control.new()
 	stage.mouse_filter = Control.MOUSE_FILTER_IGNORE

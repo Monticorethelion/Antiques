@@ -303,6 +303,12 @@ show ike smile center
 ike: People leave things in pockets. Shopping lists. Love letters. One fella left a will.
 ike[thinking]: If there's an address, I write back. Say the coat went somewhere good.
 ike: Never told anybody that. Now I've told you.
+# rw15: after his chapter 2, the box remembers Emil (the photograph came out of a coat pocket too)
+if flag:ch_ike_2 -> d4_emil
+ike[smile]: Help me with this one. My handwriting's like a seagull walked on it.
+end
+label d4_emil
+ike[thinking]: Should've checked one pocket sooner. Fella was three streets away eight years.
 ike[smile]: Help me with this one. My handwriting's like a seagull walked on it.
 end
 
@@ -343,18 +349,32 @@ end
 label ike_e3
 bg thrift_store_eve 0.8
 show ike thinking center
-"Ike has a little brass clock propped on a shelf over the hotplate. It's ten minutes fast. He doesn't fix it."
-ike: Galley clock. The Marguerite. Twelve years I cooked under that clock.
-ike: Kept it ten minutes fast so supper was never late. Still never late.
+"Ike has a cheap tin alarm clock propped on a shelf over the hotplate. It's four minutes fast. He doesn't fix it."
+ike: Galley on the Marguerite had a clock. Brass. Hung over the range. Twelve years I cooked under it.
+ike: Ran four minutes fast. Nobody ever fixed it. Supper was never late.
 ike[smile]: Sea, I don't miss. The clock, I'd go back for.
-"He ladles out the soup at what the clock says is eight. It's ten to."
+ike[thinking]: They broke her up for scrap. Clock went with her, I guess. This one's from the drugstore. Keeps the habit.
+"He ladles out the soup at what the tin clock says is eight. It's four minutes to."
 end
 
 label ike_e4
 bg thrift_store_eve 0.8
 show ike smile center
+# rw15: after his chapter 4, the supper table is still up
+if flag:ch_ike_4 -> e4_table
 "Rack night. Two mugs, two spoons, and a third stool that wasn't here before."
 ike: Got a stool. For whoever. You.
+jump e4_on
+label e4_table
+if flag:ike_c3_supper -> e4_doors
+"Rack night. Over the hotplate, the galley clock ticks. The soup is already on."
+jump e4_stool
+label e4_doors
+"Rack night. The two doors from supper are still up on their trestles. Ike says they're in the way. He hasn't taken them down."
+label e4_stool
+"There's a stool at the end with masking tape on it: your name, in capitals, with a ruler line under it."
+ike: Your stool. Don't make it weird.
+label e4_on
 ike[thinking]: Twenty years I cooked for crews. Strangers mostly. You feed a fella every night, he's not a stranger.
 ike: This is the same. Just smaller pot.
 "He says nothing else for an hour, and it's one of the best conversations you've had in your life."
