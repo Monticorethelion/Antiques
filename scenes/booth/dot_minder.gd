@@ -22,7 +22,8 @@ extends RefCounted
 ##     regular's request, a piece listed on Swapline, or a piece of a complete set on show (she won't
 ##     break a set up for one buyer);
 ##   - isn't at the booth while a story scene has her elsewhere (AWAY: pie at the diner, the day she
-##     shuts the mall early, the finale auction): those hours the booth is simply shut.
+##     shuts the mall early, the finale auction), or while she's out with you for the evening (rw13:
+##     flag fr_dot_eve_at, from the minute you set off): those hours the booth is simply shut.
 ##
 ## Time: GameState.advance_time calls catch_up(); stretches are processed in batches by the hour from
 ## a cursor (GameState.dot_minding.upto), so time that jumps any other way is caught up on the next
@@ -76,7 +77,10 @@ static func is_on() -> bool:
 
 ## Dot's commission rate (a favour later can lower it).
 ## rw10: from Destination, Mall Standing has Dot hire help (Pearl): her cut comes down a little.
+## rw13: the day you sit with her an hour at the till, she waives it ("you kept me company").
 static func rate() -> float:
+	if load("res://autoload/friendship.gd").perk_today("dot"):
+		return 0.0
 	var base := clampf(float(state().get("rate", COMMISSION)), 0.0, 0.5)
 	return clampf(base - float(load("res://autoload/mall_standing.gd").dot_rate_off()), 0.05, 0.5)
 
@@ -144,6 +148,10 @@ static func away_windows(d: int = -1) -> Array:
 		var from := int(w[0]) if int(w[0]) >= 0 else at % 1440
 		if int(w[1]) > from:
 			out.append([from, int(w[1]), str(w[2])])
+	# rw13: an evening visit with Dot (pie at the diner, the office sherry): she shuts up shop as you go
+	var ev = GameState.flag("fr_dot_eve_at")
+	if ev != null and typeof(ev) != TYPE_BOOL and int(ev) / 1440 == d and int(ev) % 1440 < GameState.DAY_END:
+		out.append([int(ev) % 1440, GameState.DAY_END, str(GameState.flags.get("fr_dot_eve_why", "Out for the evening with you"))])
 	return out
 
 ## Why Dot's away right now ("" if she's about).

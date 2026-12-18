@@ -28,7 +28,8 @@ func run() -> void:
 					if who != "" and who != "you":
 						check(Palette.cast.has(who), "%s: unknown cast id %s (line %d)" % [f, who, int(c.line)])
 				if c.t == "bg":
-					check(ResourceLoader.exists("res://art/backgrounds/%s.svg" % str(c.id)), "%s: bg %s exists" % [f, str(c.id)])
+					# rw13: "<id>_eve" is <id> under the evening tint (VNBackground.bg_path resolves it)
+					check(ResourceLoader.exists(VNBackground.bg_path(str(c.id))), "%s: bg %s exists" % [f, str(c.id)])
 				if c.t == "call":
 					check(str(c.name) in ["give_item", "buy_piece", "buy_back", "rep", "perk_point", "force_open", "lose_piece", "sell_piece", "larkspur_count", "check_pieces", "time", "war_chest", "show_piece", "event", "hustle_list", "give_kessler", "spotlight", "starter_stock", "rw9", "standing", "ending_state"], "%s: hook %s known" % [f, str(c.name)])
 	# beats reference real scripts

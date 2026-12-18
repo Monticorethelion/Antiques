@@ -1,0 +1,120 @@
+extends RefCounted
+## Rework step 13: playing visits (static). The rules live in autoload/friendship.gd (FR); this plays them.
+##   * A day visit (FriendChat's "Sit with Ike a while · 1 h" button on the chat slip): the scene for their
+##     tier (data/story/rw13_visits.vn) or a one-line visit once those are seen, then the warmth and the
+##     friend's small turn (FR.commit_visit, FR.perk_*) and an hour of the clock (GameState.advance_time),
+##     and a toast saying both.
+##   * The evening visit (the evening ledger's "This evening" buttons, from four until six; hub.gd _night):
+##     an evening with Dot shuts the booth from the minute you leave (flag fr_dot_eve_at: she can't mind
+##     the till and eat pie with you), then Dot's ledger, the scene at their evening spot (flag
+##     fr_eve_spot says which, for scenes set in two places), the warmth; the day then ends as usual
+##     (rent, the next morning's events all unchanged; Dot's Sunday office sherry is only offered when the
+##     till covers the rent, FR.evening_options).
+##   const Visits := preload("res://scenes/hub/visits.gd")
+
+const FR := preload("res://autoload/friendship.gd")
+const SD := preload("res://scenes/hub/story_director.gd")
+const SCRIPT := "rw13_visits"
+
+## Why no evening visit tonight, at the hub's level: "" (you can), "over" (game over), "story" (a story
+## scene has the evening: w12_eve), else FR.evening_block(): done / early / late / rent / none.
+static func evening_block() -> String:
+	if GameState.flag("game_over"):
+		return "over"
+	if not SD.evening_beats().is_empty():
+		return "story"
+	return FR.evening_block()
+
+## Tonight's choices for the evening ledger (empty when evening_block() isn't "").
+static func evening_options() -> Array:
+	if evening_block() != "":
+		return []
+	return FR.evening_options()
+
+## The evening ledger's line when there's no visit to offer (or "" when there's nothing to say).
+static func evening_note() -> String:
+	var who: Array = FR.evening_options().map(func(o): return str(o.name))
+	match evening_block():
+		"early":
+			var are := ("%s is" % who[0]) if who.size() == 1 else ("%s and %s are" % [", ".join(who.slice(0, who.size() - 1)), who[-1]])
+			return "%s expecting you this evening. Evening visits are from four until six." % are
+		"late":
+			return "Too late to call on %s tonight: evening visits set off by six. %s" % [" or ".join(who) if not who.is_empty() else "anyone", next_evening_text()]
+		"none":
+			return "Nobody's expecting you tonight. %s" % next_evening_text()
+		"rent":
+			return "Dot's doing the rent sums tonight. The sherry waits for a Sunday the till covers it. %s" % next_evening_text()
+		"story":
+			return "Not tonight: you've somewhere to be."
+	return ""
+
+## "Tomorrow evening: pie with Dot at the diner." (the next night anyone's expecting you, within a week)
+static func next_evening_text() -> String:
+	for i in range(1, 8):
+		var opts := FR.evening_options(GameState.day + i)
+		if opts.is_empty():
+			continue
+		var names: Array = opts.map(func(o): return str(o.name))
+		var when := "Tomorrow evening" if i == 1 else Palette.weekday(GameState.day + i) + " evening"
+		if names.size() == 1:
+			var lb := str(opts[0].label)
+			return "%s: %s." % [when, lb.substr(0, 1).to_lower() + lb.substr(1)]
+		return "%s: %s." % [when, " or ".join([", ".join(names.slice(0, names.size() - 1)), names[-1]])]
+	return ""
+
+## A day visit with npc at scene_key: plays it, books it, takes the hour. Returns FR.commit_visit's result
+## plus the preview ({} when it couldn't happen).
+static func play_day(npc: String, scene_key: String) -> Dictionary:
+	var v := FR.visit_preview(npc, scene_key)
+	if v.is_empty():
+		return {}
+	await _play(v)
+	var r := FR.commit_visit(v)
+	GameState.advance_time(FR.VISIT_MINS)
+	var nm := FR.name_of(npc)
+	var msg := "An hour with %s. %s" % [nm, "You're a little closer." if int(r.get("points", 0)) > 0 else "Good company."]
+	var pk := str(v.get("perk", ""))
+	if pk != "":
+		msg += " " + pk.substr(0, 1).to_upper() + pk.substr(1) + "."
+	Toast.show_toast(msg, "good", "people", 4.5, "visit")
+	r.merge(v)
+	return r
+
+## Setting off for the evening with npc (before the clock runs on): with Dot, the booth shuts from now
+## (she's at the diner or in the office with you, not at the till).
+static func set_off(npc: String) -> void:
+	if npc == "dot":
+		GameState.dot_catch_up(true)
+		GameState.flags["fr_dot_eve_at"] = GameState.day * 1440 + GameState.minute
+		var why := "Out for the evening with you"
+		for o in FR.evening_options():
+			if str(o.npc) == "dot":
+				why = str(o.get("away", why))
+		GameState.flags["fr_dot_eve_why"] = why
+
+## The evening visit with npc (from the evening ledger). Plays it and books it; the caller ends the day.
+static func play_evening(npc: String) -> Dictionary:
+	var v := FR.visit_preview(npc, "", true)
+	if v.is_empty():
+		return {}
+	GameState.flags["fr_eve_spot"] = str(v.spot)
+	await _play(v)
+	var r := FR.commit_visit(v)
+	r.merge(v)
+	return r
+
+static func _play(v: Dictionary) -> void:
+	if str(v.get("label", "")) != "":
+		await VN.play(SCRIPT, str(v.label))
+		return
+	# a quiet visit: one line over their place
+	var bg := str(v.get("bg", ""))
+	if bg == "" and not bool(v.get("evening", false)):
+		bg = {"booth": "mall_interior", "venue_thrift": "thrift_store", "venue_antique": "antique_store",
+			"venue_estate": "estate_house", "venue_auction": "storage_facility"}.get(str(FR.spot(str(v.npc), str(v.spot)).get("venue", "")), "")
+	VN.begin()
+	if bg != "":
+		VN.set_bg(bg, 0.5)
+	VN.show_char(str(v.npc), "smile", "center")
+	await VN.say("", str(v.quiet))
+	await VN.finish()

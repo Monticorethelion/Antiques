@@ -3,7 +3,8 @@ extends RefCounted
 ## autoload/friendship.gd).
 ##   Left page:  the friends, each with a cameo, their tier in red pen and the brass-button marks.
 ##   Right page: the selected friend: a cameo on a mount, name and role, the marks (five brass buttons sewn
-##               on in red thread, a needle and thread running on toward the next), "Where to find them",
+##               on in red thread, a needle and thread running on toward the next), "Where to find them"
+##               (rw13: written from their weekly schedule, evenings too),
 ##               "About" (the player's handwriting, filling in tier by tier and as the story allows),
 ##               "Likes" and "Things they've mentioned" (hint lines heard in chats; blanks for the ones still
 ##               to come: "(keep chatting)", "(once we're friends)", or "(in time)" while the story hasn't
@@ -85,9 +86,17 @@ static func right(nb, root: Control) -> void:
 		return
 	# --- where to find them ----------------------------------------------------------------------
 	sc.add_row(nb._section("Where to find them"))
+	# rw13: written from their week: each spot and its days, "time to sit" where they've an hour for you,
+	# evenings last (a moon); somewhere you can't drop in reads in pencil; where they are right now is ticked
+	var now_place := str(FR.spot_now(npc).get("place", ""))
 	for w in FR.where_lines(npc):
 		var txt := str(w.place) + ("  ·  " + str(w.days) if str(w.days) != "" else "")
-		sc.add_row(_bullet(nb, txt, Palette.INK, nb.BLUE_PEN))
+		if bool(w.visit) and not bool(w.eve) and t >= 0:
+			txt += "  ·  time to sit"
+		if not bool(w.eve) and str(w.place) == now_place:
+			txt += "  (there now)"
+		var col: Color = nb.PENCIL if bool(w.away) else Palette.INK
+		sc.add_row(_bullet(nb, txt, col, Palette.NIGHT if bool(w.eve) else (Palette.PLUM if bool(w.visit) else nb.BLUE_PEN)))
 	# --- about -----------------------------------------------------------------------------------
 	sc.add_row(nb._section("About"))
 	for b in FR.bio(npc):

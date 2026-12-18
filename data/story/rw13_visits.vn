@@ -1,0 +1,768 @@
+# Rework step 13: visits. An hour with a friend where they are (labels <npc>_d<tier>, by the friendship
+# tier they open at) and one evening visit (you set off between four and six) (<npc>_e<tier>). Picked by
+# autoload/friendship.gd from data/people.json "visits" / "evenings" (story-gated there by "flag").
+# Warmth is booked by the game after the scene (FR.add); nothing here moves rel.
+# Facts stay with their tier: a line only says what the People page says by that tier, or less.
+
+# =====================================================================================================
+# DOT · day visits at the till
+# =====================================================================================================
+label dot_d0
+bg mall_interior 0.6
+show dot neutral center
+"Dot points her pencil at the spare stool behind the till. You sit."
+dot: Rule one behind this counter. Nobody gets a discount for telling me their life story.
+dot: Rule two. If they cry, they get a discount.
+"A woman brings up a cut-glass bowl and tells you about her late aunt for nine minutes. Dot takes two dollars off."
+dot[smile]: Rule three. There is no rule three. I just like the way people wait for it.
+end
+
+label dot_d1
+bg mall_interior 0.6
+show dot neutral center
+dot: Ros sat on that stool. Not every day. Every day she wasn't out finding things, which was most days.
+dot[thinking]: She'd price a thing by holding it and looking at the ceiling. Never once wrote down why.
+dot: I used to say, "Ros, put a reason on the ticket." She'd say, "The reason is it's good, Dot."
+"Dot turns a ticket over in her fingers. On the back, in faded pencil: *it's good*."
+dot[smile]: Kept a few. Don't tell anybody I'm sentimental. It's bad for the rent.
+end
+
+label dot_d2
+bg mall_interior 0.6
+show dot neutral center
+dot: Hold out your hand.
+"She drops her loupe on its chain into your palm. It's warm from her cardigan pocket."
+dot: Find me the maker on that saucer. No, don't turn it to the light. Turn the light to it.
+"You find it. A tiny anchor, half worn away."
+dot[smile]: There. That's an hour you'll never get back and never need to.
+dot: Keep the loupe for the afternoon. I've got ten more. I've lost ten more, rather. You know what I mean.
+end
+
+label dot_d3
+bg mall_interior 0.6
+show dot thinking center
+dot: You want to know the secret of running a mall for forty years?
+dot: Every dealer thinks they're the reason people come in. Let them think it. Then charge them for the light bulbs.
+dot[laugh]: I'm joking. Mostly.
+dot[neutral]: The real secret is you count the till twice. Once for the money. Once for whoever isn't here to count it with you.
+"She counts this morning's float. Then, slower, again."
+end
+
+label dot_d4
+bg mall_interior 0.6
+show dot smile center
+"Dot opens the till drawer to make change, and leaves it open a moment."
+"A pair of reading glasses lies folded in the corner, tortoiseshell, one arm mended with thread."
+dot: Ros's. She left them here the last afternoon. Said she'd be back for them.
+dot[thinking]: I keep meaning to put them somewhere sensible.
+dot[smile]: This is sensible. They're where she'd look.
+"She shuts the drawer gently, the way you close a door on someone sleeping."
+end
+
+# =====================================================================================================
+# DOT · evenings (Thursday pie at the diner; Sunday sherry in the office once the till covers the rent).
+# The diner is Rhoda's (Lou is at the Playhouse). You first had the cherry with Dot by daylight
+# (w2_dot_diner, a Friday morning); Thursday night is Dot's own habit. Dot shuts your booth when you go.
+# =====================================================================================================
+label dot_e0
+if flag:fr_eve_spot=office -> dot_e0_office
+bg diner_eve 0.8
+show dot neutral center
+"The Larkspur Diner at night is all chrome and steam and enamel signs. Rhoda, who owns it, waves you to the corner booth."
+dot: Morning pie is business. You've had that. Thursday night pie is mine. I don't share the booth with just anybody.
+dot: You'll have the cherry again. It's better at night. Don't ask me why, it's the same pie.
+show dot farleft
+choice "The pie arrives. So does a second fork, for her."
+  "Steal a bite of hers first." -> e0_steal
+  "Offer her the first bite of yours." -> e0_offer
+label e0_steal
+show dot center
+dot[laugh]: Ha! Ros used to do that. Every time. I ordered two slices for thirty years so she'd leave mine alone. Never worked.
+jump e0_end
+label e0_offer
+show dot center
+dot[smile]: Manners. Somebody raised you. Don't worry, I won't hold it against them.
+label e0_end
+dot: Same time next Thursday, if you like. I'll be here either way. That's the beauty of a habit.
+end
+
+label dot_e0_office
+bg mall_interior_eve 0.8
+show dot neutral center
+"Rent night at the Nest. Dot's shut the till early, the aisle lights are off and the office lamp is on. Your rent's in the tin: the till covered it."
+dot: Sit. Rent nights I have one small sherry. Tonight I'm having two and one of them's yours.
+dot[thinking]: Every Sunday for forty years somebody's sat in that chair while I counted. Mostly Ros. Once, a raccoon.
+dot[smile]: The raccoon was better company than some dealers I could name. Ate less, too.
+dot: Go home, kiddo. Tomorrow's a Monday and Mondays don't forgive.
+end
+
+label dot_e2
+bg diner_eve 0.8
+show dot neutral center
+"Pie night. Rhoda brings the cherry without asking now. You've been promoted."
+dot: Rhoda's been trying to buy my enamel coffee pot for nine years. Watch this.
+dot[smile]: Rhoda! Still forty dollars?
+"From behind the pie case: \"Fifty-five, and that's my final offer, Dorothea.\""
+dot[laugh]: Fifty-five. She's getting desperate. I love it.
+dot[thinking]: Ros and I came here after our first good week. Nineteen eighty-two. Split one slice because that's what we could afford.
+dot: She said, "One day we'll order two." We did, eventually. It wasn't as good. Funny, that.
+show dot farleft
+choice "Dot pushes her plate an inch toward the middle of the table."
+  "Split this one with me." -> e2_split
+  "Let's order two. For her." -> e2_two
+label e2_split
+show dot center
+dot[laugh]: Look at you. One slice, two forks. Don't make me get misty in public, I've a reputation.
+end
+label e2_two
+show dot center
+dot[smile]: ...Rhoda. Two more cherry. No, we're not hungry. Just bring them.
+end
+
+label dot_e3
+bg mall_interior_eve 0.8
+show dot thinking center
+"The office lamp, the sherry, the ledger shut for the night. Dot turns her glass a slow quarter turn."
+dot: I told you about Karl the day I shut the mall. The box from the hall closet. The unit.
+dot[thinking]: I never told you why I married him.
+dot: I married him because he could fix a truck and make me laugh. By the end he could only do one of those.
+dot[worried]: I don't talk about him much. Not because it hurts. Because it bores me, and I hate being bored.
+dot[smile]: There. That's more than I've told Rhoda in twenty years, and Rhoda knows what everyone in this town had for breakfast.
+end
+
+label dot_e4
+if flag:fr_eve_spot=office -> dot_e4_office
+bg diner_eve 0.8
+show dot smile center
+"Pie night. Dot's already ordered for you. She's also ordered for the empty side of the booth, out of habit, and then cancelled it."
+dot: You know what I've been thinking? Ros would've liked you. She'd have been terrible to you for a month first.
+dot[laugh]: Tested everybody. Tried to sell me a dented colander the day we met. Full price.
+dot[thinking]: I bought it. Still have it. Never told her it was the best dollar fifty I ever spent.
+dot[smile]: Don't let me get maudlin. Eat your pie.
+"She lets you pay, for once. You get the sense that's the whole point of the evening."
+end
+
+label dot_e4_office
+bg mall_interior_eve 0.8
+show dot smile center
+"Rent night, and the till's covered it. Two sherries. Dot hands you the ledger and the pencil."
+dot: You count it. Twice.
+"You count it. Twice. It comes out the same."
+dot[smile]: Good. That's the job. All of it, really. The rest is just knowing when to keep your mouth shut and when to buy the pie.
+end
+
+# =====================================================================================================
+# BENNY · day visits at the Nest (Tue / Thu / Sat afternoons)
+# =====================================================================================================
+label benny_d0
+bg mall_interior 0.6
+show benny smile center
+benny: Okay, you're my lighting guy now. Hold the reflector. No. Up. No. Like you mean it.
+"You hold a sheet of foam board over a cut-glass bowl for twenty-five minutes."
+benny[laugh]: Look at that sparkle. That's your sparkle. You did that.
+benny: Rule one: the photo is the shop window. Nobody walks into a shop with a dirty window.
+end
+
+label benny_d1
+bg mall_interior 0.6
+show benny neutral center
+benny: Okay, gravy boat story. My first day dusting for Rosalind. I was fourteen.
+benny[worried]: I knocked one off the top shelf. Ironstone. Smashed into maybe forty bits.
+benny[laugh]: She looked at it for a long time, then sold the bits as a "mosaic kit" for six dollars.
+benny[smile]: I've never moved that fast in my life. And I've never knocked anything off a shelf since. Watch.
+"He sets a teacup on the very edge of the shelf, eyes closed. It stays."
+end
+
+label benny_d2
+bg mall_interior 0.6
+show benny thinking center
+benny: Real talk. You know what I'm proud of? Four years, and I remember every one-star review. Word for word.
+benny: "Item smelled of soup." That was 2021. It did smell of soup. I should've said.
+benny[smile]: You learn more from the one-stars. Five-stars just tell you you're pretty.
+benny: Anyway. Hold this lamp. You've got the steady hands in this partnership.
+end
+
+label benny_d3
+bg mall_interior 0.6
+show benny thinking center
+"Benny photographs a brass shop bell. He keeps ringing it between shots."
+benny: One day. A shop with my name over the door and a bell like this one. Ding.
+benny[smile]: Nothing fancy. Shelf, counter, a chair for my mum. She'd sit there and tell people I'm in tech.
+benny[laugh]: Don't tell anyone. It's a very uncool dream for a man with a following.
+end
+
+label benny_d4
+bg mall_interior 0.6
+show benny smile center
+benny: Okay, I've got something good. Like, Swapline-front-page good. You're the first person I'm showing it to.
+"It's a tin wind-up bird, perfect, still in its box. He winds it. It hops across your stock drawer."
+benny: You know why I always call you first? It's not the lighting.
+benny[laugh]: I mean, it's a little the lighting.
+benny[smile]: It's that you look at a thing like it matters. Rosalind did that. I've been looking for that look for ten years.
+end
+
+# =====================================================================================================
+# BENNY · evenings (Mon / Fri: his flat over the laundromat, packing orders)
+# =====================================================================================================
+label benny_e0
+bg night_street 0.8
+show benny smile center
+"Benny's flat is up a staircase that smells of fabric softener, over the laundromat. Every surface is a parcel."
+benny: Welcome to the warehouse. Shoes off, tape on.
+benny: Fragile goes in the double box. Toys get a note. Everybody likes a note.
+"He writes *thanks for giving him a new home!* on a card and tucks it in with a tin robot."
+benny[laugh]: Buyers love that. Also I do mean it. That robot deserves a good home.
+end
+
+label benny_e2
+bg night_street 0.8
+show benny neutral center
+"Parcel night. Benny's radio plays something with a lot of bass. He turns it down when you come in, which is new."
+benny: My mum called. She wants to know if you're eating properly. I said I'd check.
+benny[thinking]: Are you? Eating properly?
+show benny farleft
+choice "He's already holding out a carton of noodles."
+  "Not really. Thanks, Benny." -> e2_honest
+  "Like a king. ...Are those noodles?" -> e2_noodles
+label e2_honest
+show benny center
+benny[smile]: Knew it. Sit. Mum's going to ask what you ate and I'm not lying to her. She can smell it.
+end
+label e2_noodles
+show benny center
+benny[laugh]: Kings eat noodles off a parcel. That's in history. Look it up.
+end
+
+label benny_e3
+bg night_street 0.8
+show benny thinking center
+"The last parcel is taped. Benny sits on the floor with his back against the couch and doesn't reach for his phone."
+benny: Can I tell you something? I pay my mum's electric. Every month. Tell her it's a Swapline refund.
+benny[smile]: She knows. I know she knows. We both pretend. It's our thing.
+benny[thinking]: Dad left when I was nine. She did everything. Paying the light bill is the least I can do, and it's the only thing she lets me do.
+benny: Okay. That's enough feelings. Help me lift the big box down the stairs.
+end
+
+label benny_e4
+bg night_street 0.8
+show benny smile center
+"On Benny's door, a new piece of paper, handwritten: *BENNY & CO. — SHIPPING DEPT.*"
+benny: You're the Co. Don't let it go to your head.
+benny[laugh]: I'm kidding. Let it go to your head a bit. You've earned the bit.
+benny[thinking]: Whatever happens with the shop one day. The real one. With the bell.
+benny[smile]: There's a stool by the counter with your name on it. Not a metaphor. I already bought the stool.
+end
+
+# =====================================================================================================
+# IKE · day visits (afternoons sorting out back; not on rack days)
+# =====================================================================================================
+label ike_d0
+bg thrift_store 0.6
+show ike neutral center
+"Ike points at a stool and a box. You sit on one and sort the other."
+ike: Clothes left. Kitchen right. Anything with a plug, ask me.
+"An hour passes. He says four more words, all of them 'no'. Each time, he's right."
+ike[smile]: Not bad.
+end
+
+label ike_d1
+bg thrift_store 0.6
+show ike neutral center
+"Halfway through a box of hardware, Ike finds a hand plane with a handle worn to the shape of somebody's palm."
+ike: Look at that. Somebody used that every day for forty years.
+ike[thinking]: Can't sell that for two dollars. Wouldn't be right.
+"He prices it at three. Then he looks at it again and puts it on the shelf behind the till, where the things he can't sell go."
+end
+
+label ike_d2
+bg thrift_store 0.6
+show ike thinking center
+ike: Every donation, I look at it once. Properly. Before it goes on a shelf.
+ike: People drop off a box and drive away fast. Like it might call after them.
+ike[neutral]: Thing deserves one person who looks at it. Then it can go anywhere.
+"He hands you a chipped blue enamel mug. You look at it properly. He nods and takes it back."
+ike: That one's mine now. Don't tell Linda.
+end
+
+label ike_d3
+bg thrift_store 0.6
+show ike neutral center
+"Ike cuts the twine on a donated box with a knife, fast, without looking, steady as a clock."
+ike: Ships. Twenty years. Galley.
+ike[thinking]: Cooked for forty men in a sea that wanted to throw the pot at me. Every night.
+ike[smile]: Never burned a thing. Burned a thumb once. Kept cooking.
+"He goes quiet. Then he looks into the box."
+ike: Good knives in here. Somebody cooked.
+end
+
+label ike_d4
+bg thrift_store 0.6
+show ike smile center
+"Ike sets a shoebox on the sorting table between you and takes the lid off."
+"Letters. Dozens. Each one folded, each one found in a donated coat pocket."
+ike: People leave things in pockets. Shopping lists. Love letters. One fella left a will.
+ike[thinking]: If there's an address, I write back. Say the coat went somewhere good.
+ike: Never told anybody that. Now I've told you.
+ike[smile]: Help me with this one. My handwriting's like a seagull walked on it.
+end
+
+# =====================================================================================================
+# IKE · evenings (Tue / Fri: rack nights, the back room at Second Chances)
+# =====================================================================================================
+label ike_e0
+bg thrift_store_eve 0.8
+show ike neutral center
+"After closing, Second Chances is all shadow racks and one bright bulb in the back room. Something smells very good."
+ike: Soup. Hotplate. Sit.
+"It's barley and something smoky. It is, without question, the best soup you've had in this town."
+ike[smile]: Rack night. Pickers come at seven. Got to eat.
+"You sort the racks for the morning while he eats. He refills your mug without asking."
+end
+
+label ike_e2
+bg thrift_store_eve 0.8
+show ike neutral center
+"Rack night. The stray cat is already at the back door when you arrive, sitting like it pays rent."
+ike: Not my cat.
+"He puts down a saucer of soup with the meat picked out of it."
+ike[thinking]: Feeds itself. Mostly. I just make sure it's not cold.
+show ike farleft
+choice "The cat looks at you. Then at the soup. Then at you."
+  "It needs a name." -> e2_name
+  "Not your cat. Got it." -> e2_not
+label e2_name
+show ike center
+ike[annoyed]: No names. Name a thing, you keep it.
+ike[smile]: ...Calls itself Ladle, anyway. Not my doing.
+end
+label e2_not
+show ike center
+ike[smile]: Good. Somebody listens around here.
+end
+
+label ike_e3
+bg thrift_store_eve 0.8
+show ike thinking center
+"Ike has a little brass clock propped on a shelf over the hotplate. It's ten minutes fast. He doesn't fix it."
+ike: Galley clock. The Marguerite. Twelve years I cooked under that clock.
+ike: Kept it ten minutes fast so supper was never late. Still never late.
+ike[smile]: Sea, I don't miss. The clock, I'd go back for.
+"He ladles out the soup at what the clock says is eight. It's ten to."
+end
+
+label ike_e4
+bg thrift_store_eve 0.8
+show ike smile center
+"Rack night. Two mugs, two spoons, and a third stool that wasn't here before."
+ike: Got a stool. For whoever. You.
+ike[thinking]: Twenty years I cooked for crews. Strangers mostly. You feed a fella every night, he's not a stranger.
+ike: This is the same. Just smaller pot.
+"He says nothing else for an hour, and it's one of the best conversations you've had in your life."
+end
+
+# =====================================================================================================
+# JUNE · day visits (her bench by the window, Tue / Wed / Fri / Sun afternoons)
+# =====================================================================================================
+label june_d0
+bg antique_store 0.6
+show june neutral center
+june: Sit, young person. Hands where I can see them. That's not suspicion, that's light.
+"She's restringing a pearl necklace, knot by knot, a knot between every pearl."
+june: Why the knots? So if it breaks, you lose one pearl. Not all of them.
+june[smile]: Good advice for most things. Pass me the tweezers.
+end
+
+label june_d1
+bg antique_store 0.6
+show june neutral center
+"Biscuit, the shop cat, has taken the cushion of the good chair. June pulls up the second-best one for you."
+june: He's been in that window eleven years. Never once for sale. People ask. Every week.
+june[laugh]: One man offered me three hundred dollars. Biscuit looked at him. The man apologised.
+june[smile]: Now. Tell me what you bought this week and what you paid. I want to wince in an informed way.
+end
+
+label june_d2
+bg antique_store 0.6
+show june thinking center
+june: Feel that joint. Eyes shut.
+"Under your fingers, the dovetails on a little drawer: narrow, uneven, each one cut by hand."
+june: My father checked dovetails before he checked the price. Sold furniture off the back of a truck, county to county.
+june[smile]: Machine cuts are all the same width. A person never is. You can feel them thinking.
+end
+
+label june_d3
+bg antique_store 0.6
+show june neutral center
+"June has a tray of old tickets on the bench, rewriting the faded ones in her sharp, upright hand."
+june: Thirty-one years on this corner. Two husbands. One bypass. The shop's outlasted all three.
+june[laugh]: The bypass was the only one I fought. The husbands left on their own.
+june[thinking]: People think a shop is a business. It's a promise to be here when they come back.
+end
+
+label june_d4
+bg antique_store 0.6
+show june smile center
+"June opens a shallow drawer under the bench. Inside: tickets. Old ones, neat, each for a piece long gone."
+june: Things I sold and shouldn't have. A walnut tea caddy. A hat. A clock that ticked like a heartbeat.
+june[thinking]: I read them some nights. I'd never tell Dorothea. She'd make a face.
+june[smile]: You can read them. Only one a visit. They're rationed.
+end
+
+# =====================================================================================================
+# JUNE · evenings (Wed / Sat: tea at Albright's after closing)
+# =====================================================================================================
+label june_e0
+bg antique_store_eve 0.8
+show june neutral center
+"Albright's after closing: the sign turned, the lamps low, the 1971 till ringing once as June locks it."
+june: Tea. I don't offer twice, young person.
+"The cups don't match. One is Hollis & Wren. The other is a gas-station mug that says WORLD'S OKAYEST AUNT."
+june[laugh]: The mug was a gift. You get the mug. The Hollis is mine.
+end
+
+label june_e2
+bg antique_store_eve 0.8
+show june thinking center
+june: You know why my till rings? Nineteen seventy-one. Brass. Weighs as much as you do.
+june: Every year some salesman comes in with a little screen that beeps. I tell him a sale should sound like a sale.
+show june farleft
+choice "She rings it once, for no reason, and looks pleased."
+  "Can I ring it?" -> e2_ring
+  "It sounds like a church bell." -> e2_church
+label e2_ring
+show june center
+june[smile]: Once. Gently. ...There. Now you've rung up nothing at Albright's. Very few people can say that.
+end
+label e2_church
+show june center
+june[laugh]: It sounds like money, young person. Same thing, in this town.
+end
+
+label june_e3
+bg antique_store_eve 0.8
+show june worried center
+"June has set out two cups. Then, after a moment, a third, which she leaves empty."
+june: Ruth Bellweather. My oldest friend. Gone last winter.
+june[thinking]: Forty years, every Saturday night, she sat where you're sitting and told me my prices were criminal.
+june[smile]: They were. She bought things anyway. On her birthday I still buy two slices of cake and eat both. Badly.
+end
+
+label june_e4
+bg antique_store_eve 0.8
+show june smile center
+"June pours tea into the Hollis & Wren cups. Both of them. You notice."
+june: Don't make a fuss. It's a cup.
+june[thinking]: My father said you can tell what a person's worth by who they give the good china to.
+june: I've been saving it, I suppose. Thirty-one years. Turns out I was waiting for someone who'd notice.
+june[laugh]: You noticed. Drink up before I come to my senses.
+end
+
+# =====================================================================================================
+# MARISOL · day visits (at her sales, Fri / Sat and any special sale)
+# =====================================================================================================
+label marisol_d0
+bg estate_house 0.6
+show marisol smile center
+marisol: Okay, hon. Kitchen. Every spoon gets a tag, every tag gets a price, every price gets a second look from me.
+"You tag spoons for an hour. She checks every one and changes about a third."
+marisol[laugh]: That's good! Last helper I had, I changed all of them. He's an accountant now. Happier for everybody.
+end
+
+label marisol_d1
+bg estate_house 0.6
+show marisol thinking center
+"In the hall closet, a toolbox. Old, oiled, every wrench in its place."
+marisol: When I was eleven, an auctioneer sold my grandfather's tools off the back porch. Shouted the prices like it was a ballgame.
+marisol: Abuela Inés stood in the kitchen doorway the whole time. Didn't say a word.
+marisol[smile]: I swore I'd do it kinder. That's the whole business plan, hon. Kinder.
+"She tags the toolbox, then takes the tag off, and sets it aside for the family."
+end
+
+label marisol_d2
+bg estate_house 0.6
+show marisol neutral center
+"Marisol reads a stack of letters at the dining table before she prices a single plate. You wait."
+marisol: You have to meet the house first. Who sat where. Who wrote to who.
+marisol[thinking]: This lady wrote to her sister every Sunday for fifty years. Never once mentioned the weather.
+marisol[smile]: Now I know which plates were for company. Those go higher. They earned it.
+end
+
+label marisol_d3
+bg estate_house 0.6
+show marisol thinking center
+"A family arrives to see the house one last time before the doors open. Marisol watches them more than the stock."
+marisol: Watch where they go quiet. That's the heirloom. Never the expensive thing.
+"The daughter stops in front of a plain kitchen clock and doesn't move."
+marisol[smile]: See? I'll take it off the floor. They'll ask me for it tomorrow, and I'll already have it wrapped.
+end
+
+label marisol_d4
+bg estate_house 0.6
+show marisol smile center
+"Between customers, Marisol pulls a jar from her bag and sets it on the sideboard. Buttons. Keys. A recipe card. A thimble."
+marisol: One thing from every sale. Never worth anything. Never for sale.
+"She holds up a little brass key, still warm from her pocket."
+marisol[thinking]: That's this house. Doesn't open anything I can find. That's why I like it.
+marisol[laugh]: You're the first person who hasn't asked me what it's worth. That's why you get to see the jar.
+end
+
+# =====================================================================================================
+# MARISOL · evenings (Sat: the sale house porch; Wed: supper in her kitchen, once you know about Abuela)
+# =====================================================================================================
+label marisol_e0
+if flag:fr_eve_spot=kitchen -> marisol_e0_kitchen
+bg estate_house_eve 0.8
+show marisol smile center
+"The sale's done. The house is half empty and echoing, and Marisol is sitting on its porch steps with the cash box on her knees."
+marisol: Count with me? I always count wrong after eight hours of 'can you do any better on this, hon.'
+"You count. She counts. You get the same number, which she says is a first."
+marisol[laugh]: Okay, you're hired. The pay is cold coffee and gratitude.
+end
+
+label marisol_e0_kitchen
+bg night_street 0.8
+show marisol smile center
+"Marisol's street at supper time: radios, kids, a kitchen window open with steam pouring out of it. She waves you in."
+marisol: Abuela's pot. Abuela's recipe. My cooking, so lower your expectations, hon.
+"It's caldo, and it's very good. She watches you eat the first spoonful like it's an exam."
+marisol[laugh]: Okay. Okay! Don't tell my cousins I cried a little.
+end
+
+label marisol_e2
+if flag:fr_eve_spot=kitchen -> marisol_e2_kitchen
+bg estate_house_eve 0.8
+show marisol neutral center
+"On the porch, Lucía hands you each a paper cup of coffee from the bottom of the urn. It is thick enough to stand a spoon in."
+marisol: Lucía's coffee. Family recipe. Nobody knows whose family.
+show marisol farleft
+choice "Lucía is watching you, waiting."
+  "Drink it all, smiling." -> e2_brave
+  "Ask if there's any milk. A lot of milk." -> e2_milk
+label e2_brave
+show marisol center
+marisol[laugh]: Oh, she likes you now. That's a lifetime of terrible coffee, hon. You did this.
+end
+label e2_milk
+show marisol center
+marisol[smile]: Honest! Good. She's been waiting four years for someone to say it. She's going to make it worse out of spite.
+end
+
+label marisol_e2_kitchen
+bg night_street 0.8
+show marisol thinking center
+"Marisol's kitchen. A photo of Abuela Inés over the stove, keeping an eye on the pot."
+marisol: She had this way of keeping things "for when it's needed". String. Jars. A single good earring.
+marisol[smile]: Everybody laughed. Then someone always needed it. A button, a jar, an earring for a wedding.
+marisol: I'm turning into her. I have a drawer. Don't look in my drawer.
+end
+
+label marisol_e3
+bg night_street 0.8
+show marisol laugh center
+"Wednesday supper. Two men are arguing on Marisol's front step about the correct way to carry a sofa. Neither is carrying the sofa."
+marisol: Rubén. Danny. My brothers. This is how they say hello.
+marisol[smile]: They'll argue till midnight, then hug, then argue about who hugged first.
+marisol[thinking]: After the sale at the house, I thought we'd never sit at one table again. Look at them. Idiots. Mine.
+end
+
+label marisol_e4
+if flag:fr_eve_spot=kitchen -> marisol_e4_kitchen
+bg estate_house_eve 0.8
+show marisol smile center
+"The float is counted, the house is dark, and Marisol hasn't moved to leave."
+marisol: Every sale, I sit here after and say goodbye to the house. Out loud. Don't laugh.
+marisol[thinking]: Tonight I don't feel like I'm saying it alone. That's new, hon.
+"She says goodbye to the house. So do you. It feels like the right thing to do."
+end
+
+label marisol_e4_kitchen
+bg night_street 0.8
+show marisol smile center
+"Wednesday supper at Marisol's. She sets a fourth place at the table without asking anybody. Yours, it turns out, every Wednesday now."
+marisol: Abuela said a table's only full when there's someone at it who isn't family.
+marisol[laugh]: Then she'd make them family. So. Bad news, hon. You're stuck with us.
+end
+
+# =====================================================================================================
+# GUS · day visits (auction days: the tailgate after the last unit)
+# =====================================================================================================
+label gus_d0
+bg storage_facility 0.6
+show gus smile center
+gus: Pull up a tailgate! Coffee's from the office pot. It's been on since Tuesday.
+"It has. You drink it anyway. Gus approves loudly."
+gus[laugh]: Know what I like about a storage auction? Nobody knows anything. Not me, not you, not the fella in the nice coat.
+gus: Eight seconds and a flashlight. Most honest gamble in the county.
+end
+
+label gus_d1
+bg storage_facility 0.6
+show gus neutral center
+gus: See that row? Grandpa bought this whole lot for a mule and a promise. Nineteen thirty-something.
+gus[laugh]: The mule was a good mule. The promise was mostly to my grandma.
+gus[thinking]: Three generations of Pellerins renting boxes. I'm the first one who sells off the strays.
+gus[smile]: Somebody had to. Stuff deserves to go somewhere.
+end
+
+label gus_d2
+bg storage_facility 0.6
+show gus smile center
+"A shaggy dog leaps out of Gus's truck, inspects you thoroughly and sits on your feet."
+gus: That's Lot Number Nine. Came in a unit. Not the dog, the crate. The dog was just sitting on it.
+gus[laugh]: Bites only the competition. Hasn't bitten you. That's a recommendation, friend.
+gus: I remember every unit I've sold. Who bought it, what was in it, what they cried about after. Lot Nine was the best one.
+end
+
+label gus_d3
+bg storage_facility 0.6
+show gus thinking center
+"Gus flips through his clipboard. A row of names has small pencilled stars next to them."
+gus: Folks who're behind on rent. I give 'em a month or two. Three, if they've got kids.
+gus[worried]: Don't spread it around. I'd have every Tom, Dick and Harriet in the county parking their boats here for free.
+gus[smile]: But a fella's whole life's in one of those boxes. You don't roll up that door till you've rung him twice.
+end
+
+label gus_d4
+bg storage_facility 0.6
+show gus laugh center
+gus: Friend. I've got something to show you. Don't laugh.
+"From behind the truck seat he pulls a record in a soft, worn sleeve. *THE CLIPBOARDS. Live at the Grange, 1981.*"
+gus: Played bass. Badly. Loudly. We had one fan, and she married the drummer.
+gus[smile]: Last copy. Everyone else's went in the trash. I'd like you to hear it on the porch sometime. Volume up.
+end
+
+# =====================================================================================================
+# GUS · evenings (Wed / Sat: his porch by the storage lot)
+# =====================================================================================================
+label gus_e0
+bg storage_facility_eve 0.8
+show gus smile center
+"Gus's porch looks out over the rows of units going blue in the dusk. A record player sits on an upturned crate."
+gus: Sit, sit! Every auction night I sit here and give the stuff a proper send-off.
+gus[laugh]: Records. Loud ones. The units don't complain.
+"He puts on a polka. Lot Number Nine howls along. You stay longer than you meant to."
+end
+
+label gus_e2
+bg storage_facility_eve 0.8
+show gus thinking center
+"Porch night. Gus has a belt buckle on the railing, polishing it with his sleeve."
+gus: Rodeo buckle, 1966. Not mine. Came in a unit. Fella who owned it never came back.
+show gus farleft
+choice "He holds it up so the porch light catches the bronco."
+  "You should wear it." -> e2_wear
+  "Maybe someday he'll come back for it." -> e2_back
+label e2_wear
+show gus center
+gus[laugh]: Wear another man's buckle? Friend, that's bad luck and worse fashion.
+gus[smile]: ...Maybe on special occasions.
+end
+label e2_back
+show gus center
+gus[smile]: That's what I think, every time I polish it. Thirty-one years now. I'm a patient man.
+end
+
+label gus_e3
+bg storage_facility_eve 0.8
+show gus neutral center
+"Gus calls out tonight's porch record like it's a unit going under the hammer: \"Folks, a fine Patsy Cline, light wear, one scratch on side two, do I hear a dollar?\""
+gus[laugh]: Even an empty porch gets the full patter. Stuff deserves a send-off. People do too.
+gus[thinking]: When I go, I want somebody to call my porch like a county fair. Every chair. Every record.
+gus[smile]: You'd do it, wouldn't you? Don't answer. I can tell.
+end
+
+label gus_e4
+bg storage_facility_eve 0.8
+show gus smile center
+"The record goes on. Bass, loud, a little out of tune. Gus watches your face the whole first song."
+gus: That's me. Second from the left. The one with all the hair.
+gus[laugh]: The Clipboards! Grange Hall, 1981! One night only, by popular demand of nobody!
+gus[thinking]: Haven't played this for anybody in thirty years. Felt like the right porch, the right night.
+"He plays it twice. You'd have stayed for three."
+end
+
+# =====================================================================================================
+# VIVIAN · day visits (auction days, once you're not rivals)
+# =====================================================================================================
+label vivian_d0
+bg storage_facility 0.6
+show vivian neutral center
+vivian: Darling. Coffee. From a thermos, from a real machine, from beans that have been abroad.
+vivian[smile]: Don't look so suspicious. I'm being civil. It's a new hobby. I'm told it's good for the skin.
+vivian: Gus's coffee is a crime scene. Mine is an apology for being the competition.
+end
+
+label vivian_d2
+bg storage_facility 0.6
+show vivian thinking center
+vivian: Did you know Agnes painted every larkspur freehand? Not a stencil in the works. She refused.
+vivian: The foreman said it was too slow. She said it was too slow to be cheap, which was the point.
+vivian[smile]: I have her brushes. Three of them. I don't paint. I just like to know they're in the house.
+end
+
+label vivian_d3
+bg storage_facility 0.6
+show vivian smile center
+"Vivian takes a small notebook out of her coat. On the cover, in her elegant hand: *Lost to Rosalind.*"
+vivian: Every piece I ever lost to her at auction. Ten years.
+vivian[laugh]: It's a short list. I'm very proud of that.
+vivian[thinking]: Every one of them was the better piece. She had the eye, darling. I had the money. Infuriating woman.
+end
+
+label vivian_d4
+bg storage_facility 0.6
+show vivian smile center
+vivian: I brought you something. Don't make a scene.
+"A postcard. The ugliest one you've ever seen: a motel pool, hand-tinted green, with a cow in it for no reason."
+vivian: From the city. I'm going to send you one every trip. The worst one in the shop. It's a game now.
+vivian[laugh]: You're losing. That cow is unbeatable.
+end
+
+# =====================================================================================================
+# VIVIAN · evenings (Mon: her shop window on Market Street)
+# =====================================================================================================
+label vivian_e0
+bg night_street 0.8
+show vivian neutral center
+"Market Street after dark. Thorne Fine Antiques is lit like a stage, and Vivian is inside the window in stockinged feet, holding a candlestick."
+vivian: Monday. New window. You may hand me things. You may not have opinions.
+"You have opinions. You keep them to yourself for almost an hour."
+vivian[smile]: You moved that vase while I wasn't looking. ...Leave it. It's better. Never tell anyone I said that.
+end
+
+label vivian_e2
+bg night_street 0.8
+show vivian thinking center
+"Tonight Vivian's window holds one thing: a small watercolour of a violet, in a plain frame, under its own lamp."
+"You ask about it before you can stop yourself."
+vivian: Agnes. A study for the set. I bought it at a sale in the city for less than the frame.
+vivian[smile]: I put her in the window one Monday a year. Nobody ever asks about it. Until tonight.
+end
+
+label vivian_e3
+bg night_street 0.8
+show vivian smile center
+"The window is all Sorrel glass tonight: amber, rose, a little green, glowing like boiled sweets."
+vivian: My mother collected it. I said I'd never. Here we are.
+show vivian farleft
+choice "She holds a rose-coloured dish up to the streetlight."
+  "It suits the window." -> e3_suits
+  "It suits you." -> e3_you
+label e3_suits
+show vivian center
+vivian[laugh]: Diplomatic. You'd have made a terrible dealer twenty years ago. Now, perfect.
+end
+label e3_you
+show vivian center
+vivian[surprised]: ...Well. Nobody's said that since my mother.
+vivian[smile]: Keep that one. You'll want to use it on someone who deserves it more. Don't, though.
+end
+
+label vivian_e4
+bg night_street 0.8
+show vivian smile center
+"The window's done by nine. Vivian turns off the shop lights and leaves the window on, then stands in the street next to you looking at it."
+vivian: Rosalind used to walk past every Monday night. Never came in. Just looked, and nodded, or didn't.
+vivian[thinking]: I dressed it for her for ten years. She never knew.
+vivian[smile]: Now I dress it for you, darling. Nod, would you? It's been a long time.
+end

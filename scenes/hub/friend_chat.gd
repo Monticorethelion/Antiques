@@ -12,12 +12,19 @@ extends CanvasLayer
 ##   * GameState.friendship_tier_up: a celebration card (their laughing cameo, the new tier, the brass
 ##     buttons, a chime) queued until no VN or pop-up is up. From the hub, or the booth between shifts, a
 ##     tap opens their People page (Back returns there); anywhere else it just closes.
+##   * Rework step 13: visits. Where a friend has time to sit (their spot's `visit`: Ike sorting out back,
+##     June at her bench, Marisol at her sale...), the slip carries a brass "Sit with Ike a while · 1 h"
+##     button (an hour of the clock, a scene by tier: scenes/hub/visits.gd). Once today's chat is done
+##     the cameo stays while a visit is still open, its tag reading "SIT WITH Ike"; tapping it opens a slip
+##     with their offer line and the button. Cameos only wait where and when the friend really is (their
+##     weekly schedule: FR.here reads the time of day too).
 ## `enabled` (default true) lets a probe switch the prompts off; `shown` keeps the chats that were booked;
 ## `toasts` the tier-ups that were announced (tests).
 
 const FR := preload("res://autoload/friendship.gd")
 const PA := preload("res://scenes/notebook/people_art.gd")
 const ChatSlip := preload("res://scenes/hub/chat_slip.gd")
+const Visits := preload("res://scenes/hub/visits.gd")
 ## Scenes where nobody chats (menus and the notebook).
 const QUIET := ["title", "hub", "notebook", "office", "workshop"]
 const ARRIVE_DELAY := 0.9
@@ -49,6 +56,9 @@ var _slip_seen := 0.0
 var _queue: Array = []
 var _card: Control = null
 var _card_t := 0.0
+## rw13: a day visit is playing (no prompts meanwhile); `visits` keeps the visits played (tests, shots)
+var visiting := false
+var visits: Array = []
 
 func _ready() -> void:
 	layer = 45   # above the scenes, under the VN (50), modals (70) and toasts (85)
@@ -100,7 +110,7 @@ func waiting() -> Array:
 	return _prompts.keys()
 
 func _tick_prompts(dt: float, calm: bool) -> void:
-	var ready := enabled and not (_key in QUIET) and _key != "" and _since >= ARRIVE_DELAY and _calm >= SETTLE and _slip == null
+	var ready := enabled and not visiting and not (_key in QUIET) and _key != "" and _since >= ARRIVE_DELAY and _calm >= SETTLE and _slip == null
 	if not ready:
 		for p in _prompts.values():
 			if is_instance_valid(p):
@@ -110,8 +120,13 @@ func _tick_prompts(dt: float, calm: bool) -> void:
 	if _poll <= 0.0:
 		_poll = 0.5
 		var want := FR.friends_at(_key)
-		for npc in _prompts.keys():
+		# rw13: after today's chat, the cameo stays while you could still sit with them
+		for npc in FR.visitable_at(_key):
 			if not want.has(npc):
+				want.append(npc)
+		for npc in _prompts.keys():
+			# gone, or its tag no longer says the right thing (chat done: "SIT WITH")
+			if not want.has(npc) or str(_prompts[npc].get_meta("mode", "")) != _mode(str(npc)):
 				_prompts[npc].queue_free()
 				_prompts.erase(npc)
 		for npc in want:
@@ -135,6 +150,10 @@ func _layout_prompts() -> void:
 			p.position = Vector2(float(a.x) + i * (PROMPT_SIZE.x + 150), float(a.top))
 		i += 1
 
+## "chat" while today's chat is still to come, else "sit" (a visit is open).
+func _mode(npc: String) -> String:
+	return "chat" if FR.can_chat(npc) else "sit"
+
 func _clear_prompts() -> void:
 	for p in _prompts.values():
 		if is_instance_valid(p):
@@ -150,7 +169,9 @@ func _make_prompt(npc: String) -> Control:
 	b.mouse_filter = Control.MOUSE_FILTER_STOP
 	b.visible = false
 	b.set_meta("npc", npc)
-	b.tooltip_text = "Chat with " + FR.name_of(npc)
+	var mode := _mode(npc)
+	b.set_meta("mode", mode)
+	b.tooltip_text = ("Chat with " if mode == "chat" else "Sit with ") + FR.name_of(npc)
 	b.draw.connect(func():
 		var c := PROMPT_SIZE * 0.5
 		PA.draw_cameo(b, c, 29, 31, npc, "smile", false, Color("#e9dcc4"), 1.2)
@@ -176,7 +197,7 @@ func _make_prompt(npc: String) -> Control:
 	var nm := FR.name_of(npc)
 	tag.draw.connect(func():
 		Palette.draw_paper(tag, Rect2(Vector2.ZERO, tag.size), 7 + npc.length(), Palette.PAPER, {"amp": 1.5, "shadow": 1.0})
-		tag.draw_string(Palette.font_ui_black, Vector2(14, 20), "CHAT WITH", HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color(Palette.INK, 0.65))
+		tag.draw_string(Palette.font_ui_black, Vector2(14, 20), "CHAT WITH" if mode == "chat" else "SIT WITH · 1 H", HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color(Palette.INK, 0.65))
 		tag.draw_string(Palette.font_hand, Vector2(14, 42), nm, HORIZONTAL_ALIGNMENT_LEFT, tag.size.x - 20, 24, Palette.INK))
 	b.add_child(tag)
 	add_child(b)
@@ -199,15 +220,22 @@ func _reveal(p: Control) -> void:
 # ============================================================================================
 ## Opens npc's chat slip here (the cameo's tap; shot scripts call it too). Returns the previewed chat.
 func open_chat(npc: String) -> Dictionary:
-	if _slip != null or not FR.can_chat(npc):
+	if _slip != null or visiting:
 		return {}
 	var c := FR.chat_preview(npc, _key)
 	if c.is_empty():
-		return {}
+		# rw13: today's chat is done, but there's time to sit: their offer and the button
+		if not FR.can_visit(npc, _key):
+			return {}
+		c = {"npc": npc, "name": FR.name_of(npc), "kind": "offer", "points": 0, "tier": FR.tier(npc),
+			"text": str(FR.spot_now(npc).get("offer", "Stay a while?"))}
 	PSfx.play("page", 1.1, -6.0)
 	var a := _anchor()
 	var vp := get_viewport().get_visible_rect().size
 	var s = ChatSlip.make(c, float(a.slip))
+	if FR.can_visit(npc, _key):
+		s.visit_txt = "%s · 1 h" % FR.visit_text(npc)
+		s.visit_note = FR.visit_note(npc)
 	if bool(a.up):
 		s.grow_up = true
 		s.position = Vector2(float(a.x), vp.y - float(a.bottom))
@@ -221,10 +249,11 @@ func open_chat(npc: String) -> Dictionary:
 			p.visible = false
 	add_child(s)
 	s.closed.connect(_on_slip_closed.bind(s))
+	s.visit.connect(_on_visit.bind(npc))
 	return c
 
 func _tick_slip(dt: float, calm: bool) -> void:
-	if _slip == null or _slip_c.is_empty() or bool(_slip_c.get("_booked", false)):
+	if _slip == null or _slip_c.is_empty() or bool(_slip_c.get("_booked", false)) or str(_slip_c.get("kind", "")) == "offer":
 		return
 	if not calm:
 		return
@@ -243,6 +272,32 @@ func _on_slip_closed(s: Control) -> void:
 		_slip = null
 		_slip_c = {}
 		_calm = 0.0
+
+## rw13: the slip's "Sit with ... · 1 h": the chat on it counts as read, the slip goes, the visit plays
+## (an hour of the clock), then the prompts come back as they are.
+func _on_visit(npc: String) -> void:
+	await sit_with(npc)
+
+## Plays a day visit with npc here (the slip's button; shot scripts call it too). Returns the visit.
+func sit_with(npc: String) -> Dictionary:
+	if visiting or not FR.can_visit(npc, _key):
+		return {}
+	if not _slip_c.is_empty() and str(_slip_c.get("kind", "")) != "offer" and not bool(_slip_c.get("_booked", false)):
+		var r := FR.commit_chat(_slip_c)
+		_slip_c["_booked"] = true
+		if not r.is_empty():
+			shown.append(r)
+	if _slip and is_instance_valid(_slip):
+		_slip.dismiss()
+	visiting = true
+	_clear_prompts()
+	var key := _key
+	var v: Dictionary = await Visits.play_day(npc, key)
+	visiting = false
+	_calm = 0.0
+	if not v.is_empty():
+		visits.append(v)
+	return v
 
 ## True while a chat slip is open (tests, shots).
 func slip_open() -> bool:

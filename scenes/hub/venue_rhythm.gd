@@ -88,8 +88,11 @@ static func visited_on(venue: String, d: int) -> bool:
 	return false
 
 ## The thrift floor is picked over on day d: you were in yesterday and no new racks went out today.
+## rw13: unless you sat sorting donations with Ike yesterday: the box you sorted is out on the floor.
 static func picked_over(venue: String, d: int) -> bool:
 	if venue != "thrift" or is_rack_day(d):
+		return false
+	if load("res://autoload/friendship.gd").perk_on("ike", d - 1):
 		return false
 	return visited_on(venue, d - 1)
 

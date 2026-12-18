@@ -14,6 +14,10 @@ const AData := preload("res://scenes/venues/antique_store/antique_data.gd")
 const Display := preload("res://scenes/venues/antique_store/antique_display.gd")
 const Haggle := preload("res://scenes/venues/antique_store/june_haggle.gd")
 const Hotspot := preload("res://scenes/venues/thrift/p6_hotspot.gd")
+const FR := preload("res://autoload/friendship.gd")
+## rw13: the day you sit an hour at June's bench, her friend's price: this much off a ticket (not on
+## a Larkspur piece: that ticket's what it cost her to bring it back).
+const FRIEND_OFF := 0.10
 
 const TRAVEL_MIN := 30
 
@@ -324,7 +328,8 @@ func _on_item(e: Dictionary, node: Control) -> void:
 		# rw8: a genuine Larkspur piece June holds (a holder chain brought it): she doesn't haggle over it,
 		# and her ticket says why it's over her estimate
 		var lark := bool(e.get("lark", false))
-		var acts: Array = ["Haggle" if not locked and not lark else "Ticket stands", "Pay $%d" % int(e.price)]
+		var pay := friend_price(e)
+		var acts: Array = ["Haggle" if not locked and not lark else "Ticket stands", "Pay $%d" % pay]
 		if lark:
 			acts.reverse()   # paying is the way forward; "Ticket stands" just explains why there's no haggling
 		if not asked:
@@ -332,6 +337,8 @@ func _on_item(e: Dictionary, node: Control) -> void:
 		var title := "JUNE'S TICKET · $%d" % int(e.price)
 		if str(e.display) == "back":
 			title = "FROM THE BACK ROOM · $%d" % int(e.price)
+		if pay < int(e.price):
+			title += " · YOURS $%d (FRIEND'S PRICE)" % pay
 		var co := {"title": title, "actions": acts}
 		if lark:
 			co["note"] = GameState.lark().chains().ticket_note(str(e.inst.id))
@@ -342,10 +349,10 @@ func _on_item(e: Dictionary, node: Control) -> void:
 			await ask_june(e)
 			continue
 		if act.begins_with("Pay"):
-			if GameState.money < int(e.price):
+			if GameState.money < pay:
 				Toast.show_toast("You can't cover June's ticket.", "bad")
 				continue
-			await purchase(e, int(e.price))
+			await purchase(e, pay)
 		elif act == "Haggle":
 			await haggle(e)
 		elif act == "Ticket stands":
@@ -408,6 +415,12 @@ func haggle(e: Dictionary) -> void:
 	else:
 		(_cy.locked as Dictionary)[e.key] = GameState.day
 
+## June's ticket for you today: her friend's price the day you sat at her bench (rw13), else the ticket.
+func friend_price(e: Dictionary) -> int:
+	if bool(e.get("lark", false)) or not FR.perk_today("june"):
+		return int(e.price)
+	return maxi(1, int(round(float(e.price) * (1.0 - FRIEND_OFF))))
+
 func purchase(e: Dictionary, price: int, haggled := false) -> void:
 	if bool(e.get("lark", false)):
 		# rw8: June's genuine Larkspur piece comes back through the holder chains (vouched for by June,
@@ -438,6 +451,8 @@ func purchase(e: Dictionary, price: int, haggled := false) -> void:
 	VN.show_char("june", "smile", "center")
 	if haggled:
 		await VN.say("june", "I'll wrap it in tissue. Don't tell anyone what you paid.", "smile")
+	elif price < int(e.price):
+		await VN.say("june", "Friend's price, for the company at my bench. Don't let it go to your head. I'll wrap it in tissue.", "smile")
 	else:
 		await VN.say("june", "Full ticket. A person of taste and principle. I'll wrap it in tissue.", "laugh")
 	if not backroom_open() and (int(_st.spent) >= AData.BACKROOM_SPEND or rel() >= AData.BACKROOM_REL):

@@ -1,8 +1,15 @@
 extends PModal
 ## Evening ledger (P8): today's money in/out from GameState.ledger, what you bought and sold,
 ## rent countdown, workbench jobs and a peek at tomorrow. Closes with "sleep" or null.
+## Rework step 13: a "This evening" strip above the buttons: tonight's evening visits, from four until six
+## (a button per friend expecting you: their cameo, "Pie at the diner with Dot", "ends the day · +7
+## warmth" or "just company this week"; closes with "visit:<npc>"), or a line saying why not (too early,
+## too late: you set off by six; the rent first; nobody tonight, and who's expecting you next).
 
 const HV := preload("res://scenes/hub/hub_venues.gd")
+const PA := preload("res://scenes/notebook/people_art.gd")
+const Visits := preload("res://scenes/hub/visits.gd")
+const FR := preload("res://autoload/friendship.gd")
 
 var can_cancel := true
 
@@ -42,8 +49,11 @@ func _build() -> void:
 	scroll.follow_focus = false
 	scroll.add_child(cols)
 	body.add_child(scroll)
+	var eve_opts: Array = Visits.evening_options()
+	var eve_note := Visits.evening_note() if eve_opts.is_empty() else ""
+	var strip_h := 96.0 if not eve_opts.is_empty() else (40.0 if eve_note != "" else 0.0)
 	var refit := func():
-		var max_h := maxf(220.0, get_viewport().get_visible_rect().size.y - 300.0)
+		var max_h := maxf(200.0, get_viewport().get_visible_rect().size.y - 300.0 - strip_h)
 		var want := cols.get_combined_minimum_size()
 		scroll.custom_minimum_size = Vector2(want.x + (14.0 if want.y > max_h else 0.0), minf(want.y, max_h))
 	cols.minimum_size_changed.connect(refit)
@@ -171,6 +181,21 @@ func _build() -> void:
 		bits.append("a storage auction")
 	right.add_child(_hand("Tomorrow is %s%s." % [Palette.weekday(tm), (": " + " and ".join(bits)) if not bits.is_empty() else ""], Palette.PLUM))
 	refit.call()
+	# rw13: this evening
+	if not eve_opts.is_empty():
+		var row := HBoxContainer.new()
+		row.alignment = BoxContainer.ALIGNMENT_CENTER
+		row.add_theme_constant_override("separation", 12)
+		var cap := Palette.label("THIS EVENING\n(one visit)", Palette.font_ui_black, 16, Palette.PLUM)
+		cap.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		row.add_child(cap)
+		for o in eve_opts.slice(0, 3):
+			row.add_child(_visit_btn(o, eve_opts.size()))
+		body.add_child(row)
+	elif eve_note != "":
+		var nl := _hand(eve_note, Palette.PLUM)
+		nl.custom_minimum_size.x = 900
+		body.add_child(nl)
 	# buttons
 	var btns := HBoxContainer.new()
 	btns.alignment = BoxContainer.ALIGNMENT_CENTER
@@ -184,6 +209,56 @@ func _build() -> void:
 	go.icon_name = "play"
 	go.pressed.connect(func(): close("sleep"))
 	btns.add_child(go)
+
+## A tonight's-visit button: their cameo, the visit ("Pie at the diner with Dot") and "ends the day".
+func _visit_btn(o: Dictionary, n: int) -> Control:
+	var b := Button.new()
+	b.flat = true
+	b.focus_mode = Control.FOCUS_NONE
+	var empty := StyleBoxEmpty.new()
+	for st in ["normal", "hover", "pressed", "hover_pressed", "disabled", "focus"]:
+		b.add_theme_stylebox_override(st, empty)
+	var w := 380.0 if n <= 2 else 270.0
+	b.custom_minimum_size = Vector2(w, 82)
+	b.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	var npc := str(o.npc)
+	var lbl := str(o.get("label", "Visit " + str(o.name)))
+	b.set_meta("npc", npc)
+	b.tooltip_text = lbl
+	b.draw.connect(func():
+		var r := Rect2(Vector2(2, 2), b.size - Vector2(4, 4))
+		var down := b.button_pressed
+		Palette.draw_round_rect(b, r, 12, Color("#2c3550") if not down else Color("#3a4566"), Palette.BRASS, 2)
+		PA.draw_cameo(b, Vector2(40, r.get_center().y), 22, 27, npc, "smile", false, Color("#d9cfe6"), 1.15)
+		var fs := 17
+		var tw := w - 92.0
+		var lines := _wrap2(lbl, tw, fs)
+		var y := 34.0 if lines.size() > 1 else 44.0
+		for ln in lines:
+			b.draw_string(Palette.font_ui_black, Vector2(76, y), str(ln), HORIZONTAL_ALIGNMENT_LEFT, tw, fs, Palette.PAPER_LIGHT)
+			y += 21.0
+		HubGlyphs.draw(b, "moon", Vector2(87, r.end.y - 15), 24, Palette.BRASS_LIGHT)
+		var foot := "ends the day · " + FR.visit_note(npc, true)
+		b.draw_string(Palette.font_hand, Vector2(100, r.end.y - 8), foot, HORIZONTAL_ALIGNMENT_LEFT, w - 108.0, 18, Palette.BRASS_LIGHT))
+	b.button_down.connect(func(): b.queue_redraw())
+	b.button_up.connect(func(): b.queue_redraw())
+	b.pressed.connect(func(): close("visit:" + npc))
+	return b
+
+## Wraps t to at most two lines of width w.
+func _wrap2(t: String, w: float, fs: int) -> Array:
+	var out: Array = []
+	var cur := ""
+	for word in t.split(" "):
+		var tryl := word if cur == "" else cur + " " + word
+		if Palette.font_ui_black.get_string_size(tryl, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x > w and cur != "":
+			out.append(cur)
+			cur = word
+		else:
+			cur = tryl
+	if cur != "":
+		out.append(cur)
+	return out.slice(0, 2)
 
 func _stat(cap: String, val: String, col: Color) -> Control:
 	var c := Control.new()
