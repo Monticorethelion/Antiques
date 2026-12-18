@@ -257,7 +257,7 @@ static func parse_value(v: String) -> Variant:
 	return _unquote(v)
 
 ## Evaluates a condition string against GameState:
-##   flag:x  |  !flag:x  |  flag:x=1  |  flag:x>=2  |  rel:dot>=3  |  money>=100  |  rep>=20  |  day>3
+##   flag:x  |  !flag:x  |  flag:x=1  |  flag:x>=2  |  rel:dot>=3  |  friend:ike>=3 (rw12 tier)  |  money>=100  |  rep>=20  |  day>3
 ##   lk_afford:<larkspur piece id>  (rw8: you could buy it back right now at the registry's price)
 static func eval_cond(cond: String) -> bool:
 	cond = cond.strip_edges()
@@ -317,6 +317,9 @@ static func _resolve(k: String) -> Variant:
 		return GameState.flag(k.substr(5))
 	if k.begins_with("rel:"):
 		return int(GameState.relationships.get(k.substr(4), 0))
+	# rw12: friend:<npc> = the friendship tier (-1 rival, 0 Acquaintance .. 4 Kindred spirit)
+	if k.begins_with("friend:"):
+		return GameState.friend_tier(k.substr(7))
 	match k:
 		"money": return GameState.money
 		"rep", "reputation": return GameState.reputation

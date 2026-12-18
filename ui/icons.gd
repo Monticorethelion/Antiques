@@ -5,11 +5,12 @@ extends RefCounted
 ## Names: back, close, history, auto, skip, eye, eye_off, gear, check, coin, star, clock, calendar,
 ##        home, bag, note, plus, minus, info, search, tag, speech, sound, play, rent, menu, sparkle,
 ##        stow (an arrow down into a box: "put it away in the stockroom"),
-##        trend (a zigzag rising to an arrowhead over a baseline: the notebook's Market tab, rw4)
+##        trend (a zigzag rising to an arrowhead over a baseline: the notebook's Market tab, rw4),
+##        people (two heads and shoulders, one behind the other: the notebook's People tab, rw12)
 
 const NAMES := ["back", "close", "history", "auto", "skip", "eye", "eye_off", "gear", "check", "coin", "star",
 	"clock", "calendar", "home", "bag", "note", "plus", "minus", "info", "search", "tag", "speech", "sound",
-	"play", "rent", "menu", "sparkle", "stow", "trend"]
+	"play", "rent", "menu", "sparkle", "stow", "trend", "people"]
 
 static func _arc(ci: CanvasItem, c: Vector2, r: float, a0: float, a1: float, col: Color, w: float) -> void:
 	ci.draw_arc(c, r, a0, a1, 32, col, w, true)
@@ -153,6 +154,12 @@ static func draw(ci: CanvasItem, name: String, c: Vector2, size: float, col: Col
 			_pl(ci, [Vector2(-0.8, -0.75), Vector2(-0.8, 0.75), Vector2(0.85, 0.75)], col, w * 0.7, s, c)
 			_pl(ci, [Vector2(-0.6, 0.4), Vector2(-0.2, -0.05), Vector2(0.1, 0.2), Vector2(0.55, -0.4)], col, w, s, c)
 			_poly(ci, [Vector2(0.75, -0.65), Vector2(0.72, -0.18), Vector2(0.32, -0.55)], col, s, c)
+		"people":
+			# a friend behind (smaller, to the right), then one in front
+			_arc(ci, c + Vector2(0.38, -0.38) * s, 0.24 * s, 0, TAU, col, w * 0.75)
+			_arc(ci, c + Vector2(0.38, 0.55) * s, 0.42 * s, PI * 1.08, PI * 1.62, col, w * 0.75)
+			_arc(ci, c + Vector2(-0.22, -0.2) * s, 0.3 * s, 0, TAU, col, w * 0.85)
+			_arc(ci, c + Vector2(-0.22, 0.85) * s, 0.6 * s, PI * 1.02, PI * 1.98, col, w * 0.85)
 		"menu":
 			for yy in [-0.5, 0.0, 0.5]:
 				_pl(ci, [Vector2(-0.65, yy), Vector2(0.65, yy)], col, w, s, c)

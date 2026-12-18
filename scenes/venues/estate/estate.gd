@@ -115,7 +115,7 @@ func _intro() -> void:
 	if pick.begins_with("Knock"):
 		arrival = "early"
 		await VN.say("marisol", "Oh, it's you. Get in here before anyone sees. First pick of the house, and you didn't hear it from me.", "laugh")
-		GameState.add_rel("marisol", 1)
+		GameState.add_rel("marisol", 1, "knocked at the side door", "shop")
 	elif pick.begins_with("Get in line"):
 		arrival = "line"
 		GameState.advance_time(60)

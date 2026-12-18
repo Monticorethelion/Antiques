@@ -488,7 +488,7 @@ static func trade(id: String) -> Dictionary:
 	var inst := take_back(id, "trade")
 	f()["sk_stage"] = 4
 	f()["sk_traded_for"] = id
-	GameState.add_rel("vivian", 2)
+	GameState.add_rel("vivian", 2, "traded Agnes's sketchbook")
 	return inst
 
 ## Proof. Quietly: she lets the piece go (free, and she likes you a little better). In front of the gate
@@ -501,13 +501,13 @@ static func prove(id: String, public := false) -> Dictionary:
 		f()["lk_proof_done"] = GameState.day
 		f()["lk_proof_public"] = GameState.day
 		var q := set_deal(id)
-		GameState.add_rel("vivian", -2)
+		GameState.add_rel("vivian", -2, "proved her piece a fake, in public")
 		_log(id, "proof_public")
 		return {"public": true, "deal": q}
 	var inst := take_back(id, "proof")
 	if not inst.is_empty():
 		f()["lk_proof_done"] = GameState.day
-		GameState.add_rel("vivian", 1)
+		GameState.add_rel("vivian", 1, "proved a fake, quietly")
 	return inst
 
 static func partner(id: String) -> Dictionary:
@@ -652,7 +652,7 @@ static func wager_settle(id: String, win: bool, stake: Dictionary = {}) -> Dicti
 		f()["v9_wager_losses"] = 0
 		f()["v9_wager_wins"] = int(f().get("v9_wager_wins", 0)) + 1
 		var q := set_deal(id)
-		GameState.add_rel("vivian", 1)
+		GameState.add_rel("vivian", 1, "won the dealer's wager")
 		_log(id, "wager_won")
 		return {"win": true, "deal": q}
 	f()["v9_wager_losses"] = int(f().get("v9_wager_losses", 0)) + 1

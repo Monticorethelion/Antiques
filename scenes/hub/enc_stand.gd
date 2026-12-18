@@ -62,7 +62,8 @@ func play(travel: int) -> String:
 	inst = SP.story_inst("larkspur_cake_stand", "antique", 380838, true)
 	inst["provenance"] = "From an estate on the hill, by way of June Albright's back room. Vivian Thorne wanted it too."
 	ItemDB.record_price("larkspur_cake_stand", TICKET, "antique")
-	var vr := GameState.rel("vivian")
+	# rw12: Vivian starts a new game at GameState.VIVIAN_START (the rival band); her bite is how far below that
+	var vr := GameState.rel("vivian") - GameState.VIVIAN_START
 	viv_cap = 770 + clampi(-vr * 8, 0, 20) + (20 if GameState.flag("vivian_grandmother_hint") else 0)
 	viv_cap = mini(viv_cap, TICKET - 10)
 	margin = clampi(60 - maxi(GameState.rel("june"), 0) * 6 - (15 if GameState.has_perk("silver_tongue") else 0), 10, 60)
@@ -77,7 +78,7 @@ func play(travel: int) -> String:
 		outcome = await _closed
 	if outcome.begins_with("won"):
 		SP.buy(inst, price_paid, "antique", "Albright's: Larkspur cake stand")
-		GameState.add_rel("june", 2)
+		GameState.add_rel("june", 2, "won the cake stand at her table")
 		GameState.set_flag("player_has_stand", 1)
 		GameState.set_flag("stand_price", price_paid)
 	else:

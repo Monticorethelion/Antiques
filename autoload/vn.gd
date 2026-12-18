@@ -712,7 +712,7 @@ func _exec_effect(c: Dictionary) -> void:
 			GameState.set_flag(c.key, c.value)
 		"rel":
 			if GameState.has_method("add_rel"):
-				GameState.add_rel(c.id, c.delta)
+				GameState.add_rel(c.id, c.delta, "story:" + current_script)
 			else:
 				GameState.relationships[c.id] = int(GameState.relationships.get(c.id, 0)) + c.delta
 		"money":

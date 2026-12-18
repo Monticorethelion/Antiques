@@ -93,7 +93,7 @@ func _intro() -> void:
 		var c: int = await VN.ask("Gus looks at you over his clipboard.", ["Any tips, Gus?", "I was born ready."], "")
 		if c == 0:
 			await VN.say("gus", "Sure. Watch the folks, not the stuff. Everybody on that rope has a tell, and some of 'em lie with it.", "thinking")
-			GameState.add_rel("gus", 1)
+			GameState.add_rel("gus", 1, "asked Gus for tips")
 		else:
 			await VN.say("gus", "Ha! That's what they all say. Then they buy forty pounds of National Geographic.", "laugh")
 	else:

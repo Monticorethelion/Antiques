@@ -13,7 +13,8 @@ extends RefCounted
 ##        the pieces and the finale (end_variant: complete | shared | shared_partial | close | modest),
 ##        then the mall by its standing (end_mall: sleepy | talked | destination | landmark),
 ##        then each friend's line by the mall's tier (end_tier; Vivian shares only with flag vivian_booth,
-##        step 18's hook), then the coda.
+##        step 18's hook), and (rw12) a line more from each friend by your friendship
+##        (end_friend_<npc> = GameState.friend_tier: Friend 2, Close friend 3, Kindred spirit 4), then the coda.
 ##   4. the end card (end_card.gd "season"): Continue (a free-play year on the same save: flags.free_play,
 ##      rent stays at the week-12 level, missing pieces still findable, Founders' Day next year) or
 ##      Start over (a new season, from the title's name entry).
@@ -60,6 +61,9 @@ static func prepare(late := false) -> void:
 	if not late:
 		f["end_credited"] = MS.pieces_credited()
 	# a piece or more came back by way of Vivian (her table, the sketchbook, the wager, the proof)
+	# rw12: each friend's friendship tier, for the friends' lines (ending.vn: if flag:end_friend_ike>=3)
+	for npc in load("res://autoload/friendship.gd").friends():
+		f["end_friend_" + str(npc)] = GameState.friend_tier(str(npc))
 	f["end_viv_help"] = 1 if int(GameState.stats.get("lk_cashless", 0)) > 0 or int(GameState.stats.get("lk_buybacks", 0)) > 0 else 0
 
 ## The verdict's second line on the end card: the mall by its standing.

@@ -12,6 +12,7 @@ const Kit := preload("res://scenes/venues/thrift/p6_kit.gd")
 const TData := preload("res://scenes/venues/thrift/thrift_data.gd")
 const ShelfView := preload("res://scenes/venues/thrift/thrift_shelf_view.gd")
 const RackView := preload("res://scenes/venues/thrift/thrift_rack_view.gd")
+const FR := preload("res://autoload/friendship.gd")
 const BinView := preload("res://scenes/venues/thrift/thrift_bin_view.gd")
 const Thrill := preload("res://scenes/venues/thrift/p6_thrill.gd")
 const Inspect := preload("res://scenes/venues/thrift/thrift_inspect.gd")
@@ -493,7 +494,8 @@ func checkout() -> void:
 			await VN.say("ike", l[0], l[1])
 		if int(_st.get("rel_day", -1)) != GameState.day:
 			_st["rel_day"] = GameState.day
-			GameState.add_rel("ike", 1)
+			# rw12: friendship warmth only (rel() isn't moved by shopping), a few days a week
+			FR.add_small("ike", "thrift", "shopped at Second Chances")
 		GameState.advance_time(5)
 		GameState.autosave("thrift checkout")
 		break

@@ -4,22 +4,31 @@ extends Control
 ##   Sets    — set checklists: owned pieces ticked, silhouettes for missing ones, set value
 ##   Folks   — customer notes (GameState.customers), placeholder entries when empty
 ##   Notes   — Rosalind's diary snippets about the Larkspur set (several spreads)
+##   People  — (rw12) a page per main friend: friendship tier, likes, things they've mentioned (people_page.gd)
 ##   Market  — (rw4) this week's Gazette trend, the past weeks, your stock in the news (market_page.gd)
 ## Page-turn animation between tabs/spreads, drag-to-scroll lists, Back -> Router.goto("hub").
-## Router params (optional): {"tab": "prices"|"sets"|"customers"|"notes"|"market", "item": id, "set": set_id}
+## Router params (optional): {"tab": "prices"|"sets"|"customers"|"people"|"notes"|"market", "item": id,
+##   "set": set_id, "person": npc}
+## rw12: six tabs (TAB_Y0 / TAB_STEP / TAB_H); on a wider screen the book sits in the middle (_layout).
 
 const TouchScroll := preload("res://scenes/notebook/touch_scroll.gd")
 const Diary := preload("res://scenes/notebook/diary.gd")
 const Folks := preload("res://scenes/notebook/folks.gd")
 const MarketPage := preload("res://scenes/notebook/market_page.gd")
+const PeoplePage := preload("res://scenes/notebook/people_page.gd")
 
 const TABS := [
 	{"key": "prices", "label": "Prices", "color": Color("#c46a5a")},
 	{"key": "sets", "label": "Sets", "color": Color("#2f6f73")},
 	{"key": "customers", "label": "Folks", "color": Color("#8fa58a")},
+	{"key": "people", "label": "People", "color": Color("#b0683e")},
 	{"key": "notes", "label": "Notes", "color": Color("#6b4a6e")},
 	{"key": "market", "label": "Market", "color": Color("#9a7428")},
 ]
+const TAB_ICONS := {"prices": "tag", "sets": "check", "customers": "speech", "people": "people", "notes": "note", "market": "trend"}
+const TAB_Y0 := 50.0
+const TAB_STEP := 104.0
+const TAB_H := 96.0
 const COVER := Rect2(92, 26, 1078, 672)
 const LEFT := Rect2(116, 44, 520, 636)
 const RIGHT := Rect2(640, 44, 512, 636)
@@ -33,6 +42,7 @@ var tab := 0
 var sel_item := ""
 var sel_set := ""
 var sel_customer := ""
+var sel_person := ""
 var spread := 0
 
 const STAGE_SCALE := 0.97
@@ -72,6 +82,7 @@ func _ready() -> void:
 			tab = i
 	sel_item = str(p.get("item", ""))
 	sel_set = str(p.get("set", ""))
+	sel_person = str(p.get("person", ""))
 	# The whole notebook sits on a slightly scaled "stage" so some desk (and its props) shows around it.
 	stage = Control.new()
 	stage.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -93,6 +104,8 @@ func _ready() -> void:
 	turner.draw.connect(_draw_turner)
 	stage.add_child(turner)
 	_build_back()
+	_layout()
+	get_viewport().size_changed.connect(_layout)
 	_fill_pages()
 	# open-the-book entrance
 	book.modulate.a = 0.0
@@ -152,6 +165,20 @@ func select_set(id: String) -> void:
 	_swap_right()
 	_highlight_rows()
 
+func select_person(id: String) -> void:
+	sel_person = id
+	_swap_right()
+	_highlight_rows()
+
+## rw12: on a screen wider than 1280 the book (and its desk props) sit in the middle.
+func _props_off() -> Vector2:
+	return Vector2(maxf(0.0, (get_viewport_rect().size.x - 1280.0) * 0.5), 0)
+
+func _layout() -> void:
+	if stage:
+		stage.position = _props_off()
+	queue_redraw()
+
 func select_customer(id: String) -> void:
 	sel_customer = id
 	_swap_right()
@@ -191,6 +218,10 @@ func _ensure_selection() -> void:
 			var list := _customer_list()
 			if sel_customer == "" or not list.any(func(c): return c.id == sel_customer):
 				sel_customer = list[0].id if not list.is_empty() else ""
+		"people":
+			var pl := PeoplePage.ids()
+			if sel_person == "" or not pl.has(sel_person):
+				sel_person = str(pl[0]) if not pl.is_empty() else ""
 
 func _fill_pages() -> void:
 	_ensure_selection()
@@ -215,6 +246,7 @@ func _build_left(root: Control) -> void:
 		"prices": _left_prices(root)
 		"sets": _left_sets(root)
 		"customers": _left_customers(root)
+		"people": PeoplePage.left(self, root)
 		"notes": _diary_page(root, 0)
 		"market": MarketPage.left(self, root)
 
@@ -223,6 +255,7 @@ func _build_right(root: Control) -> void:
 		"prices": _right_prices(root)
 		"sets": _right_sets(root)
 		"customers": _right_customers(root)
+		"people": PeoplePage.right(self, root)
 		"notes": _diary_page(root, 1)
 		"market": MarketPage.right(self, root)
 
@@ -307,6 +340,7 @@ func _row_selected(key: String) -> bool:
 		"prices": return key == sel_item
 		"sets": return key == sel_set
 		"customers": return key == sel_customer
+		"people": return key == sel_person
 	return false
 
 func _highlight_rows() -> void:
@@ -1468,8 +1502,8 @@ func _build_tabs() -> void:
 		var b := Button.new()
 		b.text = TABS[i].label
 		b.flat = true
-		b.position = Vector2(COVER.end.x - 14, 70 + i * 120)
-		b.size = Vector2(100, 108)
+		b.position = Vector2(COVER.end.x - 14, TAB_Y0 + i * TAB_STEP)
+		b.size = Vector2(100, TAB_H)
 		for s in ["normal", "hover", "pressed", "hover_pressed", "focus", "disabled"]:
 			b.add_theme_stylebox_override(s, StyleBoxEmpty.new())
 		for k in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color", "font_hover_pressed_color"]:
@@ -1481,12 +1515,23 @@ func _build_tabs() -> void:
 func _update_tabs() -> void:
 	book.queue_redraw()
 
+## The system Back: as the Back button (rw12: back to the booth when that's where the notebook came from).
+func on_back_request() -> bool:
+	if Router.current_key == "notebook" and str(Router.params.get("back", "")) == "booth":
+		Router.goto("booth")
+		return true
+	return false
+
 func _build_back() -> void:
 	var b := IconButton.make("back", "Back", 58)
 	b.position = Vector2(8, 14)
 	b.face_color = Palette.WOOD_DARK
 	b.caption_color = Palette.PAPER
-	b.pressed.connect(func(): Router.goto("hub"))
+	# rw12: opened from a friend's celebration card: Back returns there (the hub, or the booth)
+	var back := "hub"
+	if Router.current_key == "notebook" and str(Router.params.get("back", "")) in ["hub", "booth"]:
+		back = str(Router.params.get("back"))
+	b.pressed.connect(func(): Router.goto(back))
 	add_child(b)
 
 # ============================================================================================
@@ -1517,7 +1562,7 @@ func _draw() -> void:
 		y += h
 		plank += 1
 	# warm lamp pool and vignette
-	Palette.draw_glow(self, Vector2(640, 330), 760, Color(1.0, 0.82, 0.5, 0.16), 14)
+	Palette.draw_glow(self, Vector2(640, 330) + _props_off(), 760, Color(1.0, 0.82, 0.5, 0.16), 14)
 	for i in 6:
 		var a := 0.07 * (6 - i) / 6.0
 		draw_rect(Rect2(-200, vp.y - 40 + i * 7, vp.x + 400, 8), Color(0, 0, 0, a))
@@ -1525,17 +1570,19 @@ func _draw() -> void:
 
 ## Desk props around the book (root space, unscaled): teacup, loupe, pencil, postcard, key, price tag.
 func _draw_props() -> void:
+	var po := _props_off()
+	draw_set_transform(po, 0, Vector2.ONE)
 	var ink := Palette.INK
 	# postcard tucked under the bottom-right of the book
-	draw_set_transform(Vector2(1010, 700), -0.08, Vector2.ONE)
+	draw_set_transform(Vector2(1010, 700) + po, -0.08, Vector2.ONE)
 	draw_rect(Rect2(-86, -62, 180, 116), Color(0, 0, 0, 0.25))
 	draw_rect(Rect2(-90, -66, 180, 116), Color("#efe2c4"))
 	draw_rect(Rect2(-82, -58, 164, 100), Color("#8fb0b8"))
 	draw_colored_polygon(PackedVector2Array([Vector2(-82, 42), Vector2(-82, 10), Vector2(-30, -20), Vector2(10, 8), Vector2(50, -14), Vector2(82, 10), Vector2(82, 42)]), Color("#6f8f6a"))
 	draw_rect(Rect2(-90, -66, 180, 116), ink, false, 2.5)
-	draw_set_transform(Vector2.ZERO, 0, Vector2.ONE)
+	draw_set_transform(po, 0, Vector2.ONE)
 	# brass key along the top edge
-	draw_set_transform(Vector2(330, 30), 0.12, Vector2.ONE)
+	draw_set_transform(Vector2(330, 30) + po, 0.12, Vector2.ONE)
 	draw_rect(Rect2(-2, -5, 92, 10), Color(0, 0, 0, 0.25))
 	draw_circle(Vector2(-14, 4), 19, Color(0, 0, 0, 0.25))
 	draw_rect(Rect2(-6, -8, 94, 10), Palette.BRASS)
@@ -1547,7 +1594,7 @@ func _draw_props() -> void:
 	draw_circle(Vector2(-18, -3), 7, Color("#5a3622"))
 	draw_arc(Vector2(-18, -3), 7, 0, TAU, 16, ink, 2.0, true)
 	draw_arc(Vector2(-22, -7), 12, PI * 1.1, PI * 1.6, 8, Palette.BRASS_LIGHT, 3.0, true)
-	draw_set_transform(Vector2.ZERO, 0, Vector2.ONE)
+	draw_set_transform(po, 0, Vector2.ONE)
 	# teacup & saucer, seen from above, with an old coffee ring beside it
 	var cc := Vector2(48, 612)
 	draw_circle(cc + Vector2(6, 9), 58, Color(0, 0, 0, 0.28))
@@ -1556,10 +1603,10 @@ func _draw_props() -> void:
 	draw_arc(cc, 50, 0, TAU, 48, Color("#2f6f73"), 3.0, true)
 	draw_circle(cc + Vector2(3, 4), 40, Color(0, 0, 0, 0.18))
 	# handle
-	draw_set_transform(cc, -0.6, Vector2.ONE)
+	draw_set_transform(cc + po, -0.6, Vector2.ONE)
 	draw_rect(Rect2(34, -10, 24, 20), Color("#f4efe4"))
 	draw_rect(Rect2(34, -10, 24, 20), ink, false, 2.5)
-	draw_set_transform(Vector2.ZERO, 0, Vector2.ONE)
+	draw_set_transform(po, 0, Vector2.ONE)
 	draw_circle(cc, 40, Color("#fbf8f0"))
 	draw_arc(cc, 40, 0, TAU, 40, ink, 3.0, true)
 	draw_circle(cc, 31, Color("#6b3d1f"))
@@ -1568,12 +1615,12 @@ func _draw_props() -> void:
 	draw_arc(cc, 36, PI * 0.9, PI * 1.5, 16, Color("#2f6f73"), 2.0, true)
 	# brass loupe
 	var lc := Vector2(62, 330)
-	draw_set_transform(lc, 0.25, Vector2.ONE)
+	draw_set_transform(lc + po, 0.25, Vector2.ONE)
 	draw_rect(Rect2(-7, 34, 14, 78), Color(0, 0, 0, 0.25))
 	draw_rect(Rect2(-9, 30, 18, 76), Color("#3a2418"))
 	draw_rect(Rect2(-9, 30, 18, 76), ink, false, 2.0)
 	draw_rect(Rect2(-5, 34, 4, 68), Color(1, 1, 1, 0.15))
-	draw_set_transform(Vector2.ZERO, 0, Vector2.ONE)
+	draw_set_transform(po, 0, Vector2.ONE)
 	draw_circle(lc + Vector2(5, 7), 40, Color(0, 0, 0, 0.28))
 	draw_circle(lc, 40, Palette.BRASS)
 	draw_circle(lc, 30, Color("#cfe3e0"))
@@ -1583,7 +1630,7 @@ func _draw_props() -> void:
 	draw_arc(lc, 30, 0, TAU, 40, ink, 2.5, true)
 	draw_arc(lc, 35, PI * 1.0, PI * 1.6, 12, Palette.BRASS_LIGHT, 3.0, true)
 	# pencil along the bottom edge
-	draw_set_transform(Vector2(208, 700), -0.04, Vector2.ONE)
+	draw_set_transform(Vector2(208, 700) + po, -0.04, Vector2.ONE)
 	draw_rect(Rect2(4, -3, 180, 14), Color(0, 0, 0, 0.25))
 	draw_rect(Rect2(0, -7, 170, 14), Color("#e0a63e"))
 	draw_rect(Rect2(0, -7, 170, 4), Color("#f0c060"))
@@ -1593,9 +1640,9 @@ func _draw_props() -> void:
 	draw_colored_polygon(PackedVector2Array([Vector2(0, -7), Vector2(-28, 0), Vector2(0, 7)]), Color("#e8c9a0"))
 	draw_polyline(PackedVector2Array([Vector2(0, -7), Vector2(-28, 0), Vector2(0, 7)]), ink, 2.0, true)
 	draw_colored_polygon(PackedVector2Array([Vector2(-18, -2.5), Vector2(-28, 0), Vector2(-18, 2.5)]), ink)
-	draw_set_transform(Vector2.ZERO, 0, Vector2.ONE)
+	draw_set_transform(po, 0, Vector2.ONE)
 	# price tag on a string, hanging off the right edge
-	draw_set_transform(Vector2(1254, 676), 0.35, Vector2.ONE)   # rw4: lower, clear of the Market tab
+	draw_set_transform(Vector2(1262, 688) + po, 0.35, Vector2.ONE)   # rw4 / rw12: low, clear of the tabs
 	draw_line(Vector2(0, -60), Vector2(0, -22), Color("#efe2c4"), 2.0, true)
 	var tag := PackedVector2Array([Vector2(-18, -16), Vector2(0, -28), Vector2(18, -16), Vector2(18, 40), Vector2(-18, 40)])
 	draw_colored_polygon(tag, Palette.MANILA)
@@ -1604,6 +1651,7 @@ func _draw_props() -> void:
 	draw_polyline(tol, ink, 2.0, true)
 	draw_circle(Vector2(0, -16), 4, Color("#5a3622"))
 	draw_string(Palette.font_hand, Vector2(-18, 18), "$5", HORIZONTAL_ALIGNMENT_CENTER, 36, 20, Color("#a8443a"))
+	draw_set_transform(po, 0, Vector2.ONE)
 	draw_set_transform(Vector2.ZERO, 0, Vector2.ONE)
 
 func _draw_book(ci: CanvasItem = null) -> void:
@@ -1612,18 +1660,18 @@ func _draw_book(ci: CanvasItem = null) -> void:
 	# tabs (behind the cover, poking out on the right)
 	for i in TABS.size():
 		var active := i == tab
-		var ty := 70.0 + i * 120.0
+		var ty := TAB_Y0 + i * TAB_STEP
 		var x0 := COVER.end.x - 30
 		var w := 116.0 if active else 100.0
 		var col: Color = TABS[i].color
-		var tr := Rect2(x0, ty, w, 108)
+		var tr := Rect2(x0, ty, w, TAB_H)
 		ci.draw_rect(Rect2(tr.position + Vector2(4, 5), tr.size), Color(0, 0, 0, 0.25))
 		Palette.draw_round_rect(ci, tr, 10, col if active else col.darkened(0.18), Palette.INK, 3)
-		ci.draw_rect(Rect2(x0 + 6, ty + 8, 10, 92), Color(1, 1, 1, 0.12))
+		ci.draw_rect(Rect2(x0 + 6, ty + 8, 10, TAB_H - 16), Color(1, 1, 1, 0.12))
 		var label: String = TABS[i].label
-		var icon: String = ["tag", "check", "speech", "note", "trend"][i]
-		PIcons.draw(ci, icon, Vector2(x0 + 30 + w * 0.5 - 2, ty + 38), 30, Palette.PAPER_LIGHT)
-		ci.draw_string(Palette.font_hand, Vector2(x0 + 30, ty + 88), label, HORIZONTAL_ALIGNMENT_CENTER, w - 34, 24, Palette.PAPER_LIGHT)
+		var icon: String = TAB_ICONS.get(str(TABS[i].key), "note")
+		PIcons.draw(ci, icon, Vector2(x0 + 30 + w * 0.5 - 2, ty + 34), 30, Palette.PAPER_LIGHT)
+		ci.draw_string(Palette.font_hand, Vector2(x0 + 30, ty + 80), label, HORIZONTAL_ALIGNMENT_CENTER, w - 34, 24, Palette.PAPER_LIGHT)
 	# leather cover
 	ci.draw_rect(Rect2(COVER.position + Vector2(8, 12), COVER.size), Color(0, 0, 0, 0.35))
 	Palette.draw_round_rect(ci, COVER, 22, Color("#6e3f28"), Color("#2e1a10"), 3)

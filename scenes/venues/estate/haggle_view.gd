@@ -493,9 +493,9 @@ func _accept(price: int) -> void:
 	PSfx.play("coin")
 	_refresh()
 	if full:
-		GameState.add_rel("marisol", 1)
+		GameState.add_rel("marisol", 1, "paid her asking price", "shop")
 	elif insulted:
-		GameState.add_rel("marisol", -1)
+		GameState.add_rel("marisol", -1, "a lowball offer stung", "shop")
 	await get_tree().create_timer(2.4).timeout
 	finished.emit({"outcome": "bought", "paid": price, "entries": entries, "left": left_with_family})
 

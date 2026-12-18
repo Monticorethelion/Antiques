@@ -4,7 +4,8 @@
 #                shared_partial | close | modest
 #   end_tier / end_mall: the Mall Standing (0 sleepy, 1 talked, 2 destination, 3 landmark)
 #   then each friend's line by the mall's tier (their own rise with it). Vivian shares in the mall's
-#   success only with a booth at the Nest: flag vivian_booth (step 18 sets it).
+#   success only with a booth at the Nest: flag vivian_booth (step 18 sets it). rw12: after each, a line by
+#   your friendship (end_friend_<npc> = their tier: Friend 2, Close friend 3, Kindred spirit 4).
 # Missing pieces make a quieter ending, never a closed mall.
 #   end_case_today: the whole set went in the case this morning (never shown before the season's end)
 #   end_landmark_new: the Mall Standing became a Landmark overnight: told here, inside the ending, not
@@ -157,12 +158,27 @@ show dot smile center
 if flag:end_tier>=2 -> dot_hi
 if flag:end_tier=1 -> dot_mid
 dot: Same stool, same ledger, same pencil. I like it that way. Mostly.
-jump benny
+jump dot_f
 label dot_hi
 dot[laugh]: Pearl takes the afternoons now, so I've started taking Thursday afternoons off. First time since 1974. I went to the diner twice. I don't know what to do with myself. It's wonderful.
-jump benny
+jump dot_f
 label dot_mid
 dot[smile]: I've ordered a second stool for the till. Somebody's going to have to sit on it, the way things are going.
+
+label dot_f
+# rw12: a line more by your friendship with dot (SE.prepare: end_friend_dot = GameState.friend_tier)
+if flag:end_friend_dot>=4 -> dot_kindred
+if flag:end_friend_dot>=3 -> dot_close
+if flag:end_friend_dot>=2 -> dot_friend
+jump benny
+label dot_kindred
+dot[smile]: Ros's reading glasses are still in the till drawer. When I'm done with this place, they're yours. Not soon. But yours.
+jump benny
+label dot_close
+dot[smile]: Ros's stool is yours, by the way. I had the wobbly leg fixed. Don't tell anyone I went soft.
+jump benny
+label dot_friend
+dot: You'll be in tomorrow. I've stopped wondering. That's a compliment, in case it went past you.
 
 label benny
 hide dot
@@ -170,13 +186,28 @@ show benny smile center
 if flag:end_tier>=2 -> benny_hi
 if flag:end_tier=1 -> benny_mid
 benny: Slow month on Swapline. Slow's fine. Slow means I could actually answer my messages. I won't. But I could.
-jump ike
+jump benny_f
 label benny_hi
 benny[laugh]: Swapline made me a featured seller. There's a badge. I had it printed on a mug.
 benny[smile]: Two shops in the city asked me to run their listings. I said I've already got a mall to look after. Well. A mall's worth of friends.
-jump ike
+jump benny_f
 label benny_mid
 benny[laugh]: Ten thousand followers. Half of them ask about the Nest. The other half ask about my hat.
+
+label benny_f
+# rw12: a line more by your friendship with benny (end_friend_benny = GameState.friend_tier)
+if flag:end_friend_benny>=4 -> benny_kindred
+if flag:end_friend_benny>=3 -> benny_close
+if flag:end_friend_benny>=2 -> benny_friend
+jump ike
+label benny_kindred
+benny[laugh]: When I get the shop, the first key's yours. I already had it cut. It doesn't open anything yet. Details.
+jump ike
+label benny_close
+benny[smile]: Ike found me a shop bell at the thrift. Wouldn't take a dollar for it. It's on my desk. Practice.
+jump ike
+label benny_friend
+benny: I still say "we" when I talk about the Nest. Nobody's stopped me. I'm taking that as a yes.
 
 label ike
 hide benny
@@ -184,12 +215,27 @@ show ike smile center
 if flag:end_tier>=2 -> ike_hi
 if flag:end_tier=1 -> ike_mid
 ike[thinking]: Quiet at the thrift too. Rack days still bring the regulars. We'll keep the lights on, same as you.
-jump june
+jump ike_f
 label ike_hi
 ike: I laminated the map. THRIFT FIRST, THEN THE NEST. Sales are up a third since spring. Don't make a thing of it.
-jump june
+jump ike_f
 label ike_mid
 ike: Still sending folks over with a map on the back of a receipt. Somebody's got to.
+
+label ike_f
+# rw12: a line more by your friendship with ike (SE.prepare: end_friend_ike = GameState.friend_tier)
+if flag:end_friend_ike>=4 -> ike_kindred
+if flag:end_friend_ike>=3 -> ike_close
+if flag:end_friend_ike>=2 -> ike_friend
+jump june
+label ike_kindred
+ike[smile]: Wrote back to one of the coat-pocket letters this week. Told 'em about you. Figured somebody should know.
+jump june
+label ike_close
+ike[smile]: Stool by my till's still yours. Linda tried it once. Once.
+jump june
+label ike_friend
+ike: Coffee's on, rack days. You know that. You come anyway. Good.
 
 label june
 hide ike
@@ -197,13 +243,28 @@ show june smile center
 if flag:end_tier>=2 -> june_hi
 if flag:end_tier=1 -> june_mid
 june[thinking]: The Nest is still quiet. So is my shop on a Tuesday. Quiet is where the good pieces wait, dear.
-jump marisol
+jump june_f
 label june_hi
 june[annoyed]: Couples stop at my shop "on the way to the Nest." On the way. I've raised my prices on principle.
 june[smile]: Business has never been better. Write that down nowhere.
-jump marisol
+jump june_f
 label june_mid
 june: A gentleman asked me yesterday if I was "the shop near the Magpie's Nest." I've been on that corner thirty-one years.
+
+label june_f
+# rw12: a line more by your friendship with june (SE.prepare: end_friend_june = GameState.friend_tier)
+if flag:end_friend_june>=4 -> june_kindred
+if flag:end_friend_june>=3 -> june_close
+if flag:end_friend_june>=2 -> june_friend
+jump marisol
+label june_kindred
+june[smile]: I found the key to my drawer of regrets, dear. I've decided not to need it this year.
+jump marisol
+label june_close
+june[smile]: I've written you a ticket, dear. It says NOT FOR SALE. It's for you, not the shop. Do keep up.
+jump marisol
+label june_friend
+june: I put the kettle on at four on Sundays. If you happened by, I might find a second cup.
 
 label marisol
 hide june
@@ -211,12 +272,27 @@ show marisol smile center
 if flag:end_tier>=2 -> marisol_hi
 if flag:end_tier=1 -> marisol_mid
 marisol: Every house has a story. Some seasons you just hear them more slowly.
-jump gus
+jump marisol_f
 label marisol_hi
 marisol[laugh]: Families call me first now. They say, "You're the one who knows the Nest." I run a sale nearly every weekend, and my cousin Lucía does the coffee.
-jump gus
+jump marisol_f
 label marisol_mid
 marisol: Two more families called this month. Word gets round when you treat people's things kindly.
+
+label marisol_f
+# rw12: a line more by your friendship with marisol (end_friend_marisol = GameState.friend_tier)
+if flag:end_friend_marisol>=4 -> marisol_kindred
+if flag:end_friend_marisol>=3 -> marisol_close
+if flag:end_friend_marisol>=2 -> marisol_friend
+jump gus
+label marisol_kindred
+marisol[laugh]: You're in my jar now, hon. Not a button. A little note with your name. That's the whole point.
+jump gus
+label marisol_close
+marisol[smile]: Lucía asks after you every Sunday. So does my clipboard. Side door's yours, every sale.
+jump gus
+label marisol_friend
+marisol: Knock at the side door any time, hon. It sticks. So do I.
 
 label gus
 hide marisol
@@ -224,12 +300,27 @@ show gus smile center
 if flag:end_tier>=2 -> gus_hi
 if flag:end_tier=1 -> gus_mid
 gus: Sale goes on, rain or shine, crowd or no crowd. I'd auction to an empty room. I have!
-jump vivian
+jump gus_f
 label gus_hi
 gus[laugh]: Folding chairs! I had to buy folding chairs! Saturday folks walk the Nest, then come straight up the road to Pellerin's.
-jump vivian
+jump gus_f
 label gus_mid
 gus[laugh]: Couple of new faces at the Saturday sale. Said they heard about it at the Nest. I said, sold!
+
+label gus_f
+# rw12: a line more by your friendship with gus (end_friend_gus = GameState.friend_tier)
+if flag:end_friend_gus>=4 -> gus_kindred
+if flag:end_friend_gus>=3 -> gus_close
+if flag:end_friend_gus>=2 -> gus_friend
+jump vivian
+label gus_kindred
+gus[laugh]: Dug out the old Clipboards record and played it for the whole Saturday crowd. In your honour, partner. They booed. I didn't care.
+jump vivian
+label gus_close
+gus[smile]: Kept a chair by the truck for you. Lot Number Nine sits in it when you're late. He's a good judge.
+jump vivian
+label gus_friend
+gus: Folks ask who that is on the front rope. I say, "That's my regular!" Ha!
 
 label vivian
 hide gus
@@ -237,13 +328,28 @@ show vivian smile center
 if flag:vivian_booth -> vivian_booth
 if flag:end_tier>=2 -> vivian_hi
 vivian: I still walk past the Nest on my way to the bank. Purely the route, darling.
-jump coda
+jump vivian_f
 label vivian_hi
 vivian: Thorne Fine Antiques had its best season in years. I credit my window. Certainly not the mall down the road.
-jump coda
+jump vivian_f
 label vivian_booth
 "Booth nineteen carries a sign in very good taste: *THORNE AT THE NEST.*"
 vivian[laugh]: The foot traffic is acceptable. My share of it is more than acceptable. Don't look so pleased with yourself.
+
+label vivian_f
+# rw12: a line more by your friendship with vivian (end_friend_vivian = GameState.friend_tier; she starts a rival)
+if flag:end_friend_vivian>=4 -> vivian_kindred
+if flag:end_friend_vivian>=3 -> vivian_close
+if flag:end_friend_vivian>=2 -> vivian_friend
+jump coda
+label vivian_kindred
+vivian[laugh]: A postcard from my buying trip, darling. The ugliest one in the shop. You'll treasure it. I insist.
+jump coda
+label vivian_close
+vivian[smile]: I've stopped keeping score with you, darling. Mostly. I've kept the old list. For sentiment.
+jump coda
+label vivian_friend
+vivian: I've told three clients about the Nest. Through gritted teeth. They loved it, naturally.
 
 # ================================================================== coda
 label coda

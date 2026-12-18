@@ -301,11 +301,8 @@ func _build_hud() -> void:
 
 func _refresh_ledger() -> void:
 	var spent := int(_st.get("spent", 0))
-	var hearts := ""
-	var r := clampi(rel(), 0, 8)
-	for i in 8:
-		hearts += "♥" if i < r else "♡"
-	var t := "[font_size=13][b]JUNE ALBRIGHT[/b][/font_size]   [color=#b0507a]%s[/color]\n" % hearts
+	# rw12: her friendship tier by name (the notebook's People page has the marks)
+	var t := "[font_size=13][b]JUNE ALBRIGHT[/b][/font_size]   [color=#b0507a]%s[/color]\n" % GameState.friend_tier_name("june")
 	if backroom_open():
 		t += "[i]You're a friend of the shop. The back room is open.[/i]"
 	else:
@@ -429,11 +426,11 @@ func purchase(e: Dictionary, price: int, haggled := false) -> void:
 	_st["spent"] = int(_st.get("spent", 0)) + price
 	var warmed := price >= 60
 	if warmed:
-		GameState.add_rel("june", 1)
+		GameState.add_rel("june", 1, "a good buy at Albright's", "shop")
 	PSfx.play("coin", 1.0, -4.0)
 	Toast.show_toast("Bought %s for %s." % [ItemDB.display_name(e.inst), Palette.money_str(price)], "money", "bag", 2.0)
 	if warmed:
-		Toast.show_toast("June warms to you  ·  friendship %d" % rel(), "story", "star", 2.6)
+		Toast.show_toast("June warms to you  ·  %s" % GameState.friend_tier_name("june"), "story", "star", 2.6)
 	GameState.advance_time(5)
 	_top.refresh()
 	_refresh_ledger()

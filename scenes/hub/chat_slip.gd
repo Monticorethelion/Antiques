@@ -1,0 +1,148 @@
+extends Control
+## Rework step 12: the chat slip. A paper card that opens where you tapped a friend's cameo (FriendChat
+## places it: bottom-left above a venue's nav bar, or under the booth's top bar): their face in a brass
+## cameo, their name on a ribbon, what they said (Lora), and a pencilled foot: "written in People" for a
+## hint, their new tier for a tier-up line, or a small warm note otherwise.
+## Taps pass through everywhere but the cameo (tap it to close early). It fades on its own (SECS) and
+## steps aside the moment a story scene starts (FriendChat only books the chat once it's been read).
+##   ChatSlip.make(chat_dict, width) -> the slip; `grow_up`: the slip's bottom edge stays at `position.y`.
+
+const PA := preload("res://scenes/notebook/people_art.gd")
+const FR := preload("res://autoload/friendship.gd")
+const SECS := 6.0
+const CAM_X := 54.0
+
+signal closed
+
+var data: Dictionary = {}
+var W := 440.0
+var grow_up := false
+var _lines: Array = []
+var _t := 0.0
+var _gone := false
+var _h := 110.0
+var _cam: Control
+
+static func make(d: Dictionary, width := 440.0):
+	var s = load("res://scenes/hub/chat_slip.gd").new()
+	s.data = d
+	s.W = width
+	return s
+
+func _ready() -> void:
+	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_lines = _wrap(str(data.get("text", "")), W - 128.0)
+	_h = maxf(108.0, 52.0 + _lines.size() * 23.0 + 30.0)
+	size = Vector2(W, _h)
+	custom_minimum_size = size
+	if grow_up:
+		position.y -= _h
+	# only the cameo takes taps (close early); the rest of the slip lets the scene through
+	_cam = Control.new()
+	_cam.position = Vector2(CAM_X - 44, _h * 0.5 - 46)
+	_cam.size = Vector2(88, 92)
+	_cam.mouse_filter = Control.MOUSE_FILTER_STOP
+	_cam.gui_input.connect(_on_cam_input)
+	add_child(_cam)
+	modulate.a = 0.0
+	position.x -= 24.0
+	var tw := create_tween().set_parallel(true)
+	tw.tween_property(self, "modulate:a", 1.0, 0.22)
+	tw.tween_property(self, "position:x", position.x + 24.0, 0.28).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+
+func _wrap(t: String, w: float) -> Array:
+	var f: Font = Palette.font_body
+	var out: Array = []
+	var cur := ""
+	for word in t.split(" "):
+		var tryl := word if cur == "" else cur + " " + word
+		if f.get_string_size(tryl, HORIZONTAL_ALIGNMENT_LEFT, -1, 17).x > w and cur != "":
+			out.append(cur)
+			cur = word
+		else:
+			cur = tryl
+	if cur != "":
+		out.append(cur)
+	return out
+
+func _process(dt: float) -> void:
+	if _gone:
+		return
+	# a story scene took the stage: get out of its way
+	if VN.active:
+		dismiss()
+		return
+	_t += dt
+	if _t >= SECS:
+		dismiss()
+
+func _on_cam_input(e: InputEvent) -> void:
+	# a moment's grace: the tap that opened the slip (touch + emulated click) mustn't close it
+	if _t < 0.35:
+		return
+	if e is InputEventMouseButton and e.pressed:
+		_cam.accept_event()
+		dismiss()
+
+func dismiss() -> void:
+	if _gone:
+		return
+	_gone = true
+	if _cam:
+		_cam.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var tw := create_tween()
+	tw.tween_property(self, "modulate:a", 0.0, 0.22)
+	tw.tween_callback(func():
+		closed.emit()
+		queue_free())
+
+## The foot line under what they said.
+static func foot_text(d: Dictionary) -> String:
+	var npc := str(d.get("npc", ""))
+	match str(d.get("kind", "")):
+		"hint":
+			return "written in People"
+		"tierup":
+			return FR.tier_name(npc, int(d.get("tier", 0)))
+	if FR.is_rival(npc):
+		return "keeping score"
+	var p := int(d.get("points", 0))
+	if p <= 0:
+		return "good company"
+	return "a little closer" if p == 1 else "glad you stopped by"
+
+func _draw() -> void:
+	var npc := str(data.get("npc", ""))
+	var r := Rect2(Vector2.ZERO, size)
+	Palette.draw_paper(self, r, 31 + npc.length(), Palette.PAPER, {"amp": 2.0, "shadow": 1.0})
+	var col := Color(str(Palette.cast_info(npc).get("color", "#6b4a6e")))
+	var kind := str(data.get("kind", ""))
+	# a taller oval than the face is wide, so the hair (and Ike's glasses up on it) stay in
+	PA.draw_cameo(self, Vector2(CAM_X, _h * 0.5), 36, 46, npc, "laugh" if kind == "tierup" else "smile", false, Color("#e9dcc4"), 1.25)
+	# name ribbon
+	var nm := str(data.get("name", npc.capitalize()))
+	var f: Font = Palette.font_ui_black
+	var nw := f.get_string_size(nm.to_upper(), HORIZONTAL_ALIGNMENT_LEFT, -1, 15).x + 24
+	var rb := Rect2(108, 10, nw, 26)
+	draw_colored_polygon(PackedVector2Array([rb.position, Vector2(rb.end.x + 10, rb.position.y), Vector2(rb.end.x, rb.position.y + 13),
+		Vector2(rb.end.x + 10, rb.end.y), Vector2(rb.position.x, rb.end.y)]), col)
+	draw_string(f, Vector2(rb.position.x + 11, rb.position.y + 19), nm.to_upper(), HORIZONTAL_ALIGNMENT_LEFT, -1, 15, Palette.PAPER_LIGHT)
+	var y := 58.0
+	for ln in _lines:
+		draw_string(Palette.font_body, Vector2(112, y), str(ln), HORIZONTAL_ALIGNMENT_LEFT, -1, 17, Palette.INK)
+		y += 23.0
+	# the pencilled foot
+	var foot := foot_text(data)
+	var fcol := Color(PA.PENCIL, 0.9)
+	match kind:
+		"hint":
+			fcol = Color("#34527a")
+		"tierup":
+			fcol = PA.THREAD
+	draw_string(Palette.font_hand, Vector2(112, _h - 12), foot, HORIZONTAL_ALIGNMENT_LEFT, -1, 20, fcol)
+	var x := 112.0 + Palette.font_hand.get_string_size(foot, HORIZONTAL_ALIGNMENT_LEFT, -1, 20).x + 8
+	if kind == "hint":
+		# a little pencil tick by the note
+		draw_polyline(PackedVector2Array([Vector2(x, _h - 20), Vector2(x + 6, _h - 13), Vector2(x + 17, _h - 28)]), fcol, 2.4, true)
+	elif kind == "tierup":
+		PA.draw_button(self, Vector2(x + 10, _h - 19), 9, true)
