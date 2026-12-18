@@ -95,6 +95,11 @@ static func right(nb, root: Control) -> void:
 		sc.add_row(nb._wrap_hand("Haven't properly met yet. Dot says I will soon enough, whether I like it or not.", 450, 24, nb.PENCIL))
 		sc.add_spacer(20)
 		return
+	# --- story (rw15 round 2): first, once it has begun or is waiting for you (it's what the friendship
+	# opens, and a chapter's toast sends you here); before that, a quiet line under About
+	var story_top := CH.has_arc(npc) and (CH.told(npc) > 0 or CH.status(npc) in ["ready", "waiting"])
+	if story_top:
+		_story(nb, sc, npc)
 	# --- where to find them ----------------------------------------------------------------------
 	sc.add_row(nb._section("Where to find them"))
 	# rw13: written from their week: each spot and its days, "time to sit" where they've an hour for you,
@@ -130,8 +135,9 @@ static func right(nb, root: Control) -> void:
 		mt.position = Vector2(30, 2)
 		ml.add_child(mt)
 		sc.add_row(ml)
-	# --- story (rw15): right under About, it's what the friendship opens ---------------------------
-	_story(nb, sc, npc)
+	# --- story (rw15): under About until it begins ---------------------------------------------------
+	if not story_top:
+		_story(nb, sc, npc)
 	# --- likes / things they've mentioned ----------------------------------------------------------
 	sc.add_row(nb._section("Likes"))
 	for h in FR.hints(npc, "likes"):

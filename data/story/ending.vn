@@ -223,8 +223,12 @@ label ike_mid
 ike: Still sending folks over with a map on the back of a receipt. Somebody's got to.
 
 label ike_f
-# rw15: his story told (chapter 4, "Four Minutes Fast"): the clock over the hotplate, as you set it
+# rw15: his story, as far as it got: the clock over the hotplate as you set it (chapter 4), or the clock
+# still with you (3), Emil found (2), the menu card in his apron (1)
 if flag:ch_ike_4 -> ike_story
+if flag:ch_ike_3 -> ike_story3
+if flag:ch_ike_2 -> ike_story2
+if flag:ch_ike_1 -> ike_story1
 label ike_f2
 # rw12: a line more by your friendship with ike (SE.prepare: end_friend_ike = GameState.friend_tier)
 if flag:end_friend_ike>=4 -> ike_kindred
@@ -247,11 +251,20 @@ jump ike_story_n
 label ike_story_true
 ike[smile]: Clock over the hotplate keeps the right time now. Takes some getting used to.
 label ike_story_n
-if flag:ike_c3_nora -> ike_story_nora
-ike[thinking]: Not-my-cat sleeps under it. Likes the tick. Don't make a thing of it.
+if flag:ike_c3_supper -> ike_story_emil
+ike[thinking]: Go up to Linden Court Sundays. Take soup. They take it off me at the desk. Emil gets it anyway.
 jump ike_f2
-label ike_story_nora
-ike[thinking]: Nora Strand comes to supper Thursdays. Brings her dad's stories. I bring the soup. Don't make a thing of it.
+label ike_story_emil
+ike[thinking]: Emil comes down Thursdays. Nora drives. I cook. He says it's terrible.
+jump ike_f2
+label ike_story3
+ike[thinking]: That galley clock's still with you. Emil asks after it. I tell him it's in good hands. No rush. ...Some rush.
+jump ike_f2
+label ike_story2
+ike[thinking]: Emil Strand's up at Linden Court. Two till four. I keep meaning to go. I'll go.
+jump ike_f2
+label ike_story1
+ike[thinking]: That menu card's still in my apron pocket. Christmas, for forty. Haven't worked out what to do with it yet.
 jump ike_f2
 
 label june

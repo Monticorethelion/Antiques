@@ -303,6 +303,12 @@ show ike smile center
 ike: People leave things in pockets. Shopping lists. Love letters. One fella left a will.
 ike[thinking]: If there's an address, I write back. Say the coat went somewhere good.
 ike: Never told anybody that. Now I've told you.
+# rw15: after his chapter 2, the box remembers Emil (the photograph came out of a coat pocket too)
+if flag:ch_ike_2 -> d4_emil
+ike[smile]: Help me with this one. My handwriting's like a seagull walked on it.
+end
+label d4_emil
+ike[thinking]: Should've checked one pocket sooner. Fella was three streets away eight years.
 ike[smile]: Help me with this one. My handwriting's like a seagull walked on it.
 end
 
@@ -354,8 +360,21 @@ end
 label ike_e4
 bg thrift_store_eve 0.8
 show ike smile center
+# rw15: after his chapter 4, the supper table is still up
+if flag:ch_ike_4 -> e4_table
 "Rack night. Two mugs, two spoons, and a third stool that wasn't here before."
 ike: Got a stool. For whoever. You.
+jump e4_on
+label e4_table
+if flag:ike_c3_supper -> e4_doors
+"Rack night. Over the hotplate, the galley clock ticks. The soup is already on."
+jump e4_stool
+label e4_doors
+"Rack night. The two doors from supper are still up on their trestles. Ike says they're in the way. He hasn't taken them down."
+label e4_stool
+"There's a stool at the end with masking tape on it: your name, in capitals, with a ruler line under it."
+ike: Your stool. Don't make it weird.
+label e4_on
 ike[thinking]: Twenty years I cooked for crews. Strangers mostly. You feed a fella every night, he's not a stranger.
 ike: This is the same. Just smaller pot.
 "He says nothing else for an hour, and it's one of the best conversations you've had in your life."

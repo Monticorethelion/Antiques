@@ -912,7 +912,7 @@
     {
      "tier": 3,
      "label": "ike_e3",
-     "flag": "!ch_ike_2"
+     "flag": "!ch_ike_3"
     },
     {
      "tier": 4,
@@ -927,7 +927,7 @@
     "You find a twenty in a coat pocket. Ike puts it in the jar marked HONEST, which is fuller than you'd expect.",
     "Ike shows you the three things he checks on every lamp: the cord, the switch, the smell. \"Smell's the one that saves you.\"",
     {
-     "t": "Out back, the pea coat still hangs on the back of the door, not the rail. Ike sorts round it like it's a person standing there.",
+     "t": "Out back, the Marguerite photograph is propped against the coffee tin. Ike nods at it on his way past, every time, like it's somebody at the next table.",
      "flag": "ch_ike_2"
     }
    ],

@@ -19,6 +19,9 @@ extends RefCounted
 ##     chapters.gd), FR.visit_preview hands back the chapter instead (v.chapter, v.script): it plays from
 ##     data/story/rw15_chapters.vn (flag chap_eve = an evening), FR.commit_visit tells it (CH.complete: the
 ##     chapter's warmth on top, an object held or given), and its own toast says what came of it.
+##     Round 2: a chapter is the whole visit (no gift asked, no past gift remembered after it: the story
+##     has the last word), one toast says both; play_here plays a chapter in place (CH "chat" / "enter":
+##     from the chat slip at the till, or on arriving), its own warmth and `mins` of the clock.
 ##   const Visits := preload("res://scenes/hub/visits.gd")
 
 const FR := preload("res://autoload/friendship.gd")
@@ -26,6 +29,7 @@ const SD := preload("res://scenes/hub/story_director.gd")
 const SCRIPT := "rw13_visits"
 const SetAside := preload("res://scenes/hub/set_aside.gd")
 const GF := preload("res://autoload/gifts.gd")
+const CH := preload("res://autoload/chapters.gd")
 
 ## rw14: " · the Shell Cameo Pendant's waiting for her" for the visit's note ("" if nothing's set aside), and
 ## a warning when this week's gift is already given.
@@ -94,19 +98,39 @@ static func play_day(npc: String, scene_key: String) -> Dictionary:
 		return {}
 	await _play(v)
 	var r := FR.commit_visit(v)
-	await _remember(npc)
-	# rw14: you brought something along (asked first)
-	var g: Dictionary = await SetAside.present(npc, true)
+	var g: Dictionary = {}
+	if str(v.get("chapter", "")) == "":
+		await _remember(npc)
+		# rw14: you brought something along (asked first)
+		g = await SetAside.present(npc, true)
 	GameState.advance_time(FR.VISIT_MINS)
 	var nm := FR.name_of(npc)
 	var msg := "An hour with %s. %s" % [nm, "You're a little closer." if int(r.get("points", 0)) > 0 else "Good company."]
 	var pk := str(v.get("perk", ""))
 	if pk != "":
 		msg += " " + pk.substr(0, 1).to_upper() + pk.substr(1) + "."
-	Toast.show_toast(msg, "good", "people", 4.5, "visit")
-	chapter_toast(r)
+	if not chapter_toast(r, msg):
+		Toast.show_toast(msg, "good", "people", 4.5, "visit")
 	r.merge(v)
 	r["gift"] = g
+	return r
+
+## rw15 round 2: a chapter told in place (CH "chat": the chat slip's "Something's on Ike's mind" where
+## there's no time to sit, Ike at the till; "enter": as you arrive). Its own warmth (CH.complete, FR.add),
+## its own minutes of the clock, one toast. Returns {ch, chapter, npc, ...} ({} if none was ready).
+static func play_here(npc: String, scene_key: String, way := "chat") -> Dictionary:
+	var ch: Dictionary = CH.in_place(npc, scene_key) if way == "chat" else CH.entering(scene_key).get("ch", {})
+	if ch.is_empty() or CH.npc_of(str(ch.id)) != npc:
+		return {}
+	var v := {"npc": npc, "name": FR.name_of(npc), "evening": false, "spot": FR.spot_key(npc), "chapter": str(ch.id),
+		"label": str(ch.get("label", "")), "script": str(ch.get("script", CH.SCRIPT)), "title": str(ch.get("title", "")), "way": way}
+	await _play(v)
+	var c := CH.complete(npc, str(ch.id))
+	GameState.advance_time(CH.mins(ch))
+	var r := {"ch": c, "points": int(c.get("warm", 0)), "tier": int(c.get("tier", FR.tier(npc))), "up": bool(c.get("up", false))}
+	var hrs := CH.mins(ch) / 60.0
+	chapter_toast(r, "%s with %s." % ["An hour" if CH.mins(ch) == 60 else ("%d minutes" % CH.mins(ch) if hrs < 1.0 else "%s hours" % str(snappedf(hrs, 0.5))), FR.name_of(npc)])
+	r.merge(v)
 	return r
 
 ## Setting off for the evening with npc (before the clock runs on): with Dot, the booth shuts from now
@@ -129,18 +153,24 @@ static func play_evening(npc: String) -> Dictionary:
 	GameState.flags["fr_eve_spot"] = str(v.spot)
 	await _play(v)
 	var r := FR.commit_visit(v)
-	await _remember(npc)
-	r["gift"] = await SetAside.present(npc, true)
+	r["gift"] = {}
+	if str(v.get("chapter", "")) == "":
+		await _remember(npc)
+		r["gift"] = await SetAside.present(npc, true)
 	chapter_toast(r)
 	r.merge(v)
 	return r
 
-## rw15: a chapter told: its own toast (the story star), saying what came of it.
-static func chapter_toast(r: Dictionary) -> void:
+## rw15: a chapter told: its own toast (the story star), saying what came of it; `lead` (the visit's own
+## words) goes in front so one toast says both (the notebook clears it when it opens). False when there
+## was no chapter.
+static func chapter_toast(r: Dictionary, lead := "") -> bool:
 	var c: Dictionary = r.get("ch", {})
 	if c.is_empty() or str(c.get("toast", "")) == "":
-		return
-	Toast.show_toast(str(c.toast), "story", "star", 5.0, "chapter")
+		return false
+	Toast.clear_key("visit", true)
+	Toast.show_toast((lead + " " if lead != "" else "") + str(c.toast), "story", "star", 5.5, "chapter")
+	return true
 
 ## rw14: a past gift, where it lives now (once per gift, the oldest first).
 static func _remember(npc: String) -> void:
@@ -154,10 +184,12 @@ static func _remember(npc: String) -> void:
 	await VN.finish()
 
 static func _play(v: Dictionary) -> void:
-	# rw15: a chapter of their story (data/story/rw15_chapters.vn); flag chap_eve picks its evening opening
+	# rw15: a chapter of their story (data/story/rw15_chapters.vn): its choice flags cleared first, its scene
+	# flags set (chap_eve, chap_spot, what became of the object: chi_*), and cleared after
 	if str(v.get("chapter", "")) != "":
-		GameState.flags["chap_eve"] = 1 if bool(v.get("evening", false)) else 0
-		await VN.play(str(v.get("script", "rw15_chapters")), str(v.label))
+		CH.prep(str(v.get("npc", "")), CH.find(str(v.chapter)), bool(v.get("evening", false)), str(v.get("spot", "")))
+		await VN.play(str(v.get("script", CH.SCRIPT)), str(v.label))
+		CH.unprep()
 		return
 	if str(v.get("label", "")) != "":
 		await VN.play(SCRIPT, str(v.label))

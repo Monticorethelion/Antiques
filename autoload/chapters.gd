@@ -27,6 +27,20 @@ extends RefCounted
 ## a lasting About line (bio_lines) and the Story section's line. Done = flags.ch_<id> = the day (VN and
 ## people.json gates read it: `flag:ch_ike_4`). Nothing decays; a held object that went missing is handed
 ## back on load (heal), so a chapter can't become unreachable.
+##
+## Step 15 round 2 (for steps 16-18): how a chapter can start (`how`, default ["visit"]):
+##   "visit"  in place of a day or evening visit at a spot in `at` (FR.visit_preview / commit_visit);
+##   "chat"   in place, from the chat slip, wherever they are right now if that spot is in `at` (no time to
+##            sit needed: Ike at the till, Gus at the sale): in_place(); Visits.play_here(); the chapter's
+##            own warmth only, `mins` of the clock (default 60);
+##   "enter"  as soon as you arrive at a venue where they are at a spot in `at` (the venue settles, then it
+##            plays before any chat: an auction's tailgate, Marisol at the door of a sale): entering().
+## `seen` counts as met once their tier has passed the chapter's (tier >= tier + 1: those scenes are no
+## longer offered). An object a chapter holds (results.hold.for) is only ever that instance (held_for):
+## a copy you bought never stands in for it, and `take` only takes it. prep() clears a chapter's choice
+## flags before it plays (a replay after a background autosave can't leave both set) and sets the scene's
+## own flags (chap_eve, chap_spot, chi_* from the object: chi_mend_pro / chi_mend_rough / chi_mend_fine /
+## chi_clean); unprep() clears them after. `wait` and `offer` texts can be [{t, if}] like `done`.
 
 const FR := preload("res://autoload/friendship.gd")
 const DATA_PATH := "res://data/chapters.json"
@@ -122,11 +136,31 @@ static func _item_of(ch: Dictionary) -> Dictionary:
 	if need.is_empty():
 		return {}
 	var it := held_for(str(ch.id))
-	if it.is_empty():
-		for x in GameState.inventory:
-			if x is Dictionary and str(x.get("id", "")) == str(need.get("id", "")):
-				return x
-	return it
+	if not it.is_empty() or is_held_for_chapter(str(ch.id)):
+		# an object a chapter handed you: only that one counts (a copy you bought never stands in)
+		return it
+	for x in GameState.inventory:
+		if x is Dictionary and str(x.get("id", "")) == str(need.get("id", "")) and str(x.get("ch_hold", "")) == "":
+			return x
+	return {}
+
+## True when an earlier chapter's results hold an object for chapter `id` (so it must be that object).
+static func is_held_for_chapter(id: String) -> bool:
+	for npc in defs().get("friends", {}).keys():
+		for c in chapters(str(npc)):
+			if str(c.get("results", {}).get("hold", {}).get("for", "")) == id:
+				return true
+	return false
+
+## How chapter `ch` can start: "visit" (in place of a visit), "chat" (in place, from the chat slip),
+## "enter" (on arriving where they are).
+static func ways(ch: Dictionary) -> Array:
+	var h: Variant = ch.get("how", ["visit"])
+	return h if typeof(h) == TYPE_ARRAY else [str(h)]
+
+## Minutes of the clock a chapter takes when it plays in place (a visit takes the visit's hour).
+static func mins(ch: Dictionary) -> int:
+	return int(ch.get("mins", 60))
 
 ## What npc's chapter `ch` still waits on (empty = nothing): "order" (an earlier chapter's untold), "met",
 ## "tier", "day", "seen", "flags", "after", "item", "bench". Where you are isn't part of it (see ready()).
@@ -144,7 +178,8 @@ static func unmet(npc: String, ch: Dictionary) -> Array:
 	if GameState.day < int(ch.get("day", 0)):
 		out.append("day")
 	var seen_need: Array = ch.get("seen", [])
-	if not seen_need.is_empty():
+	# their own scenes first, until their tier has passed the chapter's (then those scenes are never offered)
+	if not seen_need.is_empty() and FR.tier(npc) < int(ch.get("tier", 0)) + 1:
 		var seen: Dictionary = FR.entry(npc).get("vis_seen", {}) if typeof(FR.entry(npc).get("vis_seen", {})) == TYPE_DICTIONARY else {}
 		if not seen_need.any(func(l): return seen.has(str(l))):
 			out.append("seen")
@@ -154,8 +189,11 @@ static func unmet(npc: String, ch: Dictionary) -> Array:
 		if on == s.begins_with("!"):
 			out.append("flags")
 			break
-	if int(ch.get("after", 0)) > 0 and not p.is_empty() and is_done(str(p.id)):
-		if GameState.day - done_day(str(p.id)) < int(ch.after):
+	if not p.is_empty() and is_done(str(p.id)):
+		if int(ch.get("after", 0)) > 0 and GameState.day - done_day(str(p.id)) < int(ch.after):
+			out.append("after")
+		elif done_day(str(p.id)) == GameState.day:
+			# never two of a friend's chapters on one day
 			out.append("after")
 	var need: Dictionary = ch.get("item", {})
 	if not need.is_empty():
@@ -180,11 +218,11 @@ static func status(npc: String) -> String:
 			return "locked"
 	return "waiting"
 
-## The chapter that would play on a visit with npc at spot `spot_k` now ({} if none): their next one, ready,
-## and set at that spot (`at` lists day and evening spot keys).
-static func ready_at(npc: String, spot_k: String) -> Dictionary:
+## The chapter that would play with npc at spot `spot_k` now ({} if none): their next one, ready, set at
+## that spot (`at`: day and evening spot keys) and able to start this way (`how`: "visit" by default).
+static func ready_at(npc: String, spot_k: String, way := "visit") -> Dictionary:
 	var ch := current(npc)
-	if ch.is_empty() or not unmet(npc, ch).is_empty():
+	if ch.is_empty() or not ways(ch).has(way) or not unmet(npc, ch).is_empty():
 		return {}
 	var at: Array = ch.get("at", [])
 	if not at.is_empty() and not at.has(spot_k):
@@ -204,6 +242,44 @@ static func ready_tonight(npc: String) -> bool:
 			return not ready_at(npc, str(o.get("spot", ""))).is_empty()
 	return false
 
+## Why npc can't sit down to a chapter in place here ("" = they can): met and not a rival, here at a spot
+## the chapter lists, time left for it, not mid-shift.
+static func _place_block(npc: String, scene_key: String, ch: Dictionary) -> String:
+	if not FR.is_friend(npc) or not FR.met(npc) or FR.tier(npc) < 0:
+		return "not_met"
+	if not FR.here(npc, scene_key):
+		return "not_here"
+	if GameState.minutes_left_today() < mins(ch):
+		return "late"
+	if GameState.tending_booth:
+		return "shift"
+	return ""
+
+## The chapter npc would tell in place here, from the chat slip ({} if none): "chat" in its `how`, ready,
+## and their spot right now in its `at`.
+static func in_place(npc: String, scene_key: String) -> Dictionary:
+	var ch := ready_at(npc, FR.spot_key(npc), "chat")
+	if ch.is_empty() or _place_block(npc, scene_key, ch) != "":
+		return {}
+	return ch
+
+## Friends here with a chapter to tell in place ("chat").
+static func in_place_at(scene_key: String) -> Array:
+	return FR.friends().filter(func(n): return not in_place(str(n), scene_key).is_empty())
+
+## The chapter that plays as you arrive at scene_key ({npc, ch}, or {}): "enter" in its `how`, the friend
+## here at a spot it lists, ready.
+static func entering(scene_key: String) -> Dictionary:
+	for npc in FR.friends():
+		var ch := ready_at(str(npc), FR.spot_key(str(npc)), "enter")
+		if not ch.is_empty() and _place_block(str(npc), scene_key, ch) == "":
+			return {"npc": str(npc), "ch": ch}
+	return {}
+
+## Their line on the chat slip when chapter `ch` is ready ("" = their spot's usual offer).
+static func offer(ch: Dictionary) -> String:
+	return pick_text(ch.get("offer", ""))
+
 ## "Something's on Ike's mind" (the slip's button, the People page, the list row).
 static func on_mind(npc: String) -> String:
 	return "Something's on %s mind" % (FR.name_of(npc) + "'s")
@@ -222,6 +298,40 @@ static func pick_text(v: Variant) -> String:
 				return str(x)
 		return ""
 	return "" if v == null else str(v)
+
+## The flags a chapter's choices set (its `defaults` lists).
+static func choice_flags(ch: Dictionary) -> Array:
+	var out: Array = []
+	for d in ch.get("results", {}).get("defaults", []):
+		for k in range(0, (d as Array).size() - 1):
+			if not out.has(str(d[k])):
+				out.append(str(d[k]))
+	return out
+
+const SCENE_FLAGS := ["chap_eve", "chap_spot", "chi_mend_pro", "chi_mend_rough", "chi_mend_fine", "chi_clean"]
+
+## Before chapter `ch` plays: its choice flags cleared (a replay after a background autosave mid-scene
+## can't leave both answers set), and the scene's own flags: chap_eve (an evening), chap_spot (the spot
+## key it plays at), and from the object it wants (chi_*): mended by the restorer / a rough job (a botch:
+## repair quality under a third) / a fine one (0.72+), and cleaned (dirt 15 or less).
+static func prep(npc: String, ch: Dictionary, evening := false, spot_k := "") -> void:
+	for f in choice_flags(ch):
+		GameState.flags.erase(f)
+	unprep()
+	GameState.flags["chap_eve"] = 1 if evening else 0
+	GameState.flags["chap_spot"] = spot_k
+	var it := _item_of(ch)
+	if not it.is_empty():
+		var q := float(it.get("repair_quality", 0.6))
+		GameState.flags["chi_mend_pro"] = 1 if bool(it.get("repair_pro", false)) else 0
+		GameState.flags["chi_mend_rough"] = 1 if not bool(it.get("repair_pro", false)) and (bool(it.get("repair_botched", false)) or q < 0.32) else 0
+		GameState.flags["chi_mend_fine"] = 1 if bool(it.get("repair_pro", false)) or q >= 0.72 else 0
+		GameState.flags["chi_clean"] = 1 if int(it.get("dirt", 0)) <= 15 else 0
+
+## After a chapter has played: the scene's own flags go (its choices stay).
+static func unprep() -> void:
+	for f in SCENE_FLAGS:
+		GameState.flags.erase(f)
 
 ## Books chapter `id` as told (once): its results. Returns {id, title, warm, hold, give, take, toast, tier,
 ## up} ({} if it was told already or isn't theirs).
@@ -247,8 +357,8 @@ static func complete(npc: String, id: String) -> Dictionary:
 	var out := {"id": id, "npc": npc, "title": str(ch.get("title", "")), "warm": 0, "toast": str(res.get("toast", ""))}
 	if res.has("take"):
 		var it := held_for(id)
-		if it.is_empty():
-			it = GameState._find_by_id(str(res.take))
+		if it.is_empty() and not is_held_for_chapter(id):
+			it = _item_of(ch) if not ch.get("item", {}).is_empty() else GameState._find_by_id(str(res.take))
 		if not it.is_empty():
 			GameState.remove_item(str(it.uid), "chapter:" + npc, str(ch.get("title", "")))
 			out["take"] = str(it.id)
@@ -260,6 +370,15 @@ static func complete(npc: String, id: String) -> Dictionary:
 		if not inst.is_empty():
 			if bool(g.get("keepsake", false)):
 				inst["keepsake"] = true
+				# a keepsake comes to you as they give it: clean, whole, known (nothing for the bench to do)
+				inst["dirt"] = 0
+				inst["condition"] = maxi(int(inst.get("condition", 0)), 95)
+				inst["repaired"] = true
+				inst["cleaned"] = true
+				var mv := ItemDB.market_value(inst)
+				inst["appraised"] = true
+				inst["est_low"] = maxi(1, int(round(mv * 0.9)))
+				inst["est_high"] = maxi(int(inst.est_low) + 1, int(round(mv * 1.1)))
 			if g.has("provenance"):
 				inst["provenance"] = str(g.provenance)
 			inst["from"] = npc
@@ -338,14 +457,20 @@ static func story_rows(npc: String) -> Array:
 		var row := {"n": int(c.get("n", 0)), "title": str(c.title), "state": st, "text": ""}
 		match st:
 			"ready":
-				row.text = "%s. %s" % [on_mind(npc), str(c.get("where", ""))]
+				row.text = "%s. %s" % [on_mind(npc), pick_text(c.get("where", ""))]
 			"waiting":
 				var wt: Dictionary = c.get("wait", {})
 				var why := "item" if u.has("item") else ("bench" if u.has("bench") else "after")
-				row.text = str(wt.get(why, wt.get("after", "In a few days.")))
+				var wtxt := pick_text(wt.get(why, wt.get("after", "")))
+				row.text = wtxt if wtxt != "" else "In a few days."
 			_:
 				row.title = ""
-				row.text = "(more to %s story, once we're closer)" % pron(npc)
+				if u.has("tier") or u.has("met"):
+					row.text = "(more to %s story, once we're closer)" % pron(npc)
+				elif u.has("seen"):
+					row.text = "(more to %s story, next time we sit a while)" % pron(npc)
+				else:
+					row.text = "(more to %s story, in time)" % pron(npc)
 		out.append(row)
 		break
 	return out

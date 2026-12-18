@@ -40,6 +40,10 @@ const FD := preload("res://scenes/hub/founders_day.gd")
 const RW12 := preload("res://tests/rw12_friendship_test.gd")
 const SetAside := preload("res://scenes/hub/set_aside.gd")
 const Visits := preload("res://scenes/hub/visits.gd")
+const CH := preload("res://autoload/chapters.gd")
+## rw15 round 2: how often a player takes a friend's chapter when its letter is on their cameo (in place,
+## at the till) or its "ON HIS MIND" tag is on tonight's button (the average player; the devoted always do)
+const CH_TAKE := 0.6
 
 var rng := RandomNumberGenerator.new()
 
@@ -795,6 +799,10 @@ func season(routine: String) -> Dictionary:
 	var glog := {"n": 0, "pts": 0, "value": 0, "r": {}}
 	var nv := 0
 	var ne := 0
+	# rw15 round 2: chapters taken in place / chosen in the evening, on their own dice
+	var cr := RandomNumberGenerator.new()
+	cr.seed = 1515
+	var ch_take := 1.0 if fav != "" else CH_TAKE
 	for d in range(1, 85):
 		GameState.day = d
 		GameState.minute = GameState.DAY_START
@@ -851,6 +859,13 @@ func season(routine: String) -> Dictionary:
 					FR.chat(str(npc), v)
 					if v != "venue_online" and not seen_today.has(str(npc)):
 						seen_today.append(str(npc))
+			# rw15 round 2: a chapter told in place (the letter on their cameo: Ike at the till)
+			for npc in CH.in_place_at(v):
+				if (fav == "" or str(npc) == fav) and cr.randf() < ch_take:
+					CH.complete(str(npc), str(CH.current(str(npc)).id))
+					GameState.advance_time(60)
+					if not seen_today.has(str(npc)):
+						seen_today.append(str(npc))
 		var cands: Array = []
 		for npc in FR.friends():
 			var n := str(npc)
@@ -884,9 +899,18 @@ func season(routine: String) -> Dictionary:
 		GameState.money = 100000
 		var opts: Array = FR.evening_options()
 		var want_eve := r.randf() < 0.4 if fav == "" else true
+		# rw15 round 2: a chapter tonight (the "ON HIS MIND" tag on its button) is the evening's pick, often
+		var ch_eve := ""
+		for o in opts:
+			if CH.ready_tonight(str(o.npc)) and (fav == "" or str(o.npc) == fav) and cr.randf() < ch_take:
+				ch_eve = str(o.npc)
+		if ch_eve != "":
+			want_eve = true
 		if want_eve and not opts.is_empty():
 			var ec: Array = opts.map(func(o): return [str(o.npc), "eve", ""])
 			var ep: Array = _weighted(ec, r, fav)
+			if ch_eve != "":
+				ep = [ch_eve, "eve", ""]
 			if not ep.is_empty():
 				var ev := FR.visit_preview(str(ep[0]), "", true)
 				if not ev.is_empty():

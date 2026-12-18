@@ -1,7 +1,8 @@
 extends CanvasLayer
 ## Story close-ups (P8): a full-screen "CG" for the season's key objects, drawn over the VN stage.
 ## A warm spotlight on velvet, the piece (or the crate lid) large, a title, and a handwritten card.
-##   await PieceReveal.present("vase")        # also: "sugar_bowl", "crate_lid", "creamer", "set", "sketchbook"
+##   await PieceReveal.present("vase")        # also: "sugar_bowl", "crate_lid", "creamer", "set", "sketchbook",
+##                                            # rw15: "ike_menu", "ike_photo", "ike_clock", "ike_menu_framed"
 ## From .vn scripts: `call show_piece <kind>` (GameState opens it; the VN line underneath waits for it).
 
 signal closed
@@ -23,19 +24,21 @@ const KINDS := {
 	"sketchbook": {"items": ["agnes_sketchbook"], "cap": "RUTH BELLWEATHER'S SEWING ROOM", "title": "Agnes Thorne's Sketchbook",
 		"sub": "Pencil and watercolour, 1927 to 1945. The Larkspur shapes, a girl at a basin, violets in threes.",
 		"note": "Inside the cover:\nA.T. 1927\nLast page: 1945", "note_pos": Vector2(706, 236), "note_w": 200.0},
-	# rw15: Ike's provenance chapters (data/story/rw15_chapters.vn): the object each one opens with
+	# rw15: Ike's provenance chapters (data/story/rw15_chapters.vn): the object each one opens with. The
+	# cards pin only what you can see on the object (round 2): who wrote it, and what it means, is the
+	# scene's to tell
 	"ike_menu": {"items": [], "cap": "IN A COOKBOOK FROM MILL STREET", "title": "A Christmas menu, hand-lettered",
-		"sub": "Capitals, with a ruler line under every word. His hand.",
-		"note": "On the back,\nin pencil:\nBest Christmas\nI had out there.\n— E."},
-	"ike_letter": {"items": [], "cap": "INSIDE A PEA COAT FROM MILL STREET", "title": "A letter, never posted",
-		"sub": "Square capitals. Stamped three years ago. Sealed.",
-		"note": "No postmark.\nIt never left\nhis pocket."},
-	"ike_clock": {"items": ["marguerite_clock"], "cap": "ON THE BACK STEP · FOR MR. MENDEL · NOT A DONATION", "title": "The Marguerite's Galley Clock",
-		"sub": "Wrapped in a galley apron. Stopped at four minutes to twelve.",
-		"note": "He wound this\nevery Sunday\nuntil he couldn't.\n— Nora"},
+		"sub": "Capitals, with a ruler line under every word.",
+		"note": "Stiff card,\nyellowed.\nSomething\npencilled\non the back."},
+	"ike_photo": {"items": [], "cap": "IN THE POCKET OF A PEA COAT", "title": "A galley at Christmas",
+		"sub": "A flash photograph, soft at the corners from years in a pocket.",
+		"note": "Writing on\nthe back.\nSmall."},
+	"ike_clock": {"items": ["marguerite_clock"], "cap": "IN A BOX, WRAPPED IN A GALLEY APRON", "title": "A brass ship's clock",
+		"sub": "The glass starred. Stopped at four minutes to twelve.",
+		"note": "Eight-day\nmovement.\nThe key's on\na string\ninside the case."},
 	"ike_menu_framed": {"items": ["marguerite_menu"], "cap": "FROM IKE'S APRON POCKET", "title": "The Marguerite's Christmas Menu",
 		"sub": "In a frame from the housewares bin, the glass polished till it squeaks.",
-		"note": "Somebody ought\nto look at it\nproperly. Once.\n— Ike"},
+		"note": "Frame: $1.50,\nhousewares bin.\nGlass: polished.\nCard: his."},
 	"set": {"items": ["larkspur_teapot", "larkspur_creamer", "larkspur_sugar_bowl", "larkspur_cake_stand", "larkspur_vase"],
 		"cap": "ONE TABLE · FIRST TIME IN NINETY-SIX YEARS", "title": "The Larkspur Set",
 		"sub": "Teapot, creamer, sugar bowl, cake stand, vase. Painted by Agnes Thorne.",
@@ -207,8 +210,8 @@ func _draw_fx() -> void:
 		_draw_lid(ci, Vector2(cx, 340))
 	elif kind == "ike_menu":
 		_draw_menu(ci, Vector2(cx, 300))
-	elif kind == "ike_letter":
-		_draw_letter(ci, Vector2(cx, 330))
+	elif kind == "ike_photo":
+		_draw_photo(ci, Vector2(cx, 300))
 	elif kind == "vase":
 		# crumpled newspaper and the crate rim behind the vase
 		for i in 7:
@@ -272,7 +275,7 @@ func _draw_lid(ci: CanvasItem, c: Vector2) -> void:
 	ci.draw_set_transform(Vector2.ZERO, 0, Vector2.ONE)
 
 ## rw15: the kinds that sit on a sorting table (wood), not velvet.
-const WOOD := ["crate_lid", "ike_menu", "ike_letter", "ike_clock"]
+const WOOD := ["crate_lid", "ike_menu", "ike_photo", "ike_clock"]
 
 ## rw15: the hand-lettered menu card that fell out of a cookbook (chapter 1).
 func _draw_menu(ci: CanvasItem, c: Vector2) -> void:
@@ -301,29 +304,80 @@ func _draw_menu(ci: CanvasItem, c: Vector2) -> void:
 	ci.draw_circle(h + Vector2(7, 5), 5, Color("#c46a5a"))
 	ci.draw_set_transform(Vector2.ZERO, 0, Vector2.ONE)
 
-## rw15: the envelope out of the pea coat (chapter 2): stamped, sealed, never posted.
-func _draw_letter(ci: CanvasItem, c: Vector2) -> void:
-	ci.draw_set_transform(c, -0.04, Vector2.ONE)
-	var r := Rect2(-280, -150, 560, 300)
+## rw15 round 2: the photograph out of the pea coat (chapter 2): the Marguerite's galley at Christmas, by
+## flash. Paper chains across the pipes, the railed range with its pots, the round brass clock over it, a
+## young cook holding up a ladle and a big man in a knitted cap with an arm round his neck.
+func _draw_photo(ci: CanvasItem, c: Vector2) -> void:
+	ci.draw_set_transform(c, -0.045, Vector2.ONE)
+	var r := Rect2(-250, -190, 500, 380)
 	ci.draw_rect(Rect2(r.position + Vector2(10, 14), r.size), Color(0, 0, 0, 0.4))
-	ci.draw_rect(r, Color("#ece0c4"))
-	# a fold across it and the soft wear of a pocket
-	ci.draw_line(Vector2(r.position.x, -6), Vector2(r.end.x, 4), Color(Palette.INK, 0.14), 3.0)
-	ci.draw_rect(r, Palette.INK, false, 3.0)
-	# the stamp: three years old, never franked
-	var st := Rect2(r.end.x - 108, r.position.y + 20, 78, 92)
-	ci.draw_rect(st, Color("#f6efe0"))
-	ci.draw_rect(st.grow(-7), Color("#2f6f73"))
-	ci.draw_circle(st.get_center() + Vector2(0, -6), 16, Color("#e9c86a"))
-	ci.draw_rect(Rect2(st.position.x + 14, st.end.y - 26, 50, 10), Color("#f6efe0", 0.85))
-	for i in 9:
-		ci.draw_circle(Vector2(st.position.x + 4 + i * 8.75, st.position.y), 2.6, Color("#ece0c4"))
-		ci.draw_circle(Vector2(st.position.x + 4 + i * 8.75, st.end.y), 2.6, Color("#ece0c4"))
-	var ink := Color("#22252e", 0.9)
-	var y := -30.0
-	for ln in ["ISAAC MENDEL", "C/O SECOND CHANCES", "RIVER ROAD", "LARKSPUR FALLS"]:
-		ci.draw_string(Palette.font_ui_black, Vector2(-150, y), ln, HORIZONTAL_ALIGNMENT_LEFT, -1, 28 if ln == "ISAAC MENDEL" else 24, ink)
-		y += 40.0
+	ci.draw_rect(r, Color("#f1e8d6"))
+	var p := r.grow(-18)
+	p.size.y -= 26
+	var sepia := func(v: float) -> Color: return Color(0.25 + v * 0.62, 0.19 + v * 0.55, 0.13 + v * 0.45)
+	ci.draw_rect(p, sepia.call(0.28))
+	# the flash: a bright pool in the middle
+	Palette.draw_glow(ci, p.get_center() + Vector2(0, 10), 190, Color(1.0, 0.95, 0.85, 0.28), 14)
+	# pipes across the deckhead, paper chains hung from them
+	ci.draw_line(Vector2(p.position.x, p.position.y + 26), Vector2(p.end.x, p.position.y + 22), sepia.call(0.12), 9.0)
+	for k in 12:
+		var x0 := p.position.x + 10 + k * 37.0
+		var y0 := p.position.y + 32 + (k % 2) * 3
+		ci.draw_polyline(PackedVector2Array([Vector2(x0, y0), Vector2(x0 + 9, y0 + 12), Vector2(x0 + 18, y0 + 16), Vector2(x0 + 27, y0 + 12), Vector2(x0 + 37, y0)]), sepia.call(0.82 if k % 2 == 0 else 0.6), 3.0, true)
+	# the round brass clock over the range
+	var cc := Vector2(p.get_center().x + 120, p.position.y + 92)
+	ci.draw_circle(cc, 30, sepia.call(0.8))
+	ci.draw_circle(cc, 23, sepia.call(0.95))
+	ci.draw_arc(cc, 30, 0, TAU, 28, sepia.call(0.3), 3.0, true)
+	ci.draw_line(cc, cc + Vector2(0, -16), sepia.call(0.1), 2.5)
+	ci.draw_line(cc, cc + Vector2(-2, -13).rotated(-0.12), sepia.call(0.1), 2.0)
+	# the range: a dark block with a rail round it and pots on top
+	var rg := Rect2(p.position.x + 250, p.end.y - 120, 190, 120)
+	ci.draw_rect(rg, sepia.call(0.1))
+	ci.draw_line(Vector2(rg.position.x - 4, rg.position.y + 8), Vector2(rg.end.x + 4, rg.position.y + 8), sepia.call(0.7), 4.0)
+	for k in 3:
+		var pc := Vector2(rg.position.x + 32 + k * 62, rg.position.y - 14)
+		ci.draw_rect(Rect2(pc - Vector2(22, 12), Vector2(44, 26)), sepia.call(0.5 + k * 0.08))
+		ci.draw_line(pc + Vector2(-26, -12), pc + Vector2(26, -12), sepia.call(0.75), 3.0)
+	# the big man in the knitted cap (behind, laughing) and the young cook with the ladle up
+	var bm := Vector2(p.position.x + 150, p.end.y - 60)
+	ci.draw_colored_polygon(PackedVector2Array([bm + Vector2(-62, 60), bm + Vector2(-52, -40), bm + Vector2(48, -40), bm + Vector2(60, 60)]), sepia.call(0.22))
+	ci.draw_circle(bm + Vector2(0, -78), 34, sepia.call(0.7))
+	# a knitted cap: a round crown and a turned-up band
+	var crown := PackedVector2Array()
+	for k in 13:
+		crown.append(bm + Vector2(0, -104) + Vector2(cos(PI + k * PI / 12.0), sin(PI + k * PI / 12.0)) * 34.0)
+	ci.draw_colored_polygon(crown, sepia.call(0.16))
+	ci.draw_rect(Rect2(bm + Vector2(-37, -106), Vector2(74, 14)), sepia.call(0.26))
+	for k in 6:
+		ci.draw_line(bm + Vector2(-30 + k * 12, -106), bm + Vector2(-30 + k * 12, -93), sepia.call(0.18), 2.0)
+	ci.draw_circle(bm + Vector2(0, -140), 8, sepia.call(0.3))
+	ci.draw_arc(bm + Vector2(-12, -80), 6, PI * 0.1, PI * 0.9, 6, sepia.call(0.15), 2.0)
+	ci.draw_arc(bm + Vector2(12, -80), 6, PI * 0.1, PI * 0.9, 6, sepia.call(0.15), 2.0)
+	ci.draw_arc(bm + Vector2(0, -64), 13, 0.1, PI - 0.1, 10, sepia.call(0.15), 2.5)
+	var ck := Vector2(p.position.x + 214, p.end.y - 44)
+	ci.draw_colored_polygon(PackedVector2Array([ck + Vector2(-42, 44), ck + Vector2(-36, -44), ck + Vector2(36, -44), ck + Vector2(42, 44)]), sepia.call(0.92))
+	ci.draw_line(ck + Vector2(-30, -44), ck + Vector2(-40, -80), sepia.call(0.92), 6.0)
+	ci.draw_circle(ck + Vector2(0, -70), 26, sepia.call(0.74))
+	# his hair, his grin, the apron's tie at the neck
+	ci.draw_arc(ck + Vector2(0, -72), 26, PI * 1.05, PI * 1.95, 12, sepia.call(0.2), 8.0)
+	ci.draw_circle(ck + Vector2(-9, -74), 2.6, sepia.call(0.12))
+	ci.draw_circle(ck + Vector2(9, -74), 2.6, sepia.call(0.12))
+	ci.draw_colored_polygon(PackedVector2Array([ck + Vector2(-11, -62), ck + Vector2(11, -62), ck + Vector2(6, -54), ck + Vector2(-6, -54)]), sepia.call(0.15))
+	ci.draw_line(ck + Vector2(-24, -40), ck + Vector2(0, -28), sepia.call(0.6), 2.0)
+	ci.draw_line(ck + Vector2(24, -40), ck + Vector2(0, -28), sepia.call(0.6), 2.0)
+	# the big man's arm round the cook's neck
+	ci.draw_line(bm + Vector2(30, -36), ck + Vector2(10, -46), sepia.call(0.24), 13.0)
+	# the ladle, held up like a trophy
+	var lh := ck + Vector2(46, -40)
+	ci.draw_line(lh, lh + Vector2(26, -90), sepia.call(0.85), 5.0)
+	ci.draw_circle(lh + Vector2(30, -100), 14, sepia.call(0.88))
+	ci.draw_line(ck + Vector2(34, -30), lh + Vector2(4, -4), sepia.call(0.92), 9.0)
+	# the white border's soft corners and the print's wear
+	ci.draw_rect(r, Palette.INK, false, 2.0)
+	for q in [r.position, Vector2(r.end.x, r.position.y), r.end, Vector2(r.position.x, r.end.y)]:
+		ci.draw_circle(q, 10, Color("#d9ccb0"))
+	ci.draw_line(Vector2(p.position.x + 40, p.position.y), Vector2(p.position.x + 70, p.end.y), Color(1, 1, 1, 0.12), 2.0)
 	ci.draw_set_transform(Vector2.ZERO, 0, Vector2.ONE)
 
 ## rw15: a starred crack across the clock's glass (chapter 3: it comes to Ike stopped).

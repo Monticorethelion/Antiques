@@ -5,6 +5,7 @@ extends Control
 signal picked(uid: String)
 
 const WS := preload("res://scenes/workshop/ws_common.gd")
+const CHP := preload("res://autoload/chapters.gd")
 const CELL := Vector2(112, 104)
 const GAP := 10.0
 
@@ -224,6 +225,13 @@ func _draw_over() -> void:
 			PIcons.draw(_over, "clock", c, 20, Palette.PAPER)
 		elif GameState.booth.has(str(it.uid)):
 			_badge(Rect2(cr.position.x + 4, cr.position.y + 4, 48, 18), "BOOTH", Palette.TEAL)
+		elif GameState.is_chapter_held(it):
+			# rw15 round 2: a friend's object, held for their chapter ("FOR IKE")
+			var hn := Palette.cast_name(CHP.npc_of(str(it.get("ch_hold", "")))).to_upper()
+			var bw := Palette.font_ui_black.get_string_size("FOR " + hn, HORIZONTAL_ALIGNMENT_LEFT, -1, 11).x + 14.0
+			_badge(Rect2(cr.position.x + 4, cr.position.y + 4, bw, 18), "FOR " + hn, Color("#a8443a"))
+		elif GameState.is_keepsake(it):
+			_badge(Rect2(cr.position.x + 4, cr.position.y + 4, 74, 18), "KEEPSAKE", Palette.PLUM)
 	var lr := Rect2(0, 6, _list_x0(), size.y - 6)
 	_over.draw_rect(lr, Color("#4a2f1e"))
 	_over.draw_line(Vector2(lr.end.x, 6), Vector2(lr.end.x, size.y), Color(0, 0, 0, 0.5), 3)
