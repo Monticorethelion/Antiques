@@ -14,6 +14,8 @@ const BidView := preload("res://scenes/venues/auction/bid_view.gd")
 const UncoverView := preload("res://scenes/venues/auction/uncover_view.gd")
 const HaulSummary := preload("res://scenes/venues/auction/haul_summary.gd")
 const FR := preload("res://autoload/friendship.gd")
+const FV := preload("res://autoload/favours.gd")
+const FavourUI := preload("res://scenes/hub/favour_ui.gd")
 ## rw13: an hour on the tailgate with Gus (here, or Thursday at the Nest): at his next sale he holds each
 ## door up this much longer.
 const GUS_TIP_SECS := 2.0
@@ -107,6 +109,8 @@ func _intro() -> void:
 			VN.show_char("vivian", "neutral", "left")
 			var lines := ["Back again? How brave.", "I'd wish you luck, but I'd rather you didn't have any.", "Do try to keep up today."]
 			await VN.say("vivian", lines[GameState.day % lines.size()], "smile")
+	# rw17: Gus's favour: a word before the sale (which unit's doorway sells it short, or that none does)
+	await FavourUI.gus_tip(units)
 	# rw8: Gus passes on word from collectors and the Panama hat; once a week, Vivian's table (opt-in)
 	await GameState.lark().chains().venue_offers("auction", self)
 	await VN.finish()
@@ -445,6 +449,13 @@ func _tip() -> String:
 	]
 	if GameState.has_perk("auction_nerve"):
 		tips.append("Nerves of steel now. I can read 'em like a menu.")
+	# rw17: what Gus said before the sale, pencilled
+	var e: Dictionary = FV.ent("gus") if FV.level("gus") > 0 else {}
+	if int(e.get("tip_day", -1)) == GameState.day:
+		var tp: Dictionary = e.get("tip", {})
+		if int(tp.get("i", -1)) < 0:
+			return "Gus says nothing's hiding today. Bid on the doorway, not a dollar past it."
+		return "Gus's nod: Unit %s.%s Still: decide your number first." % [str(tp.get("label", "")), (" Some good %s at the back." % str(tp.get("what", ""))) if str(tp.get("what", "")) != "" else ""]
 	return str(tips[(GameState.day + cur) % tips.size()])
 
 func _sheet_row(i: int) -> Control:
@@ -471,6 +482,11 @@ func _sheet_row(i: int) -> Control:
 		row.draw_rect(Rect2(d.position.x - 4, d.position.y - 6, d.size.x + 8, 8), Color("#c9c2b4"))
 		row.draw_rect(Rect2(d.position.x - 4, d.position.y - 6, d.size.x + 8, 8), Palette.INK, false, 2.0)
 		row.draw_string(Palette.font_title_bold, Vector2(96, 38), "Unit %s" % u.label, HORIZONTAL_ALIGNMENT_LEFT, -1, 26, Palette.INK)
+		# rw17: Gus's nod (his favour's tip): a plum tag by the unit he meant
+		if FV.gus_nod() == i:
+			var ux := 96.0 + Palette.font_title_bold.get_string_size("Unit %s" % u.label, HORIZONTAL_ALIGNMENT_LEFT, -1, 26).x + 14.0
+			Palette.draw_round_rect(row, Rect2(ux, 14, 120, 28), 14, Color(Palette.PLUM, 0.9), Palette.INK, 1.5)
+			row.draw_string(Palette.font_ui_black, Vector2(ux + 12, 34), "GUS'S NOD", HORIZONTAL_ALIGNMENT_LEFT, -1, 15, Palette.PAPER_LIGHT)
 		var sub := "%s  ·  rent unpaid since %s" % [u.size_label, u.paid_month]
 		if str(res.status) == "lost":
 			sub = str(res.note)

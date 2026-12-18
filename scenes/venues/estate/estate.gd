@@ -82,6 +82,8 @@ func _ready() -> void:
 	fam = EData.family_for_day(GameState.day)
 	VenueGate.note_trip("estate")
 	stock = EData.stock(GameState.day, fam)
+	# rw17: what Marisol held for you on preview day isn't out on the floor
+	load("res://autoload/favours.gd").estate_filter(stock, GameState.day)
 	start_abs = GameState.abs_minute()
 	# closed (no sale today / night / already done) or the story's Reyes sale takes over
 	if await VenueGate.gate(self, "estate"):

@@ -75,14 +75,20 @@ static func state() -> Dictionary:
 static func is_on() -> bool:
 	return bool(state().get("on", false))
 
-## Dot's commission rate (a favour later can lower it).
+## Dot's commission rate (rw17: her favour lowers it, base_rate).
 ## rw10: from Destination, Mall Standing has Dot hire help (Pearl): her cut comes down a little.
 ## rw13: the day you sit with her an hour at the till, she waives it ("you kept me company").
 static func rate() -> float:
 	if load("res://autoload/friendship.gd").perk_today("dot"):
 		return 0.0
+	return clampf(base_rate() - float(load("res://autoload/mall_standing.gd").dot_rate_off()), 0.05, 0.5)
+
+## Her rate before Pearl's help: the usual 15% (or a dev / old save's state.rate), or, rw17, her favour's
+## friend's rate (12% / 10% / 8% at Friend / Close / Kindred, once she's offered it; back to the usual
+## while things are sore between you), whichever is lower.
+static func base_rate() -> float:
 	var base := clampf(float(state().get("rate", COMMISSION)), 0.0, 0.5)
-	return clampf(base - float(load("res://autoload/mall_standing.gd").dot_rate_off()), 0.05, 0.5)
+	return minf(base, float(load("res://autoload/favours.gd").dot_rate()))
 
 ## Dot's cut of a sale: the rate, rounded down to the dollar (a $5 sale costs you nothing).
 static func cut_of(price: int) -> int:

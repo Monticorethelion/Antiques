@@ -41,6 +41,8 @@ const Visits := preload("res://scenes/hub/visits.gd")
 const GF := preload("res://autoload/gifts.gd")
 const SetAside := preload("res://scenes/hub/set_aside.gd")
 const CH := preload("res://autoload/chapters.gd")
+const FV := preload("res://autoload/favours.gd")
+const FavourUI := preload("res://scenes/hub/favour_ui.gd")
 ## Scenes where nobody chats (menus and the notebook).
 const QUIET := ["title", "hub", "notebook", "office", "workshop"]
 const ARRIVE_DELAY := 0.9
@@ -79,6 +81,10 @@ var visits: Array = []
 var _enter_tried := false
 ## rw14: gifts handed over from the slip (tests, shots)
 var given: Array = []
+## rw17: this arrival's waiting favour (Ike's held piece, June's find) has been looked for; favours offered
+## from the slip (tests, shots)
+var _fav_tried := false
+var favours: Array = []
 
 func _ready() -> void:
 	layer = 45   # above the scenes, under the VN (50), modals (70) and toasts (85)
@@ -92,6 +98,7 @@ func _ready() -> void:
 func _on_scene(key: String) -> void:
 	_key = key
 	_enter_tried = false
+	_fav_tried = false
 	_since = 0.0
 	_calm = 0.0
 	_clear_prompts()
@@ -137,6 +144,13 @@ func _tick_prompts(dt: float, calm: bool) -> void:
 			if is_instance_valid(p):
 				p.visible = false
 		return
+	# rw17: something a favour left waiting for you here (Ike's piece at the till, June's find) comes
+	# first, once per arrival
+	if not _fav_tried:
+		_fav_tried = true
+		if FavourUI.arrival_due(_key):
+			_fav_arrive()
+			return
 	# rw15 round 2: a chapter that starts as you arrive (CH "enter") plays first, once per arrival
 	if not _enter_tried:
 		_enter_tried = true
@@ -158,6 +172,10 @@ func _tick_prompts(dt: float, calm: bool) -> void:
 				want.append(npc)
 		# rw15 round 2: and while their chapter can be told right here (in place)
 		for npc in CH.in_place_at(_key):
+			if not want.has(npc):
+				want.append(npc)
+		# rw17: and while they've a favour to offer you
+		for npc in FV.offer_at(_key):
 			if not want.has(npc):
 				want.append(npc)
 		for npc in _prompts.keys():
@@ -196,7 +214,12 @@ func _mode(npc: String) -> String:
 		return "chat" + st
 	if FR.can_visit(npc, _key):
 		return "sit" + st
-	return "story+story" if here_ch else "gift"
+	if here_ch:
+		return "story+story"
+	# rw17: a favour to offer (after today's chat, nothing else to do with them here)
+	if FV.offer_at(_key).has(npc) and not GF.can_give(npc, _key):
+		return "fav"
+	return "gift"
 
 func _clear_prompts() -> void:
 	for p in _prompts.values():
@@ -217,7 +240,7 @@ func _make_prompt(npc: String) -> Control:
 	var story := mode_full.ends_with("+story")
 	var mode := mode_full.trim_suffix("+story")
 	b.set_meta("mode", mode_full)
-	b.tooltip_text = {"chat": "Chat with ", "sit": "Sit with ", "gift": "A gift for ", "story": "On the mind of "}.get(mode, "") + FR.name_of(npc)
+	b.tooltip_text = {"chat": "Chat with ", "sit": "Sit with ", "gift": "A gift for ", "story": "On the mind of ", "fav": "A favour from "}.get(mode, "") + FR.name_of(npc)
 	b.draw.connect(func():
 		var c := PROMPT_SIZE * 0.5
 		PA.draw_cameo(b, c, 29, 31, npc, "smile", false, Color("#e9dcc4"), 1.2)
@@ -253,7 +276,7 @@ func _make_prompt(npc: String) -> Control:
 	var nm := FR.name_of(npc)
 	tag.draw.connect(func():
 		Palette.draw_paper(tag, Rect2(Vector2.ZERO, tag.size), 7 + npc.length(), Palette.PAPER, {"amp": 1.5, "shadow": 1.0})
-		var cap: String = {"chat": "CHAT WITH", "sit": "SIT WITH · 1 H", "gift": "A GIFT FOR"}.get(mode, "")
+		var cap: String = {"chat": "CHAT WITH", "sit": "SIT WITH · 1 H", "gift": "A GIFT FOR", "fav": "A FAVOUR FROM"}.get(mode, "")
 		var red := story and mode != "chat"
 		if red:
 			# (round 2: short enough to sit inside the tag: "ON HIS MIND")
@@ -301,6 +324,9 @@ func open_chat(npc: String) -> Dictionary:
 			# rw14: you've brought something: their hello and the gift button
 			c = {"npc": npc, "name": FR.name_of(npc), "kind": "gift", "points": 0, "tier": FR.tier(npc),
 				"text": FR._text(npc, str(GF.gift_def(npc).get("hello", "Hello again.")))}
+		elif FV.offer_at(_key).has(npc):
+			# rw17: today's chat is done, but they've a favour to offer
+			c = {"npc": npc, "name": FR.name_of(npc), "kind": "favour", "points": 0, "tier": FR.tier(npc), "text": FavourUI.offer_line(npc)}
 		else:
 			return {}
 	PSfx.play("page", 1.1, -6.0)
@@ -316,6 +342,15 @@ func open_chat(npc: String) -> Dictionary:
 		var w := int(ipc.get("results", {}).get("warm", 0))
 		s.visit_txt = "%s · %s" % [CH.on_mind(npc), "1 h" if CH.mins(ipc) == 60 else "%d min" % CH.mins(ipc)]
 		s.visit_note = "a chapter of %s story" % CH.pron(npc) + (" · +%d warmth" % w if w > 0 else "")
+	# rw17: a favour to offer: the visit plays it at its end (said on the note); with no visit or chapter
+	# here, the slip's button is theirs: "Dot has a favour to offer"
+	var fav := FV.offer_at(_key).has(npc)
+	if fav:
+		if s.visit_txt == "":
+			s.visit_txt = "%s has a favour to offer" % FR.name_of(npc)
+			s.visit_note = "a few minutes · %s" % FV.fav_name(npc).to_lower()
+		elif FR.can_visit(npc, _key) and not CH.ready_here(npc, _key):
+			s.visit_note += " · and a favour to offer"
 	if can_gift:
 		var gi := GF.waiting_for(npc)
 		s.gift_txt = "Give it to %s" % FR.name_of(npc)
@@ -338,7 +373,7 @@ func open_chat(npc: String) -> Dictionary:
 	return c
 
 func _tick_slip(dt: float, calm: bool) -> void:
-	if _slip == null or _slip_c.is_empty() or bool(_slip_c.get("_booked", false)) or str(_slip_c.get("kind", "")) in ["offer", "gift"]:
+	if _slip == null or _slip_c.is_empty() or bool(_slip_c.get("_booked", false)) or str(_slip_c.get("kind", "")) in ["offer", "gift", "favour"]:
 		return
 	if not calm:
 		return
@@ -363,8 +398,40 @@ func _on_slip_closed(s: Control) -> void:
 func _on_visit(npc: String) -> void:
 	if FR.can_visit(npc, _key):
 		await sit_with(npc)
-	else:
+	elif not CH.in_place(npc, _key).is_empty():
 		await tell_here(npc)
+	elif FV.offer_at(_key).has(npc):
+		await hear_favour(npc)
+
+## rw17: npc offers their favour here (the slip's "Dot has a favour to offer"; shot scripts call it too):
+## the chat on the slip counts as read, the scene plays, a few minutes pass. Returns the level offered.
+func hear_favour(npc: String) -> int:
+	if visiting or not FV.offer_at(_key).has(npc):
+		return 0
+	if not _slip_c.is_empty() and not str(_slip_c.get("kind", "")) in ["offer", "favour"] and not bool(_slip_c.get("_booked", false)):
+		var r := FR.commit_chat(_slip_c)
+		_slip_c["_booked"] = true
+		if not r.is_empty():
+			shown.append(r)
+	if _slip and is_instance_valid(_slip):
+		_slip.dismiss()
+	visiting = true
+	_clear_prompts()
+	var lv: int = await FavourUI.tell(npc, _key)
+	if lv > 0:
+		GameState.advance_time(10)
+		favours.append({"npc": npc, "lvl": lv})
+	visiting = false
+	_calm = 0.0
+	return lv
+
+## rw17: what a favour left waiting for you here (Ike's piece at the till, June's find), as you arrive.
+func _fav_arrive() -> void:
+	visiting = true
+	_clear_prompts()
+	await FavourUI.arrive(_key)
+	visiting = false
+	_calm = 0.0
 
 ## rw15 round 2: plays npc's chapter in place here (the slip's "Something's on Ike's mind" where there's no
 ## time to sit; shot scripts call it too). Returns the result ({} if none was ready).
@@ -436,6 +503,20 @@ func give_gift(npc: String) -> Dictionary:
 ## True while a chat slip is open (tests, shots).
 func slip_open() -> bool:
 	return _slip != null
+
+## rw17: true when a screen point lands on something of ours that takes taps (the slip's buttons, its
+## cameo, a waiting cameo): scenes that read raw input (the booth's shelves) leave that tap to us.
+func covers(p: Vector2) -> bool:
+	if not enabled:
+		return false
+	if _slip and is_instance_valid(_slip):
+		for c in [_slip._btn, _slip._gbtn, _slip._cam]:
+			if c and is_instance_valid(c) and c.is_visible_in_tree() and c.get_global_rect().has_point(p):
+				return true
+	for pr in _prompts.values():
+		if is_instance_valid(pr) and pr.is_visible_in_tree() and pr.get_global_rect().has_point(p):
+			return true
+	return false
 
 # ============================================================================================
 # tier-ups

@@ -22,6 +22,8 @@ extends RefCounted
 ##     Round 2: a chapter is the whole visit (no gift asked, no past gift remembered after it: the story
 ##     has the last word), one toast says both; play_here plays a chapter in place (CH "chat" / "enter":
 ##     from the chat slip at the till, or on arriving), its own warmth and `mins` of the clock.
+##   * Rework step 17: a friend who's come to a favour (autoload/favours.gd) offers it at the end of a day or
+##     evening visit (not after a chapter: that's the whole visit), scenes/hub/favour_ui.gd tell().
 ##   const Visits := preload("res://scenes/hub/visits.gd")
 
 const FR := preload("res://autoload/friendship.gd")
@@ -103,6 +105,8 @@ static func play_day(npc: String, scene_key: String) -> Dictionary:
 		await _remember(npc)
 		# rw14: you brought something along (asked first)
 		g = await SetAside.present(npc, true)
+		# rw17: a favour they've come to offer (the friendship's reached it): at the end of the hour
+		r["favour"] = await _favour(npc, scene_key, "")
 	GameState.advance_time(FR.VISIT_MINS)
 	var nm := FR.name_of(npc)
 	var msg := "An hour with %s. %s" % [nm, "You're a little closer." if int(r.get("points", 0)) > 0 else "Good company."]
@@ -177,6 +181,7 @@ static func play_evening(npc: String) -> Dictionary:
 	if str(v.get("chapter", "")) == "":
 		await _remember(npc)
 		r["gift"] = await SetAside.present(npc, true)
+		r["favour"] = await _favour(npc, "", str(v.get("bg", "")))
 	chapter_toast(r)
 	r.merge(v)
 	return r
@@ -191,6 +196,14 @@ static func chapter_toast(r: Dictionary, lead := "") -> bool:
 	Toast.clear_key("visit", true)
 	Toast.show_toast((lead + " " if lead != "" else "") + str(c.toast), "story", "star", 5.5, "chapter")
 	return true
+
+## rw17: their favour, if they've one to offer now (scenes/hub/favour_ui.gd: the scene, then a toast). Not on
+## a big story day; a chapter is the whole visit, so the favour waits for the next one. Returns the level.
+static func _favour(npc: String, scene_key: String, bg: String) -> int:
+	var FV = load("res://autoload/favours.gd")
+	if int(FV.pending(npc)) <= 0 or not FV.story_quiet():
+		return 0
+	return await load("res://scenes/hub/favour_ui.gd").tell(npc, scene_key, bg)
 
 ## rw14: a past gift, where it lives now (once per gift, the oldest first).
 static func _remember(npc: String) -> void:

@@ -1,0 +1,189 @@
+# Rework step 17: favours by friendship tier. A friend offers their favour the first time you're with
+# them after the friendship reaches it: labels <npc>_f1 (Friend), _f2 (Close friend), _f3 (Kindred
+# spirit), played by scenes/hub/favour_ui.gd (the chat slip's "has a favour to offer", or the end of a
+# visit). The background is set by the caller (where you are). Nothing here moves rel or warmth: the
+# favour is the friendship's return, not its fuel. Facts stay with their tier and the story: no arc
+# details (hen, Biscuit, Clement, Emil, the buttons, the Clipboards, Sorrel) are needed to follow these.
+
+# =====================================================================================================
+# DOT · a friend's rate (12% / 10% / 8%)
+# =====================================================================================================
+label dot_f1
+show dot neutral center
+dot: I've been doing sums. Don't look like that. Sums are my love language.
+dot: Fifteen percent is what I charge dealers I'd only recognise in a line-up. Strangers, mostly.
+dot[thinking]: You're not a stranger. You're the one who brings me a coffee without asking how I take it, and gets it right.
+dot[smile]: Twelve. On anything I sell while you're out. A friend's rate.
+"She writes it in the ledger margin, in pen, and underlines it twice so nobody can argue with it later. Least of all her."
+dot: Don't thank me. Thanking me makes it charity. It's business with a nicer face on.
+end
+
+label dot_f2
+show dot thinking center
+dot: Ten.
+"She says it without looking up from the till roll, as if you'd been in the middle of a conversation for an hour."
+dot: My cut. Ten from now on. I sold three of your pieces Tuesday and two of the buyers asked for you by name. That's worth something to the building.
+dot[smile]: And I like the building better with you in it. There. I said a soft thing. Mark the date.
+end
+
+label dot_f3
+show dot smile center
+dot: Ros paid eight. Thirty years, eight percent. Everybody else paid fifteen and grumbled.
+dot[thinking]: People used to ask me why. I'd say, "She's family." They'd say, "You're not related." I'd say, "That's the only kind worth having. The kind you choose."
+"She takes a fresh pencil from the cup, licks the end the way nobody has since 1960, and writes an 8 next to your booth number."
+dot: Eight. The family rate. Don't spread it around. The rest of the aisle will want it, and they're not getting it.
+end
+
+# =====================================================================================================
+# BENNY · cross-listing on his Swapline page (1 / 2 / 3 pieces, no fee)
+# =====================================================================================================
+label benny_f1
+show benny smile center
+benny: Okay. Okay okay okay. Hear me out. My page has, like, four thousand followers.
+benny[laugh]: Four thousand two hundred and eleven. Not that I check. I check.
+benny: They love a story. Your booth's full of stories. So: pick a piece off your shelf and I'll put it up on my page too. Your tag. My photos.
+benny[thinking]: No fee. If somebody wants it, I meet them at the Nest, they pay at your tag, done. It stays on your shelf till then, so you don't lose a thing.
+benny[smile]: Think of it as me borrowing your good taste. One at a time, so my page doesn't turn into your page. My followers are loyal, but they're also nosy.
+end
+
+label benny_f2
+show benny laugh center
+benny: Dude. Your last piece? Forty-six likes in an hour. Somebody commented a heart-eyes emoji on a butter dish.
+benny[smile]: My followers ask about your booth now. "Is that the Nest dealer?" Like you're a brand. You're a brand.
+benny: So. Two at a time on my page. Pick 'em off your shelf, same as before. Your tag, my photos, no fee.
+end
+
+label benny_f3
+show benny smile center
+"Benny turns his phone round. His page has a little banner across the top now: your booth number, in his handwriting font."
+benny: I didn't ask. Sorry. I should've asked. It looked right.
+benny[thinking]: When my followers see it's yours, they don't haggle. They just buy. They trust you because I trust you. That's the whole internet, honestly. It's just people vouching for people.
+benny[laugh]: Three at a time. And they're quick now, so tag it right, because it'll go.
+end
+
+# =====================================================================================================
+# IKE · donation calls (Wednesdays; held at the till; then Saturdays too, dropped round)
+# =====================================================================================================
+label ike_f1
+show ike neutral center
+ike: Stuff comes in the back door all week. Most of it's what you'd think. Some of it isn't.
+ike: The good ones, I used to put out on rack day and watch some picker from Ashby walk off with it for two bucks.
+ike[thinking]: Doesn't sit right. Not when I know somebody who'd look at it properly.
+ike: So. Wednesdays, if something good's come in, I'll ring. Morning. I'll keep it behind the counter till closing the next day. Sticker price, same as anybody.
+ike[smile]: Don't tell Linda. She thinks I play favourites. I do. That's not the point.
+end
+
+label ike_f2
+show ike smile center
+ike: Been watching what you pick up. What you put back. What you hold up to the light.
+ike: Figure I know your eye a bit now. So when I ring, it'll be something you'd want. Not just something good.
+ike[thinking]: And I'll hold it three days. You've got a lot on. I've noticed.
+"He goes back to his pricing gun. The conversation, as far as Ike's concerned, has been had."
+end
+
+label ike_f3
+show ike neutral center
+ike: Saturdays I'll ring too. Weekend donations are the good ones. People clear out on a Friday night and feel lighter by Saturday.
+ike[smile]: And you don't need to come out for it. I go past the Nest on my way home. I'll drop it in your stockroom. Dot's got a key I'm not supposed to know about.
+ike: Say yes on the phone and it's in your stockroom by supper. Sticker price, out of your till. I know where you live. Booth fourteen.
+end
+
+# =====================================================================================================
+# JUNE · the finder (a request: 7 days; anything in your notebook, 5 days; two at a time, 3 days)
+# =====================================================================================================
+label june_f1
+show june neutral center
+june: I'm going to offer you something I offer perhaps two people a decade. Sit up straight.
+june[thinking]: When you've started a set and can't find the rest, or one of your regulars wants a particular thing and you haven't got it: tell me. I'll find it.
+june: Within the week. It'll be here, ticketed, certified, at my price. My price is fair. I'll hear no argument on that.
+june[smile]: I know every dealer from here to the coast and which of them owes me money. Most of them. It's very useful.
+june[neutral]: Not Larkspur. I don't hunt Larkspur for anyone. That's not a judgement. It's a policy.
+end
+
+label june_f2
+show june smile center
+june: Your notebook. The little one you think I don't see you scribbling in.
+june: Anything you've written in it, you may ask me for now. Five days. I've got quicker, or my contacts have got more frightened of me. Either way.
+june[thinking]: I've watched what you write down. You write down the right things. Rosalind wrote down everything, including the weather. You're more selective. I approve.
+end
+
+label june_f3
+show june smile center
+june: Two at a time. Three days each.
+june[laugh]: Don't look so astonished. I've been doing this since before your parents met. I simply decided I'd like to do it for you.
+june[neutral]: A finder is only as good as the person she finds things for. You put things where they'll be looked at. That's all I've ever wanted for any of it.
+end
+
+# =====================================================================================================
+# MARISOL · preview day (the day before a sale: 1 / 2 / 3 pieces held; Kindred at her floor)
+# =====================================================================================================
+label marisol_f1
+show marisol smile center
+marisol: Okay, hon. Here's my idea. The day before a sale, I'm at the house, tagging. Nobody else gets in.
+marisol: You come by. An hour. I'll walk you round, show you what's there, tell you whose it was. Pick one thing and I'll hold it for you at the tag. It goes in your van that night.
+marisol[thinking]: It's not cheating. The families want things to go to people who'll care. You care. I've watched you read every provenance card like it's a letter.
+marisol[laugh]: And you can carry a box down the stairs while you're there. I'm not running a charity.
+end
+
+label marisol_f2
+show marisol smile center
+marisol: Preview day: pick two now. Don't argue, I've already told the family about you.
+marisol[thinking]: Mrs. Okonkwo, last month? She asked me after who bought her husband's tackle box. I said, "My friend. The one from the Nest." She cried. Good crying.
+marisol: That's what you're buying, hon. Not the box. The good crying.
+end
+
+label marisol_f3
+show marisol laugh center
+marisol: Three, on preview day. And you pay what I'd come down to at the end of a long Saturday. No haggling. We skip the dance.
+marisol[smile]: We've done the dance a lot. We're good at it. I'd rather spend the time on the porch.
+marisol: Mi casa, tu casa. Literally. I'll be in everybody's casa, and you'll be right behind me with the van.
+end
+
+# =====================================================================================================
+# GUS · a word before the sale (once a week / every sale / what it is)
+# =====================================================================================================
+label gus_f1
+show gus thinking center
+gus: Now. I don't open 'em. Never have. You know that.
+gus: But I read the file. Every unit's got a file. Who rented it, how long, how they paid, what they said on the phone when I called about the arrears.
+gus[smile]: Fella pays eleven years on a unit full of nothing? Nobody does that. You learn to read a file like you read a face.
+gus: So once a week, before the first door goes up, I'll lean on the rope next to you and say a word. Which unit's selling itself short. Or that none is. That's worth knowing too.
+gus[laugh]: And if anybody asks, I was talking about the weather.
+end
+
+label gus_f2
+show gus smile center
+gus: Every sale now. You've earned it. You bid honest and you lose graceful, and that's rarer than a Tiffany lamp in a ten-by-ten.
+gus[thinking]: The weather's been very interesting lately, hasn't it? I'll be telling you about it Wednesdays and Saturdays both.
+end
+
+label gus_f3
+show gus laugh center
+gus: All right, partner. Kindred spirits get the whole forecast.
+gus[smile]: I'll tell you which unit, and I'll tell you what kind of thing's waiting in the back of it. Not the price. The price is your job. A man has to keep some mystery.
+gus[thinking]: Thirty-one years with a clipboard. Never told anybody what's in the files. Feels good, telling you. Like setting something down.
+end
+
+# =====================================================================================================
+# VIVIAN · a second opinion (1 / 3 / 6 a week, from a photo; never Larkspur)
+# =====================================================================================================
+label vivian_f1
+show vivian neutral center
+vivian: I'm going to say something generous and I'd like you not to make a face.
+vivian[thinking]: When you're not sure about a piece, send me a photograph. One a week. I'll tell you what it is and what it's worth, within a reasonable margin. And whether it's a copy.
+vivian: I'm right about copies. It's tedious how often I'm right about copies.
+vivian[smile]: Not Larkspur. I'd hardly be impartial, darling, and I'd hate for either of us to wonder.
+end
+
+label vivian_f2
+show vivian smile center
+vivian: Three a week. You've stopped sending me things you already know the answer to, which tells me you were testing me before.
+vivian[laugh]: I was testing you too. You passed. Most people send me their aunt's Hummels and ask if they can retire.
+end
+
+label vivian_f3
+show vivian smile center
+vivian: Six a week. And I'll look properly, the way I look at my own.
+vivian[thinking]: Do you know how many people's eye I trust? I could count them on one hand and have fingers left for a ring.
+vivian: You're on that hand. Send the photographs. I'll be honest with you, which, as you've noticed, is the only way I know how to be pleasant.
+end

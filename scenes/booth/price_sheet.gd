@@ -19,6 +19,10 @@ var _auto := false
 var _tag: PriceTag
 var _profit: Label
 var _ratio: Label
+## rw17: the favour buttons (Benny's page, Vivian's second opinion) and the "what you know" text
+var _know: RichTextLabel
+var _benny_b: BrassButton
+var _viv_b: BrassButton
 
 func _init() -> void:
 	super()
@@ -92,6 +96,7 @@ func _build() -> void:
 		t += "\n" + tr_t
 	know.text = t
 	col.add_child(know)
+	_know = know
 	# notebook hint (handwritten slip)
 	var hint: Dictionary = BL.seen_hint(str(inst.id))
 	var slip := Control.new()
@@ -205,7 +210,66 @@ func _build() -> void:
 	ok.icon_name = "check"
 	ok.pressed.connect(func(): close(_res("done")))
 	arow.add_child(ok)
+	_favour_row()
 	_set_price(price, _auto)
+
+## rw17: what friends do for you with this piece: Benny's page (a piece on your shelf; 1-3 at a time, at
+## your tag, no fee) and Vivian's second opinion (a few a week). Only once they've offered it.
+func _favour_row() -> void:
+	var FV = load("res://autoload/favours.gd")
+	var benny: bool = int(FV.level("benny")) > 0 and on_display and not GameState.is_set_aside(inst)
+	var viv: bool = int(FV.level("vivian")) > 0 and not FV.LK_is(inst) and str(inst.get("appraised_by", "")) != "vivian"
+	if not benny and not viv:
+		return
+	var frow := HBoxContainer.new()
+	frow.add_theme_constant_override("separation", 14)
+	frow.alignment = BoxContainer.ALIGNMENT_CENTER
+	body.add_child(frow)
+	if benny:
+		_benny_b = BrassButton.make("", "rose", 330, 64)
+		_benny_b.icon_name = "tag"
+		_benny_b.font_size = 18
+		_benny_b.pressed.connect(_on_benny)
+		frow.add_child(_benny_b)
+	if viv:
+		_viv_b = BrassButton.make("", "plum", 330, 64)
+		_viv_b.icon_name = "eye"
+		_viv_b.font_size = 18
+		_viv_b.pressed.connect(_on_viv)
+		frow.add_child(_viv_b)
+	_favour_labels()
+
+func _favour_labels() -> void:
+	var FV = load("res://autoload/favours.gd")
+	if _benny_b:
+		var on: bool = FV.is_crossed(str(inst.uid))
+		var used: int = (FV.crossed() as Array).size()
+		_benny_b.text = ("On Benny's page · take off" if on else "Put on Benny's page · %d/%d" % [used, int(FV.benny_slots())])
+		_benny_b.disabled = not on and (used >= int(FV.benny_slots()) or FV.cross_block(inst) != "")
+	if _viv_b:
+		var left: int = FV.viv_left()
+		_viv_b.text = "Ask Vivian · %d left this week" % left if str(inst.get("appraised_by", "")) != "vivian" else "Vivian's looked at it"
+		_viv_b.disabled = FV.viv_block(inst) != ""
+
+func _on_benny() -> void:
+	var FV = load("res://autoload/favours.gd")
+	var uid := str(inst.uid)
+	var on: bool = FV.is_crossed(uid)
+	var why: String = FV.set_cross(uid, not on)
+	if why == "":
+		Toast.show_toast(("Benny's put the %s on his page: your tag, no fee. It stays on your shelf till it sells." if not on else "Off Benny's page: the %s is just yours to sell again.") % ItemDB.display_name(inst), "good", "people", 3.5)
+	elif why == "full":
+		Toast.show_toast("Benny's page is full (%d). Take one off first." % int(FV.benny_slots()), "info", "people", 3.0)
+	else:
+		Toast.show_toast(why, "info", "people", 3.0)
+	_favour_labels()
+
+func _on_viv() -> void:
+	var res: Dictionary = await load("res://scenes/hub/favour_ui.gd").viv_look(inst)
+	if not res.is_empty() and _know:
+		var kv: Dictionary = BL.known_value(inst)
+		_know.text = "[b]Vivian's opinion[/b] %s – %s%s" % [Palette.money_str(int(kv.low)), Palette.money_str(int(kv.high)), "   ·   [color=#b0493a][b]a copy[/b][/color]" if bool(inst.get("repro_known", false)) else "   ·   [color=#3f7a45]the real thing[/color]"]
+	_favour_labels()
 
 func _res(action: String) -> Dictionary:
 	return {"action": action, "price": price, "auto": _auto}

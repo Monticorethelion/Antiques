@@ -11,6 +11,7 @@ const HV := preload("res://scenes/hub/hub_venues.gd")
 const VR := preload("res://scenes/hub/venue_rhythm.gd")
 const SD := preload("res://scenes/hub/story_director.gd")
 const TripCard := preload("res://scenes/hub/trip_card.gd")
+const FavourUI := preload("res://scenes/hub/favour_ui.gd")
 const EveningSummary := preload("res://scenes/hub/evening_summary.gd")
 const NightLayer := preload("res://scenes/hub/night_layer.gd")
 const EndCard := preload("res://scenes/hub/end_card.gd")
@@ -477,6 +478,10 @@ func _enter_flow() -> void:
 		await RumourCard.present_if_due()
 		_refresh_all()
 	await _present_call()
+	# rw17: Ike rings about something good in at the back door (his favour, a Wednesday morning)
+	if GameState.minutes_left_today() > 0 and not GameState.flag("game_over") and not skip_call:
+		if await FavourUI.ike_call_flow():
+			_refresh_all()
 	# rw2: what Dot sold while you were out: a toast (tap it for her ledger); the card itself only when
 	# someone walked out over a tag, with "Go to booth" to fix the tag
 	var dr := await DotLedger.arrive("hub", _dot_go_booth)
@@ -523,6 +528,10 @@ func _present_events() -> void:
 				# rw10 round 2: the night's change in the Mall Standing (shown after the morning's scenes)
 				_standing_news = str(e.get("line", ""))
 				_standing_delta = int(e.get("delta", 0))
+			"favour_news":
+				# rw17: Benny's page sold something overnight; June found what you asked for
+				for l in e.get("lines", []):
+					_quiet_toasts.append([str(l), "good", "people"])
 			"lark_news":
 				# rw8: the Larkspur chase out loud: who sold a piece to whom overnight, a piece about to move
 				for l in e.get("lines", []):
@@ -637,6 +646,8 @@ func _on_pin(key: String) -> void:
 		return
 	var go := await TripCard.open_for(key)
 	if not go:
+		# rw17: a preview with Marisol may have spent the hour and filled the van
+		_refresh_all()
 		return
 	busy = true
 	if key != "online":

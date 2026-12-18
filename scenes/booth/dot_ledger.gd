@@ -225,7 +225,12 @@ func _portrait(expr: String) -> Control:
 ## Takings, Dot's cut, net, on a paper slip.
 func _totals() -> Control:
 	var c := Control.new()
-	c.custom_minimum_size = Vector2(250, 140)
+	# rw17: her favour (a friend's rate): a pencilled line under the sums says so
+	var fav := ""
+	var FV = load("res://autoload/favours.gd")
+	if int(FV.level("dot")) > 0 and not load("res://autoload/friendship.gd").perk_today("dot"):
+		fav = ["", "A friend's rate · was 15%", "A friend's rate · was 15%", "The family rate · was 15%"][int(FV.level("dot"))]
+	c.custom_minimum_size = Vector2(250, 140 if fav == "" else 166)
 	c.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var gross := int(lg.get("gross", 0))
 	var cut := int(lg.get("cut", 0))
@@ -243,7 +248,10 @@ func _totals() -> Control:
 		c.draw_string(Palette.font_ui_black, Vector2(16, y + 14), "NET TO YOU", HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Palette.INK)
 		var nt := ("+" if net > 0 else ("−" if net < 0 else "")) + Palette.money_str(absi(net))
 		var nw := Palette.font_title_black.get_string_size(nt, HORIZONTAL_ALIGNMENT_LEFT, -1, 34).x
-		c.draw_string(Palette.font_title_black, Vector2(r.size.x - 16 - nw, y + 20), nt, HORIZONTAL_ALIGNMENT_LEFT, -1, 34, Palette.MONEY if net > 0 else Palette.INK_SOFT))
+		c.draw_string(Palette.font_title_black, Vector2(r.size.x - 16 - nw, y + 20), nt, HORIZONTAL_ALIGNMENT_LEFT, -1, 34, Palette.MONEY if net > 0 else Palette.INK_SOFT)
+		if fav != "":
+			c.draw_string(Palette.font_hand, Vector2(16, r.size.y - 12), fav, HORIZONTAL_ALIGNMENT_LEFT, r.size.x - 24, 20, Palette.PLUM.darkened(0.2)))
+	c.set_meta("fav", fav)
 	return c
 
 ## Dot's line in a speech bubble pointing back at her.
