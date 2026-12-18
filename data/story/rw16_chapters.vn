@@ -752,12 +752,12 @@ bg storage_facility_eve 0.8
 "Porch night, except the porch is empty and the loading dock isn't. Folding chairs all along the rope. Four teenagers are plugging things into other things."
 label gus_c3_in
 "There's a man selling hot dogs out of a cooler. Benny is filming. Lot Number Nine is sitting on a hay bale at the front like he paid for it."
-priya: Mr. Pellerin? We're ready when you are.
+priya_nair: Mr. Pellerin? We're ready when you are.
 show gus worried center
 "Gus is standing at the side of the dock in his good bolo and a bass guitar older than Priya's mother, with a strap made out of a seat belt."
 gus: Friend. My hands are going.
 "Darlene is in the second row with her knitting. She holds up one needle at him, like a conductor. He looks away quickly."
-priya: Mr. Pellerin, it's just like the record. You come in on the second bar. We've practised it every night for a fortnight.
+priya_nair: Mr. Pellerin, it's just like the record. You come in on the second bar. We've practised it every night for a fortnight.
 gus: Every night. Friend, did you hear that? Every night.
 if flag:gus_c2_rope -> gus_c3_rope
 gus[thinking]: Lot Number Nine's watching. He'll know if I chicken out. He knows everything.
@@ -766,7 +766,7 @@ label gus_c3_rope
 "You take your place on the front rope, right in the middle. Gus sees you there and his shoulders come down an inch."
 gus[smile]: Front rope. Bidding high. All right.
 label gus_c3_play
-priya: One, two, one two three four...
+priya_nair: One, two, one two three four...
 "It's loud. It's a little out of tune. It's Rope Line Blues: a man calling an auction to a girl in the front row who won't look up from her knitting."
 "Gus plays second from the left, the way he does on the record. By the second verse he's stopped looking at his hands. By the chorus he's singing the backing line nobody asked him to sing."
 "Grange Hall Stomp. The slow one about the tractor. Half the rope knows the words by the end, and the other half pretends."

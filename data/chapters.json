@@ -1201,6 +1201,10 @@
       "bio": [
        {
         "t": "Her mother's Sorrel glass is in booth nineteen at the Nest now, on four shelves at Celia's height. Celia comes in on the first Monday of the month to complain about the amber.",
+        "if": ["flag:vivian_booth", "flag:vivian_c3_nest"]
+       },
+       {
+        "t": "On the first Monday of the month her mother's cabinet glows green in the window on Market Street. Agnes's brushes, in their jam jar, are in booth nineteen at the Nest, not for sale.",
         "if": "flag:vivian_booth"
        },
        {

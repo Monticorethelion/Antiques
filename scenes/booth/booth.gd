@@ -31,6 +31,7 @@ const DotLedger := preload("res://scenes/booth/dot_ledger.gd")
 const DotToggle := preload("res://scenes/booth/dot_toggle.gd")
 const NeighbourSign := preload("res://scenes/booth/neighbour_sign.gd")
 const MS := preload("res://autoload/mall_standing.gd")
+const RG := preload("res://autoload/regulars.gd")
 
 const DRAWER_RECT := Rect2(1010, 96, 262, 534)
 const DRAG_START := 14.0
@@ -1418,6 +1419,11 @@ func _visit(cid: String, pre: Dictionary = {}) -> void:
 	var mr := MS.mall_remark(cid, str(BL.walkin_def(cid).get("who", "")) if wi else "", wi)
 	if mr != "":
 		await _vn(cid, mr, "smile")
+	elif wi:
+		# rw18: on a friend regular's word day, now and then a walk-in says who sent them (hash: no dice)
+		var wr := RG.word_remark("%s@%d" % [cid, GameState.minute], GameState.day)
+		if wr != "":
+			await _vn(cid, wr, "smile")
 	# rw3: a returning browser notices what's new, and what's still sitting there
 	var rk := SA.remark(cid, prev_visit)
 	if not rk.is_empty():
@@ -1430,6 +1436,10 @@ func _visit(cid: String, pre: Dictionary = {}) -> void:
 	for lid in GameState.lark().chains().offers_at("booth", cid):
 		await GameState.lark().chains().offer_scene(str(lid), self)
 		VN.show_char(cid, "smile", "center")
+	# 0b) rw18: a regular becoming a friend: a beat of their story, their request asked again, or their
+	# small turn (a piece they've brought, a standing order). One a visit.
+	if not wi:
+		await _regular_moment(cid)
 	# 1) a regular's request we can fill?
 	var req = st.get("request", null)
 	if typeof(req) == TYPE_DICTIONARY and not req.is_empty():
@@ -1444,6 +1454,7 @@ func _visit(cid: String, pre: Dictionary = {}) -> void:
 			if ch == 0:
 				var inst: Dictionary = GameState.get_item(mu)
 				var s := BL.slot_of(mu)
+				var personal := RG.is_story_req(req)
 				var r := BL.fulfil_request(cid, mu)
 				(report.fulfilled as Array).append({"cid": cid, "id": str(inst.id), "price": int(r.reward)})
 				(report.sales as Array).append({"cid": cid, "id": str(inst.id), "price": int(r.reward), "paid": int(inst.get("paid", 0)), "request": true})
@@ -1451,7 +1462,14 @@ func _visit(cid: String, pre: Dictionary = {}) -> void:
 					(report.new_regulars as Array).append(cid)
 				VN.show_char(cid, "laugh", "center")
 				VN.hop(cid, 1.0)
-				await VN.say(cid, BL.line(cid, "request_done", rng, rs), "laugh")
+				if personal:
+					# rw18: their personal request: the last beat of their story, and a friend
+					RG.complete(cid)
+					await VN.play(RG.SCRIPT, "%s_3" % cid)
+					VN.show_char(cid, "smile", "center")
+					BL.note("%s is a friend now: %s" % [BL.cname(cid), str(RG.perk_line(cid).short)], "story", "star")
+				else:
+					await VN.say(cid, BL.line(cid, "request_done", rng, rs), "laugh")
 				BL.note("Request filled: +%s" % Palette.money_str(int(r.reward)), "money", "coin")
 				if s >= 0:
 					_refresh_all()
@@ -1592,6 +1610,9 @@ func _maybe_request(cid: String, force := false) -> void:
 	var st := BL.cstate(cid)
 	if not bool(st.regular):
 		return
+	# rw18: someone whose personal request ran out asks about that again, not for something new
+	if RG.stage(cid) == 2:
+		return
 	var req = st.get("request", null)
 	if typeof(req) == TYPE_DICTIONARY and not req.is_empty():
 		return
@@ -1612,6 +1633,84 @@ func _maybe_request(cid: String, force := false) -> void:
 	else:
 		await _vn(cid, BL.line(cid, "request_no", rng), "neutral")
 	BL.note("New request pinned to your board", "story", "note")
+	_update_badges()
+
+## rw18: a regular on the way to being a friend (autoload/regulars.gd): at most one of these a visit.
+##   a beat of their story (1: a vignette; 2: their story and their personal request, pinned to the board),
+##   their personal request asked again (it ran out), or a friend's small turn: a piece they've brought
+##   for you to buy, or their standing order for a piece in your stockroom.
+func _regular_moment(cid: String) -> void:
+	if not RG.has(cid):
+		return
+	var b := RG.beat_due(cid)
+	if b > 0:
+		RG.set_stage(cid, b)
+		await VN.play(RG.SCRIPT, "%s_%d" % [cid, b])
+		VN.show_char(cid, "smile", "center")
+		if b == 2:
+			await _pin_personal(cid, "%s's request" % BL.cname(cid))
+		else:
+			BL.note("On first-name terms with %s · in your People pages" % BL.cname(cid), "story", "star")
+		return
+	if RG.ask_again_due(cid):
+		RG.rec(cid)["last"] = GameState.day
+		await _vn(cid, str(RG.def(cid).get("ask_again", "")), "thinking")
+		await _pin_personal(cid, "%s, asking again" % BL.cname(cid))
+		return
+	if RG.brings_due(cid):
+		var off := RG.bring_offer(cid)
+		if off.is_empty():
+			RG.decline_bring(cid)
+			return
+		var inst: Dictionary = off.inst
+		await _vn(cid, str(RG.perk(cid).get("offer", "")), "smile")
+		var card := PinCard.show_card(self, {"cid": cid, "header": "%s brought you this" % BL.cname(cid), "ids": [str(inst.id)],
+			"title": str(ItemDB.get_def(str(inst.id)).get("name", "")),
+			"lines": ["%s · %s" % [ItemDB.condition_label(inst), ItemDB.dirt_label(inst).to_lower()], "street value ~%s" % Palette.money_str(ItemDB.street_value(inst))],
+			"money": int(off.price), "money_label": "Their price", "foot": "a friend's price: %d%% of what it fetches" % int(round(RG.BRING_SHARE * 100))})
+		var can := GameState.money >= int(off.price)
+		var opts: Array = [("Buy it — %s" % Palette.money_str(int(off.price))) if can else "Can't afford it today", "Not this time"]
+		var ch: int = await VN.ask("Take what %s brought?" % BL.cname(cid), opts, "")
+		card.dismiss()
+		if ch == 0 and can and RG.buy_bring(cid, off):
+			BL.note("Bought from %s: %s" % [BL.cname(cid), str(ItemDB.get_def(str(inst.id)).get("name", ""))], "money", "coin")
+			await _vn(cid, "Good. It'll be happier with you.", "laugh")
+			_update_badges()
+		else:
+			RG.decline_bring(cid)
+			await _vn(cid, "Another time, then. I'll keep bringing them.", "smile")
+		return
+	var pick := RG.standing_pick(cid)
+	if not pick.is_empty():
+		var it: Dictionary = GameState.get_item(str(pick.uid))
+		await _vn(cid, str(RG.perk(cid).get("ask", "")), "thinking")
+		var card2 := PinCard.show_card(self, {"cid": cid, "header": "Their standing order", "ids": [str(it.id)],
+			"title": str(ItemDB.get_def(str(it.id)).get("name", "")),
+			"lines": ["from your stockroom", "street value ~%s" % Palette.money_str(int(pick.street))],
+			"money": int(pick.price), "money_label": "%s pays" % BL.cname(cid), "foot": "your tag or its street value, whichever is lower"})
+		var ch2: int = await VN.ask("Sell %s from the back?" % BL.item_words(str(it.id)).get("the_item", "it"), ["Sell it — %s" % Palette.money_str(int(pick.price)), "Not that one"], "")
+		card2.dismiss()
+		if ch2 == 0 and RG.sell_standing(cid, pick):
+			(report.sales as Array).append({"cid": cid, "id": str(it.id), "price": int(pick.price), "paid": int(it.get("paid", 0))})
+			_refresh_shift_bar()
+			BL.note("Standing order: +%s" % Palette.money_str(int(pick.price)), "money", "coin")
+			await _vn(cid, "Thank you. That's exactly the sort of thing.", "laugh")
+		else:
+			RG.decline_standing(cid)
+			await _vn(cid, "Fair enough. I'll ask again another week.", "smile")
+
+## rw18: pins a regular's personal request to the board (beat 2, or asked again).
+func _pin_personal(cid: String, header: String) -> void:
+	var q := RG.ask_story(cid)
+	if q.is_empty():
+		return
+	var card := _request_card(cid, q, header)
+	var ch: int = await VN.ask("It matters to %s. Will you look?" % BL.cname(cid), ["I'll find you one", "I'll keep an eye out"], "")
+	card.dismiss()
+	(report.requests as Array).append({"cid": cid, "req": q})
+	if ch == 0:
+		GameState.add_rel(cid, 1)
+	BL.note("%s's request pinned to your board" % BL.cname(cid), "story", "note")
 	_update_badges()
 
 ## The index card pinned beside the choices: what they want, how good, the reward and the deadline.

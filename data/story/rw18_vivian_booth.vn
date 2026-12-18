@@ -1,0 +1,69 @@
+# Rework step 18: Vivian takes a stall. Booth nineteen, the river-side aisle's last booth, by the window over
+# the river (MS.AISLE: booths 12-20; yours is 14 and the half-booth 15). Played once, a morning at the hub
+# (scenes/hub/vivian_booth.gd "VB"), when the Nest is a Destination and she's a good friend (VB.gates):
+# after it, flags.vivian_booth = the day, her stall is on the mall floor (mall_view.gd), she's at the Nest on
+# some days (people.json week_alt) and the Nest's name rises (MS "Thorne at the Nest").
+# Branches by her story: vivian_c3_nest (Celia's "put it somewhere with people": the cabinet comes here),
+# vivian_c3_keep (the glass stays in her window: Agnes's brushes and her back room come here), or neither.
+label start
+bg mall_interior 0.9
+show dot thinking left
+dot: Kiddo. Before you open up. We've a visitor, and she's been standing at booth nineteen for twenty minutes, measuring it with her umbrella.
+show vivian neutral right
+vivian: Eleven umbrellas by seven. Dorothea, your skylight drips on it.
+dot[smile]: It drips on everybody, Vivian. It's very democratic.
+"Booth nineteen is the last on the river-side aisle, four doors down from yours, under the big window over the river. It's had a FOR LEASE card in it for as long as you've been here."
+vivian[thinking]: I always said that if I ever took a booth in this mall, it would be the one by the window. I'd like it noted that I'm a woman of my word.
+if flag:vivian_c3_nest -> nest
+if flag:ch_vivian_3 -> keep
+jump plain
+
+label nest
+show vivian smile right
+vivian: Mother rang on Sunday. She rings on Sundays to tell me what I'm doing wrong. This week it was the window again.
+vivian: "Thirty pieces of glass in a jewellery box, Vivi, and nobody to breathe on them."
+vivian[annoyed]: She said I'd say yes in three months. I'd like it on record that I didn't take her advice. I took my own, which happens to be identical.
+vivian[smile]: Four glass shelves. At her height, not mine, so she can complain about the amber at eye level. Thirty pieces, and a gap on the third shelf for a rose cake plate that's still in another state.
+jump terms
+
+label keep
+vivian: The glass stays in my window. The first Monday of the month it glows and Mother complains about the amber. That's settled, and it's ours.
+vivian[thinking]: But a window is a window. People look in and walk on. Here, they come in. I've counted them, darling, from the bench across the road, with a notebook, like a madwoman.
+vivian: Agnes's brushes are coming here, in their jam jar. Not for sale. Beside them, the best of my back room, at prices that will make Dorothea sit down.
+jump terms
+
+label plain
+vivian: My shop is by appointment. Do you know what "by appointment" means in a town this size? It means Wednesday.
+vivian[thinking]: Here, people come in. I've counted them, darling, from the bench across the road, with a notebook, like a madwoman.
+vivian: Agnes's brushes are coming here, in their jam jar. Not for sale. Beside them, the best of my back room, at prices that will make Dorothea sit down.
+
+label terms
+dot[thinking]: Rent's the rent, Vivian. Same as Earl, same as Gladys, same as the kid. First of the month, and you sweep your own bit of aisle.
+vivian[annoyed]: I don't sweep, Dorothea.
+dot[laugh]: You do now.
+show vivian neutral center
+vivian: You did this, you know. You and your pieces and your exhibitions. The Gazette ran a feature. People drive in from the next county and ask for you by name.
+vivian[thinking]: On a Saturday there's a queue at the Nest's door and an empty pavement outside mine. I'm a businesswoman. I go where the people are.
+show vivian farleft
+choice "She says it as if it costs her nothing. It costs her something."
+  "\"You just want to keep an eye on me.\"" -> eye
+  "\"We're glad to have you. I'm glad.\"" -> glad
+label eye
+show vivian center
+vivian[laugh]: Obviously, darling. That, and the foot traffic.
+jump sign
+label glad
+show vivian center
+vivian[smile]: Don't be sincere at me before ten o'clock. I haven't the defences up.
+
+label sign
+"Dot slides a lease across the till. Vivian reads every word, fire regulations included, and signs it with a fountain pen she has clearly brought for the occasion."
+dot: Booth nineteen. And over it, what? "Thorne Fine Antiques"?
+vivian: Thorne at the Nest. In a typeface you'll find excessive.
+vivian[thinking]: One more thing, and then I'll let you open. No Larkspur on those shelves. Anything of Agnes's goes in a case with her name on the card, not in an aisle with a price on it. You know where my table is.
+dot[smile]: Rosalind would have laughed herself silly, Vivian. You and me under the one roof.
+vivian[smile]: Rosalind would have bid against me for it. She'd have lost. She'd have told everyone she let me win.
+"By closing time there's a sign over booth nineteen in a very good typeface. Vivian measured for the hooks herself, twice."
+show vivian smile center
+vivian: Neighbours, darling. Do try not to borrow sugar.
+end

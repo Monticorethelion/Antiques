@@ -487,6 +487,11 @@ static func chat(npc: String, where := "") -> Dictionary:
 static func _small_talk(npc: String, t: int) -> Dictionary:
 	var lines: Dictionary = def(npc).get("chat", {})
 	var b := band(t)
+	# rw18: a spot of their own can have its own small talk (chat "at_<spot>": Vivian at her booth at the
+	# Nest), from Friendly up (a rival's word stays a rival's)
+	var sk := spot_key(npc)
+	if t >= 1 and sk != "" and lines.has("at_" + sk):
+		b = "at_" + sk
 	var pool: Array = lines.get(b, [])
 	if pool.is_empty():
 		pool = lines.get("low", [])
@@ -661,10 +666,19 @@ static func spot_key(npc: String, d := -1, b := "") -> String:
 	var fo := str(df.get("follows", ""))
 	if fo != "" and _open_on(fo, d):
 		return str(df.get("follow_spot", ""))
-	var wk: Array = df.get("week", {}).get(WD[GameState.weekday_index(d)], [])
+	var wk: Array = week_of(npc).get(WD[GameState.weekday_index(d)], [])
 	if wk.size() < 2:
 		return ""
 	return str(wk[0 if b == "am" else 1])
+
+## rw18: their week: people.json `week`, or `week_alt.week` once its `flag` gate opens (Vivian's booth at the
+## Nest on some days after she takes a stall: flags.vivian_booth).
+static func week_of(npc: String) -> Dictionary:
+	var df := def(npc)
+	var alt = df.get("week_alt", null)
+	if typeof(alt) == TYPE_DICTIONARY and gate_open(alt.get("flag", null)):
+		return alt.get("week", {})
+	return df.get("week", {})
 
 static func spot(npc: String, key: String) -> Dictionary:
 	return def(npc).get("spots", {}).get(key, {})
@@ -718,7 +732,7 @@ static func where_lines(npc: String) -> Array:
 	var order: Array = []
 	var by: Dictionary = {}   # spot -> {"am": [days], "pm": [days]}
 	for i in 7:
-		var wk: Array = df.get("week", {}).get(WD[i], [])
+		var wk: Array = week_of(npc).get(WD[i], [])
 		for j in mini(2, wk.size()):
 			var k := str(wk[j])
 			if not by.has(k):

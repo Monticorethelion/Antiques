@@ -1,0 +1,277 @@
+# Rework step 18: regulars become friends (autoload/regulars.gd "RG"; scenes/booth/booth.gd _regular_moment).
+# Three small beats a regular, played at your booth when they visit (no bg: the booth stays behind them):
+#   <cid>_1  on first-name terms: a vignette
+#   <cid>_2  friendly: a little of their story, ending in the one thing they'd like you to find (the booth
+#            pins it to the board right after, with the card)
+#   <cid>_3  a friend: you brought it (their personal request filled at the booth), and their small turn
+# Lighter than the main cast's chapters: a minute each, at the counter.
+
+# ---------------------------------------------------------------------------------------------- Mabel
+label mabel_1
+show mabel smile center
+"Mabel turns a saucer over, reads the backstamp and hums. Four notes, then the next four."
+you: What's the tune?
+mabel[surprised]: Was I humming? I'm always humming. 'The Ash Grove'. My third grade sang it on the last day of every school year.
+mabel[laugh]: Thirty-odd years of eight-year-olds murdering it. I miss it terribly.
+mabel[thinking]: One of mine deals in things now, you know. Benedict Okafor. Third row, by the window. He sold the class its own erasers back at a markup.
+you: That sounds like Benny.
+mabel[smile]: I gave him a gold star for enterprise and a note home about the erasers. Call me Mabel, dear. Everyone over the age of eight does.
+end
+
+label mabel_2
+show mabel thinking center
+mabel: You've seen me turn every cup over. I'm looking for a name on the bottom. Hollis. Bluebird.
+mabel: My mother's set. I have the cups, the saucers, the creamer. The teapot went in a move when I was twenty-six. A man with a van and very large hands.
+mabel[smile]: Every Tuesday I pour for three old friends from the staffroom out of a brown pot that doesn't match.
+mabel[annoyed]: And every Tuesday Doris says, "Still no teapot, Mabel?" As if I'd hidden it.
+mabel: If you ever see a Hollis Bluebird teapot, I'd pay properly for it. Don't you dare give me a discount, dear. I'd only have to haggle you back up.
+end
+
+label mabel_3
+show mabel surprised center
+"Mabel lifts the lid, turns the pot over and reads the bottom. She doesn't hum. She just stands there."
+mabel: Forty-six years.
+mabel[laugh]: Doris will have nothing to say. I have waited forty-six years for Doris to have nothing to say.
+mabel[smile]: You're coming to Tuesday tea. Once. You'll be bored rigid and we'll talk about you while you're in the room. Bring nothing.
+mabel[thinking]: And I've told the girls about your booth. All of them. They all have nieces, and the nieces all have flats to furnish.
+end
+
+# ----------------------------------------------------------------------------------------------- Walt
+label walt_1
+show walt smile center
+walt: Rosalind and I danced at the Harvest Social every year from 1961. Did she ever tell you?
+you: She never mentioned it.
+walt[laugh]: No, she wouldn't. She always led. I let her think I minded.
+walt[thinking]: Near enough sixty years, and I never got to lead. At the last Social I nearly managed it, and she trod on me on purpose.
+walt[smile]: Walter. Walt. Rosalind called me "Fenwick" like a sergeant. You'd better not.
+end
+
+label walt_2
+show walt thinking center
+walt: My Elsie couldn't dance a step. Two left feet and proud of both.
+walt[smile]: She'd sit at the side holding my jacket and heckle. "Watch his elbows, Rosalind." Every year.
+walt: The Social always ended on the same waltz. The Skaters. Elsie had a music box that played it, and she'd wind it on the way home in the car.
+walt[worried]: The cellar flooded in the spring she passed. I didn't think to look down there for a month. It didn't play after that.
+walt: If you ever come across one that plays a waltz, any waltz, I'd be glad of it. I'll know if it's the right one. I'm hoping it won't be.
+end
+
+label walt_3
+show walt surprised center
+"Walt winds the music box, slowly, and sets it on your counter. It plays a waltz. Not The Skaters."
+walt[smile]: Wrong tune. Good. I'd only have cried in Rosalind's booth, and she'd have hated that.
+walt[laugh]: I won't ask you to dance. My knees would file a complaint.
+walt[thinking]: My Carol wants me in the little house by hers come spring. There's sixty years of things in mine and a bungalow's worth of room.
+walt: I'd rather they went to you than to the tip. I'll bring them in, a piece at a time. At a fair price, mind, and the story first.
+end
+
+# ----------------------------------------------------------------------------------------------- Theo
+label theo_1
+show theo smile center
+"Theo puts a paper cup down on the counter. It's your order, exactly. You've never told him your order."
+theo[laugh]: I'm a professional. Also you said it out loud at the café once and I wrote it on my hand.
+"He picks up a paperback from the shelf and reads the back in a deep radio announcer's voice."
+theo: "One woman. One lighthouse. One very suspicious cod." ...Okay, I have to buy this now.
+theo[smile]: Theo, by the way. Not "the coffee guy". People call me "the coffee guy". It's a whole thing.
+end
+
+label theo_2
+show theo thinking center
+theo: Can I tell you the dumbest thing about me?
+theo: The first book I ever bought with my own money was a Merriweather. The Key Beneath the Moon. From a box outside a church fete, for a quarter. I was fourteen.
+theo[smile]: I read it four times. The fourth time I did the voices.
+theo[worried]: Then in tenth grade I lent it to Maddie Cho, and Maddie Cho moved to Denver. With my book. I've never got over it. Maddie's fine. I've checked.
+theo: If one ever turns up, I'd pay whatever's fair. I'm saving up for a lot of things. This one jumps the line.
+end
+
+label theo_3
+show theo surprised center
+"Theo opens the book to the first page and reads it under his breath. Then aloud."
+theo: "The key was never under the mat. Everyone in Gullhaven knew that, except the man who'd come to steal it."
+theo[laugh]: Okay. Okay. I'm not crying. It's the steam wand. It gets in your eyes.
+theo[smile]: Your card's on the corkboard at the café now. Right in the middle. I moved a yoga flyer for you, and I'll do it again.
+end
+
+# ------------------------------------------------------------------------------------------------ Lou
+label lou_1
+show lou smile center
+"Lou puts a foil parcel on your counter and pushes it across like a bribe."
+lou: Cherry. Rhoda's crust, my filling. If she asks, I said "the filling", not "my filling".
+lou[laugh]: Thirty-odd years I've run that diner for her, hon, and I still don't own a single pie.
+lou[thinking]: Now. That enamel coffee pot on your second shelf. What'll you take for it in cash, and what'll you take in pie?
+end
+
+label lou_2
+show lou thinking center
+lou: There's a photo by the till at the diner. Opening day, nineteen fifty-two. Hats, a lot of very serious men, and a cake.
+lou: Over the counter there's a sign. Bluebell Dairy, blue enamel, a cow with eyelashes.
+lou[annoyed]: It was gone before I ever started. Somebody's uncle took it down for the garage. Nobody remembers which uncle.
+lou[smile]: I've filled every other inch of that diner, one sign at a time. That gap over the counter's the last one. It looks at me during the lunch rush.
+lou: If a Bluebell Dairy sign comes through your hands, hon, it's mine. I'll pay what's fair and feed you for a week.
+end
+
+label lou_3
+show lou surprised center
+"Lou holds the sign at arm's length, the way you hold a baby that isn't yours."
+lou: Look at that cow. Look at her eyelashes.
+lou[laugh]: Rhoda's going to cry. Rhoda doesn't cry. She'll say she's got grease in her eye.
+lou[smile]: I'll tell you what, sweetheart. Every table with a stranger at it, I'm telling them: the Nest, Rosalind's old booth, and tell them Lou sent you. Wednesdays and Fridays I'll lay it on thick.
+end
+
+# ----------------------------------------------------------------------------------------------- Hank
+label hank_1
+show hank neutral center
+"Hank takes a plane off your shelf, sights down the sole and puts it back without a word. Then he takes it down again."
+hank: Got a bit of glass? A picture frame'll do.
+"He lays a sheet of paper on the glass, sets the plane on it and tries to slide the paper out from under the toe. It doesn't move."
+hank[smile]: Flat. If the paper slides, it's not. Now you know. Hank, by the way. Folks at the roundhouse called me Dubois, and they've all retired too.
+end
+
+label hank_2
+show hank thinking center
+hank: Forty years I kept the Larkspur & Western's engines running.
+hank: Company gave every man a watch. Railroad grade. You set your day by it, and the trains by you.
+hank[neutral]: Six years back they shut the roundhouse. I handed my watch in with my keys. Fella checked it against his and wrote down that it was right.
+hank[annoyed]: Since then I've been setting my day by the microwave.
+hank: A pocket watch. Proper running order. Not pretty. Running. You find one like that, I'll pay you for it and say thank you, which you'll notice I don't do much.
+end
+
+label hank_3
+show hank neutral center
+"Hank winds the watch, holds it to his ear, then against the Nest's clock across the aisle."
+hank: Runs.
+hank[smile]: Good.
+"From Hank, that's a parade."
+hank[thinking]: Some of the old roundhouse boys are going. Their kids don't want the sheds. Most of it's rust. Some of it isn't.
+hank: I'll bring you the bits that aren't. Fair price. Not a giveaway. You'll pay what it's worth, near enough, and you'll keep it in good nick.
+end
+
+# ---------------------------------------------------------------------------------------------- Kenji
+label kenji_1
+show kenji thinking center
+kenji: Excuse me. Your tambour clock on the top shelf is running slow. About two minutes a day.
+"He takes it down, opens the back, does something with a coin, and closes it again. The whole thing takes about a minute."
+kenji[smile]: There. It was only shy. No, please, no money. Kenji. I'm on Bridge Street, at my grandfather's bench. You'll have walked past it.
+end
+
+label kenji_2
+show kenji neutral center
+kenji: On the bench there's a sample drawer. My great-grandfather's. Felt slots, one for every piece he made a copy of to show customers.
+kenji: Every slot has its piece. Except one. On the label, in pencil: "Marguerite earrings. Sold for the rent, 1931."
+kenji[smile]: He paid the rent. The shop is still there. It was the right decision.
+kenji[thinking]: But I open that drawer every morning, and the empty slot is the first thing I see.
+kenji: If a pair of Marguerite pearl drops ever comes through your booth, in very good order, I'd like to see them. I'd pay what they're worth. I'm afraid I'd also want to see them before you clean them.
+end
+
+label kenji_3
+show kenji surprised center
+"Kenji turns the earrings under his loupe for a long time without saying anything."
+kenji: Not his. Everything in that drawer has his mark, just here. These don't. But it's the same pattern, from the same years.
+kenji[smile]: Which is better, I think. Nobody had to sell these to pay for anything. They can just sit in the drawer.
+kenji[laugh]: The drawer is full. For the first time since 1931. My grandmother will want to see it, and then she'll say it needs dusting.
+kenji[thinking]: Let me keep a standing order with you. Anything fine that ticks, anything I could set a stone in. At what it's worth. I'll ask after your back room when I come in.
+end
+
+# ---------------------------------------------------------------------------------------------- Priya
+label priya_1
+show priya smile center
+"Priya turns her phone round and swipes through photographs of a sun porch: wicker, a lamp, a fern stand, two botanical prints."
+priya: The sun porch is finished. Look. Half of it came out of this booth.
+priya[laugh]: My contractor thinks I have a problem. I told him the problem is that your booth is on my way home.
+priya: Priya, by the way. We've met a dozen times and I've never said. Architecture makes you rude. All those deadlines.
+end
+
+label priya_2
+show priya thinking center
+priya: Can I show you something odd?
+"Another photo: a chimney breast, half-stripped of wallpaper. In the middle, a pale outline where the sun never got to the paper underneath."
+priya: That's a clock. A mantel clock stood there for decades. And in pencil, right next to it: "Wound Sundays. H.L. 1928."
+priya[smile]: I don't know who H.L. was. I've decided I like them.
+priya: If you come across a mantel clock about that size, I'd like to put it back. The outline's about fourteen inches wide. Honest wear's fine. Better than fine.
+end
+
+label priya_3
+show priya surprised center
+"Priya holds her brass tape against the clock, then against the photo on her phone, then against the clock again."
+priya: A quarter of an inch. It fits the ghost to a quarter of an inch.
+priya[laugh]: I'm going to wind it on Sundays. I've decided H.L. would want that.
+priya[thinking]: Can I keep a standing order with you? My clients are mostly people doing up old houses. Good furniture, a picture with a story. From your back room, at what it's worth. It saves us both a shelf.
+end
+
+# --------------------------------------------------------------------------------------------- Celeste
+label celeste_1
+show celeste smile center
+"Celeste looks you up and down the way other people read a menu."
+celeste: Medium, long in the arm, and you have a 1940s jaw.
+you: Is that good?
+celeste[laugh]: It's wonderful. You'd look amazing in a wartime overcoat with the collar up. I'm not saying you should. I'm saying I'd put you in one.
+celeste[smile]: Celeste. Everyone at the theatre says "Celeste, can you hem this," so it's nice to just hear the first bit.
+end
+
+label celeste_2
+show celeste worried center
+celeste: Big news. Terrifying news. I'm head of wardrobe this season. Me. Not "Celeste, can you hem this". Me.
+celeste: And the heroine wears a cameo in Act Three. She takes it off and gives it away and it's the whole play, basically.
+celeste[annoyed]: Our cameo came free with a magazine. You can see the seam from the back row. You can see the seam from the car park.
+celeste: A real shell cameo. If one turns up, I'll pay what's fair out of my own pocket. The budget's held together with safety pins and I've used all the pins.
+end
+
+label celeste_3
+show celeste surprised center
+"Celeste holds the cameo up to the light and turns it so the face catches it."
+celeste: Oh, she's perfect. She's going to look so sad when she gives this away. I mean the actress. Also the cameo.
+celeste[laugh]: Come opening night. I've got you a ticket. I'll be in the wings, crying at the wrong scene.
+celeste[thinking]: Also: wardrobe's clearing the attic. Stuff up there from before I was born. Mostly junk, and mixed in with the junk, the real things.
+celeste[smile]: I'm not allowed to keep the real things. You're allowed to buy them. I'll bring them to you, fair price.
+end
+
+# ------------------------------------------------------------------------------------------------ Dez
+label dez_1
+show dez neutral center
+"Dez photographs a postcard from three angles and writes something on a small index card."
+dez: Habit. Number, maker, date, condition, where from. At the museum it's the law. At home it's just how I sleep at night.
+dez[smile]: "Where from" is the part everyone forgets. A thing without a where from is an orphan.
+dez: Desmond. Dez. The card for that postcard says "Where from: Rosalind Hale's booth, the Magpie's Nest". You're in my files now.
+end
+
+label dez_2
+show dez thinking center
+dez: The Whirligig works made tin toys in this county for about twenty years. I have nearly every piece they made. Nearly.
+dez: The Humming Top. They made fewer of those than anything else, and children actually played with them, so most were played to pieces.
+dez[smile]: In my box at home there's an index card with an accession number already on it. Everything else is blank. It's been blank for eleven years.
+dez[thinking]: If one ever comes to you, I'd like it. At what it's worth. Even a little played-with is fine. Played-with is honest.
+end
+
+label dez_3
+show dez surprised center
+"Dez spins the top on your counter. It hums, a low, round note, and wanders off toward the edge. He catches it."
+dez: Still hums. They mostly don't.
+"He takes out the blank index card and fills it in, there at the counter, in very neat capitals."
+dez[smile]: D.A. 117. Whirligig Humming Top. Where from: Rosalind Hale's booth, the Magpie's Nest.
+dez: Let me keep a standing order with you. Anything that finishes a run of mine, from your back room, at what it's worth. I'll ask before I look at the shelves.
+end
+
+# --------------------------------------------------------------------------------------------- Birdie
+label birdie_1
+show birdie laugh center
+birdie: Okay, can you say "Welcome to the Nest"? For the booth tour. Just once. Naturally.
+you: Welcome to the Nest.
+birdie[thinking]: Too customer service. Again. Like you mean it but you're tired.
+you: ...Welcome to the Nest.
+birdie[laugh]: Perfect. That's the one. I'm Birdie, by the way. Bernadette, technically, but only to my mum and Mrs. Hargrove.
+end
+
+label birdie_2
+show birdie thinking center
+birdie: I'm applying to the art school in the city. Portfolio's due soon. Ish.
+birdie: The theme is "Other People's Mirrors". It's me, painted in mirrors that belonged to someone else. A barber's mirror. A compact from a car boot sale. A bus wing mirror, which was a whole day.
+birdie[smile]: The last one has to be the good one. A real hand mirror. Odette. The deco one, with the fan on the back.
+birdie[worried]: I've got about the price of one, if I don't eat anything interesting for a while. If you find one, it's mine. I'll even pay full price, which, you know me. Huge.
+end
+
+label birdie_3
+show birdie surprised center
+"Birdie holds the mirror up and looks at herself in it. Then she tips it, so the booth behind her is in the glass too."
+birdie: Oh. Oh, that's the painting. Me, and your booth over my shoulder.
+birdie[laugh]: The booth tour's got eight hundred views, by the way. About three hundred of them are my mum. Still! Five hundred people!
+birdie[smile]: I'm putting the Nest in the description. And I'm going to say "Welcome to the Nest" in your voice at the start, because I'm a professional now.
+end

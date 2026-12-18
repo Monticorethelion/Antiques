@@ -22,9 +22,11 @@ const GF := preload("res://autoload/gifts.gd")
 const SetAside := preload("res://scenes/hub/set_aside.gd")
 const CH := preload("res://autoload/chapters.gd")
 const FV := preload("res://autoload/favours.gd")
+const RegularsPage := preload("res://scenes/notebook/regulars_page.gd")
 
+## The People tab's selectable keys: the friends, then (rw18) the regulars on first-name terms ("reg:<cid>").
 static func ids() -> Array:
-	return FR.friends()
+	return FR.friends() + RegularsPage.keys()
 
 static func left(nb, root: Control) -> void:
 	nb._header(root, "People", "friends around town · tap one")
@@ -32,8 +34,10 @@ static func left(nb, root: Control) -> void:
 	if nb.sel_person == "" or not list.has(nb.sel_person):
 		nb.sel_person = str(list[0]) if not list.is_empty() else ""
 	nb._left_scroll = nb._scroller(root, Rect2(24, 106, 480, 514))
-	for npc in list:
+	for npc in FR.friends():
 		nb._left_scroll.add_row(_row(nb, str(npc)), nb.select_person.bind(str(npc)))
+	# rw18: the regulars who are becoming friends, in a section of their own
+	RegularsPage.left_rows(nb, nb._left_scroll)
 	for c in nb._left_scroll.content.get_children():
 		if c.get_meta("key", "") == nb.sel_person:
 			nb._left_scroll.ensure_visible(c)
@@ -85,6 +89,9 @@ static func _row(nb, npc: String) -> Control:
 static func right(nb, root: Control) -> void:
 	nb._right_scroll = null
 	var npc: String = nb.sel_person
+	if RegularsPage.is_key(npc):
+		RegularsPage.right(nb, root, RegularsPage.cid_of(npc))
+		return
 	if npc == "" or not FR.is_friend(npc):
 		return
 	var met := FR.met(npc)

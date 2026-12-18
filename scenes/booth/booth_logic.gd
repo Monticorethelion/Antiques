@@ -22,6 +22,7 @@ extends RefCounted
 # =============================================================================================
 ## rw10: Mall Standing (visitors, walk-ins)
 const MS := preload("res://autoload/mall_standing.gd")
+const RG := preload("res://autoload/regulars.gd")
 const HOOK_Y := 118.0
 const SLOTS := [
 	{"kind": "shelf_mid", "x": 358, "y": 418, "w": 132, "h": 126, "tag": "r", "layer": 2},
@@ -1074,8 +1075,9 @@ static func expected_visitors(appeal_score: int, start: int, end: int, d: int = 
 
 ## rw10: the mall's standing brings more people through the doors (weekends more so): 1.0 when Sleepy.
 ## rw11 round 2: and the town's days bring more again (Founders' Day, the Window Walk: MS.event_factor).
+## rw18: x a friend regular's word on their days (RG.word_factor: +3% each, +6% at most).
 static func mall_factor(d: int = -1) -> float:
-	return float(MS.visitor_factor(d)) * float(MS.event_factor(d))
+	return float(MS.visitor_factor(d)) * float(MS.event_factor(d)) * float(RG.word_factor(d))
 
 ## rw11 round 2: a piece in the Founders' Day showcase (or the Window Walk's) is on show all that day:
 ## nobody can buy it off the shelf (founders_day.gd stamps `fd_show_day`).

@@ -474,17 +474,17 @@ label vivian_f2
 if flag:end_friend_vivian>=4 -> vivian_kindred
 if flag:end_friend_vivian>=3 -> vivian_close
 if flag:end_friend_vivian>=2 -> vivian_friend
-jump coda
+jump regulars
 label vivian_kindred
 vivian[laugh]: A postcard from my buying trip, darling. The ugliest one in the shop. You'll treasure it. I insist.
-jump coda
+jump regulars
 label vivian_close
 vivian[smile]: I've stopped keeping score with you, darling. Mostly. I've kept the old list. For sentiment.
-jump coda
+jump regulars
 label vivian_friend
 vivian: I've told three clients about the Nest. Through gritted teeth. They loved it, naturally.
 
-jump coda
+jump regulars
 
 label vivian_story
 if flag:vivian_c3_nest -> vivian_story_nest
@@ -504,6 +504,65 @@ label vivian_story1
 vivian: There's an amber dish in my coat pocket with my mother's initials on the foot. Don't ask, darling.
 jump vivian_f2
 
+# ================================================================== rw18: the regulars who became friends
+# (autoload/regulars.gd: flags rg_<cid> = their stage, 3 a friend; rg_friends = how many). One line each.
+label regulars
+if flag:rg_friends>=1 -> regulars_in
+jump coda
+label regulars_in
+hide all
+bg booth 1.0
+"And at the booth, the regulars, who stopped being only regulars somewhere along the way."
+if flag:rg_mabel>=3 -> rg_mabel
+jump rg_after_mabel
+label rg_mabel
+"Mabel Hargrove pours from a Hollis Bluebird teapot on Tuesdays now. Doris has nothing to say about it, and the retired teachers' Tuesday tea has a great deal to say about your booth."
+label rg_after_mabel
+if flag:rg_walt>=3 -> rg_walt
+jump rg_after_walt
+label rg_walt
+"Walter Fenwick brings in a piece from his house every couple of weeks, with the story first, and stays for a turn of the music box on your counter."
+label rg_after_walt
+if flag:rg_theo>=3 -> rg_theo
+jump rg_after_theo
+label rg_theo
+"Theo Baptiste keeps your card in the middle of the Falls Café corkboard and reads the first line of The Key Beneath the Moon to anyone who'll stand still."
+label rg_after_theo
+if flag:rg_lou>=3 -> rg_lou
+jump rg_after_lou
+label rg_lou
+"The Bluebell Dairy cow looks down over the diner counter again, eyelashes and all, and Lou sends every stranger at her tables your way after their pie."
+label rg_after_lou
+if flag:rg_hank>=3 -> rg_hank
+jump rg_after_hank
+label rg_hank
+"Hank Dubois checks his pocket watch against the Nest's clock every time he comes in. The Nest's clock is usually wrong. He tells Dot."
+label rg_after_hank
+if flag:rg_kenji>=3 -> rg_kenji
+jump rg_after_kenji
+label rg_kenji
+"The sample drawer on Bridge Street is full, and Kenji Mori still asks after your back room before he looks at your shelves."
+label rg_after_kenji
+if flag:rg_priya>=3 -> rg_priya
+jump rg_after_priya
+label rg_priya
+"On Mill Street, a clock stands in its own outline on Priya Raman's chimney breast, wound on Sundays, and her clients' houses have a little of your back room in them."
+label rg_after_priya
+if flag:rg_celeste>=3 -> rg_celeste
+jump rg_after_celeste
+label rg_celeste
+"A real shell cameo goes on stage in Act Three, and every few weeks a box from the theatre's wardrobe attic lands on your counter."
+label rg_after_celeste
+if flag:rg_dez>=3 -> rg_dez
+jump rg_after_dez
+label rg_dez
+"Card D.A. 117 in Desmond Achebe's files says where from: Rosalind Hale's booth, the Magpie's Nest. He keeps a standing order for anything that finishes a run."
+label rg_after_dez
+if flag:rg_birdie>=3 -> rg_birdie
+jump rg_after_birdie
+label rg_birdie
+"Birdie Haines's portfolio went off to the art school in the city. The last painting has your booth in the mirror, over her shoulder."
+label rg_after_birdie
 # ================================================================== coda
 label coda
 bg night_street 1.2

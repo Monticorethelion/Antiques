@@ -2495,6 +2495,13 @@
      "place": "Thorne Fine Antiques, Market Street (by appointment, darling)",
      "short": "Her shop",
      "doing": "at her shop on Market Street"
+    },
+    "booth": {
+     "venue": "booth",
+     "place": "booth nineteen at the Nest, by the river window (four doors down from yours)",
+     "short": "Booth 19",
+     "doing": "at her booth at the Nest",
+     "lately": "her booth at the Nest"
     }
    },
    "week": {
@@ -2526,6 +2533,39 @@
      "shop",
      "shop"
     ]
+   },
+   "week_alt": {
+    "flag": "vivian_booth",
+    "week": {
+     "Mon": [
+      "shop",
+      "shop"
+     ],
+     "Tue": [
+      "booth",
+      "booth"
+     ],
+     "Wed": [
+      "auction",
+      "auction"
+     ],
+     "Thu": [
+      "shop",
+      "shop"
+     ],
+     "Fri": [
+      "shop",
+      "booth"
+     ],
+     "Sat": [
+      "auction",
+      "auction"
+     ],
+     "Sun": [
+      "booth",
+      "booth"
+     ]
+    }
    },
    "evening": [
     {
@@ -2653,6 +2693,11 @@
     {
      "tier": 4,
      "text": "Sends me a postcard from every buying trip. Always the ugliest one in the shop. It's a game now."
+    },
+    {
+     "tier": 2,
+     "text": "Took booth nineteen at the Nest, under the river window: THORNE AT THE NEST, in a typeface Dot calls excessive. Sweeps her own bit of aisle. Denies it.",
+     "flag": "vivian_booth"
     }
    ],
    "likes": [
@@ -2811,8 +2856,34 @@
      "Lunch after. My treat, which means my club, which means you'll hate the soup.",
      "A client went to the Nest on my say-so. She bought nothing and talked about you for an hour. Annoying.",
      "Gus asked if we're friends now. I said 'colleagues'. He laughed for a full minute.",
-     "If I ever take a booth at that mall of yours, it'll be the one by the window. I'm only saying.",
+     {
+      "t": "If I ever take a booth at that mall of yours, it'll be the one by the window. I'm only saying.",
+      "if": "!flag:vivian_booth"
+     },
      "You look tired, darling. Good. It means you're winning."
+    ],
+    "at_booth": [
+     "Booth nineteen, darling. Do come in. Don't touch anything. Touch that, it's sturdy.",
+     "Dorothea's skylight dripped on my sign this morning. I've asked her to have a word with the weather.",
+     "A woman asked me if I was the famous Vivian Thorne. I said yes. She'd meant someone off the television. I said yes anyway.",
+     "Earl brought me a fishing fly as a welcome present. I've no idea what to do with it. I've put it in the window.",
+     {
+      "t": "Mother complained about the amber again. I've moved it to the top shelf, where she has to look up to complain.",
+      "if": "flag:vivian_c3_nest"
+     },
+     {
+      "t": "Agnes's jam jar is on the middle shelf, brushes up, as she left them. A child asked if they were for sale. I said, 'Darling, nothing is, today.'",
+      "if": "!flag:vivian_c3_nest"
+     },
+     "You're four doors down and I can hear you haggle. You go soft at the third counter-offer. Stop it.",
+     {
+      "t": "Tuesday. The quiet day. I've sold two things and rearranged a shelf eleven times.",
+      "if": "wd:Tue"
+     },
+     {
+      "t": "Sunday at the Nest. Families. Children with ice cream. I've laid down a rule about ice cream. Nobody's following it.",
+      "if": "wd:Sun"
+     }
     ]
    },
    "tierup": {

@@ -19,14 +19,28 @@ var tier := 0
 var fresh: Array = []
 ## Printed look for the newspaper: ink on newsprint, no colour.
 var printed := false
+## rw18: Vivian's booth nineteen (the LAYOUT slot "new:3"): -1 reads flags.vivian_booth, 0 / 1 forces it;
+## viv_fresh glows it like a new dealer (the morning she signs).
+var vivian := -1
+var viv_fresh := false
 var _t := 0.0
+
+## rw18: booth nineteen is the aisle's seventh drawn stall (12, 13, 14-15, 16, 17, 18, 19, 20).
+const VIV_SLOT := "new:3"
+const VIV := {"short": "Thorne", "what": "Thorne at the Nest", "col": "#7a2e3a", "viv": true}
+const GLASS := ["#c98a2e", "#d98a9a", "#8fc79a", "#e0b04a", "#b8d8a0"]
+
+func _viv_on() -> bool:
+	if vivian >= 0:
+		return vivian == 1
+	return int(GameState.flags.get("vivian_booth", 0)) > 0
 
 func _init() -> void:
 	custom_minimum_size = Vector2(948, 196)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 
 func _process(d: float) -> void:
-	if fresh.is_empty() or printed:
+	if (fresh.is_empty() and not viv_fresh) or printed:
 		return
 	_t += d
 	queue_redraw()
@@ -79,6 +93,11 @@ func _draw() -> void:
 		var is_new := false
 		if key.begins_with("old:"):
 			who = MS.OLD_TIMERS[int(key.get_slice(":", 1))]
+		elif key == VIV_SLOT and _viv_on():
+			# rw18: Vivian's booth (the Lindqvist sisters, when they come, take a booth on another aisle)
+			who = VIV.duplicate()
+			who["glass"] = int(GameState.flags.get("vivian_c3_nest", 0)) > 0
+			is_new = viv_fresh
 		elif key.begins_with("new:"):
 			var di := int(key.get_slice(":", 1))
 			if di < count:
@@ -118,6 +137,10 @@ func _stall(r: Rect2, who: Dictionary, mine: bool, is_new: bool, i: int) -> void
 			var gw := rng.randf_range(8, 16)
 			var gh := rng.randf_range(10, 22)
 			var gc := col.lerp(_col(Color("#f4ead7")), rng.randf_range(0.0, 0.5))
+			if bool(who.get("glass", false)):
+				# rw18: Celia Thorne's Sorrel glass, amber at the bottom, rose in the middle, green on top
+				gc = _col(Color(GLASS[clampi(2 - s, 0, 2)] if rng.randf() < 0.8 else GLASS[3 + rng.randi() % 2]))
+				gc.a = 0.85
 			if rng.randf() < 0.5:
 				draw_rect(Rect2(gx, y - gh, gw, gh), gc)
 			else:

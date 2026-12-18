@@ -1,0 +1,329 @@
+{
+ "_doc": "Rework step 18: regulars become friends (autoload/regulars.gd 'RG' reads this; booth customers are in data/customers.json). A regular (3 purchases, BL.regular_threshold) deepens in three small beats, played at your booth when they visit (data/story/rw18_regulars.vn, labels <cid>_1 / _2 / _3): stage 1 'On first-name terms' (stages.1: purchases and requests filled for them), stage 2 'Friendly' (stages.2, and `gap` days after stage 1): they tell you a little of their story and ask for one particular thing (story: an item id, a personal request with a longer deadline, reward at a fair price never above their budget), stage 3 'Friend' when you bring it (the request filled at the booth plays _3). Then their perk: word (a word in the right ears: +RG.WORD browsers on their days, and now and then a walk-in says who sent them), brings (every RG.BRING_EVERY days they bring you a piece to buy at RG.BRING_SHARE of its street value) or standing (a standing order: on a visit they'll take a fitting piece from your stockroom at no more than its street value, every RG.STANDING_EVERY days). where: where you'll see them (People page). about: the People page's handwriting by stage. thread: the beats' names. ask_again: said when the story request ran out and they ask again. Their line in the season's ending is in data/story/ending.vn (label rg_<cid>, Friend only). Nothing here touches the main cast's friendship.",
+ "stages": {
+  "1": {
+   "purchases": 4,
+   "requests": 1
+  },
+  "2": {
+   "purchases": 6,
+   "requests": 2,
+   "gap": 5
+  }
+ },
+ "names": [
+  "Regular",
+  "On first-name terms",
+  "Friendly",
+  "Friend"
+ ],
+ "order": [
+  "mabel",
+  "walt",
+  "theo",
+  "lou",
+  "hank",
+  "kenji",
+  "priya",
+  "celeste",
+  "dez",
+  "birdie"
+ ],
+ "regulars": {
+  "mabel": {
+   "thread": [
+    "The Last-Day Song",
+    "The Brown Pot",
+    "Nothing to Say"
+   ],
+   "story": {
+    "id": "hollis_bluebird_teapot",
+    "short": "a Hollis Bluebird teapot",
+    "why": "for her mother's Hollis Bluebird cups, which haven't had a pot since she was twenty-six"
+   },
+   "perk": {
+    "kind": "word",
+    "days": [
+     "Tue"
+    ],
+    "txt": "Tuesdays: the retired teachers' tea hears about your booth",
+    "short": "Tuesday word",
+    "remark": "Mabel Hargrove said I wasn't to leave without looking at your teacups. She taught me in third grade. I'm still a little frightened of her."
+   },
+   "about": {
+    "1": "Hums 'The Ash Grove' when she likes something: her class sang it on the last day of every school year.",
+    "2": "Has her mother's Hollis Bluebird cups, saucers and creamer, but no teapot since she was twenty-six. Pours on Tuesdays for three old friends from the staffroom out of a brown pot that doesn't match.",
+    "3": "The Bluebird pot is on the Tuesday table now. Doris had nothing to say. Mabel enjoyed that very much."
+   },
+   "ask_again": "Dear, the teapot. I know. I'm only reminding you. I'm always only reminding you.",
+   "where": "At my booth, Tuesdays, before her tea"
+  },
+  "walt": {
+   "thread": [
+    "Who Led",
+    "The Skaters",
+    "One More Turn"
+   ],
+   "story": {
+    "id": "music_box",
+    "short": "a music box that plays a waltz",
+    "why": "Elsie's played the Harvest Social waltz, and it was lost when the cellar flooded"
+   },
+   "perk": {
+    "kind": "brings",
+    "cats": [
+     "art",
+     "books_paper",
+     "trinkets"
+    ],
+    "txt": "brings you a piece from his house now and then, at a fair price",
+    "short": "brings you pieces",
+    "offer": "Carol wants me in the little house by hers come spring, and there's sixty years of things in mine. I'd rather they went to you than to the tip. This one. Fair price, mind. Rosalind never let me give her anything either."
+   },
+   "about": {
+    "1": "Danced with Rosalind at the Harvest Social every year from 1961. She always led. He let her think he minded.",
+    "2": "His wife Elsie couldn't dance a step. She held his jacket at every Social and heckled. Her music box played the waltz, until the cellar flooded.",
+    "3": "Wound the music box at my counter and didn't ask me to dance. 'My knees would file a complaint.' He brings me things from his house now, a piece at a time."
+   },
+   "ask_again": "No hurry about the music box, dear. I've waited this long. I'm very good at it.",
+   "where": "At my booth, most weeks, for a chat first"
+  },
+  "theo": {
+   "thread": [
+    "Mostly Foam",
+    "The Key Beneath the Moon",
+    "Steam Wand"
+   ],
+   "story": {
+    "id": "merriweather_vol1",
+    "short": "The Key Beneath the Moon (Merriweather, volume one)",
+    "why": "the first book he ever bought with his own money, lent in tenth grade and never seen again"
+   },
+   "perk": {
+    "kind": "word",
+    "days": [
+     "Mon",
+     "Thu"
+    ],
+    "txt": "Mondays and Thursdays: your card on the Falls Café corkboard",
+    "short": "café corkboard",
+    "remark": "The barista at the Falls Café wrote your booth number on my cup. Then he drew a little map. Then he drew a little tin robot."
+   },
+   "about": {
+    "1": "Knows my coffee order. Reads the backs of paperbacks aloud in a radio announcer's voice, all of them, every time.",
+    "2": "Bought his first book with his own money at fourteen: a Merriweather mystery from a box outside a church fete, for a quarter. Lent it to Maddie Cho in tenth grade. She moved to Denver.",
+    "3": "Has The Key Beneath the Moon back on his shelf, and my card in the middle of the Falls Café corkboard. He moved a yoga flyer for it."
+   },
+   "ask_again": "Hey, so, no pressure about the Merriweather. Okay, a little pressure. Like, cortado-sized pressure.",
+   "where": "At my booth on payday; behind the counter at the Falls Café"
+  },
+  "lou": {
+   "thread": [
+    "Paid in Pie",
+    "The Gap Over the Counter",
+    "Tell Every Table"
+   ],
+   "story": {
+    "id": "dairy_enamel_sign",
+    "short": "a Bluebell Dairy enamel sign",
+    "why": "the one in the opening-day photo by the diner's till, gone from over the counter before she ever started"
+   },
+   "perk": {
+    "kind": "word",
+    "days": [
+     "Wed",
+     "Fri"
+    ],
+    "txt": "Wednesdays and Fridays: Lou sends the diner's lunch crowd over",
+    "short": "the diner's lunch crowd",
+    "remark": "Lou at the diner said if I didn't come and see your booth after my pie, she'd know. I believe her."
+   },
+   "about": {
+    "1": "Pays partly in pie when she can get away with it. Rhoda's crust, Lou's filling. Don't tell Rhoda she said 'my filling'.",
+    "2": "There's a photo by the diner's till from the day it opened, with a Bluebell Dairy sign over the counter. It was gone before Lou ever started. She's filled every other wall.",
+    "3": "The Bluebell sign hangs over the counter again. Lou tells every table with a stranger at it: the Nest, Rosalind's old booth, and tell them Lou sent you."
+   },
+   "ask_again": "Hon, the Bluebell sign. I measured the gap again last night. It hasn't got any smaller.",
+   "where": "At my booth before the lunch rush; at the Larkspur Diner"
+  },
+  "hank": {
+   "thread": [
+    "Flat on Glass",
+    "Handed In",
+    "Runs"
+   ],
+   "story": {
+    "id": "pocket_watch",
+    "short": "a pocket watch in proper running order",
+    "why": "he carried the company's watch for forty years and handed it in with his keys the day the roundhouse shut"
+   },
+   "perk": {
+    "kind": "brings",
+    "cats": [
+     "tools_signs",
+     "clocks_tech"
+    ],
+    "txt": "brings you good tools from the old roundhouse men's sheds, at a fair price",
+    "short": "brings you tools",
+    "offer": "One of the old roundhouse boys passed on. His girl doesn't want the shed. Most of it's rust. This isn't. Fair price. You'll know what to do with it."
+   },
+   "about": {
+    "1": "Showed me how to check a plane's sole: a pane of glass, a sheet of paper, and patience. 'If the paper slides, it's not flat.'",
+    "2": "Kept the Larkspur & Western's engines running for forty years. Carried the company's watch the whole time and handed it in with his keys the day the roundhouse shut. Sets his day by the microwave now.",
+    "3": "Carries a pocket watch again. Wound it at my counter, listened, said 'Runs. Good.' That's Hank delighted."
+   },
+   "ask_again": "Still after that watch. Working order. Don't bring me one that's pretty.",
+   "where": "At my booth, early, when there's something that works"
+  },
+  "kenji": {
+   "thread": [
+    "A Little Slow",
+    "The Sample Drawer",
+    "Full"
+   ],
+   "story": {
+    "id": "marguerite_earrings",
+    "short": "Marguerite pearl drop earrings, in near-perfect order",
+    "why": "the one empty slot in his great-grandfather's sample drawer, labelled 'sold for the rent, 1931'"
+   },
+   "perk": {
+    "kind": "standing",
+    "cats": [
+     "clocks_tech",
+     "jewelry"
+    ],
+    "min_condition": 80,
+    "txt": "a standing order: fine clocks, watches and jewellery from your stockroom, at their street value",
+    "short": "a standing order",
+    "ask": "Before I look at the shelves: is there anything in your back room that ticks, or that I could set a stone in? I'll pay what it's worth. No more, I'm afraid. No less, either."
+   },
+   "about": {
+    "1": "Heard the tambour clock on my top shelf running slow from across the aisle. Fixed it in a minute with a coin and wouldn't take a dollar.",
+    "2": "His great-grandfather's sample drawer still sits on the bench on Bridge Street. Every slot is full but one, labelled in pencil: 'Marguerite earrings. Sold for the rent, 1931.'",
+    "3": "The drawer is full now, for the first time since 1931 (a pair from the same years; his great-grandfather's own are still out there). He keeps a standing order with me for anything fine that ticks or sparkles."
+   },
+   "ask_again": "The Marguerite earrings. If they come your way. I'd want to see them before you clean them, if that's not too much to ask.",
+   "where": "At my booth now and then; at his bench on Bridge Street"
+  },
+  "priya": {
+   "thread": [
+    "One Room",
+    "The Ghost on the Chimney Breast",
+    "A Quarter Inch"
+   ],
+   "story": {
+    "id": "mantel_clock",
+    "short": "a mantel clock for the outline on her chimney breast",
+    "why": "stripping the front room's wallpaper she found the outline of a clock, and a pencil note: 'Wound Sundays. H.L. 1928'"
+   },
+   "perk": {
+    "kind": "standing",
+    "cats": [
+     "furniture",
+     "art"
+    ],
+    "min_condition": 60,
+    "txt": "a standing order: good furniture and pictures from your stockroom for her clients, at their street value",
+    "short": "a standing order",
+    "ask": "Quick one, before the shelves: anything in your back room for a client's house? Good furniture, a picture. Honest wear's fine. I'll pay what it's worth."
+   },
+   "about": {
+    "1": "The sun porch on Mill Street is finished. She showed me photos. Half of what's in it came from Rosalind's booth.",
+    "2": "Stripping the front room's wallpaper, she found the outline of a clock on the chimney breast, and in pencil beside it: 'Wound Sundays. H.L. 1928.'",
+    "3": "The clock fits the outline to a quarter of an inch. She winds it on Sundays. She buys for her clients' houses from my back room now."
+   },
+   "ask_again": "Still keeping an eye out for my mantel clock? The ghost's still on the wall. I've started saying good morning to it.",
+   "where": "At my booth on her way home; doing up her bungalow on Mill Street"
+  },
+  "celeste": {
+   "thread": [
+    "A 1940s Jaw",
+    "Act Three",
+    "Opening Night"
+   ],
+   "story": {
+    "id": "cameo_pendant",
+    "short": "a real shell cameo pendant",
+    "why": "her first show as head of wardrobe, and the heroine's cameo in Act Three is plastic"
+   },
+   "perk": {
+    "kind": "brings",
+    "cats": [
+     "clothing",
+     "jewelry",
+     "trinkets"
+    ],
+    "txt": "brings you the real things from the theatre's wardrobe attic, at a fair price",
+    "short": "brings you pieces",
+    "offer": "Wardrobe's clearing the attic. There's stuff up there from before I was born, and mixed in with the junk, the real thing. This is the real thing. I'm not allowed to keep it. You're allowed to buy it. Fair price, honest."
+   },
+   "about": {
+    "1": "Told me my size by looking at me, and that I have a 1940s jaw. I've decided it's a compliment.",
+    "2": "Head of wardrobe at the Playhouse for the first time this season, after years of 'Celeste, can you hem this'. The heroine wears a cameo in Act Three. Theirs came free with a magazine.",
+    "3": "The cameo went on stage in Act Three. Celeste watched from the wings and cried at the wrong scene. She brings me the real things from the wardrobe attic now."
+   },
+   "ask_again": "Act Three is still wearing a cereal-box cameo. I'm not saying it's an emergency. It's an emergency.",
+   "where": "At my booth before a show opens; at the theatre otherwise"
+  },
+  "dez": {
+   "thread": [
+    "Filed Properly",
+    "An Accession Number",
+    "D.A. 117"
+   ],
+   "story": {
+    "id": "whirligig_spinning_top",
+    "short": "a Whirligig Humming Top",
+    "why": "the one piece of the Whirligig run he has never seen for sale, with an accession number waiting for it for eleven years"
+   },
+   "perk": {
+    "kind": "standing",
+    "sets": [
+     "whirligig",
+     "merriweather",
+     "riverbend_postcards"
+    ],
+    "min_condition": 50,
+    "txt": "a standing order: pieces of the sets he collects from your stockroom, at their street value",
+    "short": "a standing order",
+    "ask": "Before the shelves: anything of mine in your back room? Whirligig, Merriweather, a Riverbend card. At what it's worth, of course."
+   },
+   "about": {
+    "1": "Catalogues his own collections at night on index cards, the museum's way: number, maker, date, condition, where from. 'Where from' is the bit people forget.",
+    "2": "Has collected the Whirligig run for most of his life and never seen the Humming Top for sale. There's an index card with its number on it, waiting, eleven years blank.",
+    "3": "Filled in the card at my counter: D.A. 117, Whirligig Humming Top, where from: Rosalind Hale's booth, the Magpie's Nest. Keeps a standing order with me for his sets."
+   },
+   "ask_again": "The Humming Top. The card's still in the box, blank. I check it, which I know is absurd.",
+   "where": "At my booth when he's filling gaps; at the county museum by day"
+  },
+  "birdie": {
+   "thread": [
+    "Welcome to the Nest",
+    "Other People's Mirrors",
+    "Eight Hundred Views"
+   ],
+   "story": {
+    "id": "odette_hand_mirror",
+    "short": "an Odette hand mirror",
+    "why": "the last painting for her art-school portfolio: herself in other people's mirrors"
+   },
+   "perk": {
+    "kind": "word",
+    "days": [
+     "Sat",
+     "Sun"
+    ],
+    "txt": "weekends: the Birdie Finds booth tour brings browsers in",
+    "short": "Birdie's booth tour",
+    "remark": "Is this the booth from Birdie Finds? The one with the shelf she does the little dance in front of? It's smaller in real life. Better, though."
+   },
+   "about": {
+    "1": "Filmed a 'booth tour' and made me say 'Welcome to the Nest' three times, because the first two were 'too customer service'.",
+    "2": "Applying to the art school in the city. Her portfolio is 'Other People's Mirrors': her face in mirrors that belonged to someone else. One painting left to do. Mrs. Hargrove taught her in third grade and still calls her Bernadette.",
+    "3": "Painted herself in the Odette mirror, with my booth over her shoulder in the glass. The booth tour has eight hundred views. 'About three hundred are my mum.'"
+   },
+   "ask_again": "Okay, the mirror, I know, I know. Portfolio's due soon-ish. Soon. It's due soon.",
+   "where": "At my booth with her phone out; at the community college"
+  }
+ }
+}

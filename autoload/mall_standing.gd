@@ -237,7 +237,7 @@ static func _snap() -> Dictionary:
 			held.append(str(id))
 	return {"pts": points(), "credited": (data().credit as Dictionary).keys(), "held": held,
 		"rep": int(rows[0][1]), "sales": int(rows[1][1]), "req": int(rows[2][1]), "sets": int(rows[3][1]),
-		"extra": extra_points()}
+		"extra": exhibit_points(), "partner": partner_points()}
 
 ## Takes tonight's standing as the baseline for tomorrow night's word (no toast for what it holds).
 static func snapshot() -> void:
@@ -269,7 +269,7 @@ static func night_news() -> Dictionary:
 	for id in held_a:
 		if not (b.held as Array).has(id):
 			why.append("the " + _piece_name(str(id)) + " left your hands")
-	for e in [["rep", "your good name"], ["sales", "sales over the counter"], ["req", "a regular's request"], ["sets", "a complete set sold"], ["extra", "an exhibition"]]:
+	for e in [["rep", "your good name"], ["sales", "sales over the counter"], ["req", "a regular's request"], ["sets", "a complete set sold"], ["extra", "an exhibition"], ["partner", "Thorne at the Nest"]]:
 		if int(b[e[0]]) > int(a.get(e[0], 0)):
 			why.append(str(e[1]))
 	var delta := int(b.pts) - int(a.get("pts", 0))
@@ -365,6 +365,20 @@ static func extra_points() -> int:
 		n += int(data().extra[k])
 	return n
 
+## Rework step 18: a dealer who shares in the mall's success and adds to its name (not an exhibition):
+## Vivian Thorne's booth nineteen (scenes/hub/vivian_booth.gd adds it, key "vivian_booth"). key -> label.
+const PARTNERS := {"vivian_booth": "Thorne at the Nest"}
+
+static func partner_points() -> int:
+	var n := 0
+	for k in PARTNERS:
+		n += int(data().extra.get(k, 0))
+	return n
+
+## Exhibitions' points (the extras that aren't a partner's).
+static func exhibit_points() -> int:
+	return extra_points() - partner_points()
+
 static func points() -> int:
 	return piece_points() + trading_points() + extra_points()
 
@@ -378,7 +392,10 @@ static func breakdown() -> Array:
 		lbl += ", %d let go" % gone
 	out.append([lbl, piece_points()])
 	out.append_array(trading_rows())
-	out.append(["Exhibitions", extra_points()])
+	out.append(["Exhibitions", exhibit_points()])
+	for k in PARTNERS:
+		if data().extra.has(k):
+			out.append([str(PARTNERS[k]), int(data().extra[k])])
 	return out
 
 # =============================================================================================
