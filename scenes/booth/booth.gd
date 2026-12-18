@@ -645,6 +645,11 @@ func _input(e: InputEvent) -> void:
 		_press = false
 		return
 	if e is InputEventMouseButton and e.button_index == MOUSE_BUTTON_LEFT:
+		# rw17: a tap on the friend's slip (its button, the cameo) isn't a tap on the shelf under it
+		var fc = GameState.friend_chat()
+		if e.pressed and fc and fc.covers(e.position):
+			_press = false
+			return
 		if e.pressed:
 			_on_down(e.position)
 		else:

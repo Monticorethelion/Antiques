@@ -144,6 +144,12 @@ var venue_log: Dictionary = {}
 ## rw7: the Larkspur registry (autoload/larkspur.gd): where each of the five one-of-one pieces is.
 var larkspur: Dictionary = {}
 const LK := preload("res://autoload/larkspur.gd")
+## rw17: favours by friendship tier (autoload/favours.gd): per friend {told (the level they've offered),
+## told_d, and the favour's own state: Ike's call, Benny's page (x: uids, sold), June's requests (reqs),
+## Marisol's preview (prev_day, took: {sale_day: [eid]}), Gus's tip (tip_day, tip_wk, tip), Vivian's looks
+## this week (wk, n)}. A save from before it has none: nothing offered yet.
+var favours: Dictionary = {}
+const FV := preload("res://autoload/favours.gd")
 ## rw10: Mall Standing (the mall's shared name: Sleepy -> Talked about -> Destination -> Landmark)
 const MS := preload("res://autoload/mall_standing.gd")
 ## True while you run a booth shift yourself (not saved): Dot has nothing to mind then.
@@ -211,6 +217,7 @@ func new_game() -> void:
 	relationships = {"vivian": VIVIAN_START}
 	friendship = {}
 	FR.migrate()
+	favours = {}
 	customers = {}
 	perks = []
 	decor = {}
@@ -393,11 +400,17 @@ func end_day() -> void:
 	_log_pace()
 	if rent_owed > 0 and ending_day >= rent_grace_until:
 		_grace_expired()
+	# rw17: Benny's page sells overnight (at the tag, no fee): in the till before the rent's counted
+	var fav_news: Array = FV.night()
 	if ending_day % 7 == 0 and not bool(flags.get("game_over", false)):
 		_collect_rent(ending_day / 7)
 	day += 1
 	minute = day_start_minute()
 	_check_jobs()
+	# rw17: June's finds come in with the morning (and a find left a week goes in her window)
+	fav_news.append_array(FV.morning())
+	if not fav_news.is_empty():
+		pending_events.append({"type": "favour_news", "lines": fav_news})
 	# rw8: Larkspur pieces held elsewhere move on along their chains (Vivian at the end), pricier each move;
 	# the morning's word on it (who sold what to whom, a piece about to move) waits for the hub
 	var lc := LK.chains()
@@ -1765,7 +1778,7 @@ func _to_dict() -> Dictionary:
 		"decor": decor, "decor_owned": decor_owned, "notebook": notebook, "workshop_jobs": workshop_jobs,
 		"listings": listings, "ledger": ledger, "stats": stats, "rent_log": rent_log, "rent_owed": rent_owed,
 		"rent_strikes": rent_strikes, "rent_grace_until": rent_grace_until, "perk_points_spent": perk_points_spent,
-		"acquired_log": acquired_log, "pending_events": pending_events, "foot_traffic": foot_traffic, "dot_minding": dot_minding, "market": market, "venue_log": venue_log, "larkspur": larkspur, "standing": standing, "friendship": friendship, "uid": _uid_counter, "seed": rng.seed, "rng_state": rng.state,
+		"acquired_log": acquired_log, "pending_events": pending_events, "foot_traffic": foot_traffic, "dot_minding": dot_minding, "market": market, "venue_log": venue_log, "larkspur": larkspur, "standing": standing, "friendship": friendship, "favours": favours, "uid": _uid_counter, "seed": rng.seed, "rng_state": rng.state,
 		"saved_at": Time.get_datetime_string_from_system(),
 	}
 
@@ -1846,6 +1859,8 @@ func load_game(slot: int = 0) -> bool:
 	# rw12: a save from before friendship tiers gets an entry per friend at the tier its ints give
 	friendship = d.get("friendship", {}) if d.get("friendship", {}) is Dictionary else {}
 	FR.migrate()
+	# rw17: favours (a save from before them: nothing offered yet; the next chat or visit offers it)
+	favours = d.get("favours", {}) if d.get("favours", {}) is Dictionary else {}
 	CH.heal()
 	pad_booth()
 	# rw9: a keepsake never sits on a shelf for sale (rw14: nor a piece set aside as a gift)

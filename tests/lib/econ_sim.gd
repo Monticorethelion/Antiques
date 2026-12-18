@@ -30,6 +30,8 @@ const VR := preload("res://scenes/hub/venue_rhythm.gd")
 const SData := preload("res://scenes/venues/online/swap_data.gd")
 const AuData := preload("res://scenes/venues/auction/auction_data.gd")
 const EData := preload("res://scenes/venues/estate/estate_data.gd")
+const FV := preload("res://autoload/favours.gd")
+const FRf := preload("res://autoload/friendship.gd")
 
 const ROUTINES := ["naive", "careless", "average", "expert", "old_loop", "june_only", "swap_only", "dot_only", "mixed",
 	"mixed_racks", "mixed_june_gus", "planner_avg", "trip"]
@@ -39,6 +41,24 @@ const FAKE_SPOT := {"naive": 0.0, "average": 0.5, "expert": 1.0}
 ## Chance a scammer's too-good listing gets a deposit sent (lost: the seller never shows).
 const SCAM_FALL := {"naive": 0.7, "average": 0.3, "expert": 0.0}
 
+## rw17: the "friendly player": any routine, with friends' favours in use (autoload/favours.gd). The
+## friendships themselves aren't simulated here (no chats, visits or gifts): `friends_plan` gives each
+## friend's tier by day ({npc: [[day, tier], ...]}, e.g. an average player's pacing from rw13-16), set as
+## warmth (never rel(), so no old perk moves) each morning, and the favour is offered a few days after the
+## tier allows it (OFFER_LAG, off story days). With favours_on the player: answers Ike's call when the
+## piece is worth 1.8x its sticker
+## (and collects it on the next thrift trip, or Kindred: it's dropped round), keeps Benny's page full of
+## the booth's best-tagged pieces, keeps a request with June (the best margin she can find) and collects at
+## Albright's when passing (rw17 round 2: at her finder's fee that's rarely worth it for a flip), takes
+## Marisol's preview (the drive and the hour) when there is one (pieces worth 1.3x), keeps Benny's page to
+## pieces tagged near the street price (sim tags are), and bids
+## harder on the unit Gus nods at. Dot's rate is automatic. (Vivian's second opinion saves appraisal
+## time, which the sim doesn't spend.)
+var favours_on := false
+var friends_plan: Dictionary = {}
+## favour tallies over the run
+var fav := {"ike_n": 0, "ike_paid": 0, "ike_val": 0, "june_n": 0, "june_paid": 0, "june_val": 0, "prev_n": 0, "prev_paid": 0,
+	"prev_val": 0, "prev_h": 0, "gus_tips": 0, "gus_won": 0}
 var rng := RandomNumberGenerator.new()
 ## rw10: called with the day number after the day's plan, before the night (story events in a sim)
 var day_hook: Callable
@@ -150,6 +170,8 @@ func thrift(skip_picked: bool = true) -> bool:
 	dice("thrift")
 	GameState.begin_trip("thrift")
 	go(30 + 45, "source")
+	if favours_on:
+		_ike_collect()
 	var deal := TData.deal_for_day(d)
 	var stk: Dictionary = TData.floor_now()
 	var ents: Array = []
@@ -184,6 +206,8 @@ func antique(cap: int = -1) -> void:
 	dice("antique")
 	GameState.begin_trip("antique")
 	go(30 + 60, "source")
+	if favours_on:
+		_june_collect()
 	if not full():
 		var stk: Dictionary = AntData.stock(GameState.day)
 		var best: Array = []
@@ -249,11 +273,26 @@ func auction() -> void:
 	if full():
 		return
 	var day_d: Dictionary = AuData.make_day(GameState.day)
-	for u in day_d.units:
+	# rw17: Gus's word before the sale (his favour): the unit whose doorway sells it short
+	var nod := -1
+	var nods: Array = []
+	if favours_on:
+		var tip := FV.gus_tip(day_d.units)
+		if not tip.is_empty():
+			FV.gus_tip_given(tip)
+			nod = int(tip.i)
+			nods = FV.gus_nods()
+			fav.gus_tips += 1
+	for ui in day_d.units.size():
+		var u: Dictionary = day_d.units[ui]
 		var tv := float(u.get("visible_value", u.true_value))
 		# your read of the doorway, and how far you'll go on it
 		var guess := tv * (rng.randf_range(0.85, 1.15) if eye == "expert" else rng.randf_range(0.6, 1.4))
 		var my_max := guess * (0.62 if eye == "expert" else rng.randf_range(0.5, 0.72))
+		if nods.has(ui):
+			# you know there's more at the back than the doorway shows (or, when he's narrowed it to two,
+			# that one of them has): you'll go to about half of it all (rw17 round 2: on either of the two)
+			my_max = maxf(my_max, float(u.true_value if ui == nod else tv) * 0.5 if nods.size() == 1 else tv * 0.95)
 		# the room: each rival bids to their own read (hidden from you)
 		var top := 0.0
 		for id in day_d.rivals:
@@ -266,6 +305,8 @@ func auction() -> void:
 			continue
 		if not can_pay(win):
 			continue
+		if ui == nod:
+			fav.gus_won += 1
 		GameState.spend(win, "Won a storage unit")
 		spent += win
 		var share := float(win) / maxf(1.0, float(u.true_value))
@@ -501,6 +542,8 @@ func close_shop() -> void:
 # Routines: one day each
 # =============================================================================================
 func day_plan() -> void:
+	if favours_on:
+		_favour_morning()
 	var wd := GameState.weekday_index()
 	match routine:
 		"naive":
@@ -712,6 +755,9 @@ func play(r: String, days: int, seed_i: int = 99) -> Dictionary:
 	rng.seed = seed_i
 	GameState.new_game()
 	GameState.market = {"seed": 20261217 + seed_i * 7919}
+	if favours_on:
+		# (the favours' dice read the run id: fixed per seed so a friendly season replays the same)
+		GameState.stats["run_id"] = "sim_%d" % seed_i
 	GameState.give_starter_stock()
 	hours = {"source": 0.0, "shift": 0.0, "workshop": 0.0}
 	shift_takings = 0
@@ -731,12 +777,16 @@ func play(r: String, days: int, seed_i: int = 99) -> Dictionary:
 	weeks = []
 	bought_keys = {}
 	by_src = {}
+	for k in fav:
+		fav[k] = 0
 	_week_mark = _mark()
 	for d in range(1, days + 1):
 		if GameState.flag("game_over"):
 			break
 		if dot_for(r) and (d >= 2 or r == "dot_only") and not DM.is_on():
 			DM.set_on(true)
+		if not friends_plan.is_empty():
+			apply_friends(d)
 		read_ledger()
 		day_plan()
 		if day_hook.is_valid():
@@ -775,7 +825,9 @@ func result() -> Dictionary:
 		"inv": GameState.inventory.size(), "rep": GameState.reputation, "day": GameState.day,
 		"dot_vis": dot_vis, "dot_walks": dot_walks, "marked": marked, "scams": scams, "outbid": outbid,
 		"loan": int(GameState.flags.get("dot_loan", 0)), "loans": int(GameState.flags.get("dot_loans", 0)),
-		"dot_share": dot_share_of(int(GameState.stats.get("dot_sales", 0)), shift_sold)}
+		"dot_share": dot_share_of(int(GameState.stats.get("dot_sales", 0)), shift_sold),
+		"benny_n": int(GameState.stats.get("benny_sales", 0)), "benny": int(GameState.stats.get("benny_takings", 0)), "fav": fav.duplicate(),
+		"dot_saved": int(GameState.stats.get("dot_saved", 0))}
 
 ## Dot's share of the pieces sold (hers over hers + your shifts').
 static func dot_share_of(dot_n: int, sold: int) -> float:
@@ -793,3 +845,143 @@ static func table(r: Dictionary) -> String:
 			int(w.money), int(w.worth), int(w.shift), int(w.sold), int(w.picks), int(w.vis), int(w.dot), int(w.dot_n), int(w.bought), float(w.eod), int(w.stock),
 			float(w.hours), int(w.rep), int(w.strikes), (" GAME OVER" if bool(w.over) else "") + ((" (Dot's loan $%d)" % int(w.loan)) if int(w.get("loan", 0)) > 0 else "")])
 	return "\n".join(out)
+
+
+# =============================================================================================
+# rw17: friends and their favours
+# =============================================================================================
+## rw17 round 2: days between a friend reaching a tier and offering its favour (the offer needs you in person:
+## Dot's at the till every day; Benny at the Nest three afternoons a week; Ike at the till on your thrift
+## mornings; June on her Monday; Marisol at her Friday or Saturday sale or a visit; Gus and Vivian at the
+## sale). A rough average for a player who isn't chasing them; the offer also waits out a big story day
+## (FV.story_quiet), as in the game.
+const OFFER_LAG := {"dot": 1, "benny": 2, "ike": 2, "june": 4, "marisol": 4, "gus": 3, "vivian": 4}
+var _reach_d := {}
+var _benny_tried := {}
+
+## Sets each planned friend's tier for day d (as warmth; met flags set). The favour is offered OFFER_LAG days
+## after the tier is first reached, on a day that isn't a big story day.
+func apply_friends(d: int) -> void:
+	if d <= 1:
+		_reach_d = {}
+		_benny_tried = {}
+	for npc in friends_plan:
+		var t := -9
+		for st in friends_plan[npc]:
+			if int(st[0]) <= d:
+				t = int(st[1])
+		if t < 0:
+			continue
+		_meet(str(npc))
+		var e := FRf.entry(str(npc))
+		var want := int(FRf.TIER_PTS[clampi(t, 0, 4)])
+		var have := FRf.points(str(npc))
+		if have < want or FRf.tier(str(npc)) > t:
+			e["warm"] = maxi(0, int(e.get("warm", 0)) + want - have)
+		var un := FV.unlocked(str(npc))
+		if un > FV.told(str(npc)):
+			var k := "%s_%d" % [npc, un]
+			if not _reach_d.has(k):
+				_reach_d[k] = d
+			if d >= int(_reach_d[k]) + int(OFFER_LAG.get(str(npc), 2)) and FV.story_quiet():
+				FV.tell(str(npc), un)
+
+## Marks npc met (people.json met_flag: a flag, any of a list, or "a.b" nested).
+func _meet(npc: String) -> void:
+	var g = FRf.def(npc).get("met_flag", null)
+	if g == null or FRf.met(npc):
+		return
+	var f := str(g[0]) if typeof(g) == TYPE_ARRAY else str(g)
+	if f.contains("."):
+		var a := f.get_slice(".", 0)
+		var sub: Dictionary = GameState.flags.get(a, {}) if typeof(GameState.flags.get(a, {})) == TYPE_DICTIONARY else {}
+		sub[f.get_slice(".", 1)] = true
+		GameState.flags[a] = sub
+	else:
+		GameState.flags[f] = true
+
+## The friendly player's morning: Ike's call, Benny's page, a request with June, Marisol's preview.
+func _favour_morning() -> void:
+	dice("favours")
+	# Ike rings (his days): yes to a piece worth 1.8x the sticker
+	var c := FV.ike_call()
+	if not c.is_empty() and str(c.get("state", "")) == "offer":
+		var v := value_of(c.inst)
+		var yes := v >= float(c.price) * 1.8 and can_pay(int(c.price)) and not full()
+		var res := FV.ike_answer(yes)
+		if res == "sent":
+			_fav_bought("ike", int(c.price), v)
+	# Benny's page: the booth's best-tagged pieces he'll take
+	if FV.level("benny") > 0:
+		# a piece that's sat on his page five nights without a buyer comes off for another (and isn't tried
+		# again): his followers have seen it
+		var nts: Dictionary = FV.ent("benny").get("nights", {})
+		for u in FV.crossed():
+			if int(nts.get(str(u), 0)) >= 5:
+				FV.set_cross(str(u), false)
+				_benny_tried[str(u)] = true
+		var cands: Array = []
+		for u in BL.booth_uids():
+			var it := GameState.get_item(str(u))
+			if FV.cross_block(it) == "" and not FV.is_crossed(str(u)) and not FV.benny_over(it, true) and not _benny_tried.has(str(u)):
+				cands.append([BL.ask_of(it), str(u)])
+		cands.sort_custom(func(a, b): return int(a[0]) > int(b[0]))
+		for cc in cands:
+			if FV.set_cross(str(cc[1]), true) != "":
+				break
+	# June: keep a request in (the best margin among what she can look for)
+	if FV.june_free() > 0:
+		var best := ""
+		var best_m := 0.0
+		for o in FV.june_options().slice(0, 24):
+			var r := RandomNumberGenerator.new()
+			r.seed = hash(str(o.id))
+			var inst := ItemDB.make_instance(str(o.id), "antique", r, 0.2)
+			if inst.is_empty():
+				continue
+			inst["authentic"] = true
+			var m := value_of(inst) - float(FV.june_price(inst))
+			if m > best_m:
+				best_m = m
+				best = str(o.id)
+		if best != "" and best_m >= 15.0:
+			FV.june_place(best)
+	# Marisol's preview: an hour round tomorrow's sale, her held pieces worth 1.3x
+	var pv := FV.preview_today()
+	if not pv.is_empty() and not full():
+		go(FV.preview_cost(), "source")
+		fav.prev_h += 1
+		var ents: Array = FV.preview_stock(int(pv.sale_day))
+		var sc: Array = []
+		for e in ents:
+			var v := value_of(e.inst)
+			if v >= float(e.fav_price) * 1.3 and can_pay(int(e.fav_price)):
+				sc.append([v / float(maxi(1, int(e.fav_price))), e, v])
+		sc.sort_custom(func(a, b): return a[0] > b[0])
+		var pick: Array = []
+		for x in sc.slice(0, int(pv.picks)):
+			pick.append(x[1])
+		var got := FV.preview_take(int(pv.sale_day), pick)
+		for i in got.size():
+			_fav_bought("prev", int(got[i].paid), float(sc[i][2]))
+
+func _ike_collect() -> void:
+	var c := FV.ike_waiting()
+	if c.is_empty():
+		return
+	var v := value_of(c.inst)
+	if can_pay(int(c.price)) and FV.ike_collect():
+		_fav_bought("ike", int(c.price), v)
+
+func _june_collect() -> void:
+	for q in FV.june_found():
+		var v := value_of(q.inst)
+		if can_pay(int(q.price)) and v >= float(q.price) * 1.1 and FV.june_collect(q):
+			_fav_bought("june", int(q.price), v)
+
+func _fav_bought(k: String, paid: int, v: float) -> void:
+	spent += paid
+	bought += 1
+	fav[k + "_n"] = int(fav[k + "_n"]) + 1
+	fav[k + "_paid"] = int(fav[k + "_paid"]) + paid
+	fav[k + "_val"] = int(fav[k + "_val"]) + int(v)

@@ -11,6 +11,7 @@ extends PModal
 
 const FR := preload("res://autoload/friendship.gd")
 const PA := preload("res://scenes/notebook/people_art.gd")
+const FV := preload("res://autoload/favours.gd")
 
 const NAME_W := 150.0
 const ROW_H := 70.0
@@ -74,7 +75,7 @@ func _build() -> void:
 	var foot := HBoxContainer.new()
 	foot.add_theme_constant_override("separation", 16)
 	var legend := Control.new()
-	legend.custom_minimum_size = Vector2(NAME_W + col_w * 7 - 220, 64)
+	legend.custom_minimum_size = Vector2(NAME_W + col_w * 7 - 220, 64 if FV.level("marisol") <= 0 else 92)
 	legend.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	legend.draw.connect(_draw_legend.bind(legend))
 	foot.add_child(legend)
@@ -107,7 +108,12 @@ func _draw_grid(g: Control, ppl: Array) -> void:
 			_pill(g, Rect2(x, y + 3, col_w - 16, PILL_H), c.am, FR.tier(npc) >= 0)
 			_pill(g, Rect2(x, y + 5 + PILL_H, col_w - 16, PILL_H), c.pm, FR.tier(npc) >= 0)
 			var ev: Dictionary = c.eve
-			if not ev.is_empty():
+			# rw17: Marisol's preview day (her favour): the day before a sale, a plum PREVIEW tag
+			if npc == "marisol" and FV.preview_on(d0 + i) and d0 + i >= GameState.day:
+				var pr := Rect2(x, y + 50, mini(int(col_w - 16), 96), 19)
+				Palette.draw_round_rect(g, pr, 9, Palette.PLUM, Palette.INK, 1)
+				g.draw_string(Palette.font_ui_black, Vector2(pr.position.x + 8, pr.position.y + 15), "PREVIEW", HORIZONTAL_ALIGNMENT_LEFT, pr.size.x - 10, FS, Palette.PAPER_LIGHT)
+			elif not ev.is_empty():
 				HubGlyphs.draw(g, "moon", Vector2(x + 8, y + 59), 16, Palette.NIGHT)
 				g.draw_string(Palette.font_ui_bold, Vector2(x + 20, y + 65), str(ev.get("short", "")), HORIZONTAL_ALIGNMENT_LEFT, col_w - 34, FS, Palette.NIGHT)
 
@@ -144,3 +150,7 @@ func _draw_legend(l: Control) -> void:
 	HubGlyphs.draw(l, "moon", Vector2(x + 7, y - 6), 18, Palette.NIGHT)
 	l.draw_string(Palette.font_hand, Vector2(x + 22, y), "evening visit (ends the day)", HORIZONTAL_ALIGNMENT_LEFT, -1, 19, Palette.INK)
 	l.draw_string(Palette.font_hand, Vector2(4, y + 30), "Dashed: somewhere you can't drop in. One evening visit a night: set off between four and six.", HORIZONTAL_ALIGNMENT_LEFT, -1, 19, Palette.INK_SOFT)
+	if FV.level("marisol") > 0:
+		Palette.draw_round_rect(l, Rect2(4, y + 42, 76, 19), 9, Palette.PLUM, Palette.INK, 1)
+		l.draw_string(Palette.font_ui_black, Vector2(11, y + 57), "PREVIEW", HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Palette.PAPER_LIGHT)
+		l.draw_string(Palette.font_hand, Vector2(90, y + 58), "Marisol walks you round before her sale: tap the estate sale on the map that day.", HORIZONTAL_ALIGNMENT_LEFT, l.size.x - 94, 19, Palette.PLUM.darkened(0.2))

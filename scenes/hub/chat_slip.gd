@@ -180,6 +180,8 @@ static func foot_text(d: Dictionary) -> String:
 			return "an hour, if you can spare it"
 		"gift":
 			return "you've brought something"
+		"favour":
+			return "between friends"
 	if FR.is_rival(npc):
 		return "keeping score"
 	var p := int(d.get("points", 0))

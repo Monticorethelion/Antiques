@@ -19,6 +19,10 @@ var _auto := false
 var _tag: PriceTag
 var _profit: Label
 var _ratio: Label
+## rw17: the favour buttons (Benny's page, Vivian's second opinion) and the "what you know" text
+var _know: RichTextLabel
+var _benny_b: BrassButton
+var _viv_b: BrassButton
 
 func _init() -> void:
 	super()
@@ -92,6 +96,7 @@ func _build() -> void:
 		t += "\n" + tr_t
 	know.text = t
 	col.add_child(know)
+	_know = know
 	# notebook hint (handwritten slip)
 	var hint: Dictionary = BL.seen_hint(str(inst.id))
 	var slip := Control.new()
@@ -159,6 +164,13 @@ func _build() -> void:
 	quick.add_child(_profit)
 	prow.add_child(quick)
 	# --- actions ----------------------------------------------------------------------------------
+	# (rw17 round 2: a friend's favour buttons share this row, so the sheet doesn't grow a row and run off
+	# the bottom of a 720 px screen; everything in the row goes a little narrower then)
+	var FV0 = load("res://autoload/favours.gd")
+	_fav_b = int(FV0.level("benny")) > 0 and on_display and not GameState.is_set_aside(inst)
+	_fav_v = int(FV0.level("vivian")) > 0 and not FV0.LK_is(inst) and str(inst.get("appraised_by", "")) != "vivian"
+	var nf := (1 if _fav_b else 0) + (1 if _fav_v else 0)
+	var wk := 1.0 if nf == 0 else (0.82 if nf == 1 else 0.7)
 	var arow := HBoxContainer.new()
 	arow.add_theme_constant_override("separation", 14)
 	arow.alignment = BoxContainer.ALIGNMENT_CENTER
@@ -176,36 +188,101 @@ func _build() -> void:
 			band.draw_string(Palette.font_ui_bold, Vector2(52, 30), who, HORIZONTAL_ALIGNMENT_LEFT, 810, 19, Palette.PLUM.darkened(0.3)))
 		body.add_child(band)
 		body.move_child(band, body.get_child_count() - 2)
-		var us := BrassButton.make("Back in stock", "wood", 240, 66)
+		var us := BrassButton.make("Back in stock", "wood", int(240 * wk), 66)
 		us.icon_name = "stow"
 		us.pressed.connect(func(): close(_res("unset")))
 		arow.add_child(us)
 	elif on_display:
-		var td := BrassButton.make("Take down", "wood", 200, 66)
+		var td := BrassButton.make("Take down", "wood", int(200 * wk), 66)
 		td.icon_name = "back"
 		td.pressed.connect(func(): close(_res("take_down")))
 		arow.add_child(td)
 	else:
 		if can_display:
-			var dp := BrassButton.make("Put on display", "sage", 240, 66)
+			var dp := BrassButton.make("Put on display", "sage", int(240 * wk), 66)
 			dp.icon_name = "home"
 			dp.pressed.connect(func(): close(_res("display")))
 			arow.add_child(dp)
-		var sw := BrassButton.make("List on Swapline", "rose", 250, 66)
+		var sw := BrassButton.make("List on Swapline", "rose", int(250 * wk), 66)
 		sw.icon_name = "tag"
 		sw.pressed.connect(func(): close(_res("swapline")))
 		arow.add_child(sw)
 	if not GF.is_aside(inst) and GF.block_reason(inst) == "":
 		# rw14: hold it back as a gift for a friend
-		var ga := BrassButton.make("Set aside…", "plum", 200, 66)
+		var ga := BrassButton.make("Set aside…", "plum", int(200 * wk), 66)
 		ga.icon_name = "gift"
 		ga.pressed.connect(func(): close(_res("aside")))
 		arow.add_child(ga)
-	var ok := BrassButton.make("Done", "teal", 150, 66)
+	var ok := BrassButton.make("Done", "teal", int(150 * wk), 66)
 	ok.icon_name = "check"
 	ok.pressed.connect(func(): close(_res("done")))
+	_favour_row(arow, nf)
 	arow.add_child(ok)
+	if nf > 0:
+		for b in arow.get_children():
+			if b is BrassButton and b != _benny_b and b != _viv_b:
+				b.font_size = mini(b.font_size, 18)
 	_set_price(price, _auto)
+
+## rw17: what friends do for you with this piece: Benny's page (a piece on your shelf; 1-3 at a time, at
+## your tag, no fee) and Vivian's second opinion (a few a week). Only once they've offered it. In the
+## actions row (round 2), before "Done".
+var _fav_b := false
+var _fav_v := false
+func _favour_row(row: HBoxContainer, nf: int) -> void:
+	if nf <= 0:
+		return
+	var w := 230 if nf == 1 else 196
+	if _fav_b:
+		_benny_b = BrassButton.make("", "rose", w, 66)
+		_benny_b.icon_name = "tag"
+		_benny_b.font_size = 17
+		_benny_b.pressed.connect(_on_benny)
+		row.add_child(_benny_b)
+	if _fav_v:
+		_viv_b = BrassButton.make("", "plum", w, 66)
+		_viv_b.icon_name = "eye"
+		_viv_b.font_size = 17
+		_viv_b.pressed.connect(_on_viv)
+		row.add_child(_viv_b)
+	_favour_labels()
+
+func _favour_labels() -> void:
+	var FV = load("res://autoload/favours.gd")
+	if _benny_b:
+		var on: bool = FV.is_crossed(str(inst.uid))
+		var used: int = (FV.crossed() as Array).size()
+		_benny_b.text = ("Off Benny's page" if on else "Benny's page · %d/%d" % [used, int(FV.benny_slots())])
+		_benny_b.disabled = not on and (used >= int(FV.benny_slots()) or FV.cross_block(inst) != "")
+	if _viv_b:
+		var left: int = FV.viv_left()
+		_viv_b.text = "Ask Vivian · %d left" % left if str(inst.get("appraised_by", "")) != "vivian" else "Vivian's looked"
+		_viv_b.disabled = FV.viv_block(inst) != ""
+
+func _on_benny() -> void:
+	var FV = load("res://autoload/favours.gd")
+	var uid := str(inst.uid)
+	var on: bool = FV.is_crossed(uid)
+	var why: String = FV.set_cross(uid, not on)
+	if why == "":
+		var bw: String = FV.benny_word(inst) if not on else ""
+		if bw != "":
+			# (his followers know what things go for: past 1.5x the street price nobody on his page buys)
+			Toast.show_toast("On Benny's page, at your tag. %s" % bw, "info", "people", 5.0)
+		else:
+			Toast.show_toast(("Benny's put the %s on his page: your tag, no fee. It stays on your shelf till it sells." if not on else "Off Benny's page: the %s is just yours to sell again.") % ItemDB.display_name(inst), "good", "people", 3.5)
+	elif why == "full":
+		Toast.show_toast("Benny's page is full (%d). Take one off first." % int(FV.benny_slots()), "info", "people", 3.0)
+	else:
+		Toast.show_toast(why, "info", "people", 3.0)
+	_favour_labels()
+
+func _on_viv() -> void:
+	var res: Dictionary = await load("res://scenes/hub/favour_ui.gd").viv_look(inst)
+	if not res.is_empty() and _know:
+		var kv: Dictionary = BL.known_value(inst)
+		_know.text = "[b]Vivian's opinion[/b] %s – %s%s" % [Palette.money_str(int(kv.low)), Palette.money_str(int(kv.high)), "   ·   [color=#b0493a][b]a copy[/b][/color]" if bool(inst.get("repro_known", false)) else "   ·   [color=#5a5148]nothing wrong she can see from a photo[/color]"]
+	_favour_labels()
 
 func _res(action: String) -> Dictionary:
 	return {"action": action, "price": price, "auto": _auto}

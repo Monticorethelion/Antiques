@@ -556,8 +556,7 @@ static func effect_lines(t := -1) -> Array:
 ## scenes ({dot_cut:<t>} in VN text) and the ledger all read it, so nothing is hard-coded.
 static func dot_pct_at(t: int) -> int:
 	var DM = load("res://scenes/booth/dot_minder.gd")
-	var base := clampf(float(DM.state().get("rate", DM.COMMISSION)), 0.0, 0.5)
-	return int(round(clampf(base - float(DOT_OFF[clampi(t, 0, 3)]), 0.05, 0.5) * 100.0))
+	return int(round(clampf(float(DM.base_rate()) - float(DOT_OFF[clampi(t, 0, 3)]), 0.05, 0.5) * 100.0))
 
 ## Pearl Ashby minds the till with Dot from Destination on (her name in Dot's ledger).
 static func pearl_helps() -> bool:

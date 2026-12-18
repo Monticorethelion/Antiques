@@ -352,6 +352,10 @@ func _page_selling() -> void:
 	for l in GameState.listings:
 		if bool(l.get("sold", false)):
 			sold.append(l)
+	# rw17: Benny's favour: booth pieces he cross-lists on his own page (your tag, no fee)
+	var FV = load("res://autoload/favours.gd")
+	if int(FV.level("benny")) > 0:
+		_benny_section(v, FV)
 	if act.is_empty() and sold.is_empty():
 		_empty_note(v, "Nothing for sale yet", "Tap “List item” to post a piece. Buyers in town will start messaging as time passes.")
 		var b := _app_button("List something", CORAL, 220)
@@ -367,6 +371,50 @@ func _page_selling() -> void:
 		_section(v, "SOLD")
 		for k in range(sold.size() - 1, maxi(-1, sold.size() - 5), -1):
 			v.add_child(_listing_row(sold[k]))
+
+## rw17: "ON BENNY'S PAGE · n/N": his cross-listings of your booth pieces (still on your shelf), the empty
+## places with how to fill one, and what his followers have bought lately.
+func _benny_section(v: VBoxContainer, FV) -> void:
+	var xs: Array = FV.crossed()
+	_section(v, "ON BENNY'S PAGE · %d/%d · NO FEE" % [xs.size(), int(FV.benny_slots())])
+	for u in xs:
+		var inst := GameState.get_item(str(u))
+		var c := Control.new()
+		c.custom_minimum_size = Vector2(SCREEN.size.x, 84)
+		c.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		var ph := _photo(str(inst.id), inst, 64)
+		ph.position = Vector2(14, 10)
+		c.add_child(ph)
+		var nm := str(ItemDB.get_def(str(inst.id)).get("name", ""))
+		var tag := Palette.money_str(BL.ask_of(inst))
+		# (round 2: past what his followers pay, Benny's note says so instead of the plain line)
+		var sub := "@benny.finds · on your shelf too" if FV.benny_word(inst) == "" else "Benny: too steep (street ~%s)" % Palette.money_str(FV.benny_street(inst))
+		var subc := GREY if FV.benny_word(inst) == "" else CORAL
+		c.draw.connect(func():
+			c.draw_string(Palette.font_ui_black, Vector2(92, 28), _fit(nm, 15, 250), HORIZONTAL_ALIGNMENT_LEFT, -1, 15, TXT)
+			c.draw_string(Palette.font_ui_black, Vector2(92, 52), tag, HORIZONTAL_ALIGNMENT_LEFT, -1, 17, CORAL)
+			c.draw_string(Palette.font_ui_semibold, Vector2(92, 74), sub, HORIZONTAL_ALIGNMENT_LEFT, SCREEN.size.x - 100, 14, subc)
+			c.draw_line(Vector2(92, 83), Vector2(SCREEN.size.x, 83), LINE, 1))
+		v.add_child(c)
+	if xs.size() < int(FV.benny_slots()):
+		var e := Control.new()
+		e.custom_minimum_size = Vector2(SCREEN.size.x, 70)
+		e.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		e.draw.connect(func():
+			e.draw_multiline_string(Palette.font_ui_semibold, Vector2(16, 22), "Tap a piece on your shelf, then \"Benny's page\". It sells at your tag, no haggling, if the tag's near what it goes for.", HORIZONTAL_ALIGNMENT_LEFT, SCREEN.size.x - 32, 14, -1, GREY))
+		v.add_child(e)
+	var lg: Array = FV.ent("benny").get("sold", [])
+	for k in range(lg.size() - 1, maxi(-1, lg.size() - 3), -1):
+		var s: Dictionary = lg[k]
+		var r := Control.new()
+		r.custom_minimum_size = Vector2(SCREEN.size.x, 44)
+		r.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		var t := "SOLD · %s · %s" % [_fit(str(ItemDB.get_def(str(s.id)).get("name", "")), 15, 200), Palette.money_str(int(s.price))]
+		var t2 := "to %s, off Benny's page" % str(s.who)
+		r.draw.connect(func():
+			r.draw_string(Palette.font_ui_black, Vector2(16, 18), t, HORIZONTAL_ALIGNMENT_LEFT, SCREEN.size.x - 24, 15, MINT)
+			r.draw_string(Palette.font_ui_semibold, Vector2(16, 37), t2, HORIZONTAL_ALIGNMENT_LEFT, SCREEN.size.x - 24, 14, GREY))
+		v.add_child(r)
 
 func _section(v: VBoxContainer, t: String) -> void:
 	var c := Control.new()

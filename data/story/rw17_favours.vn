@@ -1,0 +1,204 @@
+# Rework step 17: favours by friendship tier. A friend offers their favour the first time you're with
+# them after the friendship reaches it: labels <npc>_f1, _f2, _f3 (Friend / Close friend / Kindred
+# spirit; Gus from Friendly (Friendly / Close / Kindred), Vivian one tier sooner (Friendly / Friend / Close)),
+# played by scenes/hub/favour_ui.gd (the chat slip's "has a favour to offer", or the end of a visit). The
+# background is set by the caller (where you are), so no line names the room. Nothing here moves rel or
+# warmth: the favour is the friendship's return, not its fuel.
+# Round 2: every scene stands on its own (a jump of two tiers plays two back to back, an old save may play
+# _f2 first), so none of them assumes you've used the favour yet. Dot's numbers come from {dot_fav:<lvl>}
+# (her cut with the favour at that level, at today's Mall Standing; {dot_fav:0} without it). Spoiler-safe:
+# no arc details (the hen, Biscuit's other life, Clement, Emil, the buttons, the Clipboards, Sorrel), no
+# rent paid on an empty unit, no borrowing June's signature number for anyone else.
+
+# =====================================================================================================
+# DOT · a friend's rate (six / eight / ten points off her cut)
+# =====================================================================================================
+label dot_f1
+show dot neutral center
+dot: When I mind a booth on this floor, I take {dot_fav:0} percent of what I sell. Everybody pays it. It's on the card by the till.
+dot[thinking]: Most of them say thank you, go home, and I don't see them again till rent day. Then they ask why the number's so small.
+dot: You come back in and ask what sold. Then you ask who bought it. Then you ask what they were like.
+"She takes the stub of pencil from behind her ear and writes something small in the margin of the ledger, next to your booth number."
+dot[smile]: {dot_fav:1}. A friend's rate. It's in pencil, so I can rub it out if you turn out to be trouble.
+dot: Don't thank me. Thanking me makes it a kindness, and I don't do kindnesses. I do arithmetic. The ledger will tell you what it's kept you.
+end
+
+label dot_f2
+show dot thinking center
+dot: Hand me that pencil. No. The one with the teeth marks. That's the one that does the rates.
+"She finds your booth number in the margin, rubs out whatever was there, blows the crumbs off the page and writes it again."
+dot: {dot_fav:2}.
+dot[neutral]: Ros used to say I'd charge the Pope commission. I would. He can afford it.
+dot[smile]: You pay your rent on the Sunday, not the Tuesday after with a story. You'd be amazed how rare that is. I'm not soft. I'm keeping a good tenant.
+end
+
+label dot_f3
+show dot smile center
+"Dot takes the ledger down off its nail and opens it at the back, where the pages have gone soft from thumbs. A column of names, most of them crossed through."
+dot: Ros's rate's still in here. Never crossed it out. Couldn't see the point. She wasn't going to argue with it.
+dot[thinking]: She called it the family rate. I said, we're not family. She said that was the only kind worth having: the kind you pick.
+dot: {dot_fav:3}. The family rate. I'm doing it in ink this time, so that's that.
+dot[neutral]: Don't spread it around. Everybody on this floor would want it, and everybody on this floor can whistle.
+end
+
+# =====================================================================================================
+# BENNY · cross-listing on his Swapline page (1 / 2 / 3 pieces, no fee; tag it near the street price)
+# =====================================================================================================
+label benny_f1
+show benny smile center
+benny: Okay. Hear me out. Don't say no till I've finished. You can say no after. You won't, but you could.
+benny[laugh]: My page has four thousand two hundred followers. Not that I check. I check before I check the weather.
+benny[thinking]: They're mostly round here. They want stuff with a story and they don't want to drive to the city for it. That's your shelf. That's literally your shelf.
+benny: So: pick a piece off it and I'll put it up on my page too. Your tag, my photos, my lighting. No offence, but my lighting's better than the mall's.
+benny: No fee. Somebody wants it, they come in and pay your tag at Dot's till. It stays on your shelf till then, so you lose nothing.
+benny[neutral]: One thing. My followers aren't tourists. They know what stuff goes for better than I do. Tag it silly and they'll scroll right past, and then they'll comment.
+end
+
+label benny_f2
+show benny laugh center
+benny: Dude. I put the Nest in my story on Tuesday, just the aisle, lights on, no caption. My DMs went feral.
+benny[smile]: "Who's the booth with the good stuff?" Like, eleven of those. So you get two spots on my page now. Two pieces. Same deal: your tag, my photos, no fee.
+benny[thinking]: And if I think a tag's off, I'll tell you. Not to be rude. Because I'm the one who gets the comments.
+end
+
+label benny_f3
+show benny smile center
+"Benny turns his phone round. His page has a new pinned post: your booth from the aisle, lit up, and across the bottom in his handwriting font, FRIENDS OF THE PAGE."
+benny: I didn't ask. I should've asked. It looked right and I panicked and posted it.
+benny[thinking]: People on there don't trust shops. They trust people. And for some reason they trust me, which is wild. So if I say you're good, you're good.
+benny[laugh]: Three spots. And they're quick now, so tag it right, because it'll go. Text me when it does. I want to know who got it.
+end
+
+# =====================================================================================================
+# IKE · donation calls (Wednesdays; held at the till; then Saturdays too, dropped round that night)
+# =====================================================================================================
+label ike_f1
+show ike neutral center
+ike: Stuff comes in the back door all week. Most of it's what you'd think.
+ike[thinking]: Some of it isn't. Good stuff goes out on rack day and a picker from out of town has it in his van before I've had my coffee.
+ike: Doesn't sit right. A thing like that ought to go to somebody who'll look at it.
+ike: So. Wednesdays. Something good comes in, I'll ring you. Morning. I'll keep it under the counter till closing the next day.
+ike[neutral]: Sticker price, same as anybody. I'm running a thrift, not a charity. Took me a while to learn the difference.
+end
+
+label ike_f2
+show ike smile center
+ike: Watch what you pick up. What you put back. What you hold up to the light.
+ike: Figure I know your eye a bit now. When I ring, it'll be something you'd want. Not just something good.
+ike[thinking]: And I'll hold it three days. You've a lot on. I've noticed.
+"He goes back to his pricing gun. As far as Ike is concerned, the conversation has been had."
+end
+
+label ike_f3
+show ike neutral center
+ike: Saturdays too, now. Weekend donations are the good ones. People clear out a cupboard on a Friday night and feel lighter by morning.
+ike[thinking]: And you don't need to come out for it. I go past the Nest on my way home. I'll leave it with Dot. She'll put it in your stockroom and complain.
+ike: Say yes on the phone, pay the sticker. It's there by morning.
+"He nods once. From Ike, that's a handshake, a signed contract and most of a hug."
+end
+
+# =====================================================================================================
+# JUNE · the finder (a request: 7 days; anything in your notebook, 5 days; two at a time, 3 days)
+# =====================================================================================================
+label june_f1
+show june neutral center
+june: Sit up straight, young person. I'm about to offer you something I offer perhaps two people a decade, and one of them was a bishop.
+june[thinking]: When you've started a set and can't find the rest of it, or one of your regulars wants a particular thing and you haven't got it: tell me. I will find it.
+june: Within the week. Here, ticketed and certified. What it's worth, and ten percent on top for my trouble. Finding is a trade, not a kindness, and I won't have you thinking otherwise.
+june[smile]: I know every dealer between here and the coast, and which of them owes me money. Most of them. It's very useful.
+june[neutral]: Not Larkspur. I don't hunt Larkspur for anyone. That isn't a judgement. It's a policy.
+end
+
+label june_f2
+show june smile center
+june: That little notebook of yours. The one you think I don't see you scribbling in behind my Georgian chest.
+june: Anything you've written in it, you may ask me for now. Five days. Either I've got quicker or my contacts have got more frightened of me.
+june[thinking]: Rosalind wrote down everything, including the weather and what she'd had for lunch. You're more selective. I approve of selective.
+end
+
+label june_f3
+show june smile center
+june: Two at a time. Three days each.
+june[laugh]: Don't look so astonished. I was finding things for people before your parents had met. I've simply decided to be quick about it, for you.
+june[thinking]: My father used to say a finder's only as good as the house the thing ends up in. He drove a wardrobe ninety miles on the truck for a woman once, and she painted it green.
+june[neutral]: He never forgave her. I'd forgive you. I'd rather not have to.
+end
+
+# =====================================================================================================
+# MARISOL · preview day (the day before a sale: 2 / 3 / 4 pieces held; 15% / 20% off; Kindred her floor)
+# =====================================================================================================
+label marisol_f1
+show marisol smile center
+marisol: Okay, hon. Idea. The day before a sale I'm at the house all day with a roll of tickets and the family's spare key. Nobody else gets in.
+marisol: You drive out, I walk you round. An hour. I tell you what's what and whose it was. Pick two things, I knock fifteen percent off the tickets and they go home in your van that night.
+marisol[thinking]: Before you ask, it's not cheating. Families want their things to go to somebody who'll read the card. You read every card. I've watched you.
+marisol[laugh]: And you carry a box down the stairs while you're there. Two boxes. I'm generous, I'm not a charity.
+end
+
+label marisol_f2
+show marisol smile center
+marisol: Preview day, three pieces now. Twenty off.
+marisol[thinking]: I told the Lindqvist family about you. The daughter asked who'd be coming round the day before. I said, "A friend. They'll want the thing nobody else looks at twice." She laughed and said, "Dad would've liked that."
+marisol: That's what I'm selling, hon. Not the stuff. The "Dad would've liked that."
+end
+
+label marisol_f3
+show marisol laugh center
+marisol: Four, on preview day. And you pay what I'd come down to at four o'clock on a Saturday when my feet hurt. No haggling. We skip the dance.
+marisol[smile]: We're good at the dance, you and me. I'd rather spend the time on somebody's porch steps with a coffee, watching the street.
+marisol[thinking]: You know how I know somebody's family? They take the heavy end without being asked. Do I have to say it? I'm saying it.
+end
+
+# =====================================================================================================
+# GUS · a word before the sale (Friendly: two doors, once a week / Close: every sale / Kindred: the one door and what)
+# =====================================================================================================
+label gus_f1
+show gus thinking center
+gus: Now. You know I don't go in the units. House rule. Pellerins don't bid and Pellerins don't peek.
+gus[smile]: But a man stands at a lot of doorways in a lot of weather. You get so you can read one. How the boxes are stacked. Whether somebody packed it in a hurry or packed it careful.
+gus: So once a week, before the first door goes up, I'll mosey over and lean on the rope by you and say a word. Two doors, and one of 'em's selling itself short. Or that none is, which is worth knowing too.
+gus[thinking]: Which of the two, that's your half of the job. I just talk about the weather.
+gus[laugh]: And if anybody asks, that's all we were discussing. Big weather fan, me.
+end
+
+label gus_f2
+show gus smile center
+gus: Every sale now, partner. Wednesdays and Saturdays both.
+gus[thinking]: Most folks on that rope, they lose a unit and stand there doing sums on their fingers about what they'd have made. You clap the one who beat you. Folks notice that. I notice that.
+gus[laugh]: So: talk of the weather, rain or shine. And it's mostly shine. Don't tell the crowd.
+end
+
+label gus_f3
+show gus laugh center
+gus: All right. You get the whole forecast now.
+gus[smile]: No more two doors. The one unit, and what kind of thing's waiting at the back of it. Not the price. The price is your job. A man has to keep some mystery about him, or what's the hat for?
+gus[thinking]: My granddad ran this place with a ledger and a bad-tempered dog. My dad ran it with a ledger and a smile. I run it with a clipboard I don't read. Every one of us had somebody on the rope we'd tell the weather to.
+gus: Lately it's you. Don't let it go to your head. It's a small rope.
+end
+
+# =====================================================================================================
+# VIVIAN · a second opinion (Friendly: one a week / Friend: three / Close: six; never "it's right")
+# =====================================================================================================
+label vivian_f1
+show vivian neutral center
+vivian: I'm going to say something generous, and I'd like you not to make a face. You're making a face.
+vivian[thinking]: When you're not sure about a piece, send me a photograph. One a week. I'll tell you what it's worth, within a margin I'd put my name to, and whether it's a copy.
+vivian: I'm right about copies. It's tedious how often I'm right about copies.
+vivian[neutral]: What I won't do is tell you a thing is right from a photograph. Nobody honest does. The most you'll get from me is that I see nothing wrong, and you'll have to admire my restraint.
+vivian[smile]: And not Larkspur. I'd hardly be impartial, darling, and I'd hate for either of us to wonder.
+end
+
+label vivian_f2
+show vivian smile center
+vivian: Three a week. You've earned the extra postage.
+vivian[thinking]: Do you know what most people send me? Their aunt's figurines, photographed on a bedspread, with a question about retiring early.
+vivian[laugh]: You'll send me things you've already half worked out, and want the other half. I've watched you at a viewing. That's a professional's habit, and I enjoy a professional. They're rare enough to be collectable.
+end
+
+label vivian_f3
+show vivian smile center
+vivian: Six a week. And I'll look properly, the way I look at my own stock before it goes in the window.
+vivian[thinking]: I trust perhaps four people's eyes in this county. Two of them have retired and one of them is me.
+vivian: You're the fourth. Don't tell the other two. They'll want lunch.
+vivian[neutral]: Send the photographs. I'll be honest with you which, as you've noticed, is the only way I know how to be pleasant.
+end

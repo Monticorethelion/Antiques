@@ -15,7 +15,14 @@ static func open_for(k: String) -> bool:
 	c.dismiss_result = false
 	PModal.root_add(c)
 	var r = await c.closed
+	# rw17: "Preview with Marisol" (the estate card on a preview day): the walk round plays from here
+	if c.preview:
+		await load("res://scenes/hub/favour_ui.gd").marisol_preview()
+		return false
 	return r == true
+
+## rw17: the card closed on "Preview with Marisol"
+var preview := false
 
 func _build() -> void:
 	var v: Dictionary = HV.VENUES[key]
@@ -148,6 +155,21 @@ func _build() -> void:
 		go_txt = "Closed today"
 	elif late and key != "online":
 		go_txt = "Too late today"
+	# rw17: Marisol's preview day (her favour): the day before a sale, an hour round the house with her
+	var pv: Dictionary = load("res://autoload/favours.gd").preview_today() if key == "estate" else {}
+	if not pv.is_empty():
+		var FVp = load("res://autoload/favours.gd")
+		var how: String = ["", "15% off the ticket", "20% off the ticket", "at her lowest price"][clampi(int(FVp.level("marisol")), 0, 3)]
+		var pn := para("[color=#6b4a6e][b]Preview day.[/b] Marisol's setting up %s's sale. The drive out and an hour round the house with her, and she'll hold %s for you, %s, before the doors open.[/color]" % [Palette.weekday(int(pv.sale_day)), "one piece" if int(pv.picks) == 1 else "%d pieces" % int(pv.picks), how], 18, 600)
+		body.add_child(pn)
+		body.move_child(pn, btns.get_index())
+		var pb := BrassButton.make("Preview with Marisol · %d h" % int(round(FVp.preview_cost() / 60.0)), "plum", 330)
+		pb.icon_name = "eye"
+		pb.pressed.connect(func():
+			preview = true
+			close(false))
+		btns.add_child(pb)
+		return
 	var go := BrassButton.make(go_txt, "teal", 260)
 	go.icon_name = "play"
 	go.disabled = done or not open or (late and key != "online") or GameState.minutes_left_today() <= 0

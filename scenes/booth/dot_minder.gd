@@ -75,10 +75,23 @@ static func state() -> Dictionary:
 static func is_on() -> bool:
 	return bool(state().get("on", false))
 
-## Dot's commission rate (a favour later can lower it).
+## Dot's commission rate (rw17: her favour lowers it, base_rate).
 ## rw10: from Destination, Mall Standing has Dot hire help (Pearl): her cut comes down a little.
 ## rw13: the day you sit with her an hour at the till, she waives it ("you kept me company").
 static func rate() -> float:
+	if load("res://autoload/friendship.gd").perk_today("dot"):
+		return 0.0
+	return clampf(base_rate() - float(load("res://autoload/mall_standing.gd").dot_rate_off()), 0.05, 0.5)
+
+## Her rate before Pearl's help: the usual 15% (or a dev / old save's state.rate), less, rw17, her favour's
+## points (a friend's rate: 3 / 5 / 7 off at Friend / Close / Kindred, once she's offered it; back to the
+## usual while things are sore between you). Pearl's help comes off on top; rate() never goes under 5%.
+static func base_rate() -> float:
+	var base := clampf(float(state().get("rate", COMMISSION)), 0.0, 0.5)
+	return maxf(0.0, base - float(load("res://autoload/favours.gd").dot_off()))
+
+## rw17: her rate as it would be without the favour (for what the friend's rate kept you).
+static func plain_rate() -> float:
 	if load("res://autoload/friendship.gd").perk_today("dot"):
 		return 0.0
 	var base := clampf(float(state().get("rate", COMMISSION)), 0.0, 0.5)
@@ -330,6 +343,8 @@ static func sell(cid: String, inst: Dictionary, price: int) -> Dictionary:
 	var cut := cut_of(price)
 	if cut > 0:
 		GameState.add_money(-cut, "Dot's cut: %s" % nm)
+	# rw17: what her friend's rate kept you on this sale (said on her ledger, and on Mondays for the week)
+	load("res://autoload/favours.gd").dot_saved_add(int(floor(float(price) * plain_rate() + 0.0001)) - cut)
 	ItemDB.record_price(id, price, "booth")
 	var st := BL.cstate(cid)
 	(st.bought as Array).append({"id": id, "price": price, "day": GameState.day, "dot": true})

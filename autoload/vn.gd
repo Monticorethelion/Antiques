@@ -595,6 +595,12 @@ func _interp(t: String) -> String:
 		var re2 := RegEx.create_from_string("\\{dot_cut:([0-3])\\}")
 		for m in re2.search_all(t):
 			t = t.replace(m.get_string(0), str(load("res://autoload/mall_standing.gd").dot_pct_at(int(m.get_string(1)))))
+	# rw17: {dot_fav:<level>} = Dot's cut (whole percent) with her favour at that level, at today's Mall
+	# Standing ({dot_fav:0}: without it): her favour scenes never hard-code a number
+	if t.contains("{dot_fav:"):
+		var re3 := RegEx.create_from_string("\\{dot_fav:([0-3])\\}")
+		for m in re3.search_all(t):
+			t = t.replace(m.get_string(0), str(load("res://autoload/favours.gd").dot_pct(int(m.get_string(1)))))
 	return t
 
 func _to_bb(t: String) -> String:

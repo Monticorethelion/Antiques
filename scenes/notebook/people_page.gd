@@ -21,6 +21,7 @@ const PA := preload("res://scenes/notebook/people_art.gd")
 const GF := preload("res://autoload/gifts.gd")
 const SetAside := preload("res://scenes/hub/set_aside.gd")
 const CH := preload("res://autoload/chapters.gd")
+const FV := preload("res://autoload/favours.gd")
 
 static func ids() -> Array:
 	return FR.friends()
@@ -100,6 +101,10 @@ static func right(nb, root: Control) -> void:
 	var story_top := CH.has_arc(npc) and (CH.told(npc) > 0 or CH.status(npc) in ["ready", "waiting"])
 	if story_top:
 		_story(nb, sc, npc)
+	# --- rw17: what they'll do for you (their favour), near the top once it's begun -------------------
+	var fav_top := FV.told(npc) > 0 or FV.pending(npc) > 0
+	if fav_top:
+		_favours(nb, sc, npc)
 	# --- where to find them ----------------------------------------------------------------------
 	sc.add_row(nb._section("Where to find them"))
 	# rw13: written from their week: each spot and its days, "time to sit" where they've an hour for you,
@@ -138,6 +143,9 @@ static func right(nb, root: Control) -> void:
 	# --- story (rw15): under About until it begins ---------------------------------------------------
 	if not story_top:
 		_story(nb, sc, npc)
+	# --- rw17: what friendship with them will bring, in pencil, until it's begun ------------------------
+	if not fav_top:
+		_favours(nb, sc, npc)
 	# --- likes / things they've mentioned ----------------------------------------------------------
 	sc.add_row(nb._section("Likes"))
 	for h in FR.hints(npc, "likes"):
@@ -153,6 +161,89 @@ static func right(nb, root: Control) -> void:
 		sc.add_row(nb._section("Lately"))
 		sc.add_row(_lately(nb, hist))
 	sc.add_spacer(24)
+
+## rw17: "What they'll do for you": their favour by name, each level they've offered in ink (paused in
+## pencil while the friendship's slipped below it, with their line about it), one they've still to offer
+## in red pen ("next time you see her"), the next level up in pencil with the tier it needs; where you'll
+## meet it in play (blue pen); and the favour's own state: June's requests and the button to ask her, Ike's
+## piece at the till, Benny's page, Vivian's looks left, Marisol's next preview day, Gus's tip.
+static func _favours(nb, sc, npc: String) -> void:
+	if not FV.has_favour(npc):
+		return
+	sc.add_row(nb._section("What %s'll do for you" % SetAside.pronoun(npc)))
+	var nm := FV.fav_name(npc)
+	sc.add_row(nb._wrap_hand("\"%s\"" % nm, 450, 26, Palette.PLUM.darkened(0.2) if FV.level(npc) > 0 else nb.PENCIL))
+	for r in FV.page_rows(npc):
+		var lvl := int(r.lvl)
+		var t := str(r.t)
+		match str(r.state):
+			"on":
+				sc.add_row(_bullet(nb, t, Palette.INK, Palette.BRASS_DARK))
+			"paused":
+				sc.add_row(_bullet(nb, t + "  (on hold)", nb.PENCIL, Color(nb.PENCIL, 0.6)))
+			"offer":
+				sc.add_row(_bullet(nb, "%s · %s has a favour to offer: next time you see %s." % [t, FR.name_of(npc), SetAside._obj(npc)], nb.RED_PEN, nb.RED_PEN))
+			"next":
+				var need: String = ["", "once we're friendly", "once we're friends", "once we're close", "once we're kindred spirits"][clampi(FV.tier_for(npc, lvl), 1, 4)]
+				sc.add_row(_bullet(nb, "(%s) %s" % [need, t], nb.PENCIL, Color(nb.PENCIL, 0.5)))
+	if FV.paused(npc):
+		sc.add_row(nb._wrap_hand(str(FV.def(npc).get("paused", "")), 450, 22, nb.PENCIL))
+	if FV.level(npc) <= 0:
+		return
+	sc.add_row(nb._wrap_hand(str(FV.def(npc).get("where", "")), 450, 22, nb.BLUE_PEN))
+	for ln in _favour_state(npc):
+		sc.add_row(_bullet(nb, str(ln), Color("#34527a"), nb.BLUE_PEN))
+	if npc == "june" and FV.june_free() > 0:
+		var b := BrassButton.make("Ask June to find something", "plum", 440, 64)
+		b.icon_name = "search"
+		b.font_size = 19
+		sc.add_row(b, func():
+			if await load("res://scenes/hub/favour_ui.gd").june_request():
+				nb.select_person(npc))
+
+## The favour's own state, a line or two in blue pen.
+static func _favour_state(npc: String) -> Array:
+	var out: Array = []
+	match npc:
+		"june":
+			for q in FV.june_reqs():
+				var nm := str(ItemDB.get_def(str(q.id)).get("name", "piece"))
+				match str(q.get("state", "")):
+					"looking":
+						out.append("Looking for: the %s (she'll ring %s)" % [nm, "tomorrow" if int(q.ready) == GameState.day + 1 else ("today" if int(q.ready) <= GameState.day else Palette.weekday(int(q.ready)))])
+					"found":
+						out.append("Found: the %s, waiting at Albright's (%s)" % [nm, Palette.money_str(int(q.get("price", 0)))])
+		"ike":
+			var c := FV.ike_waiting()
+			var cc: Dictionary = FV.ike_call(false)
+			if str(cc.get("state", "")) == "sent":
+				out.append("Coming round tonight: the %s (paid)" % str(ItemDB.get_def(str(cc.inst.id)).get("name", "piece")))
+			if not c.is_empty():
+				out.append("At the till for you: the %s (%s)" % [str(ItemDB.get_def(str(c.inst.id)).get("name", "piece")), Palette.money_str(int(c.price))])
+		"benny":
+			var xs: Array = FV.crossed()
+			out.append("On his page: %s" % (", ".join(xs.map(func(u): return str(ItemDB.get_def(str(GameState.get_item(str(u)).get("id", ""))).get("name", "")))) if not xs.is_empty() else "nothing yet (%d free)" % FV.benny_slots()))
+		"vivian":
+			out.append("This week: %d more look%s" % [FV.viv_left(), "" if FV.viv_left() == 1 else "s"])
+		"dot":
+			var de: Dictionary = FV._e("dot")
+			var wk_s := int(de.get("s_week", 0)) if int(de.get("s_wk", -1)) == FV._week() else 0
+			out.append("Her cut: %d%% (it'd be %d%%). Kept you %s this week, %s all told." % [FV.dot_pct(), FV.dot_pct(0), Palette.money_str(wk_s), Palette.money_str(int(GameState.stats.get("dot_saved", 0)))])
+		"marisol":
+			# (today only if it can still happen today: time enough, not a big story day, not done already)
+			for i in 8:
+				if (i == 0 and not FV.preview_today().is_empty()) or (i > 0 and FV.preview_on(GameState.day + i)):
+					out.append("Next preview day: %s" % ("today" if i == 0 else ("tomorrow" if i == 1 else Palette.weekday(GameState.day + i))))
+					break
+		"gus":
+			var e: Dictionary = FV.ent("gus")
+			if int(e.get("tip_day", -1)) == GameState.day:
+				var tp: Dictionary = e.get("tip", {})
+				var lbs: Array = tp.get("labels", []) if typeof(tp.get("labels", [])) == TYPE_ARRAY else []
+				out.append("Today's word: %s" % ("nothing hiding" if int(tp.get("i", -1)) < 0 else ("Unit %s or Unit %s, one of the two" % [str(lbs[0]), str(lbs[1])] if lbs.size() == 2 else "Unit " + str(tp.get("label", "")))))
+			elif FV.level("gus") == 1 and int(e.get("tip_wk", -1)) == FV._week():
+				out.append("This week's word is said; another next week.")
+	return out
 
 ## rw15: "Story": their provenance chapters (CH.story_rows): each one told, numbered, with its title and
 ## what happened (by the choices made); the next one by title once it's close (red pen and a little letter
