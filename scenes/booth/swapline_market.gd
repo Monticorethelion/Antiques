@@ -60,6 +60,8 @@ static func can_list(inst: Dictionary) -> String:
 	if inst.is_empty():
 		return "nothing"
 	var uid := str(inst.uid)
+	if GameState.is_set_aside(inst):
+		return "Set aside as a gift for %s." % Palette.cast_name(str(inst.aside))
 	if BL.is_listed(uid):
 		return "Already listed."
 	if BL.slot_of(uid) >= 0:

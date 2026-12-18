@@ -433,7 +433,11 @@ static func best_free_slot(inst: Dictionary) -> int:
 static func booth_uids() -> Array:
 	var out: Array = []
 	for u in GameState.booth:
-		if u != null and str(u) != "" and not GameState.get_item(str(u)).is_empty():
+		if u == null or str(u) == "":
+			continue
+		var it: Dictionary = GameState.get_item(str(u))
+		# rw14: a piece set aside as a gift is never on sale, even if a stale slot still names it
+		if not it.is_empty() and not GameState.is_set_aside(it):
 			out.append(str(u))
 	return out
 
@@ -1614,7 +1618,7 @@ static func request_match_uid(req) -> String:
 	var best := ""
 	var bc := -1
 	for it in GameState.inventory:
-		if request_matches(req, it) and not on_bench(str(it.uid)) and int(it.get("condition", 0)) > bc:
+		if request_matches(req, it) and not on_bench(str(it.uid)) and not GameState.not_for_sale(it) and int(it.get("condition", 0)) > bc:
 			best = str(it.uid)
 			bc = int(it.get("condition", 0))
 	return best
@@ -1712,7 +1716,7 @@ static func reserved_for_requests() -> Dictionary:
 		if u == "":
 			var bc := -1
 			for it in GameState.inventory:
-				if str(it.get("id", "")) == want and not out.has(str(it.uid)) and int(it.get("condition", 0)) > bc:
+				if str(it.get("id", "")) == want and not out.has(str(it.uid)) and not GameState.not_for_sale(it) and int(it.get("condition", 0)) > bc:
 					u = str(it.uid)
 					bc = int(it.get("condition", 0))
 		if u != "":

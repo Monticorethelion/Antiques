@@ -9,7 +9,7 @@ extends RefCounted
 ##     threshold reads it (June's back room and haggle patience, Marisol's floor, the cake stand margin,
 ##     `rel:` VN conditions, Vivian's rivalry). Chats and gifts never touch it.
 ##   * warmth (GameState.friendship[npc].warm): friendship points from the daily chat, shopping at Ike's
-##     and (step 14) gifts. Small, weekly-limited, and only ever counted toward the friendship tier.
+##     and (step 14) gifts (autoload/gifts.gd: a piece set aside and handed over, one a week counting). Small, weekly-limited, and only ever counted toward the friendship tier.
 ## points(npc) = story_rel(npc) * REL_PTS + warm. story_rel is rel() minus the steps that came from
 ## repeatable shopping (e.prel: June's buys, Marisol's sales; those count as warmth instead, weekly capped),
 ## so spending money doesn't sprint a friendship, but anything that writes relationships directly
@@ -571,6 +571,9 @@ static func why_label(h: Dictionary) -> String:
 	# rw13: "visit:<what>" / "evening:<what>" carry their own words
 	if why.begins_with("visit:") or why.begins_with("evening:"):
 		return why.substr(why.find(":") + 1)
+	# rw14: "gift:the Brass Compass (loved it)"
+	if why.begins_with("gift:"):
+		return "gave " + why.substr(5)
 	if why.begins_with("story:"):
 		var sc := why.substr(6)
 		var lbl := str(defs().get("scenes", {}).get(sc, ""))

@@ -16,6 +16,8 @@ const BoothItem := preload("res://scenes/booth/booth_item.gd")
 const StockDrawer := preload("res://scenes/booth/stock_drawer.gd")
 const AppealCard := preload("res://scenes/booth/appeal_card.gd")
 const PriceSheet := preload("res://scenes/booth/price_sheet.gd")
+const GF := preload("res://autoload/gifts.gd")
+const SetAside := preload("res://scenes/hub/set_aside.gd")
 const HaggleView := preload("res://scenes/booth/haggle_view.gd")
 const RequestsBoard := preload("res://scenes/booth/requests_board.gd")
 const SwaplinePhone := preload("res://scenes/booth/swapline_phone.gd")
@@ -330,7 +332,7 @@ func _fillable() -> Array:
 	var held := BL.reserved_for_requests()
 	for it in GameState.inventory:
 		var u := str(it.get("uid", ""))
-		if BL.slot_of(u) >= 0 or BL.is_listed(u) or BL.on_bench(u) or held.has(u):
+		if BL.slot_of(u) >= 0 or BL.is_listed(u) or BL.on_bench(u) or held.has(u) or GameState.not_for_sale(it):
 			continue
 		if int(it.get("condition", 100)) < StockDrawer.fill_min_condition():
 			continue
@@ -351,7 +353,7 @@ func _fill_plan() -> Dictionary:
 	var n_resting := 0
 	for it in GameState.inventory:
 		var u := str(it.get("uid", ""))
-		if BL.slot_of(u) >= 0 or BL.is_listed(u) or BL.on_bench(u):
+		if BL.slot_of(u) >= 0 or BL.is_listed(u) or BL.on_bench(u) or GameState.not_for_sale(it):
 			continue
 		if held.has(u):
 			n_held += 1
@@ -792,6 +794,11 @@ func place(uid: String, s: int) -> bool:
 		BL.note("%s isn't for sale. It's a keepsake: it stays in the office." % ItemDB.display_name(it), "bad")
 		PSfx.play("error")
 		return false
+	if GameState.is_set_aside(it):
+		# rw14: set aside as a gift: tap it to put it back in stock first
+		BL.note("%s is set aside for %s. To sell it after all, open its tag and choose Back in stock." % [ItemDB.display_name(it), Palette.cast_name(str(it.aside))], "bad")
+		PSfx.play("error")
+		return false
 	if s >= GameState.booth.size():
 		_tap_empty_slot(s)
 		return false
@@ -881,6 +888,8 @@ func open_price(uid: String) -> void:
 	if it.is_empty():
 		return
 	set_selected("")
+	# rw14: the booth's notes would sit over the sheet
+	BL.clear_notes()
 	var shown := BL.slot_of(uid) >= 0
 	var can := _free_slot_for(it) >= 0 and not BL.is_listed(uid) and not BL.on_bench(uid)
 	var old_ask := BL.ask_of(it)
@@ -905,6 +914,11 @@ func open_price(uid: String) -> void:
 				place(uid, j)
 		"swapline":
 			open_swapline(uid)
+		"aside":
+			await set_aside(uid)
+		"unset":
+			if GF.unset(uid):
+				BL.note("%s is back in stock." % ItemDB.display_name(it), "good", "stow")
 	var s := BL.slot_of(uid)
 	if items.has(s):
 		items[s].refresh_price()
@@ -912,6 +926,23 @@ func open_price(uid: String) -> void:
 	appeal_card.refresh()
 	_dress_refresh()
 	drawer.refresh()
+
+## rw14: "Set aside…" on the price sheet: who is it for? (scenes/hub/set_aside.gd), then off the shelf
+## and out of sale until you give it.
+func set_aside(uid: String) -> void:
+	var it: Dictionary = GameState.get_item(uid)
+	if it.is_empty():
+		return
+	var npc: String = await SetAside.pick(it)
+	if npc == "":
+		return
+	var why := GF.set_aside(uid, npc)
+	if why != "":
+		BL.note(why, "bad")
+		return
+	PSfx.play("page")
+	_refresh_all()
+	BL.note("%s is set aside for %s. Give it the next time you chat or visit." % [ItemDB.display_name(it), Palette.cast_name(npc)], "good", "gift", 4.0)
 
 func _show_appeal_tips() -> void:
 	if _blocked() and mode == "curate":

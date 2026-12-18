@@ -1,7 +1,9 @@
 extends PModal
 ## Price sheet for one piece: art, condition, what you know it's worth, the notebook's observed prices,
 ## and the hanging price tag you set with −/+ and quick buttons (Market, +10%, −10%).
-## closed(result) -> {"action": "done"|"take_down"|"display"|"swapline"|"", "price": int, "auto": bool}
+## closed(result) -> {"action": "done"|"take_down"|"display"|"swapline"|"aside"|"unset"|"", "price": int, "auto": bool}
+## (rw14: "aside" = "Set aside…" for a friend, booth.gd opens the picker; a piece already set aside shows
+## a plum band "Set aside for June" instead of display / Swapline, and "Back in stock" = "unset")
 ## ("auto": the tag is this week's market, from the Market button or an untouched auto tag, so Monday's
 ## re-tag may move it; rw4)
 
@@ -20,7 +22,7 @@ var _ratio: Label
 
 func _init() -> void:
 	super()
-	panel_size = Vector2(880, 0)
+	panel_size = Vector2(960, 0)
 	dismiss_result = {"action": "done", "price": -1}
 
 func _build() -> void:
@@ -161,7 +163,24 @@ func _build() -> void:
 	arow.add_theme_constant_override("separation", 14)
 	arow.alignment = BoxContainer.ALIGNMENT_CENTER
 	body.add_child(arow)
-	if on_display:
+	var GF = load("res://autoload/gifts.gd")
+	if GF.is_aside(inst):
+		# rw14: set aside as a gift: a band saying who for, and the way back into stock
+		var npc := str(GF.aside_npc(inst))
+		var band := Control.new()
+		band.custom_minimum_size = Vector2(880, 46)
+		var who := "Set aside for %s · give it the next time you chat or visit" % Palette.cast_name(npc)
+		band.draw.connect(func():
+			Palette.draw_round_rect(band, Rect2(Vector2(0, 2), Vector2(880, 42)), 10, Color(Palette.PLUM, 0.16), Color(Palette.PLUM, 0.6), 2.0)
+			PIcons.draw(band, "gift", Vector2(28, 23), 26, Palette.PLUM)
+			band.draw_string(Palette.font_ui_bold, Vector2(52, 30), who, HORIZONTAL_ALIGNMENT_LEFT, 810, 19, Palette.PLUM.darkened(0.3)))
+		body.add_child(band)
+		body.move_child(band, body.get_child_count() - 2)
+		var us := BrassButton.make("Back in stock", "wood", 240, 66)
+		us.icon_name = "stow"
+		us.pressed.connect(func(): close(_res("unset")))
+		arow.add_child(us)
+	elif on_display:
 		var td := BrassButton.make("Take down", "wood", 200, 66)
 		td.icon_name = "back"
 		td.pressed.connect(func(): close(_res("take_down")))
@@ -176,7 +195,13 @@ func _build() -> void:
 		sw.icon_name = "tag"
 		sw.pressed.connect(func(): close(_res("swapline")))
 		arow.add_child(sw)
-	var ok := BrassButton.make("Done", "teal", 170, 66)
+	if not GF.is_aside(inst) and GF.block_reason(inst) == "":
+		# rw14: hold it back as a gift for a friend
+		var ga := BrassButton.make("Set aside…", "plum", 200, 66)
+		ga.icon_name = "gift"
+		ga.pressed.connect(func(): close(_res("aside")))
+		arow.add_child(ga)
+	var ok := BrassButton.make("Done", "teal", 150, 66)
 	ok.icon_name = "check"
 	ok.pressed.connect(func(): close(_res("done")))
 	arow.add_child(ok)

@@ -820,6 +820,12 @@ func add_item(inst: Dictionary) -> void:
 	# rw7: a genuine Larkspur piece becomes "yours" in the registry (a second genuine copy can't exist)
 	LK.on_added(inst)
 	inventory_changed.emit()
+	# rw14: a piece bought at a venue that a friend you know would love: a gift idea (a tappable note)
+	if int(inst.get("paid", 0)) > 0 and str(Router.current_key).begins_with("venue_"):
+		_gift_idea.call_deferred(inst)
+
+func _gift_idea(inst: Dictionary) -> void:
+	load("res://scenes/hub/set_aside.gd").idea(inst)
 
 ## True while a piece sits on the workshop bench (cleaning / repair / restore job running). Pieces on the
 ## bench can't be displayed, listed or sold anywhere until the job finishes.
@@ -1294,12 +1300,21 @@ func is_keepsake(inst: Dictionary) -> bool:
 		return false
 	return bool(inst.get("keepsake", false)) or bool(ItemDB.get_def(str(inst.get("id", ""))).get("keepsake", false))
 
+## rw14: a piece set aside as a gift for a friend (inst.aside = <npc>; autoload/gifts.gd). Off the
+## shelves and out of every sale until you give it or put it back in stock.
+func is_set_aside(inst: Dictionary) -> bool:
+	return not inst.is_empty() and str(inst.get("aside", "")) != ""
+
+## rw14: nobody sells it: a keepsake (rw9) or a piece set aside as a gift.
+func not_for_sale(inst: Dictionary) -> bool:
+	return is_keepsake(inst) or is_set_aside(inst)
+
 func _buyer_pick(cats: Array) -> Dictionary:
 	var best := {}
 	var bv := 0
 	for it in inventory:
 		var def := ItemDB.get_def(str(it.get("id", "")))
-		if not cats.has(str(def.get("category", ""))) or bool(it.get("story", false)) or str(it.get("id", "")).begins_with("larkspur_") or is_keepsake(it):
+		if not cats.has(str(def.get("category", ""))) or bool(it.get("story", false)) or str(it.get("id", "")).begins_with("larkspur_") or not_for_sale(it):
 			continue
 		if not bool(it.get("authentic", true)) or it.has("hustle") or is_on_bench(str(it.get("uid", ""))):
 			continue
@@ -1378,6 +1393,9 @@ func accept_call() -> String:
 			return "You no longer have it"
 		if is_on_bench(str(it.uid)):
 			return "It's on the workshop bench"
+		if is_set_aside(it):
+			# rw14: a gift held back for a friend isn't for sale (put it back in stock first)
+			return "It's set aside for %s" % Palette.cast_name(str(it.get("aside", "")))
 		var nm := str(ItemDB.get_def(str(it.id)).get("name", "piece"))
 		ItemDB.record_price(str(it.id), int(c.price), "network")
 		it["sold_for"] = int(c.price)   # rw8: a Larkspur piece's holder remembers what they paid
@@ -1823,9 +1841,9 @@ func load_game(slot: int = 0) -> bool:
 	friendship = d.get("friendship", {}) if d.get("friendship", {}) is Dictionary else {}
 	FR.migrate()
 	pad_booth()
-	# rw9: a keepsake never sits on a shelf for sale
+	# rw9: a keepsake never sits on a shelf for sale (rw14: nor a piece set aside as a gift)
 	for i in booth.size():
-		if str(booth[i]) != "" and is_keepsake(get_item(str(booth[i]))):
+		if str(booth[i]) != "" and not_for_sale(get_item(str(booth[i]))):
 			booth[i] = ""
 	notebook = d.get("notebook", {})
 	workshop_jobs = d.get("workshop_jobs", []); listings = d.get("listings", []); ledger = d.get("ledger", [])
