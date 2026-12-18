@@ -1098,4 +1098,98 @@ HAZEL.update(arm=dict(sleeve=("#b0573f", "#8e4332", "#cf7a5e"), cuff=("#8e4332",
              poses=dict(laugh="chest", worried="chest", annoyed="cross", surprised="open", thinking="glasses"))
 
 
-CAST = {"dot": DOT, "benny": BENNY, "vivian": VIVIAN, "gus": GUS, "marisol": MARISOL, "ike": IKE, "june": JUNE, "hazel": HAZEL}
+# ---------------------------------------------------------------- PIP (rework step 20: Hartwell's auction house)
+# Philippa "Pip" Hartwell, 59, third generation at Hartwell & Sons in the city. Close-cropped natural hair gone
+# silver, a cap of tight curls that follows the skull; small gold hoops; a navy blazer with peaked lapels over a
+# cream shell; a rust-and-gold silk scarf knotted at the throat; a little brass gavel pin on the near lapel.
+PH = ("#c9c4bc", "#a29c94", "#7e7870", "#ebe6de")
+
+
+def pip_hair_back(d, C):
+    h = PH
+    d.shaded(smooth([(204, 300), (214, 240), (250, 196), (300, 178), (356, 186), (396, 220), (410, 270), (404, 316),
+                     (380, 318), (240, 318), (212, 330)]), h[1], [], sw=3.5)
+
+
+def pip_hair_front(d, C):
+    h = PH
+    outer = [(206, 318, 'c'), (200, 270), (214, 226), (248, 192), (296, 174), (346, 178), (388, 202), (410, 240),
+             (414, 278), (406, 300, 'c'), (390, 270), (360, 252), (320, 246), (280, 250), (250, 262), (232, 284),
+             (226, 318, 'c')]
+    shades = [
+        (smooth([(196, 270), (232, 262), (232, 326), (200, 326)]), h[1]),
+        (smooth([(262, 188), (310, 178), (356, 186), (386, 206), (346, 198), (300, 194), (268, 202)]), h[3]),
+    ]
+    d.shaded(smooth(outer, True, 1.0), h[0], shades, rim=('#fff4e6', 0.7, -6, 3, 8))
+    # the curl texture: small loops scattered over the cap
+    import random
+    r = random.Random(20)
+    for _ in range(46):
+        x = r.uniform(222, 398)
+        y = r.uniform(196, 262)
+        # keep inside the hairline arc
+        if y > 300 - (x - 210) * 0.1 or (x - 306) ** 2 / 110 ** 2 + (y - 250) ** 2 / 76 ** 2 > 1.0:
+            continue
+        d.path("M%.0f %.0fc3 -5 9 -5 10 0" % (x, y), "none", h[2], 2.0, op=0.55)
+    for x, y in [(214, 262), (210, 288), (220, 236), (240, 212), (396, 228), (404, 256)]:
+        d.path("M%d %dc3 -5 9 -5 10 0" % (x, y), "none", h[2], 2.0, op=0.55)
+
+
+def pip_body(d, C):
+    nv = ("#2c3a5c", "#212c46", "#182033", "#44557c")   # navy blazer
+    sh = ("#f2e8d6", "#dccbb0")
+    sc = ("#b5532f", "#8e3e22", "#e0a640")            # rust silk scarf with a gold print
+    d.path(poly([(240, 496), (366, 500), (346, 900), (276, 900)]), sh[0])
+    d.path("M300 560L350 560L346 900L300 900Z", sh[1], op=0.6)
+    left = smooth([(240, 498), (190, 520), (136, 548), (100, 590), (88, 646), (90, 770), (102, 900, 'c'),
+                   (292, 900, 'c'), (282, 760), (266, 640), (254, 560, 'c')])
+    right = smooth([(364, 502, 'c'), (352, 580), (344, 700), (338, 800), (338, 900, 'c'), (510, 900, 'c'),
+                    (518, 770), (520, 650), (506, 594), (466, 556), (414, 528)])
+    d.shaded(left, nv[0], [(smooth([(70, 560), (136, 570), (170, 700), (176, 900), (70, 900)]), nv[1]),
+                           (smooth([(132, 552), (196, 528), (156, 590)]), nv[3], 0.8)])
+    d.shaded(right, nv[0], [(smooth([(466, 610), (520, 640), (520, 900), (474, 900)]), nv[1]),
+                            (smooth([(404, 536), (466, 556), (504, 602), (466, 598)]), nv[3])],
+             rim=("#c8d4f0", 0.5, -6, 3, 8))
+    # peaked lapels
+    d.shaded(poly([(242, 504), (214, 590), (170, 566), (204, 640), (270, 820), (262, 640), (254, 560)]), nv[3], [], sw=3.2)
+    d.shaded(poly([(362, 506), (390, 590), (430, 566), (398, 640), (342, 820), (348, 640), (356, 560)]), nv[3], [], sw=3.2)
+    # the scarf: a soft knot at the throat with two short tails
+    d.shaded(smooth([(244, 494), (300, 514), (362, 498), (366, 528), (300, 546), (240, 524)]), sc[0],
+             [("M240 520L370 520L370 546L240 546Z", sc[1])], sw=3)
+    d.shaded(smooth([(290, 532), (318, 530), (326, 556), (300, 566), (282, 554)]), sc[0], [], sw=3)
+    d.shaded(smooth([(296, 560, 'c'), (276, 616), (266, 676, 'c'), (292, 664), (306, 610)]), sc[1], [], sw=3)
+    d.shaded(smooth([(312, 560, 'c'), (330, 612), (348, 664, 'c'), (322, 662), (308, 610)]), sc[0], [], sw=3)
+    for x, y in [(262, 510), (346, 512), (300, 548), (284, 640), (330, 630), (296, 600)]:
+        d.circle(x, y, 3.2, sc[2], None)
+    # buttons, pocket square on the far breast
+    d.circle(304, 760, 7, "#c9a24a", INK, 2.2)
+    d.circle(304, 840, 7, "#c9a24a", INK, 2.2)
+    d.path(poly([(420, 640), (468, 636), (470, 646), (420, 650)]), nv[2], INK, 2.4)
+    d.path(poly([(430, 640), (440, 622), (452, 630), (462, 620), (462, 638)]), sc[2], INK, 2)
+    d.line("M140 604C150 690 160 790 174 900", 3)
+    d.line("M478 606C472 690 468 790 462 900", 3)
+    # little brass gavel pin on the near lapel
+    d.begin(transform="rotate(-24 210 626)")
+    d.rect(194, 616, 30, 14, "#d4ac4c", INK, 2.2, rx=3)
+    d.rect(206, 630, 6, 22, "#d4ac4c", INK, 2.0, rx=2)
+    d.line("M198 620L220 620", 1.4, col="#f6dc8a", op=0.9)
+    d.end()
+
+
+def pip_earring(d, C):
+    d.path("M206 398a9 11 0 1 0 14 0", "none", INK, 6)
+    d.path("M206 398a9 11 0 1 0 14 0", "none", "#d9b24f", 3.4)
+
+
+PIP = dict(
+    dy=14, skin=("#6e4430", "#52301f", "#8e5c42"), iris="#4a2e1c", iris_dark="#1a0f08", iris_lt="#7a5236",
+    brow="#b8b2aa", brow_w=8, lashes=True, lips="#7e4048", lips2="#62303a", blush="#9c4a40", blush_k=0.55, age=2,
+    rim="#ffc08a",
+    hairshadow=smooth([(222, 290), (260, 262), (330, 254), (404, 282), (398, 300), (330, 276), (262, 282), (230, 314)]),
+    hair_back=pip_hair_back, hair_front=pip_hair_front, body=pip_body, earring=pip_earring,
+)
+PIP.update(arm=dict(sleeve=("#2c3a5c", "#212c46", "#44557c"), cuff=("#f2e8d6", "#dccbb0"), w=(82, 58), hand=0.98),
+           poses=dict(smile="point", laugh="chest", worried="chest", annoyed="cross", surprised="open", thinking="chin"))
+
+
+CAST = {"dot": DOT, "benny": BENNY, "vivian": VIVIAN, "gus": GUS, "marisol": MARISOL, "ike": IKE, "june": JUNE, "hazel": HAZEL, "pip": PIP}

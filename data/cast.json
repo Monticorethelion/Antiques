@@ -99,5 +99,13 @@
     "color": "#a8503c", "head": [165, 150, 290, 290],
     "portrait_dir": "res://art/characters/hazel/",
     "expressions": ["neutral", "smile", "laugh", "worried", "annoyed", "surprised", "thinking"]
+  },
+  "pip": {
+    "name": "Pip", "full_name": "Philippa Hartwell", "age": 59,
+    "role": "Auctioneer and third-generation owner of Hartwell & Sons, the auction house in the city (est. 1931); knew Rosalind Hale from forty years of preview days (rw20)",
+    "signature": "close-cropped silver curls, small gold hoops, navy blazer with a rust silk scarf, a brass gavel pin on the lapel",
+    "color": "#2c3a5c", "head": [165, 150, 290, 290],
+    "portrait_dir": "res://art/characters/pip/",
+    "expressions": ["neutral", "smile", "laugh", "worried", "annoyed", "surprised", "thinking"]
   }
 }

@@ -5,13 +5,16 @@ extends RefCounted
 ## A piece that's "elsewhere" sits with a holder for a while, then moves on along a short authored chain;
 ## Vivian Thorne is the catch-all at the end of every chain (step 9 gives her a clock and richer ways back).
 ##   creamer:     Reyes family -> Marisol's cousin Lucía -> Vivian (Abuela was Inés Reyes; w9: Agnes gave it to her)
-##   teapot:      Doreen P. -> someone from the city -> Vivian   (step 20: Hartwell's consignment first)
+##   teapot:      Doreen P. -> someone from the city -> Hartwell's (rw20, once the room's open to you) -> Vivian
 ##   cake stand / sugar bowl sold to Vivian: Vivian (already at the end)
-##   vase:        whoever wins Unit 31C (Vivian; the Panama hat -> Vivian; a customer -> Vivian)
+##   vase:        whoever wins Unit 31C (Vivian; the Panama hat -> Hartwell's -> Vivian; a customer -> Vivian)
 ##   sold from the booth: a regular keeps it a while (ask them when they come by), then sells it to Vivian
 ##   an unnamed sale ("buyer", a passing shopper): June hears who has it within days and buys it for her
 ##       back room (or Vivian, if June already holds a piece)
-##   a Swapline buyer -> someone from the city -> Vivian ; a phone collector -> Vivian ; June -> Vivian
+##   a Swapline buyer -> someone from the city -> (Hartwell's ->) Vivian ; a phone collector -> Vivian ; June -> Vivian
+## rw20: Hartwell's (autoload/hartwells.gd "HW"): the city buyer and the Panama hat consign to the city's auction
+## house; the piece is a lot at its next sale (kind "lot", where "hartwells": bid in the room), never more than
+## the chain's price all in; not won, it goes to Vivian the morning after the sale (or that day, in the room).
 ## Each move is scheduled when the piece arrives with a holder (deterministic per save: the run id and
 ## the piece's move count seed the hold), and every move raises the recovery price (never lowers it).
 ##
@@ -90,7 +93,16 @@ const KINDS := {
 	"panama_dealer": {"k": 1.8, "hold": [7, 10], "where": "auction", "who": "gus"},
 	"vivian": {"k": 1.3, "hold": [0, 0], "where": "auction", "who": "vivian"},
 	"other": {"k": 1.4, "hold": [7, 9], "where": "auction", "who": "vivian"},
+	# rw20: Hartwell's in the city: held until its sale (plan(): the lot's sale day + 1), then Vivian
+	"hartwells": {"k": 1.6, "hold": [7, 14], "where": "hartwells", "who": "pip"},
 }
+
+## rw20: Hartwell's rules (autoload/hartwells.gd), loaded once.
+static var _hw: GDScript = null
+static func hw() -> GDScript:
+	if _hw == null:
+		_hw = load("res://autoload/hartwells.gd")
+	return _hw
 
 ## The day the Reyes creamer stops being "kept for when it's needed": Marisol's letter (beats.json
 ## w10_marisol_letter, day 68, until 70) brings it if you left it with the family.
@@ -98,7 +110,7 @@ const LETTER_DAY := 68
 const LETTER_UNTIL := 70
 
 const WHERE_LABEL := {"booth": "your booth", "antique": "Albright's", "estate": "an estate sale (Fri & Sat)",
-	"online": "Swapline", "auction": "Pellerin's (Wed & Sat)"}
+	"online": "Swapline", "auction": "Pellerin's (Wed & Sat)", "hartwells": "Hartwell's (every other Thursday)"}
 
 # =============================================================================================
 # Holders and chains
@@ -136,6 +148,12 @@ static func next_of(id: String, who: String) -> String:
 			return "reyes_cousin"
 		"swapline", "swapline_seller":
 			return "city_buyer"
+		"city_buyer":
+			# rw20: the city buyer consigns to Hartwell's, once the room's open to you (never before Vivian's truce)
+			return "hartwells" if hw().unlocked() else "vivian"
+		"panama_dealer":
+			# rw20: the Panama hat leaves town: the only way back is Hartwell's (the room opens for it)
+			return "hartwells"
 	return "vivian"
 
 ## Days a holder keeps a piece: seeded by the save (run id), the piece, the holder and its move count,
@@ -216,6 +234,9 @@ static func plan(id: String, prev_price := 0, prev_moves := -1) -> void:
 		e["v_beat"] = false
 		return
 	var at := int(e.get("since", GameState.day)) + hold_days(id, who, moves)
+	if kind_of(who) == "hartwells":
+		# rw20: a lot at the first sale after the catalogue's printed; it goes the morning after
+		at = int(hw().lark_sale(int(e.get("since", GameState.day)))) + 1
 	var kept := id == "larkspur_creamer" and who == "reyes_family" and bool(GameState.flags.get("creamer_left_with_family", false)) \
 			and not bool(GameState.flags.get("beat_w10_marisol_letter", false))
 	if not kept:
@@ -285,7 +306,10 @@ static func tick() -> Array:
 # =============================================================================================
 static func move_note(id: String, from: String, to: String) -> String:
 	var fl := LK.cap(LK.holder_label(from))
+	if from == "hartwells" and to == "vivian":
+		return "Vivian Thorne bought it at Hartwell's."
 	match to:
+		"hartwells": return "%s consigned it to Hartwell's, the auction house in the city." % fl
 		"june": return "June bought it off %s for her back room." % LK.holder_label(from)
 		"reyes_cousin": return "The Reyes family gave it to Marisol's cousin Lucía."
 		"city_buyer": return "%s sold it on to someone from the city." % fl
@@ -301,10 +325,11 @@ static func hint_source(id: String) -> String:
 		"reyes_family", "reyes_cousin": return "marisol"
 		"swapline", "swapline_seller", "city_buyer": return "benny"
 		"collector", "panama_dealer": return "gus"
+		"hartwells": return "pip"
 	return "june"
 
 static func source_name(src: String) -> String:
-	if src in ["june", "marisol", "benny", "gus", "vivian", "dot"]:
+	if src in ["june", "marisol", "benny", "gus", "vivian", "dot", "pip"]:
 		return Palette.cast_name(src)
 	return LK.holder_label("customer:" + src)
 
@@ -329,12 +354,14 @@ static func next_hint(id: String) -> String:
 			return "Lucía mentioned Vivian has asked about it. Twice."
 		"swapline", "swapline_seller":
 			return "Benny says that buyer flips everything to someone in the city."
-		"city_buyer":
-			return "Benny heard the city buyer sells his Larkspur on to Vivian."
 		"collector":
 			return "Gus says %s trades with Vivian." % hl
 		"panama_dealer":
-			return "Gus says the Panama hat sells his country finds to Vivian before he goes home."
+			return "Gus says the Panama hat sends his country finds to Hartwell's, the auction house in the city." if nx == "hartwells" else "Gus says the Panama hat sells his country finds to Vivian before he goes home."
+		"city_buyer":
+			return "Benny heard the city buyer sends his Larkspur to Hartwell's, the auction house." if nx == "hartwells" else "Benny heard the city buyer sells his Larkspur on to Vivian."
+		"hartwells":
+			return "A lot at Hartwell's on %s. Not won in the room, it goes to Vivian." % hw().day_text(lark_day(id))
 	return "Sooner or later, everything Larkspur ends up with Vivian."
 
 ## The same rumour, as the person who knows it tells you (June, Marisol, Benny, Gus).
@@ -354,12 +381,28 @@ static func told_line(id: String) -> String:
 		"swapline", "swapline_seller":
 			return "That %s buyer? Flips everything to some guy in the city. Just saying." % short
 		"city_buyer":
+			if str(e.get("next", "")) == "hartwells":
+				return "Word is the city guy sends his Larkspur to Hartwell's, the big auction house. Watch their catalogue for that %s." % short
 			return "Word is the city guy sells his Larkspur on to Vivian. Clock's ticking on that %s." % short
 		"collector":
 			return "%s trades with Vivian, you know. I wouldn't sit on that %s." % [LK.cap(LK.holder_label(who)), short]
 		"panama_dealer":
+			if str(e.get("next", "")) == "hartwells":
+				return "The Panama hat sends his country finds to Hartwell's in the city. Watch their catalogue, friend."
 			return "The Panama hat sells his country finds to Vivian before he drives home. Thought you'd want to know."
+		"hartwells":
+			return "Lot %d, %s. I promised Rosalind I'd tell her if a piece of that set ever came through my room. I'm telling you." % [lark_lot_n(id), hw().day_text(lark_day(id))]
 	return next_hint(id)
+
+## rw20: the sale a piece at Hartwell's is lotted for, and its lot number there.
+static func lark_day(id: String) -> int:
+	return int(hw().lark_sale(int(LK.entry(id).get("since", GameState.day))))
+
+static func lark_lot_n(id: String) -> int:
+	for l in hw().catalogue(lark_day(id)):
+		if str(l.get("kind", "")) == "lark" and str(l.get("id", "")) == id:
+			return int(l.n)
+	return 0
 
 ## Ways back, best first. Each: {kind: "buy" | "back_room" | "promised", where, who, price, holder, label}.
 ## Never empty for an "elsewhere" piece (the guarantee test walks every day of the season and after).
@@ -410,6 +453,11 @@ static func routes(id: String) -> Array:
 			r["label"] = "Benny knows the buyer. Ask him on Swapline."
 		"collector", "panama_dealer":
 			r["label"] = "Gus can pass on an offer. Pellerin's, Wed & Sat."
+		"hartwells":
+			# rw20: a lot at the next sale: bid for it in the room (premium included, never over this price)
+			r["kind"] = "lot"
+			r["sale"] = lark_day(id)
+			r["label"] = "Lot %d at Hartwell's, %s (day %d). Bid in the room." % [lark_lot_n(id), Palette.weekday(lark_day(id)), lark_day(id)]
 		_:
 			r["who"] = "vivian"
 			r["label"] = "Vivian's table at Pellerin's (Wed & Sat), once a week. Her price, no haggling."
@@ -455,6 +503,8 @@ static func clock_line(id: String) -> String:
 	if vl != "":
 		return vl
 	var who := LK.holder(id)
+	if kind_of(who) == "hartwells":
+		return "Under the hammer at Hartwell's on %s." % hw().day_text(lark_day(id))
 	var hl := "June" if who == "june" else LK.cap(LK.holder_label(who))
 	match w:
 		"any day now":
@@ -515,6 +565,7 @@ static func news_source(kd: String) -> String:
 		"reyes_family", "reyes_cousin": return "marisol"
 		"swapline", "swapline_seller", "city_buyer": return "benny"
 		"collector", "panama_dealer": return "gus"
+		"hartwells": return "pip"
 	return "june"
 
 ## The hub's morning word for the night's moves (from tick()) and for a piece that's about to move (once
@@ -542,6 +593,8 @@ static func news_line(id: String, from: String, to: String) -> String:
 	var pc := _piece(id)
 	if from == "june":
 		return "Word from June: she had to let the %s go to %s." % [pc, "Vivian Thorne" if to == "vivian" else LK.holder_label(to)]
+	if from == "hartwells":
+		return "Word from Pip Hartwell: the %s sold at Hartwell's. Vivian Thorne has it now." % pc
 	match to:
 		"june":
 			return "Word from June: she's bought the %s off %s. It's in her back room now." % [pc, LK.holder_label(from)]
@@ -549,6 +602,8 @@ static func news_line(id: String, from: String, to: String) -> String:
 			return "Word from Marisol: the family gave Abuela's creamer to her cousin Lucía."
 		"city_buyer":
 			return "Word from %s: %s sold the %s on to someone from the city." % [src, fl, pc]
+		"hartwells":
+			return "Word from %s: %s consigned the %s to Hartwell's in the city. It's lot %d on %s (day %d)." % [src, fl, pc, lark_lot_n(id), Palette.weekday(lark_day(id)), lark_day(id)]
 		"vivian":
 			return "Word from %s: %s sold the %s to Vivian Thorne." % [src, fl, pc]
 	return "Word from %s: %s passed the %s on to %s." % [src, fl, pc, LK.holder_label(to)]
@@ -566,6 +621,8 @@ static func warn_line(id: String) -> String:
 			return "Word from June: she's found who bought your %s. She means to buy it any day now." % pc
 		"june":
 			return "Word from June: she can't hold the %s much longer. Any day now.%s" % [pc, after]
+		"hartwells":
+			return "Word from Pip Hartwell: the %s is lot %d on %s. In the room or not, it sells that day." % [pc, lark_lot_n(id), hw().day_text(lark_day(id))]
 	return "Word from %s: %s could let the %s go any day now.%s" % [src, LK.cap(LK.holder_label(who)), pc, after]
 
 # =============================================================================================

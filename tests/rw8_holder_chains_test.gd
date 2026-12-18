@@ -180,6 +180,22 @@ func recover_now(id: String, tag: String) -> bool:
 				return false
 			eq(int(found.price), int(r.price), "%s: June's ticket is the chain price" % tag)
 			GameState.add_item(found.inst)
+		"lot":
+			# rw20: a lot at Hartwell's: go to the sale, bid it to the top (never past the chain's price all in)
+			var HW = load("res://autoload/hartwells.gd")
+			GameState.day = int(r.sale)
+			var lot := {}
+			for l in HW.catalogue(int(r.sale)):
+				if str(l.kind) == "lark" and str(l.id) == id:
+					lot = l
+			check(not lot.is_empty(), "%s: lot at Hartwell's on day %d" % [tag, int(r.sale)])
+			if lot.is_empty():
+				return false
+			var res: Dictionary = HW.bid_auto(lot, 999999)
+			eq(str(res.winner), "you", "%s: you take the Larkspur lot" % tag)
+			var m1 := GameState.money
+			HW.win(lot, int(res.hammer))
+			check(m1 - GameState.money <= int(r.price), "%s: all in (%d) never above the chain's price (%d)" % [tag, m1 - GameState.money, int(r.price)])
 		"promised":
 			# Marisol's letter (w10): the VN gives it from the Reyes family
 			check(GameState.day <= LC.LETTER_UNTIL, "%s: a promise only before the letter's window closes" % tag)

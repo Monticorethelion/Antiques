@@ -33,6 +33,7 @@ const EData := preload("res://scenes/venues/estate/estate_data.gd")
 const FV := preload("res://autoload/favours.gd")
 const FRf := preload("res://autoload/friendship.gd")
 const HS := preload("res://autoload/society.gd")
+const HW := preload("res://autoload/hartwells.gd")
 
 const ROUTINES := ["naive", "careless", "average", "expert", "old_loop", "june_only", "swap_only", "dot_only", "mixed",
 	"mixed_racks", "mixed_june_gus", "planner_avg", "trip"]
@@ -77,6 +78,23 @@ const SOC_MEMBER_AT := 6000
 ## back from the Society by a quarter to one: a late-lunch shift still
 const SOC_LUNCH_BY := 12 * 60 + 45
 var soc := {"visits": 0, "docs": 0, "copies": 0, "lift": 0, "lent": 0, "files": 0, "sunk": 0, "hours": 0.0, "leads": 0, "caught": 0, "member": 0}
+## rw20: the "Hartwell's player": the average routine, plus Hartwell's once its catalogue has come (the morning
+## intro_due() says so). On a sale day, after the morning's sourcing, it goes instead of the lunch rush, if it has
+## a piece worth the city (it'd tag it HW_CONSIGN_AT+ by its own eye) or the bank to shop (HW_SHOP_AT): views
+## the star and fine lots (VIEW_MIN each), bids on what its read says is a bargain (all in at most HW_MARGIN of
+## its read's middle: the booth's tags carry the margin), sits the sale, consigns up to three pieces at the desk
+## (before the sale if there's time, else after; 80% reserve), and drives
+## home for the after-work rush. Pieces it wins go to the booth like any other (the big ones sit in its
+## stock at what it paid).
+var hartwells_on := false
+## "full" | "idle" (goes, sits the sale, does nothing: the trip's own cost) | "shop" (buys only) | "sell" (consigns only)
+var hw_mode := "full"
+const HW_CONSIGN_AT := 250
+const HW_SHOP_AT := 6000
+const HW_MARGIN := 0.95
+## ...and only what the mall's customers could pay for (the star lots are for collectors, not a booth)
+const HW_BOOTH_MAX := 1200
+var hwt := {"visits": 0, "cons": 0, "sold": 0, "net": 0, "cost": 0, "bought": 0, "spent": 0, "worth_in": 0, "caught": 0, "fees": 0, "hours": 0.0, "lots_viewed": 0}
 var rng := RandomNumberGenerator.new()
 ## rw10: called with the day number after the day's plan, before the night (story events in a sim)
 var day_hook: Callable
@@ -585,6 +603,7 @@ func day_plan() -> void:
 			close_shop()
 			stock()
 		"average":
+			# rw20: a Hartwell's day (hartwells_on): the city instead of the morning and the lunch rush
 			# some timing: the thrift unless the map says it's picked over (then the phone), June on her
 			# new-stock Monday, lunch and after-work shifts; leaves Dot in charge when she offers
 			if VR.picked_over("thrift", GameState.day):
@@ -594,7 +613,10 @@ func day_plan() -> void:
 			if wd == 0:
 				antique(4)
 			workshop()
-			if not (society_on and society()):
+			# rw20: a Hartwell's afternoon (hartwells_on) instead of the lunch rush
+			if hartwells_on and hartwells():
+				pass
+			elif not (society_on and society()):
 				rush(12 * 60)
 			elif GameState.minute <= SOC_LUNCH_BY:
 				# r2: back down the hill in time for the tail of lunch (a short sitting, a member's)
@@ -675,14 +697,18 @@ func day_plan() -> void:
 			else:
 				swapline()
 			workshop()
-			rush(12 * 60)
-			if GameState.venue_open("auction"):
-				auction()
-			elif am != "antique" and (wd == 1 or wd == 4):
-				antique(4)
+			# rw20: a Hartwell's afternoon (hartwells_on) instead of the lunch rush and the afternoon's trip
+			if hartwells_on and hartwells():
+				pass
 			else:
-				swapline()
-			workshop()
+				rush(12 * 60)
+				if GameState.venue_open("auction"):
+					auction()
+				elif am != "antique" and (wd == 1 or wd == 4):
+					antique(4)
+				else:
+					swapline()
+				workshop()
 			rush(17 * 60)
 			close_shop()
 			if not full():
@@ -803,6 +829,8 @@ func play(r: String, days: int, seed_i: int = 99) -> Dictionary:
 		fav[k] = 0
 	for k in soc:
 		soc[k] = 0
+	for k in hwt:
+		hwt[k] = 0
 	_week_mark = _mark()
 	for d in range(1, days + 1):
 		if GameState.flag("game_over"):
@@ -815,6 +843,10 @@ func play(r: String, days: int, seed_i: int = 99) -> Dictionary:
 		# rw19: Hazel's morning at the Nest (the hub's morning flow): the Society opens
 		if society_on and HS.intro_due():
 			HS.open_now()
+		# rw20: Hartwell's catalogue comes to the Nest: the room opens
+		if hartwells_on and HW.intro_due():
+			HW.open_now()
+			HW.data()["intro"] = GameState.day
 		day_plan()
 		if day_hook.is_valid():
 			day_hook.call(d)
@@ -854,7 +886,7 @@ func result() -> Dictionary:
 		"loan": int(GameState.flags.get("dot_loan", 0)), "loans": int(GameState.flags.get("dot_loans", 0)),
 		"dot_share": dot_share_of(int(GameState.stats.get("dot_sales", 0)), shift_sold),
 		"benny_n": int(GameState.stats.get("benny_sales", 0)), "benny": int(GameState.stats.get("benny_takings", 0)), "fav": fav.duplicate(),
-		"dot_saved": int(GameState.stats.get("dot_saved", 0)), "soc": soc.duplicate(), "hs_sunk": int(soc.sunk), "hs_docs": int(soc.docs)}
+		"dot_saved": int(GameState.stats.get("dot_saved", 0)), "soc": soc.duplicate(), "hs_sunk": int(soc.sunk), "hs_docs": int(soc.docs), "hw": hwt.duplicate()}
 
 ## Dot's share of the pieces sold (hers over hers + your shifts').
 static func dot_share_of(dot_n: int, sold: int) -> float:
@@ -1078,3 +1110,95 @@ func society() -> bool:
 	go(HS.TRAVEL, "source")
 	soc.hours = float(soc.hours) + float(GameState.minute - t0) / 60.0
 	return true
+
+# =============================================================================================
+# rw20: a sale day at Hartwell's (hartwells_on). True when the player went (the morning and lunch missed).
+# =============================================================================================
+func _hw_cons_pick() -> Array:
+	var out: Array = []
+	if hw_mode in ["idle", "shop"]:
+		return out
+	for it in HW.candidates():
+		if out.size() >= HW.CONSIGN_MAX - HW.pending(HW.consign_sale()).size():
+			break
+		if HW.consign_reason(it) == "" and int(BL.known_value(it).get("value", 0)) >= HW_CONSIGN_AT:
+			out.append(it)
+	return out
+
+func _hw_consign(it: Dictionary) -> void:
+	var paid := int(it.get("paid", 0))
+	var r2 := HW.consign(it, 0.8)
+	if bool(r2.get("ok", false)):
+		hwt.cons = int(hwt.cons) + 1
+		hwt.cost = int(hwt.cost) + paid
+	elif bool(r2.get("copy", false)):
+		hwt.caught = int(hwt.caught) + 1
+
+func hartwells() -> bool:
+	var leave := maxi(GameState.minute, HW.DOORS - HW.TRAVEL)
+	if HW.enter_reason(leave + HW.TRAVEL) != "":
+		return false
+	var cons := _hw_cons_pick()
+	if cons.is_empty() and GameState.money < HW_SHOP_AT and hw_mode != "idle":
+		return false
+	wait_until(leave)
+	var t0 := GameState.minute
+	var d := GameState.day
+	go(HW.TRAVEL, "source")
+	wait_until(HW.DOORS)
+	HW.data()["visits"] = int(HW.data().visits) + 1
+	hwt.visits = int(hwt.visits) + 1
+	# the desk first while there's time before the sale (back sooner after it)
+	for it in _hw_cons_pick():
+		if GameState.minute + HW.DESK_MIN > HW.SALE_AT:
+			break
+		_hw_consign(it)
+	var lots := HW.catalogue(d)
+	var played := {}
+	if GameState.money >= HW_SHOP_AT and hw_mode in ["full", "shop"]:
+		for l in lots:
+			if not str(l.kind) in ["star", "fine", "set"]:
+				continue
+			if GameState.minute + HW.VIEW_MIN > HW.SALE_AT:
+				break
+			HW.view(l)
+			hwt.lots_viewed = int(hwt.lots_viewed) + 1
+			var rd := HW.read(l)
+			var mid := (int(rd.lo) + int(rd.hi)) * 0.5
+			if mid > HW_BOOTH_MAX:
+				continue
+			var my_max := int(floor(mid * HW_MARGIN / (1.0 + HW.PREMIUM)))
+			# keeps half the next rent in hand, as with any buying
+			while my_max > 0 and not can_pay(HW.total_for(my_max)):
+				my_max -= HW.increment(my_max)
+			if my_max <= 0:
+				continue
+			var res := HW.bid_auto(l, my_max)
+			if str(res.winner) == "you":
+				var got := HW.win(l, int(res.hammer))
+				if not got.is_empty():
+					hwt.bought = int(hwt.bought) + 1
+					hwt.spent = int(hwt.spent) + HW.total_for(int(res.hammer))
+					hwt.worth_in = int(hwt.worth_in) + int(l.worth)
+					bought += got.size()
+					spent += HW.total_for(int(res.hammer))
+					played[int(l.n)] = res
+				else:
+					played[int(l.n)] = HW.resolve(l)
+			else:
+				played[int(l.n)] = res
+	var rows := HW.sit_sale(d, played, lots)
+	for r in rows:
+		if str(r.kind) == "yours" and str(r.winner) != "":
+			hwt.sold = int(hwt.sold) + 1
+	# the desk after the sale (for the next one)
+	for it in _hw_cons_pick():
+		if GameState.minute + HW.DESK_MIN > HW.DESK_CLOSE:
+			break
+		_hw_consign(it)
+	go(HW.RETURN, "source")
+	hwt.hours = float(hwt.hours) + float(GameState.minute - t0) / 60.0
+	hwt.net = int(HW.data().get("net", 0))
+	hwt.fees = int(HW.data().get("fees", 0))
+	return true
+

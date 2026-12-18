@@ -43,6 +43,10 @@ func _build() -> void:
 	var HS = load("res://autoload/society.gd")
 	if key == "society":
 		late = str(HS.enter_reason(arrive)) == "late"
+	# rw20: Hartwell's doors close when the first lot's called (two)
+	var HW = load("res://autoload/hartwells.gd")
+	if key == "hartwells":
+		late = str(HW.enter_reason(arrive)) == "late"
 	# header picture
 	var head := Control.new()
 	head.custom_minimum_size = Vector2(608, 200)
@@ -122,6 +126,20 @@ func _build() -> void:
 		if fd != "":
 			lines.append("In the boxes: [i]%s[/i]." % str(HS.FILE_TITLES[fd]))
 		body.add_child(para("[color=#6e3226]%s[/color]" % " ".join(lines), 18, 600))
+	# rw20: Hartwell's: the sale, a Larkspur lot, your consignments
+	if key == "hartwells":
+		var hl: Array = ["[b]%s.[/b]" % str(HW.hours_text())]
+		var nx: int = HW.next_trip(arrive)
+		if open and not late and arrive < int(HW.DOORS):
+			hl.append("You'd be there at %s and wait for the doors at half past twelve." % Palette.time_str(arrive))
+		for l in HW.catalogue(nx):
+			if str(l.kind) == "lark":
+				hl.append("Lot %d %s is Rosalind's Larkspur. Not won, it goes to Vivian Thorne." % [int(l.n), "today" if nx == GameState.day else HW.day_text(nx)])
+		var rl: String = HW.record_line()
+		if rl != "":
+			hl.append(rl)
+		hl.append("A day out: back about %s at the earliest." % Palette.time_str(maxi(arrive, int(HW.SALE_AT)) + int(HW.LOT_MIN) * 7 + int(HW.RETURN)))
+		body.add_child(para("[color=#2c3a5c]%s[/color]" % " ".join(hl), 18, 600))
 	# rw5: the thrift's week at a glance (new racks Tue / Fri, your visits, today)
 	if key == "thrift":
 		body.add_child(_rack_week())
@@ -150,6 +168,8 @@ func _build() -> void:
 		row.add_child(_chip("check", "Done today", Palette.INK_SOFT))
 	elif open:
 		row.add_child(_chip("check", "Open today", Palette.MONEY))
+	elif key == "hartwells":
+		row.add_child(_chip("calendar", "Next sale %s" % HW.day_text(HW.next_sale(GameState.day + 1)), Palette.ROSE))
 	else:
 		var n := GameState.days_until_open(key)
 		row.add_child(_chip("calendar", "Opens %s" % Palette.weekday(GameState.day + n), Palette.ROSE))

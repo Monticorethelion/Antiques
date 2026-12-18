@@ -494,6 +494,32 @@
   "celia_sorrel_dish": [
    "elegant",
    "geometric"
+  ],
+  "bellweather_regulator": [
+   "elegant",
+   "geometric"
+  ],
+  "calloway_falls_oil": [
+   "artisan",
+   "spring"
+  ],
+  "dragonfly_lamp": [
+   "bug",
+   "artisan",
+   "elegant"
+  ],
+  "pemberton_sideboard": [
+   "regal",
+   "elegant"
+  ],
+  "vale_tea_service": [
+   "regal",
+   "floral",
+   "elegant"
+  ],
+  "carousel_horse": [
+   "childlike",
+   "folk_art"
   ]
  },
  "customers": {

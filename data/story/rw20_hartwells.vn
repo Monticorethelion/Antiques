@@ -1,0 +1,100 @@
+# Rework step 20: Hartwell's, the auction house in the city (autoload/hartwells.gd "HW"; the venue
+# scenes/venues/hartwells/hartwells.gd). Philippa "Pip" Hartwell, 59: third generation at the rostrum of
+# Hartwell & Sons, Auctioneers (her grandfather opened the rooms in 1931). Rosalind came up for the previews for
+# forty years; she looked far more than she bought, and Pip promised to write if any of the Larkspur came
+# through the doors. She hasn't heard Rosalind's gone: the catalogue still comes addressed to her.
+# Labels: intro (at the Nest, a hub morning: HW.present_intro; flag hw_lark_note = a Larkspur piece is bound for
+# the room), first (the first visit: Pip shows you how the room works), lark (a Larkspur lot in today's sale;
+# flag hw_partner = Vivian your partner after the truce: she stands aside), lark_won, vivian (her first city day
+# in the room with you), panama (after the finale: the city dealer in the Panama hat), copy (the specialist
+# turns a copy away at the desk).
+# Continuity: the room only opens after Vivian's truce (day 58), so nothing here gets ahead of it; the scenes
+# say nothing of who made the set or why it scattered. No reputation, standing or friendship moves here.
+
+label intro
+bg mall_interior 0.9
+show dot neutral left
+dot: Post for Rosalind. It still comes now and then. This one weighs more than the phone book.
+"A heavy cream catalogue, the cover printed in dark green: Hartwell & Sons, Auctioneers. Fine Art, Furniture and Decorative Arts. A card slips out from the pages."
+dot[thinking]: Hartwell's, in the city. Rosalind went up for the previews, two or three times a year. She'd come home with sore feet and a pencil worn to a stub, and nine times out of ten she hadn't bought a thing.
+dot: She said the way to learn what a thing is worth is to stand in a room where people pay for it.
+if flag:hw_lark_note>=1 -> note
+"The card, in fountain pen: Dear Rosalind, your chair by the window is kept for you. Do come up. P."
+dot[worried]: Pip Hartwell. Doesn't know, then. Somebody should tell her properly, not by post.
+jump how
+label note
+"The card, in fountain pen: Dear Rosalind, you asked me to write if any of the Larkspur ever came through our doors. A piece has. It's in the next catalogue. Come up. P."
+dot[surprised]: One of yours, kiddo. In a city catalogue.
+dot[worried]: Pip Hartwell. She'll not know Rosalind's gone. She kept her promise anyway.
+label how
+show dot neutral left
+dot: Every other Thursday. Viewing from half past twelve, the sale at two in the afternoon. It's an hour and a half up the river road, and an hour back if the bridge is kind.
+dot[thinking]: That's the lunch rush gone, and the afternoon. Do your buying in the morning and you'd be back for the after-work crowd.
+dot: And mind the buyer's premium. Rosalind called it the house's handshake: you bid a dollar, you pay a dollar twenty.
+dot[smile]: Next sale's {hw_sale}. Wear the good shoes.
+call hartwells open
+end
+
+label first
+bg hartwells_saleroom 0.7
+show pip neutral right
+pip: You'll be from the Nest. The catalogue came back to me with a note in the margin, so I knew somebody had it.
+"Her voice drops."
+pip[worried]: I'm sorry about Rosalind. Forty years she came up for our viewings. She sat by that window with her catalogue on her knee and told me which of my estimates were wrong.
+pip[smile]: She was right more often than my specialists. Philippa Hartwell. Pip. My grandfather opened these rooms in 1931 and I've been on that rostrum for thirty years.
+pip: So. Here's how the room works. Every lot's in the catalogue with our estimate: the low and the high. An estimate's an opinion. Some of ours are careful and some are hopeful. Go and look before the sale and decide for yourself.
+pip[thinking]: Win a lot and you pay the hammer price and twenty percent on top. That's the buyer's premium. Everybody pays it, so everybody bids knowing it.
+pip: Bring me something to sell and my specialists look at it first. The real thing goes in the next catalogue. A copy doesn't, and the look still costs you their fee.
+pip: Set a reserve if you like, never above our low estimate. Sell and we keep fifteen percent. If it doesn't reach the reserve, it goes home with you and we charge a small fee for the trouble.
+pip[smile]: Three lots a sale from any one consignor. And never a bid on your own lot. My clerk knows every paddle in this room.
+pip[thinking]: One more thing. The city's never seen what's in your town's attics, and fresh pieces draw the bidders. Whatever you buy here, they've all seen already.
+end
+
+label lark
+bg hartwells_saleroom 0.7
+show pip neutral right
+pip: You saw the card. A dealer from out of town brought it in, quite properly, with the receipts.
+pip[thinking]: I'd have rung Rosalind the minute it came through the door. I'll do the next best thing. I've put it on early, and I'll take your bids as fairly as anyone's.
+if flag:hw_partner>=1 -> lark_partner
+show vivian neutral left
+vivian: The Larkspur. Of course it found its way here.
+vivian[smile]: I'm bidding, darling. You'd think less of me if I didn't. Outbid me and it's yours.
+pip: And if nobody in the room wants it more than the reserve, it goes back to the book. Somebody will have it.
+end
+label lark_partner
+pip[smile]: Vivian Thorne rang this morning, by the way. She's left word she won't bid against you on it. If you don't take it, she'll buy it from us after the sale.
+pip[thinking]: Whatever happened between you two, I'm glad of it. Nobody sells a set back together by fighting over it.
+end
+
+label lark_won
+bg hartwells_saleroom 0.7
+show pip smile right
+pip: Sold, to the Nest. And I'll write that in the book myself.
+pip[thinking]: Rosalind would have said you overpaid by about a hundred dollars and then not slept for a week, she'd have been so pleased.
+end
+
+label vivian
+bg hartwells_saleroom 0.7
+show vivian smile left
+vivian: Look who's come to the city. Front row, I see. You'll get a crick in your neck watching the phones.
+vivian[thinking]: I come up twice a month. The town sells me what it has; Pip sells me what it doesn't.
+if flag:hw_partner>=1 -> viv_partner
+vivian: Don't take it personally if I bid against you. I bid against everybody.
+end
+label viv_partner
+vivian[smile]: I'll keep off anything you mark. Mostly. If it's a good clock, all bets are off.
+end
+
+label panama
+bg hartwells_saleroom 0.7
+show pip neutral right
+pip[thinking]: The gentleman in the Panama hat, three rows back. He buys for clients, mostly by telephone, and he never looks up until he's winning.
+pip: He was at a storage sale out your way not long ago, he tells me. He's still talking about it.
+end
+
+label copy
+bg hartwells_saleroom 0.7
+show pip worried right
+pip: My specialist's had it under the lamp. It's a good copy. It's still a copy.
+pip[thinking]: Better you hear it from her across a desk than from a bidder across a room. Take it home. It's honest as long as everyone knows what it is.
+end

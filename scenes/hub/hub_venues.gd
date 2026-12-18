@@ -33,6 +33,13 @@ const VENUES := {
 	"society": {"name": "Historical Society", "kind": "Archive & reading room", "owner": "hazel", "travel": 20, "route": "venue_society",
 		"bg": "society_room", "pin": Vector2(175, 158), "tag": Vector2(-118, -120), "tag_exact": true, "painted": true, "color": Color("#3f5f8f"),
 		"blurb": "Hazel Kowalczyk's archive in the old schoolhouse. Bring a piece with a where-from and she'll find the rest. Lend to the case, read the town's past. It all takes hours you'd spend at the booth."},
+	# rw20: Hartwell's, the auction house in the city (autoload/hartwells.gd). Off the painted map: the pin stands
+	# on a signpost at the map's bottom right, where the river road follows the river out towards the city
+	# (map_pin.gd `painted`); its tag below and to the left, over the scale bar (clear of Pellerin's pin and tag
+	# above, even on a day with Pellerin's third line, and of the morning's card to the left).
+	"hartwells": {"name": "Hartwell's", "kind": "City auction house", "owner": "pip", "travel": 90, "route": "venue_hartwells",
+		"bg": "hartwells_saleroom", "pin": Vector2(1238, 577), "tag": Vector2(-214, 40), "tag_exact": true, "painted": true, "color": Color("#2c3a5c"),
+		"blurb": "Pip Hartwell's saleroom in the city: a catalogue sale every other Thursday. View the lots, bid in the room (the buyer's premium on top), or consign your best pieces. A trip to the city: the lunch rush and the afternoon."},
 }
 
 const ORDER := ["estate", "thrift", "mall", "antique", "auction"]
@@ -42,6 +49,8 @@ static func order() -> Array:
 	var o: Array = ORDER.duplicate()
 	if load("res://autoload/society.gd").unlocked():
 		o.append("society")
+	if load("res://autoload/hartwells.gd").unlocked():
+		o.append("hartwells")
 	return o
 
 static func pin_screen(key: String) -> Vector2:
@@ -64,6 +73,17 @@ static func teaser(key: String, day: int = -1) -> String:
 	if not ev.is_empty():
 		return str(ev.teaser)
 	match key:
+		"hartwells":
+			# rw20: the next sale and its best lot
+			var HW = load("res://autoload/hartwells.gd")
+			var nx: int = HW.next_trip()
+			for l in HW.catalogue(nx):
+				if str(l.kind) == "lark":
+					return "Sale %s: Rosalind's Larkspur is lot %d" % [HW.day_text(nx), int(l.n)]
+			for l in HW.catalogue(nx):
+				if str(l.kind) == "star":
+					return "Sale %s: the %s" % [HW.day_text(nx), str(l.name)]
+			return "Next sale %s" % HW.day_text(nx)
 		"estate":
 			var s := _try("res://scenes/venues/estate/estate_data.gd")
 			var house := ""
@@ -127,7 +147,7 @@ static func pin_teaser(key: String) -> String:
 			return str(t.text)
 	if GameState.minutes_left_today() <= 0:
 		return ""
-	if done_today(key):
+	if done_today(key) and key != "hartwells":
 		for i in range(1, 8):
 			if GameState.weekday_index(GameState.day + i) in GameState.VENUE_SCHEDULE.get(key, []):
 				return "Next one %s" % Palette.weekday_short(GameState.day + i)
@@ -147,6 +167,9 @@ static func pin_teaser(key: String) -> String:
 		"auction":
 			return "Units at 10 AM" if GameState.venue_open("auction") else ""
 		"society":
+			return ""
+		"hartwells":
+			# the status line says it ("90 min · Sale at 2" / "Next sale Thu"): a short tag, clear of Pellerin's pin
 			return ""
 		"antique":
 			if VR.june_new_today(GameState.day):
@@ -207,6 +230,8 @@ static func _sd() -> Script:
 
 ## True once today's estate sale / auction has been visited (P5 sets p5_<key>_done_day at checkout).
 static func done_today(key: String) -> bool:
+	if key == "hartwells":
+		return load("res://autoload/hartwells.gd").sale_done()
 	return key in ["estate", "auction"] and GameState.flag("p5_%s_done_day" % key) == GameState.day
 
 ## Short status for the map tag: [text, colour].
@@ -228,6 +253,17 @@ static func status(key: String) -> Array:
 		if GameState.minute + int(HS.TRAVEL) < int(HS.OPEN):
 			return ["%d min · Opens 10 AM" % int(HS.TRAVEL), Palette.MONEY]
 		return ["%d min · Open till 3" % int(HS.TRAVEL), Palette.MONEY]
+	if key == "hartwells":
+		# rw20: every other Thursday; the doors close when the first lot's called
+		var HW = load("res://autoload/hartwells.gd")
+		match str(HW.enter_reason()):
+			"day":
+				return ["Next sale %s" % Palette.weekday_short(HW.next_sale()), Palette.ROSE.darkened(0.15)]
+			"done":
+				return ["Done today", Palette.INK_SOFT]
+			"late":
+				return ["Too late for the sale", Palette.ROSE.darkened(0.15)]
+		return ["%d min · Sale at 2" % int(HW.TRAVEL), Palette.MONEY]
 	if done_today(key):
 		return ["Done today", Palette.INK_SOFT]
 	if not GameState.venue_open(key):
