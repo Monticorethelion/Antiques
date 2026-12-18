@@ -116,22 +116,42 @@ static func play_day(npc: String, scene_key: String) -> Dictionary:
 	return r
 
 ## rw15 round 2: a chapter told in place (CH "chat": the chat slip's "Something's on Ike's mind" where
-## there's no time to sit, Ike at the till; "enter": as you arrive). Its own warmth (CH.complete, FR.add),
+## there's no time to sit, Ike at the till; "enter": as you arrive; rw16 "after": once the sale's over,
+## the auction's wrap-up calls play_after). Its own warmth (CH.complete, FR.add),
 ## its own minutes of the clock, one toast. Returns {ch, chapter, npc, ...} ({} if none was ready).
 static func play_here(npc: String, scene_key: String, way := "chat") -> Dictionary:
-	var ch: Dictionary = CH.in_place(npc, scene_key) if way == "chat" else CH.entering(scene_key).get("ch", {})
+	var ch: Dictionary = {}
+	match way:
+		"chat":
+			ch = CH.in_place(npc, scene_key)
+		"after":
+			ch = CH.after_here(scene_key).get("ch", {})
+		_:
+			ch = CH.entering(scene_key).get("ch", {})
 	if ch.is_empty() or CH.npc_of(str(ch.id)) != npc:
 		return {}
+	var m := CH.mins_now(ch)
 	var v := {"npc": npc, "name": FR.name_of(npc), "evening": false, "spot": FR.spot_key(npc), "chapter": str(ch.id),
 		"label": str(ch.get("label", "")), "script": str(ch.get("script", CH.SCRIPT)), "title": str(ch.get("title", "")), "way": way}
 	await _play(v)
 	var c := CH.complete(npc, str(ch.id))
-	GameState.advance_time(CH.mins(ch))
+	GameState.advance_time(m)
 	var r := {"ch": c, "points": int(c.get("warm", 0)), "tier": int(c.get("tier", FR.tier(npc))), "up": bool(c.get("up", false))}
-	var hrs := CH.mins(ch) / 60.0
-	chapter_toast(r, "%s with %s." % ["An hour" if CH.mins(ch) == 60 else ("%d minutes" % CH.mins(ch) if hrs < 1.0 else "%s hours" % str(snappedf(hrs, 0.5))), FR.name_of(npc)])
+	var hrs := m / 60.0
+	var lead := "%s with %s." % ["An hour" if m == 60 else ("%d minutes" % m if hrs < 1.0 else "%s hours" % str(snappedf(hrs, 0.5))), FR.name_of(npc)]
+	if m <= 0:
+		lead = "The evening with %s." % FR.name_of(npc)
+	chapter_toast(r, lead)
 	r.merge(v)
 	return r
+
+## rw16: the after-the-sale hook (the auction's wrap-up, before the haul): plays the chapter waiting for the
+## end of the sale here, if any. Returns play_here's result ({} if none).
+static func play_after(scene_key: String) -> Dictionary:
+	var a := CH.after_here(scene_key)
+	if a.is_empty():
+		return {}
+	return await play_here(str(a.npc), scene_key, "after")
 
 ## Setting off for the evening with npc (before the clock runs on): with Dot, the booth shuts from now
 ## (she's at the diner or in the office with you, not at the till).

@@ -35,6 +35,9 @@ extends RefCounted
 ##            own warmth only, `mins` of the clock (default 60);
 ##   "enter"  as soon as you arrive at a venue where they are at a spot in `at` (the venue settles, then it
 ##            plays before any chat: an auction's tailgate, Marisol at the door of a sale): entering().
+##   "after"  rw16: once a sale where they are is over (the auction's wrap-up, before the haul: after_here()).
+## rw16 (the rest of the cast): `flags` entries can be lists (any one of them), `give` can be a list with
+## `if` (give_of), the cast's arcs live in data/story/rw16_chapters.vn (`script`).
 ## `seen` counts as met once their tier has passed the chapter's (tier >= tier + 1: those scenes are no
 ## longer offered). An object a chapter holds (results.hold.for) is only ever that instance (held_for):
 ## a copy you bought never stands in for it, and `take` only takes it. prep() clears a chapter's choice
@@ -184,6 +187,12 @@ static func unmet(npc: String, ch: Dictionary) -> Array:
 		if not seen_need.any(func(l): return seen.has(str(l))):
 			out.append("seen")
 	for f in ch.get("flags", []):
+		# rw16: an entry can be a list: any one of them opens it (Vivian's: the truce or the sketchbook)
+		if typeof(f) == TYPE_ARRAY:
+			if not FR.gate_open(f):
+				out.append("flags")
+				break
+			continue
 		var s := str(f)
 		var on := FR.flag_on(s.substr(1) if s.begins_with("!") else s)
 		if on == s.begins_with("!"):
@@ -243,13 +252,14 @@ static func ready_tonight(npc: String) -> bool:
 	return false
 
 ## Why npc can't sit down to a chapter in place here ("" = they can): met and not a rival, here at a spot
-## the chapter lists, time left for it, not mid-shift.
-static func _place_block(npc: String, scene_key: String, ch: Dictionary) -> String:
+## the chapter lists, time left for it, not mid-shift. (rw16: "after" a sale it plays whatever the hour:
+## the sale is over and the clock only runs on to the end of the day.)
+static func _place_block(npc: String, scene_key: String, ch: Dictionary, way := "") -> String:
 	if not FR.is_friend(npc) or not FR.met(npc) or FR.tier(npc) < 0:
 		return "not_met"
 	if not FR.here(npc, scene_key):
 		return "not_here"
-	if GameState.minutes_left_today() < mins(ch):
+	if way != "after" and GameState.minutes_left_today() < mins(ch):
 		return "late"
 	if GameState.tending_booth:
 		return "shift"
@@ -275,6 +285,19 @@ static func entering(scene_key: String) -> Dictionary:
 		if not ch.is_empty() and _place_block(str(npc), scene_key, ch) == "":
 			return {"npc": str(npc), "ch": ch}
 	return {}
+
+## rw16: the chapter that plays once a sale here is over ({npc, ch}, or {}): "after" in its `how`, the friend
+## here at a spot it lists, ready (the auction's wrap-up: Gus's loading dock once the last unit's sold).
+static func after_here(scene_key: String) -> Dictionary:
+	for npc in FR.friends():
+		var ch := ready_at(str(npc), FR.spot_key(str(npc)), "after")
+		if not ch.is_empty() and _place_block(str(npc), scene_key, ch, "after") == "":
+			return {"npc": str(npc), "ch": ch}
+	return {}
+
+## Minutes a chapter takes in place, never past nine (an "after" chapter late in the day just ends it).
+static func mins_now(ch: Dictionary) -> int:
+	return clampi(mins(ch), 0, maxi(0, GameState.minutes_left_today()))
 
 ## Their line on the chat slip when chapter `ch` is ready ("" = their spot's usual offer).
 static func offer(ch: Dictionary) -> String:
@@ -364,8 +387,8 @@ static func complete(npc: String, id: String) -> Dictionary:
 			out["take"] = str(it.id)
 	if res.has("hold"):
 		out["hold"] = _hold(res.hold)
-	if res.has("give"):
-		var g: Dictionary = res.give
+	var g: Dictionary = give_of(ch)
+	if not g.is_empty():
 		var inst := GameState.story_give(str(g.id), "thrift", 0)
 		if not inst.is_empty():
 			if bool(g.get("keepsake", false)):
@@ -380,7 +403,7 @@ static func complete(npc: String, id: String) -> Dictionary:
 				inst["est_low"] = maxi(1, int(round(mv * 0.9)))
 				inst["est_high"] = maxi(int(inst.est_low) + 1, int(round(mv * 1.1)))
 			if g.has("provenance"):
-				inst["provenance"] = str(g.provenance)
+				inst["provenance"] = pick_text(g.provenance)
 			inst["from"] = npc
 		out["give"] = inst
 	var w := int(res.get("warm", 0))
@@ -390,6 +413,26 @@ static func complete(npc: String, id: String) -> Dictionary:
 		out["warm"] = w
 	out["tier"] = int(r.get("tier", FR.tier(npc)))
 	out["up"] = bool(r.get("up", false))
+	return out
+
+## rw16: what chapter `ch` gives: results.give is one {id, keepsake, provenance} or a list of them with
+## `if` (the first that holds: Dot's hen if you took it, else her first ticket). provenance can be [{t, if}].
+static func give_of(ch: Dictionary) -> Dictionary:
+	var g: Variant = ch.get("results", {}).get("give", {})
+	if typeof(g) == TYPE_ARRAY:
+		for x in g:
+			if typeof(x) == TYPE_DICTIONARY and FR.cond_ok(x.get("if", null)):
+				return x
+		return {}
+	return g if typeof(g) == TYPE_DICTIONARY else {}
+
+## Every item a chapter could give (for data checks): the one, or each of the list.
+static func give_ids(ch: Dictionary) -> Array:
+	var g: Variant = ch.get("results", {}).get("give", {})
+	var out: Array = []
+	for x in (g if typeof(g) == TYPE_ARRAY else [g]):
+		if typeof(x) == TYPE_DICTIONARY and x.has("id"):
+			out.append(str(x.id))
 	return out
 
 ## Puts a held object into your stock: as it came to you (stopped, grimy), for the chapter ahead.

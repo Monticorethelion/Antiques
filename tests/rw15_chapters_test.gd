@@ -123,7 +123,7 @@ func next_eve(gap := 1) -> void:
 func data_ok() -> void:
 	var d := CH.defs()
 	check(d.get("friends", {}).has("ike"), "chapters.json has Ike's arc")
-	eq(CH.friends(), ["ike"], "only Ike has an arc so far (the pilot)")
+	check(CH.friends().has("ike") and CH.friends().size() == 7, "Ike's arc and, since step 16, everyone else's")
 	var parsed: Dictionary = VNP.parse(FileAccess.get_file_as_string("res://data/story/rw15_chapters.vn"))
 	eq((parsed.get("errors", []) as Array).size(), 0, "rw15_chapters.vn parses clean %s" % str(parsed.get("errors", [])))
 	for c in parsed.cmds:
@@ -473,7 +473,7 @@ func engine() -> void:
 	eq(FR.warmth("gus") - w0, 3, "its warmth via FR.add")
 	check(CH.entering("venue_auction").is_empty(), "told once")
 	CH._data = saved
-	eq(CH.friends(), ["ike"], "(test arc removed)")
+	check(not CH.arc("gus").chapters.any(func(c): return str(c.id) == "gus_t1"), "(test arc removed)")
 	GameState.minute = m0
 
 # =============================================================================================

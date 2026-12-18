@@ -384,6 +384,9 @@ func scene_choice() -> void:
 	FR.entry("ike")["vis_seen"] = {"ike_d3": 3, "ike_d2": 3}
 	check(str(FR.visit_preview("ike", "venue_thrift").label) == "", "...not a first-week scene years in")
 	# story gates: Marisol's abuela scene waits for ch1_end
+	# (rw16: her first story chapter, which also waits for ch1_end, would take this visit; set aside here)
+	for i in range(1, 4):
+		GameState.flags["ch_marisol_%d" % i] = 1
 	at(5, 11)
 	GameState.relationships["marisol"] = 3
 	FR.entry("marisol")["vis_seen"] = {"marisol_d0": 1}

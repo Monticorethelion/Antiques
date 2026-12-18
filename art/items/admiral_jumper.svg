@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
+<!-- Hand-knitted cat jumper (rw16, June's arc): mustard wool, ribbed neck, four leg holes, a brown A on the back. Hand-written SVG. -->
+<defs><radialGradient id="sh" cx="0.5" cy="0.5" r="0.5"><stop offset="0" stop-color="#3b2a20" stop-opacity="0.3"/><stop offset="1" stop-color="#3b2a20" stop-opacity="0"/></radialGradient>
+<linearGradient id="w" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#e2b04a"/><stop offset="1" stop-color="#c48f2c"/></linearGradient></defs>
+<ellipse cx="256" cy="440" rx="200" ry="28" fill="url(#sh)"/>
+<path d="M150 120 Q256 92 362 120 L404 168 Q420 300 380 400 Q256 432 132 400 Q92 300 108 168 Z" fill="url(#w)" stroke="#3b2a20" stroke-width="4" stroke-linejoin="round"/>
+<path d="M150 120 Q256 150 362 120 L356 96 Q256 70 156 96 Z" fill="#c9952f" stroke="#3b2a20" stroke-width="4" stroke-linejoin="round"/>
+<g stroke="#a87a22" stroke-width="3"><path d="M172 92 v26 M192 88 v30 M212 85 v32 M232 84 v33 M252 83 v34 M272 83 v34 M292 84 v33 M312 85 v32 M332 88 v30"/></g>
+<g stroke="#a87a22" stroke-width="3" opacity="0.7" fill="none">
+<path d="M130 210 q12 10 24 0 q12 10 24 0 q12 10 24 0 q12 10 24 0 q12 10 24 0 q12 10 24 0 q12 10 24 0 q12 10 24 0 q12 10 24 0 q12 10 24 0 q12 10 24 0"/>
+<path d="M124 270 q12 10 24 0 q12 10 24 0 q12 10 24 0 q12 10 24 0 q12 10 24 0 q12 10 24 0 q12 10 24 0 q12 10 24 0 q12 10 24 0 q12 10 24 0 q12 10 24 0 q12 10 24 0"/>
+<path d="M124 330 q12 10 24 0 q12 10 24 0 q12 10 24 0 q12 10 24 0 q12 10 24 0 q12 10 24 0 q12 10 24 0 q12 10 24 0 q12 10 24 0 q12 10 24 0 q12 10 24 0 q12 10 24 0"/></g>
+<ellipse cx="150" cy="190" rx="22" ry="30" fill="#8a5a2b" stroke="#3b2a20" stroke-width="3.5"/>
+<ellipse cx="362" cy="190" rx="22" ry="30" fill="#8a5a2b" stroke="#3b2a20" stroke-width="3.5"/>
+<path d="M216 352 L256 228 L296 352 M232 304 H280" fill="none" stroke="#6b4423" stroke-width="16" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M140 400 Q256 426 372 400" fill="none" stroke="#a87a22" stroke-width="6"/>
+</svg>

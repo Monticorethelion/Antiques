@@ -168,7 +168,19 @@
     "You price a crate of postcards together. Dot reads the backs out loud. \"'Weather fine, wish you were here, the dog is not.' Fifty cents. A bargain.\"",
     "Dot tests you on hallmarks from the till drawer. You get four of six. \"Four's a living,\" she says. \"Six is a reputation.\"",
     "A slow hour. Dot polishes her loupe on her cardigan and tells you which dealers on the aisle lie about their dates. It's a long list. It's a short hour.",
-    "You mind the till while Dot finally eats her sandwich. She watches every sale over the crust like a hawk with a cheese-and-pickle habit."
+    "You mind the till while Dot finally eats her sandwich. She watches every sale over the crust like a hawk with a cheese-and-pickle habit.",
+    {
+     "t": "A slow hour on the spare stool. Dot makes change, glances at the milk-glass hen by the till, and dusts it with her cardigan sleeve on the way back. Twice in the hour.",
+     "flag": [
+      "dot_c3_till"
+     ]
+    },
+    {
+     "t": "Somebody offers Dot thirty dollars for the hen on the till. \"She's sold,\" says Dot. \"Nineteen seventy-one.\" The customer buys a teaspoon instead.",
+     "flag": [
+      "dot_c3_till"
+     ]
+    }
    ],
    "eve_quiet": [
     {
@@ -194,6 +206,13 @@
     {
      "t": "Dot reads you the rent book's oldest page: Ros's handwriting, a column of tiny sums, and in the margin, *pie Thurs*.",
      "spot": "office"
+    },
+    {
+     "t": "Pie night. June Albright arrives at the booth with her own fork and the ledger in green cloth, to be right about something. Dot lets her, for about a slice.",
+     "spot": "diner",
+     "flag": [
+      "dot_c2_june"
+     ]
     }
    ],
    "chat_pts": 1,
@@ -569,13 +588,25 @@
     "You write listing titles while Benny shoots. He deletes every adjective you use except 'honest'. \"That one sells.\"",
     "Benny live-streams a carnival glass bowl to forty-one people. You're the voice off camera saying \"it's really orange\". It sells in four minutes.",
     "Benny's phone goes off nine times in an hour. Eight are buyers. One is his mum, who wants to know if you're eating. He passes the phone to you.",
-    "You dust while Benny shoots. \"Rosalind would have fired you,\" he says, approvingly. \"She fired me twice.\""
+    "You dust while Benny shoots. \"Rosalind would have fired you,\" he says, approvingly. \"She fired me twice.\"",
+    {
+     "t": "Benny shoots a radio for a buyer and, before the back goes on, writes one line on a manila tag and ties it to the chassis. He doesn't show you what it says.",
+     "flag": [
+      "ch_benny_3"
+     ]
+    }
    ],
    "eve_quiet": [
     "Box, bubble wrap, tape, label. Benny packs nineteen parcels and you pack six. He tells you yours are the neat ones. They are not.",
     "Benny orders noodles for two and you eat them off a shipping box while he reads you his weirdest messages of the week. Number one: \"is this haunted y/n\".",
     "You weigh parcels on his bathroom scale while Benny argues with a buyer in the politest voice you've ever heard. He wins. He always wins.",
-    "Benny falls asleep on the couch mid-sentence about shipping rates. You finish taping his last box, turn off the lamp and let yourself out."
+    "Benny falls asleep on the couch mid-sentence about shipping rates. You finish taping his last box, turn off the lamp and let yourself out.",
+    {
+     "t": "Parcel night. The radio on Benny's shelf plays the gospel station the whole time. He packs to it. Nobody retunes it.",
+     "flag": [
+      "ch_benny_3"
+     ]
+    }
    ],
    "chat_pts": 2,
    "bio": [
@@ -650,7 +681,7 @@
     {
      "id": "benny_radio",
      "tier": 3,
-     "text": "Old radios. His grandad fixed them. He keeps one that doesn't work.",
+     "text": "Old radios. His grandad fixed them, for half the county.",
      "said": "Grandad could fix any radio in the county. I can't fix any of them. I keep one anyway.",
      "cats": [
       "clocks_tech"
@@ -1297,13 +1328,25 @@
     "June checks the joints on a little sewing table and makes you feel the dovetails with your eyes shut. \"Now you've met it.\"",
     "Biscuit sleeps on your feet for the whole hour. June says this is a great honour and you are not to move. You don't.",
     "June tells you the history of every brooch she's wearing this week. There are two. It takes the hour.",
-    "You polish a silver cream jug while June talks a customer out of a bad buy and into a better one. They leave delighted and lighter."
+    "You polish a silver cream jug while June talks a customer out of a bad buy and into a better one. They leave delighted and lighter.",
+    {
+     "t": "An hour at June's bench. Biscuit isn't in the window: it's Wednesday. June does the Gazette crossword in pen and says 'cheek' under her breath at fourteen across.",
+     "flag": [
+      "ch_june_3"
+     ]
+    }
    ],
    "eve_quiet": [
     "June pours tea into two cups that don't match and are worth more than your van. The till rings once when she opens it. She smiles at it.",
     "June reads you tickets from the day's sales, with commentary. The commentary is ruthless and very funny.",
     "An evening sorting brooches by colour on a velvet tray. June makes you name every shade. You run out at 'blue, darker'.",
-    "Biscuit sits in the window and watches the street. June watches Biscuit. You watch June, who looks, for once, off duty."
+    "Biscuit sits in the window and watches the street. June watches Biscuit. You watch June, who looks, for once, off duty.",
+    {
+     "t": "Tea after closing. Biscuit is out at Tannery Row. June has set out his saucer anyway, which she says is for the look of the thing.",
+     "flag": [
+      "ch_june_3"
+     ]
+    }
    ],
    "met_flag": "p6_antique.met",
    "chat_pts": 2,
@@ -1670,7 +1713,13 @@
     "Marisol hands you a shoebox of photos to keep apart from the sale. \"The family might want these. If they don't, I'll find who does.\"",
     "You run the side table while Marisol takes a long phone call with a crying granddaughter. She comes back and sells a lamp like nothing happened. Something did.",
     "Marisol teaches you to read a house: the worn stair, the good chair facing the window, the drawer nobody opened. \"That's where the story is.\"",
-    "An hour wrapping glasses in yesterday's newspaper. Marisol reads the obituaries as she goes and knows three of the names."
+    "An hour wrapping glasses in yesterday's newspaper. Marisol reads the obituaries as she goes and knows three of the names.",
+    {
+     "t": "An hour tagging spoons. Between customers Marisol drops one thing into a new jar on the sideboard. 'Number two,' she says. 'It's getting on.'",
+     "flag": [
+      "ch_marisol_3"
+     ]
+    }
    ],
    "eve_quiet": [
     {
@@ -1696,6 +1745,12 @@
     {
      "t": "After supper Marisol writes thank-you cards to the week's families at the kitchen table, one by one, while you dry the dishes. She reads you the good bits.",
      "spot": "kitchen"
+    },
+    {
+     "t": "Lucía and Tomás drop by with a pot of coffee 'from the wedding urn'. Tomás says it's fine. Marisol says nothing, kindly.",
+     "flag": [
+      "ch_marisol_3"
+     ]
     }
    ],
    "met_flag": [
@@ -1732,7 +1787,13 @@
     },
     {
      "tier": 4,
-     "text": "Keeps one thing from every sale, never worth anything: a button, a recipe card, a key. She showed me the jar."
+     "text": "Keeps one thing from every sale, never worth anything: a button, a recipe card, a key. She showed me the jar.",
+     "flag": "!ch_marisol_1"
+    },
+    {
+     "tier": 4,
+     "text": "Keeps one thing from every sale in a pickle jar, never worth anything. The day of Lucía's button, it turned out half of it was needed.",
+     "flag": "ch_marisol_1"
     }
    ],
    "likes": [
@@ -2143,13 +2204,25 @@
     {
      "t": "Gus folds his sale flyers into thirds with a thumbnail sharp as a letter opener, and teaches you the trick. Yours come out in quarters.",
      "spot": "nest"
+    },
+    {
+     "t": "Between units, a teenager in big headphones waves at Gus from the rope. Gus waves back with his clipboard, very casual, and then turns round to grin at you about it.",
+     "flag": [
+      "ch_gus_3"
+     ]
     }
    ],
    "eve_quiet": [
     "The porch light hums and Gus puts a record on, loud. You both sit and watch the storage lot go blue. It's lovelier than it sounds.",
     "Gus does all the voices of a story about a man who tried to bid with a goat. The goat won.",
     "An evening on Gus's porch, swatting moths. He names the moths after rival auctioneers and swats them with feeling.",
-    "Gus falls quiet for a long time, then says, \"Good to have company out here.\" Then he tells you about a lawnmower for twenty minutes."
+    "Gus falls quiet for a long time, then says, \"Good to have company out here.\" Then he tells you about a lawnmower for twenty minutes.",
+    {
+     "t": "On the porch, Gus practises a bass line on an unplugged bass with a seat-belt strap. 'Staplers want a new song. I'm writing about a mule.'",
+     "flag": [
+      "ch_gus_3"
+     ]
+    }
    ],
    "met_flag": "p5_met_gus",
    "chat_pts": 3,
@@ -2172,7 +2245,13 @@
     },
     {
      "tier": 4,
-     "text": "Played bass in a band in 1981. The Clipboards. He has one record left. I've heard it. It's not bad."
+     "text": "Played bass in a band in 1981. The Clipboards. He has one record left. I've heard it. It's not bad.",
+     "flag": "!ch_gus_1"
+    },
+    {
+     "tier": 4,
+     "text": "Played bass in the Clipboards, 1981. Forty-eight unsold copies of their record turned up in Unit Nine, Row F. He still calls his the last one.",
+     "flag": "ch_gus_1"
     }
    ],
    "likes": [
@@ -2512,13 +2591,25 @@
     "A coffee in the cold with Vivian. Her thermos coffee is outrageously good. She knows it. She tells you anyway.",
     "Vivian critiques the other bidders' coats, one by one, in a whisper. It's mean. It's very funny. You try not to laugh and fail.",
     "Vivian reads the catalogue for next month's auction and circles things in red. She lets you see two of them. Only two.",
-    "Vivian shows you how to read a room before a bid: who's here for one thing, who's here for anything, who's here to be seen. \"Me. I'm here to be seen.\""
+    "Vivian shows you how to read a room before a bid: who's here for one thing, who's here for anything, who's here to be seen. \"Me. I'm here to be seen.\"",
+    {
+     "t": "Vivian's table by the gate has one piece of Sorrel on it this week, with a price on it, which you've never seen before. She dares you to mention it. You don't.",
+     "flag": [
+      "vivian_c3_nest"
+     ]
+    }
    ],
    "eve_quiet": [
     "You hand Vivian things and she rejects them. Eventually the window is perfect and contains exactly three objects.",
     "Vivian moves a candlestick one inch to the left, steps back, and moves it one inch to the right. She's happy. You're freezing.",
     "Vivian buys you hot chocolate from the cafe across the street because, she says, your teeth are chattering and it's off-brand.",
-    "An evening on Market Street. Vivian tells you the stories of the pieces in her window, and for once she isn't selling."
+    "An evening on Market Street. Vivian tells you the stories of the pieces in her window, and for once she isn't selling.",
+    {
+     "t": "Monday's window: a lamp, the green glass on the top shelf, and Vivian on the pavement with her arms folded, pretending she isn't waiting for anyone to stop and look. Somebody does.",
+     "flag": [
+      "ch_vivian_3"
+     ]
+    }
    ],
    "rival_name": "Rival",
    "met_flag": [

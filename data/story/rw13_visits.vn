@@ -519,11 +519,19 @@ end
 label marisol_d4
 bg estate_house 0.6
 show marisol smile center
+# rw16: you've seen the jar already, the day of Lucía's button (chapter 1 of her story)
+if flag:ch_marisol_1 -> marisol_d4_again
 "Between customers, Marisol pulls a jar from her bag and sets it on the sideboard. Buttons. Keys. A recipe card. A thimble."
 marisol: One thing from every sale. Never worth anything. Never for sale.
 "She holds up a little brass key, still warm from her pocket."
 marisol[thinking]: That's this house. Doesn't open anything I can find. That's why I like it.
 marisol[laugh]: You're the first person who hasn't asked me what it's worth. That's why you get to see the jar.
+end
+label marisol_d4_again
+"Between customers, Marisol sets the jar on the sideboard again, the dented lid, the buttons, the keys. It's never as full as it looks. It's always a little fuller than last time."
+"She holds up a little brass key, still warm from her pocket."
+marisol[thinking]: That's this house. Doesn't open anything I can find. Yet.
+marisol[laugh]: You've seen my jar tipped out on a dining table and you've never once asked me what any of it's worth. That's why I keep showing you.
 end
 
 # =====================================================================================================
@@ -648,7 +656,13 @@ show gus laugh center
 gus: Friend. I've got something to show you. Don't laugh.
 "From behind the truck seat he pulls a record in a soft, worn sleeve. *THE CLIPBOARDS. Live at the Grange, 1981.*"
 gus: Played bass. Badly. Loudly. We had one fan, and she married the drummer.
+# rw16: after Unit Nine, Row F (chapter 1 of his story) it isn't the last copy any more
+if flag:ch_gus_1 -> gus_d4_more
 gus[smile]: Last copy. Everyone else's went in the trash. I'd like you to hear it on the porch sometime. Volume up.
+end
+label gus_d4_more
+gus[laugh]: Used to tell folks this was the last copy. Then Unit Nine. Now there's forty-eight more loose in the county.
+gus[smile]: This one's still the first one, though. Mine. I'd like you to hear it on the porch sometime. Volume up.
 end
 
 # =====================================================================================================
@@ -697,7 +711,13 @@ show gus smile center
 "The record goes on. Bass, loud, a little out of tune. Gus watches your face the whole first song."
 gus: That's me. Second from the left. The one with all the hair.
 gus[laugh]: The Clipboards! Grange Hall, 1981! One night only, by popular demand of nobody!
+# rw16: after the loading dock (chapter 3 of his story) he has played it for somebody
+if flag:ch_gus_3 -> gus_e4_dock
 gus[thinking]: Haven't played this for anybody in thirty years. Felt like the right porch, the right night.
+"He plays it twice. You'd have stayed for three."
+end
+label gus_e4_dock
+gus[thinking]: Played it live to a loading dock full of folks not long back. Tonight I wanted to hear how it sounded the first time. Just the porch.
 "He plays it twice. You'd have stayed for three."
 end
 
@@ -762,8 +782,15 @@ end
 label vivian_e3
 bg night_street 0.8
 show vivian smile center
+# rw16: after her mother's night (chapter 3 of her story)
+if flag:ch_vivian_3 -> vivian_e3_after
 "The window is all Sorrel glass tonight: amber, rose, a little green, glowing like boiled sweets."
 vivian: My mother collected it. I said I'd never. Here we are.
+jump vivian_e3_ask
+label vivian_e3_after
+"The window is all Sorrel glass tonight, her mother's cabinet on its four shelves. The lamp's in Vivian's pocket. She isn't using it."
+vivian: Mother's at bridge. She sends her regards and says the amber still looks like cough sweets.
+label vivian_e3_ask
 show vivian farleft
 choice "She holds a rose-coloured dish up to the streetlight."
   "It suits the window." -> e3_suits

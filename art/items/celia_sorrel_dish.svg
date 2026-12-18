@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
+<!-- Sorrel amber star dish (rw16, Vivian's arc): amber pressed glass, ribs and stars, a gummed label on the foot. Hand-written SVG. -->
+<defs><radialGradient id="sh" cx="0.5" cy="0.5" r="0.5"><stop offset="0" stop-color="#3b2a20" stop-opacity="0.3"/><stop offset="1" stop-color="#3b2a20" stop-opacity="0"/></radialGradient>
+<radialGradient id="a" cx="0.45" cy="0.4" r="0.65"><stop offset="0" stop-color="#f6c45a"/><stop offset="0.6" stop-color="#d98d24"/><stop offset="1" stop-color="#a85e14"/></radialGradient></defs>
+<ellipse cx="256" cy="420" rx="200" ry="30" fill="url(#sh)"/>
+<path d="M120 330 Q132 392 256 396 Q380 392 392 330 Z" fill="#b86c18" stroke="#3b2a20" stroke-width="4" stroke-linejoin="round"/>
+<ellipse cx="256" cy="262" rx="196" ry="92" fill="url(#a)" stroke="#3b2a20" stroke-width="4"/>
+<ellipse cx="256" cy="262" rx="150" ry="64" fill="#e9a43c" stroke="#9a5a14" stroke-width="3"/>
+<g stroke="#b26a18" stroke-width="4" opacity="0.85"><path d="M70 268 L120 266 M86 220 L130 236 M120 190 L160 216 M170 174 L196 204 M226 170 L236 200 M286 170 L276 200 M342 174 L316 204 M392 190 L352 216 M426 220 L382 236 M442 268 L392 266 M90 310 L134 296 M422 310 L378 296"/></g>
+<g fill="#ffd77a" stroke="#9a5a14" stroke-width="2.5" stroke-linejoin="round">
+<polygon points="256,222 266,250 296,252 272,270 280,300 256,282 232,300 240,270 216,252 246,250"/>
+<polygon points="176,256 181,268 194,269 184,277 188,290 176,282 164,290 168,277 158,269 171,268"/>
+<polygon points="336,256 341,268 354,269 344,277 348,290 336,282 324,290 328,277 318,269 331,268"/></g>
+<path d="M120 232 Q150 196 210 184" fill="none" stroke="#fff4d6" stroke-width="7" stroke-linecap="round" opacity="0.7"/>
+<rect x="300" y="350" width="70" height="34" rx="3" fill="#efe4c4" stroke="#3b2a20" stroke-width="2.5" transform="rotate(-6 335 367)"/>
+<g stroke="#7a5a3a" stroke-width="2.5" stroke-linecap="round" transform="rotate(-6 335 367)"><path d="M310 362 h22 M336 362 h24 M310 374 h44"/></g>
+</svg>

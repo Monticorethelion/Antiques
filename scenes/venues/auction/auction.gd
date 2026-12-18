@@ -298,6 +298,8 @@ func _wrap_up() -> void:
 		await VN.say("gus", "Pleasure doin' business! Mind your tailgate on the way out.", "laugh")
 	await VN.finish()
 	var mins := GameState.abs_minute() - start_abs
+	# rw16: a friend's chapter that waits for the end of the sale (Gus's loading dock: Visits.play_after)
+	await load("res://scenes/hub/visits.gd").play_after("venue_auction")
 	await HaulSummary.present({"title": "Auction day haul", "subtitle": "Pellerin Storage Auctions · Day %d" % GameState.day,
 		"items": haul_items, "values": haul_values, "paid": haul_paid, "notes": notes, "minutes": mins})
 	Router.goto("hub")

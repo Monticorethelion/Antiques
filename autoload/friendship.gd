@@ -546,7 +546,17 @@ static func bio(npc: String) -> Array:
 
 ## Bio lines still to come (a later tier, or one the story hasn't opened yet).
 static func bio_more(npc: String) -> int:
-	return def(npc).get("bio", []).size() - bio(npc).size()
+	# rw16: a line gated "!flag" is the before-the-story version of a later one: once the story has moved
+	# on it's gone for good, not "more to learn"
+	var n := 0
+	var t := tier(npc)
+	for b in def(npc).get("bio", []):
+		if int(b.get("tier", 0)) <= maxi(t, 0) and _open(b):
+			continue
+		if typeof(b.get("flag", null)) == TYPE_STRING and str(b.flag).begins_with("!"):
+			continue
+		n += 1
+	return n
 
 static func is_known(npc: String, h: Dictionary) -> bool:
 	return (entry(npc).get("heard", []) as Array).has(str(h.get("id", "")))
