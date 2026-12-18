@@ -15,6 +15,8 @@ const FEE_RATE := 0.08
 const FEE_RATE_PRO := 0.04
 const STEP := 30            # minutes per simulation tick
 const MAX_CATCHUP := 3 * 1440
+## rw13: the day you give Benny a hand at the Nest, buyers write in this much more often.
+const BENNY_PHOTOS := 1.4
 
 const FIRST := ["Dana", "Marcus", "Ruth", "Iggy", "Sol", "Wendell", "Pia", "Corinne", "Abe", "Tamsin", "Hollis", "Ned",
 	"Opal", "Rafael", "Greer", "Juniper", "Mo", "Lorna", "Vik", "Bea"]
@@ -168,6 +170,9 @@ static func _tick(l: Dictionary, it: Dictionary, at: int, r: RandomNumberGenerat
 			open_threads += 1
 	# rw10: Benny's Swapline following grows with the mall's standing
 	var p := 0.12 * a * a * pro * busy * float(load("res://autoload/mall_standing.gd").swapline_factor())
+	# rw13: the day you gave Benny a hand shooting listings, he reshoots yours too: more buyers write in
+	if load("res://autoload/friendship.gd").perk_on("benny", at / 1440):
+		p *= BENNY_PHOTOS
 	if open_threads >= 3:
 		p *= 0.3
 	if r.randf() < p:

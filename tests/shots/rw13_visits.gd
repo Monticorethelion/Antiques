@@ -6,9 +6,13 @@ extends "res://tools/shot_script_base.gd"
 ## - the thrift on an afternoon: the chat slip with the "Sit with Ike a while · 1 h" button; the visit
 ##   scene; after it, the cameo gone, the clock an hour on; the "SIT WITH" cameo and offer slip when the
 ##   chat was already had
-## - the evening ledger on a Thursday at 6:30 PM with tonight's visits; the evening scene (the diner at
-##   dusk); the next morning; the ledger after eight ("too late")
-## - Ike's People page: "Where to find them" from his week
+##   (with its pencilled note: "+5 warmth · he puts the box you sorted out tomorrow..."), and the same
+##   slip once his week of visits is spent ("just company this week")
+## - the hub at 4:30 PM on a Thursday: the hint and the slip's foot ("Tonight: Dot (Diner) · go 4-6 PM")
+## - the evening ledger on a Thursday at 5 PM with tonight's visits (points on each button); the evening
+##   scene (the diner at dusk); the next morning; the ledger after six ("too late"), at nine in the
+##   morning ("from four"), and on a Sunday the till doesn't cover the rent ("the rent first")
+## - Ike's People page: "Where to find them" from his week (Mon & Thu evenings)
 ## Weekly market cards are marked seen so only this step's things show.
 
 const FR := preload("res://autoload/friendship.gd")
@@ -185,17 +189,39 @@ func _evening() -> void:
 	check(GameState.day == 26, "the evening ended the day")
 	await shot("rw13_%d_next_morning" % W)
 
-func _late_ledger() -> void:
+func _late_ledger(tag := "too_late") -> void:
 	await goto("hub", {"skip_flow": true})
 	await wait(1.0)
 	await _dismiss_cards()
 	var hub = scene()
 	hub._on_end_day()
 	await wait(1.2)
-	await shot("rw13_%d_ledger_too_late" % W)
+	# ending at nine in the morning: say yes to "Call it a day already?" to see the ledger
+	if find_button("Skip to evening"):
+		await press_button("Skip to evening")
+		await wait(1.2)
+	await shot("rw13_%d_ledger_%s" % [W, tag])
 	if find_button("Not yet"):
 		await press_button("Not yet")
 	await wait(0.4)
+
+## Ike's slip once his week of visits is spent: "just company this week" (the perk still stands).
+func _zero_warmth_slip() -> void:
+	var fc = GameState.friend_chat()
+	var e := FR.entry("ike")
+	e["wk"] = int((GameState.day - 1) / 7)
+	e["wk_n"] = {"visit": 3}
+	FR.chat("ike", "venue_thrift")
+	fc.enabled = true
+	await goto("venue_thrift", {"no_travel": true})
+	await wait(1.0)
+	var p := await _cameo("ike")
+	if p:
+		await tap(p.get_global_rect().get_center())
+		await wait(0.6)
+	check(fc.slip_open() and str(fc._slip.visit_note).begins_with("just company"), "the slip says 'just company this week'")
+	await shot("rw13_%d_thrift_slip_just_company" % W)
+	fc.enabled = false
 
 func eq_print(a, b, msg: String) -> void:
 	check(a == b, "%s (%s vs %s)" % [msg, str(a), str(b)])
@@ -212,11 +238,23 @@ func run() -> void:
 		await _thrift_visit()
 		await _setup(23, 14, 0)
 		await _june_offer()
-		# Thursday evening: pie night with Dot
-		await _setup(25, 18, 30)
+		await _setup(29, 14, 0)
+		await _zero_warmth_slip()
+		# Thursday afternoon: someone's expecting you this evening
+		await _setup(25, 16, 30)
+		await _hub("four_thirty")
+		# Thursday evening: pie night with Dot (set off at five)
+		await _setup(25, 17, 0)
 		await _evening()
-		await _setup(25, 20, 30)
-		await _late_ledger()
+		await _setup(25, 18, 30)
+		await _late_ledger("too_late")
+		await _setup(25, 9, 0)
+		await _late_ledger("too_early")
+		# Sunday, rent night, and the till's short: no sherry yet
+		await _setup(28, 17, 0)
+		GameState.money = 20
+		GameState.rent_owed = 0
+		await _late_ledger("rent_first")
 		await _setup(22, 14, 0)
 		await goto("notebook", {"tab": "people", "person": "ike"})
 		await wait(1.0)

@@ -9,12 +9,17 @@ extends Control
 ## Rework step 13: `visit_txt` ("Sit with Ike a while · 1 h") adds a brass button along the slip's foot
 ## (64 px, the only other part that takes taps; `visit` fires) and the slip stays up longer (VISIT_SECS).
 ## kind "offer" is a slip with no chat, just their offer to sit (today's chat was already had).
+## `visit_note` (FR.visit_note: "+5 warmth · she waives her cut on today's sales", or "just company this
+## week · ..." once their week's visits are spent) is pencilled over the button, so you know what the
+## hour brings before you spend it.
 
 const PA := preload("res://scenes/notebook/people_art.gd")
 const FR := preload("res://autoload/friendship.gd")
 const SECS := 6.0
 const VISIT_SECS := 10.0
 const BTN_H := 64.0
+const NOTE_FS := 19
+const NOTE_LH := 23.0
 const CAM_X := 54.0
 
 signal closed
@@ -24,6 +29,8 @@ var data: Dictionary = {}
 var W := 440.0
 var grow_up := false
 var visit_txt := ""
+var visit_note := ""
+var _note_lines: Array = []
 var _btn: Control
 var _lines: Array = []
 var _t := 0.0
@@ -42,7 +49,9 @@ func _ready() -> void:
 	_lines = _wrap(str(data.get("text", "")), W - 128.0)
 	_h = maxf(108.0, 52.0 + _lines.size() * 23.0 + 30.0)
 	if visit_txt != "":
-		_h += BTN_H + 10.0
+		if visit_note != "":
+			_note_lines = _wrap(visit_note, W - 128.0, Palette.font_hand, NOTE_FS).slice(0, 2)
+		_h += _visit_h()
 	size = Vector2(W, _h)
 	custom_minimum_size = size
 	if grow_up:
@@ -70,13 +79,18 @@ func _ready() -> void:
 	tw.tween_property(self, "modulate:a", 1.0, 0.22)
 	tw.tween_property(self, "position:x", position.x + 24.0, 0.28).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 
-func _wrap(t: String, w: float) -> Array:
-	var f: Font = Palette.font_body
+## The visit part's height: the pencilled note (if any) and the button.
+func _visit_h() -> float:
+	return BTN_H + 10.0 + _note_lines.size() * NOTE_LH
+
+func _wrap(t: String, w: float, f: Font = null, fs := 17) -> Array:
+	if f == null:
+		f = Palette.font_body
 	var out: Array = []
 	var cur := ""
 	for word in t.split(" "):
 		var tryl := word if cur == "" else cur + " " + word
-		if f.get_string_size(tryl, HORIZONTAL_ALIGNMENT_LEFT, -1, 17).x > w and cur != "":
+		if f.get_string_size(tryl, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x > w and cur != "":
 			out.append(cur)
 			cur = word
 		else:
@@ -120,7 +134,7 @@ func dismiss() -> void:
 
 ## The height of the words part (the slip above the visit button).
 func _text_h() -> float:
-	return _h - (BTN_H + 10.0 if visit_txt != "" else 0.0)
+	return _h - (_visit_h() if visit_txt != "" else 0.0)
 
 ## The foot line under what they said.
 static func foot_text(d: Dictionary) -> String:
@@ -175,3 +189,8 @@ func _draw() -> void:
 		draw_polyline(PackedVector2Array([Vector2(x, fy - 8), Vector2(x + 6, fy - 1), Vector2(x + 17, fy - 16)]), fcol, 2.4, true)
 	elif kind == "tierup":
 		PA.draw_button(self, Vector2(x + 10, fy - 7), 9, true)
+	# rw13: what the hour brings, over the button
+	var ny := _text_h() + 16.0
+	for ln in _note_lines:
+		draw_string(Palette.font_hand, Vector2(112, ny), str(ln), HORIZONTAL_ALIGNMENT_LEFT, W - 124.0, NOTE_FS, Color("#34527a"))
+		ny += NOTE_LH

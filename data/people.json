@@ -49,6 +49,12 @@
      "visit": true,
      "offer": "There's a spare stool behind the till. It's yours if you can sit still.",
      "lately": "an hour behind the till"
+    },
+    "away": {
+     "venue": "",
+     "place": "away from the Nest",
+     "short": "Away",
+     "doing": "away from the Nest"
     }
    },
    "week": {
@@ -92,19 +98,22 @@
      "label": "Pie at the diner with Dot",
      "lately": "pie night at the diner",
      "bg": "diner_eve",
-     "flag": "beat_w2_dot_diner"
+     "flag": "beat_w2_dot_diner",
+     "away": "Pie at the diner with you"
     },
     {
      "days": [
       "Sun"
      ],
      "spot": "office",
-     "place": "the Nest's office, after the rent's counted",
+     "place": "the Nest's office on rent night, once the till covers it",
      "short": "Office",
      "label": "A sherry with Dot after the rent",
      "lately": "a sherry after the rent",
      "bg": "mall_interior_eve",
-     "flag": "beat_w1_first_sunday"
+     "flag": "beat_w1_first_sunday",
+     "rent": true,
+     "away": "Counting the rent with you"
     }
    ],
    "visit_txt": "Sit with Dot at the till",
@@ -145,7 +154,7 @@
     {
      "tier": 3,
      "label": "dot_e3",
-     "flag": "beat_w3_postcard",
+     "flag": "beat_ch2_end",
      "spot": "office"
     },
     {
@@ -162,10 +171,30 @@
     "You mind the till while Dot finally eats her sandwich. She watches every sale over the crust like a hawk with a cheese-and-pickle habit."
    ],
    "eve_quiet": [
-    "Dot orders the cherry for both of you without asking. You eat it. She looks satisfied in a way that has nothing to do with pie.",
-    "An easy evening. Dot does the diner's crossword in pen and asks you for the long answers. You get two. She acts as if it were ten.",
-    "Dot counts the day's takings twice, then pours two small sherries. \"Once for the money,\" she says, \"once for the company.\"",
-    "You sit in the quiet of the closed mall while Dot tells you about the worst dealer she ever evicted. He had a parrot. The parrot paid."
+    {
+     "t": "Dot orders the cherry for both of you without asking. You eat it. She looks satisfied in a way that has nothing to do with pie.",
+     "spot": "diner"
+    },
+    {
+     "t": "An easy evening. Dot does the diner's crossword in pen and asks you for the long answers. You get two. She acts as if it were ten.",
+     "spot": "diner"
+    },
+    {
+     "t": "Rhoda tops up your coffee without being asked and tells Dot her hair looks nice. Dot says, \"It looks the same.\" Rhoda says, \"Exactly.\"",
+     "spot": "diner"
+    },
+    {
+     "t": "Dot counts the week's takings twice, then pours two small sherries. \"Once for the money,\" she says, \"once for the company.\"",
+     "spot": "office"
+    },
+    {
+     "t": "You sit in the office with the aisle lights off while Dot tells you about the worst dealer she ever evicted. He had a parrot. The parrot paid.",
+     "spot": "office"
+    },
+    {
+     "t": "Dot reads you the rent book's oldest page: Ros's handwriting, a column of tiny sums, and in the margin, *pie Thurs*.",
+     "spot": "office"
+    }
    ],
    "chat_pts": 1,
    "bio": [
@@ -329,7 +358,11 @@
     "2": "I'd notice now if you weren't here. That's as soppy as I get before lunch.",
     "3": "Ros used to sit right there with her tea. You can have the stool. Not the cup.",
     "4": "Don't make a fuss. I'm only saying it once: I'm glad it was you who came."
-   }
+   },
+   "perk": {
+    "txt": "she waives her cut today"
+   },
+   "away_spot": "away"
   },
   "benny": {
    "role_hand": "online reseller · Swapline whiz · best friend, mostly",
@@ -604,7 +637,11 @@
     "2": "You know you're my friend now, right? Like, actually. Not just a Swapline friend.",
     "3": "Real talk: I tell you stuff I don't tell my followers. That's huge. They're very nosy.",
     "4": "If I ever get the shop with the bell, you're getting a key. Don't argue."
-   }
+   },
+   "perk": {
+    "txt": "his photos bring Swapline buyers today"
+   },
+   "town_spot": "nest"
   },
   "ike": {
    "role_hand": "runs Second Chances thrift · gruff, soft in the middle",
@@ -658,11 +695,11 @@
    "evening": [
     {
      "days": [
-      "Tue",
-      "Fri"
+      "Mon",
+      "Thu"
      ],
      "spot": "backroom",
-     "place": "the back room at Second Chances, sorting late on rack nights",
+     "place": "the back room at Second Chances, sorting late before rack mornings",
      "short": "Back room",
      "label": "Soup with Ike in the back room",
      "lately": "soup in the back room",
@@ -875,6 +912,9 @@
     "2": "Put a mug behind the counter with your name on it. Masking tape. Don't make it weird.",
     "3": "Don't usually say much. Ask me something. Anything. I'll probably answer.",
     "4": "You're one of the few I'd call if the roof came in. That's all. That's the whole speech."
+   },
+   "perk": {
+    "txt": "tomorrow's floor won't be picked over"
    }
   },
   "june": {
@@ -1143,6 +1183,9 @@
     "2": "I shall call you {name} from now on. Don't get used to it. Get used to it.",
     "3": "I don't let many people behind the counter. Come round. Mind Biscuit.",
     "4": "When I retire, and I won't, I'd want someone like you to have the keys. There. Now forget I said it."
+   },
+   "perk": {
+    "txt": "her friend's price today: 10% off"
    }
   },
   "marisol": {
@@ -1168,7 +1211,7 @@
     "setup": {
      "venue": "",
      "place": "setting up the weekend's house",
-     "short": "Setting up",
+     "short": "Setup",
      "doing": "setting up the weekend's house"
     },
     "off": {
@@ -1234,8 +1277,8 @@
     }
    ],
    "visit_txt": "Help Marisol price a room",
-   "visit_pts": 5,
-   "eve_pts": 7,
+   "visit_pts": 6,
+   "eve_pts": 8,
    "visits": [
     {
      "tier": 0,
@@ -1288,10 +1331,30 @@
     "An hour wrapping glasses in yesterday's newspaper. Marisol reads the obituaries as she goes and knows three of the names."
    ],
    "eve_quiet": [
-    "You count the float on the porch steps with Marisol. It comes out four dollars over. She says that's a sale's way of saying thank you.",
-    "Marisol kicks off her shoes, puts her feet on a box marked FRAGILE and tells you about the house. All of it. You listen to all of it.",
-    "An evening labelling boxes for the family. Marisol writes each name like she's addressing a birthday card.",
-    "Lucía's coffee is cold and terrible. Marisol drinks it anyway and makes you drink it too. \"Family coffee,\" she says. \"It's not for taste.\""
+    {
+     "t": "You count the float on the porch steps with Marisol. It comes out four dollars over. She says that's a sale's way of saying thank you.",
+     "spot": "porch"
+    },
+    {
+     "t": "Marisol kicks off her shoes, puts her feet on a box marked FRAGILE and tells you about the house. All of it. You listen to all of it.",
+     "spot": "porch"
+    },
+    {
+     "t": "An evening labelling boxes for the family. Marisol writes each name like she's addressing a birthday card.",
+     "spot": "porch"
+    },
+    {
+     "t": "Lucía's coffee is cold and terrible. Marisol drinks it anyway and makes you drink it too. \"Family coffee,\" she says. \"It's not for taste.\"",
+     "spot": "kitchen"
+    },
+    {
+     "t": "Wednesday supper is rice, beans and three kinds of hot sauce. Marisol rates each one on a scale she invents as she goes. You lose track at \"church-picnic hot\".",
+     "spot": "kitchen"
+    },
+    {
+     "t": "After supper Marisol writes thank-you cards to the week's families at the kitchen table, one by one, while you dry the dishes. She reads you the good bits.",
+     "spot": "kitchen"
+    }
    ],
    "met_flag": [
     "p5_met_marisol_estate",
@@ -1483,6 +1546,9 @@
      "alt": "I told my family about you. They asked what you charge. I said nothing, you're a friend. They were very confused."
     },
     "4": "You know my jar? You're in it now. Not a thing. A little note with your name. That's the point."
+   },
+   "perk": {
+    "txt": "the side door at her next sale"
    }
   },
   "gus": {
@@ -1496,7 +1562,7 @@
      "short": "Auction",
      "doing": "calling the units",
      "visit": true,
-     "offer": "Last unit's gone, friend. Tailgate's free and the coffee's terrible. Sit!",
+     "offer": "Sale day! Tailgate's free and the coffee's terrible. Sit a spell, friend!",
      "lately": "coffee on the tailgate"
     },
     "office": {
@@ -1516,6 +1582,15 @@
      "place": "fishing below the dam",
      "short": "Fishing",
      "doing": "fishing below the dam"
+    },
+    "nest": {
+     "venue": "booth",
+     "place": "The Magpie's Nest, Thursdays: coffee with Dot and the next sale sheet",
+     "short": "Nest",
+     "doing": "dropping off the sale sheet at the Nest",
+     "visit": true,
+     "offer": "Thursday's my coffee-with-Dot morning. Pull up a crate, friend. You get the gossip before the sheet's printed.",
+     "lately": "Thursday coffee at the Nest"
     }
    },
    "week": {
@@ -1532,8 +1607,8 @@
      "auction"
     ],
     "Thu": [
-     "office",
-     "rounds"
+     "nest",
+     "nest"
     ],
     "Fri": [
      "office",
@@ -1563,28 +1638,33 @@
     }
    ],
    "visit_txt": "Sit on the tailgate with Gus",
-   "visit_pts": 5,
-   "eve_pts": 7,
+   "visit_pts": 9,
+   "eve_pts": 12,
    "visits": [
     {
      "tier": 0,
-     "label": "gus_d0"
+     "label": "gus_d0",
+     "spot": "auction"
     },
     {
      "tier": 1,
-     "label": "gus_d1"
+     "label": "gus_d1",
+     "spot": "auction"
     },
     {
      "tier": 2,
-     "label": "gus_d2"
+     "label": "gus_d2",
+     "spot": "auction"
     },
     {
      "tier": 3,
-     "label": "gus_d3"
+     "label": "gus_d3",
+     "spot": "auction"
     },
     {
      "tier": 4,
-     "label": "gus_d4"
+     "label": "gus_d4",
+     "spot": "auction"
     }
    ],
    "evenings": [
@@ -1606,12 +1686,42 @@
     }
    ],
    "visit_quiet": [
-    "An hour on the tailgate. Gus does the sale's paperwork in a hand nobody else can read and narrates it like the county fair.",
-    "Gus walks you down a row of units and tells you, unit by unit, who rents them and why. He never says anything unkind. He knows everything.",
-    "You split a thermos of coffee with Gus. It is truly terrible. He's proud of that.",
-    "Gus teaches you the auction count. \"Ten, ten, ten, do I hear fifteen.\" You try it. He laughs until he has to sit down.",
-    "Lot Number Nine sniffs your boots, approves, and falls asleep on them. Gus says you're now legally part of the family business.",
-    "Gus shows you a padlock he cut off in 1994 and kept. \"Unit had one thing in it. A wedding dress. Owner came back for it the next day.\""
+    {
+     "t": "An hour on the tailgate. Gus does the sale's paperwork in a hand nobody else can read and narrates it like the county fair.",
+     "spot": "auction"
+    },
+    {
+     "t": "Gus walks you down a row of units and tells you, unit by unit, who rents them and why. He never says anything unkind. He knows everything.",
+     "spot": "auction"
+    },
+    {
+     "t": "You split a thermos of coffee with Gus. It is truly terrible. He's proud of that.",
+     "spot": "auction"
+    },
+    {
+     "t": "Gus teaches you the auction count. \"Ten, ten, ten, do I hear fifteen.\" You try it. He laughs until he has to sit down.",
+     "spot": "auction"
+    },
+    {
+     "t": "Lot Number Nine sniffs your boots, approves, and falls asleep on them. Gus says you're now legally part of the family business.",
+     "spot": "auction"
+    },
+    {
+     "t": "Gus shows you a padlock he cut off in 1994 and kept. \"Unit had one thing in it. A wedding dress. Owner came back for it the next day.\"",
+     "spot": "auction"
+    },
+    {
+     "t": "Gus reads you next week's sale sheet over Dot's coffee, unit by unit, and does a voice for every one. Dot pretends not to listen. She listens.",
+     "spot": "nest"
+    },
+    {
+     "t": "Gus and Dot argue about whether 1987 or 1991 was the worse winter. You're asked to decide. You decline. They both approve.",
+     "spot": "nest"
+    },
+    {
+     "t": "Gus folds his sale flyers into thirds with a thumbnail sharp as a letter opener, and teaches you the trick. Yours come out in quarters.",
+     "spot": "nest"
+    }
    ],
    "eve_quiet": [
     "The porch light hums and Gus puts a record on, loud. You both sit and watch the storage lot go blue. It's lovelier than it sounds.",
@@ -1620,7 +1730,7 @@
     "Gus falls quiet for a long time, then says, \"Good to have company out here.\" Then he tells you about a lawnmower for twenty minutes."
    ],
    "met_flag": "p5_met_gus",
-   "chat_pts": 2,
+   "chat_pts": 3,
    "bio": [
     {
      "tier": 0,
@@ -1770,6 +1880,9 @@
     "2": "You're all right, you know that? I'd bid against you any day, and I'd feel bad about it.",
     "3": "Tell you something I don't tell the crowd: I've never once bid on a unit myself. Feels like reading somebody's mail.",
     "4": "Partner, if I ever call my last sale, I want you on the front rope. Bidding high. Ha!"
+   },
+   "perk": {
+    "txt": "longer looks at his next sale"
    }
   },
   "vivian": {
@@ -1837,8 +1950,8 @@
     }
    ],
    "visit_txt": "Have a coffee with Vivian",
-   "visit_pts": 3,
-   "eve_pts": 5,
+   "visit_pts": 12,
+   "eve_pts": 15,
    "visits": [
     {
      "tier": 0,
@@ -2087,8 +2200,11 @@
     "2": "Very well. We're friends. I'll deny it at the historical society.",
     "3": "You hold on to things, darling. I respect that more than I can comfortably say.",
     "4": "Darling. Truce is a small word for this. Let's not use one at all."
+   },
+   "perk": {
+    "txt": "sharper guesses on today's units"
    }
   }
  },
- "_doc13": "Rework step 13: where they are and visits (autoload/friendship.gd). spots: key -> {venue: the Router scene key you meet them at ('' = somewhere you can't drop in), place (People page), short (map / week card), doing (who's around), visit: true when they've time to sit (a visit costs an hour), offer: their line when you tap to sit}. week: weekday -> [morning spot, afternoon spot] (mornings until 1 PM). follows + follow_spot: on any day that venue is open (its own days and story days) they're at that spot all day. evening: [{days, spot, place, short, label (the button), lately (People page), bg (VN background; '_eve' = dusk tint), flag}]: their evening spot on those nights (one evening visit a day, after the shops shut at six and before eight; it ends the day). visits / evenings: VN labels in data/story/rw13_visits.vn by tier (and story flag); visit_quiet / eve_quiet: one-line visits once those are seen. visit_pts / eve_pts: warmth for the week's first visit (half for the next two, nothing after; day and evening visits share the count)."
+ "_doc13": "Rework step 13: where they are and visits (autoload/friendship.gd). spots: key -> {venue: the Router scene key you meet them at ('' = somewhere you can't drop in), place (People page), short (map / week card), doing (who's around), visit: true when they've time to sit (a visit costs an hour), offer: their line when you tap to sit, lately (People page)}. week: weekday -> [morning spot, afternoon spot] (mornings until 1 PM). follows + follow_spot: on any day that venue is open (its own days and story days) they're at that spot all day. town_spot: their spot all day on a town day (Window Walk, Founders' Day). away_spot: Dot's spot while a story scene or your evening has her away from the Nest. evening: [{days, spot, place, short, label (the button), lately (People page), bg (VN background; '_eve' = dusk tint), flag, rent (only offered once the till covers tonight's rent), away (Dot's ledger: why the booth shut)}]: their evening spot on those nights (one evening visit a day: you set off between four and six, so it costs the after-work rush; it ends the day). visits / evenings: VN labels in data/story/rw13_visits.vn by tier (and story flag, and spot: only played there); visit_quiet / eve_quiet: one-line visits once those are seen (a string, or {t, spot}: only said there). visit_pts / eve_pts: warmth for the week's first two visits (half for the next two, nothing after; day and evening visits share the count). perk: {txt}: the friend's small turn after a day visit (FR.perk_today / perk_next; the venue it touches reads it)."
 }

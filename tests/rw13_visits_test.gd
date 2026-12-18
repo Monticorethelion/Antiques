@@ -14,14 +14,23 @@ extends "res://tools/test_base.gd"
 ##   not with a rival, not without an hour left, not while you're tending the booth; the week's first visit
 ##   in full, the next two half, then nothing; scenes by tier (the closest unseen first), story-gated
 ##   scenes wait, then quiet one-liners that don't repeat within a week
-## - the evening visit: tonight's options by weekday, met, not rivals, story flag; one a day; until eight;
-##   not on a story evening (w12_eve); the hub's night with a visit ends the day as usual (rent collected
-##   on a Sunday, Dot's minding settled to nine, the next morning's day), and it can't be made twice
+## - the evening visit: tonight's options by weekday, met, not rivals, story flag; one a day; you set off
+##   between four and six (too early before, too late after: the after-work rush is the cost); not on a
+##   story evening (w12_eve); Dot's Sunday office sherry only once the till covers the rent (rent night
+##   order: the scene says the rent's done, and the night then collects it without a miss); an evening
+##   with Dot shuts the booth from the minute you leave (she's not in two places), and Dot reads "away"
+##   while a story scene has her out; the hub's night with a visit ends the day as usual
+## - the zero-warmth label: the slip's note and the evening buttons say "just company this week" once a
+##   friend's week of visits is spent; a friend's small turn (perk) still stands
+## - perks: Dot's cut waived today, Ike's sorted box means tomorrow's floor isn't picked over, June's
+##   friend's price today, Marisol's side door / Gus's tip next time (used once), Benny / Vivian today
+## - quiet lines that fit the spot (Dot's diner and office, Marisol's porch and kitchen, Gus at the Nest)
 ## - save / load and old saves (no schedule state: nothing owed, visits open)
 ## - pacing: the step 12 season with visits (an average player sits with someone about two days in five
-##   and takes an evening visit about half the nights there is one, warmest friends most): the day each
-##   friend reaches each tier; Kindred for one or two friends in weeks 9-12, nobody maxed by mid-season,
-##   and a devoted player (every visit and evening with one friend) still not Kindred by day 42
+##   and takes an evening visit about two nights in five there is one, warmest friends most): the day
+##   each friend reaches each tier; Kindred for one or two friends in weeks 9-12, nobody maxed by
+##   mid-season; and for every friend, a devoted player (goes where they are, every visit and evening
+##   with them) reaches Close and Kindred inside the season (Gus and Vivian too), but not by day 42
 
 const FR := preload("res://autoload/friendship.gd")
 const Visits := preload("res://scenes/hub/visits.gd")
@@ -29,6 +38,9 @@ const SD := preload("res://scenes/hub/story_director.gd")
 const VNP := preload("res://vn/vn_parser.gd")
 const RW12 := preload("res://tests/rw12_friendship_test.gd")
 
+const MSRef := preload("res://autoload/mall_standing.gd")
+const BL := preload("res://scenes/booth/booth_logic.gd")
+const VR := preload("res://scenes/hub/venue_rhythm.gd")
 const VENUES := ["", "booth", "venue_thrift", "venue_antique", "venue_estate", "venue_auction", "venue_online"]
 
 func run() -> void:
@@ -41,7 +53,13 @@ func run() -> void:
 	await visit_plays()
 	scene_choice()
 	evening()
+	rent_night()
+	dot_away()
 	await evening_night()
+	dot_diner_night()
+	zero_warmth()
+	perks()
+	quiet_spots()
 	save_load()
 	old_saves()
 	pacing()
@@ -117,7 +135,7 @@ func data_ok() -> void:
 		check((d.get("eve_quiet", []) as Array).size() >= 4, "%s: quiet evenings" % npc)
 		check(str(d.get("visit_txt", "")) != "", "%s: the visit button's words" % npc)
 	# spoilers wait for the story: Dot's Karl evening, Vivian's Agnes, Marisol's abuela and brothers
-	var gated := {"dot_e3": "beat_w3_postcard", "vivian_e2": "beat_w9_vivian_truce", "vivian_d2": "beat_w9_vivian_truce",
+	var gated := {"dot_e3": "beat_ch2_end", "vivian_e2": "beat_w9_vivian_truce", "vivian_d2": "beat_w9_vivian_truce",
 		"marisol_d1": "beat_ch1_end", "marisol_e3": "beat_ch2_marisol_sale"}
 	for lbl in gated:
 		var npc := str(lbl).get_slice("_", 0)
@@ -162,6 +180,16 @@ func schedules() -> void:
 	at(7, 14)
 	check(FR.here("benny", "venue_online"), "Sunday afternoon: back on the phone")
 	eq(str(FR.spot_now("gus").key), "river", "Sunday: Gus fishing below the dam")
+	# Thursdays Gus brings the sale sheet to the Nest (somewhere to sit with him on a weekday)
+	at(4, 10)
+	check(FR.here("gus", "booth"), "Thursday: Gus at the Nest")
+	check(bool(FR.spot_now("gus").get("visit", false)), "...with time to sit")
+	# a town day (the Window Walk, day 49, a Sunday): Benny's at the Nest, not church
+	at(49, 9)
+	check(MSRef.event_on(49) != "", "day 49 is a town day")
+	eq(str(FR.spot_now("benny").get("key", "")), "nest", "the Window Walk: Benny at the Nest all morning")
+	at(42, 9)
+	eq(str(FR.spot_now("benny").get("key", "")), "church", "an ordinary Sunday: church with his mum")
 	# a story day opens a venue: they follow it (the Reyes sale, the last auction)
 	at(9, 11)   # a Tuesday
 	check(not FR.here("marisol", "venue_estate"), "no sale on an ordinary Tuesday")
@@ -194,7 +222,7 @@ func where_text() -> void:
 	eq(str(ike[0].days), "every morning and Tue & Fri afternoons", "Ike at the till: every morning, and rack-day afternoons")
 	eq(str(ike[1].days), "Mon, Wed, Thu, Sat & Sun afternoons", "Ike sorting out back: the other afternoons")
 	check(bool(ike[1].visit) and not bool(ike[0].visit), "time to sit only out back")
-	check(bool(ike[-1].eve) and str(ike[-1].days) == "Tue & Fri evenings", "Ike's evenings last")
+	check(bool(ike[-1].eve) and str(ike[-1].days) == "Mon & Thu evenings", "Ike's evenings last, the nights before rack mornings (%s)" % str(ike[-1].days))
 	var dot: Array = FR.where_lines("dot")
 	eq(str(dot[0].days), "every day", "Dot at the till all day, every day")
 	var gus: Array = FR.where_lines("gus")
@@ -369,45 +397,107 @@ func scene_choice() -> void:
 
 # =============================================================================================
 func evening() -> void:
-	fresh(4, 18)   # Thursday, 6 PM
+	fresh(4, 17)   # Thursday, 5 PM
 	var opts: Array = FR.evening_options()
 	check(opts.any(func(o): return str(o.npc) == "dot" and str(o.spot) == "diner"), "Thursday: pie with Dot at the diner")
 	check(not opts.any(func(o): return str(o.npc) == "vivian"), "no evening with a rival")
 	GameState.flags.erase("beat_w2_dot_diner")
 	check(not FR.evening_options().any(func(o): return str(o.npc) == "dot"), "no pie night before Dot first takes you to the diner")
 	GameState.flags["beat_w2_dot_diner"] = true
-	eq(Visits.evening_block(), "", "an evening visit is open")
-	at(4, 20, 5)
-	eq(Visits.evening_block(), "late", "after eight: too late")
-	check(Visits.evening_note().contains("eight"), "the ledger says why")
-	at(4, 15)
-	eq(Visits.evening_block(), "", "locking up early still allows it (the rest of the day goes)")
-	# one a day
+	eq(Visits.evening_block(), "", "an evening visit is open at five")
+	# the evening hour gate: from four until six (the after-work rush is what it costs)
+	at(4, 9)
+	eq(Visits.evening_block(), "early", "ending the day at nine in the morning: no evening visit")
+	eq(Visits.evening_options(), [], "...no buttons on the ledger")
+	check(Visits.evening_note().contains("four"), "...the ledger says from four (%s)" % Visits.evening_note())
+	at(4, 15, 59)
+	eq(Visits.evening_block(), "early", "3:59 PM: still too early")
+	at(4, 16)
+	eq(Visits.evening_block(), "", "4 PM: you can set off")
 	at(4, 18)
+	eq(Visits.evening_block(), "", "6 PM: the last moment to set off")
+	at(4, 18, 5)
+	eq(Visits.evening_block(), "late", "after six: too late")
+	check(Visits.evening_note().contains("six"), "the ledger says why (%s)" % Visits.evening_note())
+	check(not Visits.evening_note().contains("eight"), "nothing about eight any more")
+	# one a day
+	at(4, 17)
 	var v := FR.visit_preview("dot", "", true)
 	FR.commit_visit(v)
 	eq(Visits.evening_block(), "done", "one evening visit a day")
-	at(5, 18)
+	at(5, 17)
 	check(Visits.evening_block() != "done", "a new day, a new evening")
+	# Ike's nights are the nights before the racks go out (Mon / Thu; racks Tue / Fri mornings)
+	at(4, 17)
+	check(FR.evening_options().any(func(o): return str(o.npc) == "ike"), "Thursday: soup with Ike before Friday's racks")
+	at(5, 17)
+	check(not FR.evening_options().any(func(o): return str(o.npc) == "ike"), "...not Friday, the racks are out")
 	# Benny's nights (Mon / Fri), Vivian after the truce on Mondays
-	at(8, 18)
+	at(8, 17)
 	check(FR.evening_options().any(func(o): return str(o.npc) == "benny"), "Monday: Benny's flat")
 	GameState.relationships["vivian"] = 1
 	check(FR.evening_options().any(func(o): return str(o.npc) == "vivian"), "after the truce: Vivian's window on Mondays")
 	# met gate: no evening with Gus before you've met him
 	GameState.flags.erase("p5_met_gus")
-	at(10, 18)
+	at(10, 17)
 	check(not FR.evening_options().any(func(o): return str(o.npc) == "gus"), "not before you've met Gus")
 	# a story evening (w12_eve, day 82) has the night
-	fresh(82, 18)
+	fresh(82, 17)
 	for b in SD.beats():
 		if str(b.id) != "w12_eve":
 			GameState.set_flag("beat_" + str(b.id), true)
 	eq(Visits.evening_block(), "story", "the night before the auction belongs to the story")
 	eq(Visits.evening_options(), [], "no buttons")
 	# the next evening text
-	fresh(1, 18)
+	fresh(1, 17)
 	check(Visits.next_evening_text() != "", "who's expecting you next (%s)" % Visits.next_evening_text())
+
+## Rent night order: Dot's Sunday office sherry says the rent's done, so it's only offered when the till
+## covers the rent (and any arrears) before the night collects it.
+func rent_night() -> void:
+	fresh(7, 17)   # Sunday, rent night
+	var rent := GameState.next_rent()
+	GameState.money = rent - 1
+	check(not FR.evening_options().any(func(o): return str(o.npc) == "dot"), "short of the rent: no sherry in the office")
+	eq(Visits.evening_block(), "rent", "...the ledger says the rent comes first")
+	check(Visits.evening_note().contains("rent"), "...in words (%s)" % Visits.evening_note())
+	GameState.money = rent
+	check(FR.evening_options().any(func(o): return str(o.npc) == "dot" and str(o.spot) == "office"), "the till covers it: the office sherry's on")
+	GameState.rent_owed = 40
+	check(not FR.evening_options().any(func(o): return str(o.npc) == "dot"), "...not with arrears still owing on top")
+	GameState.money = rent + 40
+	check(FR.evening_options().any(func(o): return str(o.npc) == "dot"), "...until the till covers both")
+	GameState.rent_owed = 0
+	# a future Sunday still shows on the week (the money's not known yet)
+	at(1, 17)
+	check(FR.evening_options(7).any(func(o): return str(o.npc) == "dot"), "the week ahead still shows Sunday's sherry")
+	# the scene's words say the till covered it
+	var src := FileAccess.get_file_as_string("res://data/story/rw13_visits.vn")
+	check(src.contains("the till covered it") and src.contains("the till's covered it"), "the office scenes say the till covered the rent")
+
+## Dot isn't in two places: "away" while a story scene has her out of the Nest (her ledger's AWAY), and
+## from the minute you set off for an evening with her.
+func dot_away() -> void:
+	fresh(12, 9)
+	at(12, 9, 30)
+	GameState.flags["beat_w2_dot_diner_at"] = 12 * 1440 + 9 * 60
+	eq(GameState.dot_minder().away_now() != "", true, "w2_dot_diner: Dot's at the diner")
+	eq(str(FR.spot_now("dot").get("key", "")), "away", "...so she's away from the till")
+	check(not FR.here("dot", "booth"), "...no Dot cameo at the booth")
+	eq(FR.visit_block("dot", "booth"), "not_here", "...no sitting with her at the till")
+	check(FR.around().any(func(x): return str(x.npc) == "dot" and str(x.short) == "Away"), "who's around: Dot away")
+	at(12, 11)
+	eq(str(FR.spot_now("dot").get("key", "")), "till", "back at the till by eleven")
+	# the week card's other days aren't touched by today's away
+	eq(FR.spot_key("dot", 13, "am"), "till", "tomorrow morning: the till")
+	# setting off for pie: the booth shuts from now
+	fresh(4, 17)
+	GameState.dot_minding = {"on": true}
+	Visits.set_off("dot")
+	var w: Array = GameState.dot_minder().away_windows()
+	check(w.any(func(x): return int(x[0]) == 17 * 60 and int(x[1]) == GameState.DAY_END), "an away window from five to closing (%s)" % str(w))
+	check(str(w[-1][2]).contains("diner"), "...saying why: %s" % str(w[-1][2]))
+	eq(str(FR.spot_now("dot").get("key", "")), "away", "Dot's out with you")
 
 ## The hub's night with a visit: the clock runs to nine, Dot's minding settles, the visit plays, the
 ## day ends (and on a Sunday the rent is collected) exactly as without one.
@@ -438,11 +528,177 @@ func evening_night() -> void:
 		await wait(0.05)
 	await wait(0.5)
 	eq(GameState.day, 8, "the evening visit ended the day")
-	check(GameState.rent_log.any(func(r): return int(r.get("week", 0)) == 1), "Sunday's rent was collected as usual")
+	check(GameState.rent_log.any(func(r): return int(r.get("week", 0)) == 1 and bool(r.get("paid", false)) and not bool(r.get("late", false))),
+		"Sunday's rent was collected after the office sherry, paid and on time (%s)" % str(GameState.rent_log))
+	eq(GameState.rent_strikes, 0, "...no missed rent after a scene that said it was done")
+	check(not bool(GameState.flags.get("game_over", false)) and int(GameState.flags.get("dot_loan", 0)) == 0, "...no loan, no game over")
+	eq(str(GameState.flags.get("fr_eve_spot", "")), "office", "the office scene, on a Sunday")
 	eq(int(GameState.friendship.get("eve", {}).get("day", -1)), 7, "the evening is booked on its day")
 	check(FR.history("dot").any(func(h): return str(h.why).begins_with("evening:")), "Dot's Lately has the evening")
 	await goto("title")
 	await wait(0.3)
+
+## Pie at the diner with Dot shuts the booth from the minute you leave: she sells nothing after five.
+func dot_diner_night() -> void:
+	var runs := {}
+	for go in [false, true]:
+		GameState.load_preset("midgame")
+		GameState.foot_traffic = {}
+		GameState.tending_booth = false
+		GameState.day = 25   # a Thursday
+		GameState.minute = GameState.DAY_START
+		GameState.flags["beat_w2_dot_diner"] = true
+		BL.ensure_booth()
+		for it in GameState.inventory:
+			if BL.slot_of(str(it.uid)) >= 0 or BL.is_listed(str(it.uid)) or BL.on_bench(str(it.uid)):
+				continue
+			var sl := BL.best_free_slot(it)
+			if sl >= 0:
+				GameState.booth[sl] = str(it.uid)
+		for u in BL.booth_uids():
+			var it := GameState.get_item(u)
+			if int(it.get("ask_price", 0)) <= 0:
+				it["ask_price"] = BL.default_ask(it)
+		GameState.dot_minder().stamp_shelf(GameState.day - 1)
+		GameState.dot_minding = {}
+		GameState.dot_minder().set_on(true)
+		GameState.advance_time(17 * 60 - GameState.minute)
+		if go:
+			check(FR.evening_options().any(func(o): return str(o.npc) == "dot" and str(o.spot) == "diner"), "Thursday five o'clock: pie with Dot is on")
+			Visits.set_off("dot")
+		GameState.advance_time(GameState.DAY_END - GameState.minute)
+		GameState.dot_minder().close_day()
+		runs[go] = (GameState.dot_minding.get("log", {}) as Dictionary).duplicate(true)
+	var lg: Dictionary = runs[true]
+	var late: Array = (lg.get("sales", []) as Array).filter(func(x): return int(x.get("minute", 0)) >= 17 * 60)
+	eq(late.size(), 0, "no sales by Dot after you both left for the diner")
+	check(int(lg.get("to", 0)) <= 17 * 60, "Dot minded up to five, not to nine (to %d)" % int(lg.get("to", 0)))
+	check(str(lg.get("away", "")).contains("diner"), "her ledger says why the booth shut (%s)" % str(lg.get("away", "")))
+	check(int(runs[false].get("to", 0)) == GameState.DAY_END, "an evening without Dot: she minds to nine as ever")
+
+## The zero-warmth label: once a friend's week of visits is spent, the slip and the evening ledger say
+## "just company this week" (and a day visit's perk still stands).
+func zero_warmth() -> void:
+	fresh(1, 14)
+	check(FR.visit_note("ike").begins_with("+5 warmth"), "a fresh week: +5 warmth (%s)" % FR.visit_note("ike"))
+	check(FR.visit_note("ike").contains(FR.perk_text("ike")), "...and Ike's small turn")
+	for d in [1, 3, 4]:
+		at(d, 14)
+		FR.commit_visit(FR.visit_preview("ike", "venue_thrift"))
+	at(6, 14)
+	eq(FR.visit_points("ike"), 0, "the fourth visit of the week is just company")
+	check(FR.visit_note("ike").begins_with("just company this week"), "the slip says so before you spend the hour (%s)" % FR.visit_note("ike"))
+	check(FR.visit_note("ike").contains(FR.perk_text("ike")), "...the perk still stands")
+	var fc = GameState.friend_chat()
+	if fc:
+		fc._on_scene("venue_thrift")
+		var c: Dictionary = fc.open_chat("ike")
+		check(not c.is_empty() and fc._slip != null and str(fc._slip.visit_note).begins_with("just company"), "the slip's pencilled note: %s" % (str(fc._slip.visit_note) if fc._slip else "-"))
+		if fc._slip:
+			fc._slip.dismiss()
+		fc._on_scene("hub")
+	# the evening ledger's buttons carry the points too: Thursday, Ike's soup night, after three visits
+	at(4, 17)
+	var io: Array = FR.evening_options().filter(func(o): return str(o.npc) == "ike")
+	check(not io.is_empty() and int(io[0].points) == 0, "Ike's evening tonight: 0 points (the week's visits are spent)")
+	check(FR.visit_note("ike", true) == "just company this week", "...the evening button says so (%s)" % FR.visit_note("ike", true))
+	var bo: Array = FR.evening_options().filter(func(o): return str(o.npc) == "dot")
+	check(not bo.is_empty() and int(bo[0].points) > 0, "Dot's pie tonight still counts (+%d)" % (int(bo[0].points) if not bo.is_empty() else -1))
+
+## Perks: the friend's small turn after a day visit.
+func perks() -> void:
+	fresh(1, 14)
+	var DM = GameState.dot_minder()
+	var r0: float = DM.rate()
+	check(r0 > 0.0, "Dot takes her cut on an ordinary day")
+	FR.commit_visit(FR.visit_preview("dot", "booth"))
+	check(FR.perk_today("dot"), "sat with Dot today")
+	eq(DM.rate(), 0.0, "...she waives her cut for the rest of today")
+	at(2, 14)
+	eq(DM.rate(), r0, "...and takes it again tomorrow")
+	# Ike: sorting out back on Monday, the floor isn't picked over Tuesday... (a rack day anyway) so Wed -> Thu
+	at(3, 9)
+	VR.record_visit("thrift", 3)
+	check(VR.picked_over("thrift", 4), "in Wednesday, back Thursday: picked over")
+	at(3, 14)
+	FR.commit_visit(FR.visit_preview("ike", "venue_thrift"))
+	check(not VR.picked_over("thrift", 4), "...unless you sorted Ike's box out back on Wednesday")
+	check(VR.picked_over("thrift", 5) == false, "(Friday's a rack day anyway)")
+	# Marisol / Gus: next time, used once
+	fresh(5, 11)   # Friday, her sale
+	FR.commit_visit(FR.visit_preview("marisol", "venue_estate"))
+	check(FR.perk_today("marisol") and not FR.perk_next("marisol"), "the side door is for her next sale, not today's")
+	at(6, 9)
+	check(FR.perk_next("marisol"), "Saturday's sale: the side door's yours")
+	FR.perk_use("marisol")
+	check(FR.perk_next("marisol"), "...all through the day it's used")
+	at(12, 9)
+	check(not FR.perk_next("marisol"), "...and only once")
+	# June: the friend's price today, never on Larkspur
+	fresh(2, 14)
+	FR.commit_visit(FR.visit_preview("june", "venue_antique"))
+	var AS = load("res://scenes/venues/antique_store/antique_store.gd")
+	var shop = AS.new()
+	eq(shop.friend_price({"price": 100}), 90, "June's friend's price: 10% off today")
+	eq(shop.friend_price({"price": 600, "lark": true}), 600, "...not on a Larkspur piece")
+	shop.free()
+	at(3, 14)
+	shop = AS.new()
+	eq(shop.friend_price({"price": 100}), 100, "...and tomorrow it's the ticket again")
+	shop.free()
+	# old saves: no perk keys, nothing owed
+	var e := FR.entry("benny")
+	e.erase("perk_day")
+	check(not FR.perk_today("benny") and not FR.perk_next("benny"), "no perk on an entry without one")
+	# every friend has words for theirs
+	for npc in FR.friends():
+		check(FR.perk_text(str(npc)) != "", "%s: a perk in words" % npc)
+
+## Quiet lines that fit the place: Dot's diner lines at the diner, office lines in the office; Marisol's
+## porch and kitchen; Gus's tailgate lines at the sale, Nest lines on a Thursday.
+func quiet_spots() -> void:
+	fresh(4, 17)   # Thursday: the diner
+	GameState.relationships["dot"] = 5
+	var all_seen := {}
+	for v in FR.def("dot").evenings:
+		all_seen[str(v.label)] = 1
+	FR.entry("dot")["vis_seen"] = all_seen
+	var pool: Array = FR.def("dot").eve_quiet
+	var diner: Array = pool.filter(func(q): return typeof(q) == TYPE_DICTIONARY and str(q.spot) == "diner").map(func(q): return str(q.t))
+	var office: Array = pool.filter(func(q): return typeof(q) == TYPE_DICTIONARY and str(q.spot) == "office").map(func(q): return str(q.t))
+	check(diner.size() >= 2 and office.size() >= 2, "Dot: diner and office lines")
+	for i in 6:
+		var v := FR.visit_preview("dot", "", true)
+		check(diner.has(str(v.quiet)), "Thursday at the diner: a diner line (%s)" % str(v.quiet).left(40))
+		FR.entry("dot")["said"][str(v.qkey)] = GameState.day
+	at(7, 17)   # Sunday: the office
+	GameState.money = 99999
+	for i in 4:
+		var v := FR.visit_preview("dot", "", true)
+		check(office.has(str(v.quiet)), "Sunday in the office: an office line (%s)" % str(v.quiet).left(40))
+		FR.entry("dot")["said"][str(v.qkey)] = GameState.day
+	# Marisol: Wednesday kitchen, Saturday porch
+	GameState.set_flag("beat_ch1_end", true)
+	GameState.set_flag("beat_ch2_marisol_sale", true)
+	GameState.relationships["marisol"] = 13
+	var ms := {}
+	for v in FR.def("marisol").evenings:
+		ms[str(v.label)] = 1
+	FR.entry("marisol")["vis_seen"] = ms
+	var mpool: Array = FR.def("marisol").eve_quiet
+	at(10, 17)   # Wednesday
+	var mv := FR.visit_preview("marisol", "", true)
+	eq(str(mv.spot), "kitchen", "Wednesday: her kitchen")
+	check(mpool.any(func(q): return typeof(q) == TYPE_DICTIONARY and str(q.spot) == "kitchen" and str(q.t) == str(mv.quiet)), "...a kitchen line")
+	at(13, 17)   # Saturday
+	mv = FR.visit_preview("marisol", "", true)
+	eq(str(mv.spot), "porch", "Saturday: the sale porch")
+	check(mpool.any(func(q): return typeof(q) == TYPE_DICTIONARY and str(q.spot) == "porch" and str(q.t) == str(mv.quiet)), "...a porch line")
+	# Gus: Thursday at the Nest (quiet lines only there: the tailgate scenes are for the sale)
+	at(11, 10)   # Thursday morning
+	eq(str(FR.spot_now("gus").get("key", "")), "nest", "Thursday: Gus at the Nest")
+	var gv := FR.visit_preview("gus", "booth")
+	check(not gv.is_empty() and str(gv.label) == "" and str(gv.quiet).contains("Dot"), "...a Nest line, not a tailgate scene (%s)" % str(gv.quiet).left(40))
 
 # =============================================================================================
 func save_load() -> void:
@@ -484,10 +740,13 @@ func old_saves() -> void:
 # =============================================================================================
 # Pacing: the step 12 season with visits
 # =============================================================================================
-## routine "average": step 12's average season (story, visits, shopping, two chats in three), plus a day
-## visit about two days in five with whoever has time to sit today (the warmest friends most: weight
-## 1 + tier), and an evening visit about half the nights someone's expecting you.
-## routine "devoted:<npc>": the same, but every day visit and every evening it can with that one friend.
+## routine "average": step 12's average season (story, shopping, two chats in three), plus a day visit
+## about two days in five with whoever has time to sit today (the warmest friends most: weight 1 + tier),
+## and an evening visit about two nights in five there is one (an evening now costs the after-work rush).
+## routine "devoted:<npc>": the same, but they go where that friend is whenever they can (so they meet
+## them early and chat every time), and every day visit and every evening it can is with them. A player
+## devoted to Vivian also makes peace early the way the story allows: the sketchbook trade (rw9, +2 and
+## the warm word +1) in week 5.
 ## Returns {reached: {npc: [day per tier]}, end: {npc: tier}, visits, evenings}.
 func season(routine: String) -> Dictionary:
 	GameState.new_game()
@@ -498,7 +757,10 @@ func season(routine: String) -> Dictionary:
 	for npc in FR.friends():
 		reached[npc] = [-1, -1, -1, -1, -1]
 	var story: Dictionary = {}
-	for s in RW12.AVG_STORY:
+	var st: Array = RW12.AVG_STORY.duplicate()
+	if fav == "vivian":
+		st.append([33, "vivian", 3, "rw9_sketchbook_dot"])
+	for s in st:
 		if not story.has(int(s[0])):
 			story[int(s[0])] = []
 		story[int(s[0])].append(s)
@@ -512,6 +774,9 @@ func season(routine: String) -> Dictionary:
 		for s in story.get(d, []):
 			FR.add_rel(str(s[1]), int(s[2]), "story:" + str(s[3]))
 			GameState.set_flag("beat_" + str(s[3]), true)
+		# the first rent Sunday (no rel, but it opens Dot's office sherry)
+		if d == 7:
+			GameState.set_flag("beat_w1_first_sunday", true)
 		# the day's venues and when (morning trips, the booth after lunch, the phone at night)
 		var plan: Array = [["booth", 14], ["venue_online", 10]]
 		if rng.randf() < 0.72:
@@ -523,6 +788,13 @@ func season(routine: String) -> Dictionary:
 			plan.append(["venue_estate", 10])
 		if GameState.venue_open("auction") and wd == 5 and wk % 2 == 1:
 			plan.append(["venue_auction", 10])
+		if fav != "":
+			# devoted: wherever they are today, morning or afternoon
+			for b in ["am", "pm"]:
+				var fs := FR.spot(fav, FR.spot_key(fav, d, b))
+				var fv := str(fs.get("venue", ""))
+				if fv != "" and not plan.any(func(x): return str(x[0]) == fv):
+					plan.append([fv, 9 if b == "am" else 15])
 		for p in plan:
 			var v := str(p[0])
 			GameState.minute = int(p[1]) * 60
@@ -543,7 +815,7 @@ func season(routine: String) -> Dictionary:
 						FR.add_rel("gus", 1, "asked Gus for tips")
 					GameState.flags["p5_met_gus"] = true
 			for npc in FR.friends_at(v):
-				if rng.randf() < 0.66:
+				if rng.randf() < 0.66 or str(npc) == fav:
 					FR.chat(str(npc), v)
 		# a day visit: whoever has time to sit today (an afternoon trip if need be)
 		var cands: Array = []
@@ -565,10 +837,11 @@ func season(routine: String) -> Dictionary:
 				if not vp.is_empty():
 					FR.commit_visit(vp)
 					nv += 1
-		# the evening
-		GameState.minute = FR.EVE_FROM + 30
+		# the evening (set off between four and six: the after-work rush goes)
+		GameState.minute = FR.EVE_FROM + 60
+		GameState.money = 100000
 		var opts: Array = FR.evening_options()
-		var want_eve := rng.randf() < 0.5 if fav == "" else true
+		var want_eve := rng.randf() < 0.4 if fav == "" else true
 		if want_eve and not opts.is_empty():
 			var ec: Array = opts.map(func(o): return [str(o.npc), "eve", ""])
 			var ep: Array = _weighted(ec, rng, fav)
@@ -624,10 +897,15 @@ func pacing() -> void:
 		check(fd < 0 or fd >= 15, "%s: no one's a Friend in the first two weeks (day %d)" % [n, fd])
 	var at_friend: Array = FR.friends().filter(func(n): return int(avg.end[n]) >= 2)
 	check(at_friend.size() >= 4, "most friends at Friend or closer by the end (%s)" % str(at_friend))
-	check(int(avg.visits) >= 25 and int(avg.evenings) >= 15, "the average player does visit (%d / %d)" % [int(avg.visits), int(avg.evenings)])
-	for fav in ["ike", "benny"]:
-		var dv := season("devoted:" + fav)
-		_print("rw13 pacing (devoted to %s: every visit and evening with them)" % fav, dv)
+	check(int(avg.visits) >= 25 and int(avg.evenings) >= 12, "the average player does visit (%d / %d)" % [int(avg.visits), int(avg.evenings)])
+	# every friend's Close and Kindred scenes are there for a player devoted to them, inside the season,
+	# and devotion still takes most of it (not Kindred by mid-season)
+	for fav in FR.friends():
+		var dv := season("devoted:" + str(fav))
+		print("rw13 pacing devoted:%-8s %s reached %s  (%d day visits, %d evenings; others end %s)" % [fav, fav, str(dv.reached[fav]),
+			int(dv.visits), int(dv.evenings), ", ".join(FR.friends().filter(func(n): return n != fav).map(func(n): return "%s %d" % [n, int(dv.end[n])]))])
+		var cd := int(dv.reached[fav][3])
 		var kd := int(dv.reached[fav][4])
-		check(kd < 0 or kd > 42, "%s: even devoted, not Kindred by mid-season (day %d)" % [fav, kd])
-		check(int(dv.reached[fav][3]) > 0, "%s: devotion is worth it: Close friend in the season (day %d)" % [fav, int(dv.reached[fav][3])])
+		check(cd > 0, "devoted:%s: Close friend inside the season (day %d)" % [fav, cd])
+		check(kd > 0 and kd <= 80, "devoted:%s: Kindred inside the season, with days to spare for its scenes (day %d)" % [fav, kd])
+		check(kd < 0 or kd > 42, "devoted:%s: even devoted, not Kindred by mid-season (day %d)" % [fav, kd])

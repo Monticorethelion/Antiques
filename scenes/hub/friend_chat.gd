@@ -235,6 +235,7 @@ func open_chat(npc: String) -> Dictionary:
 	var s = ChatSlip.make(c, float(a.slip))
 	if FR.can_visit(npc, _key):
 		s.visit_txt = "%s · 1 h" % FR.visit_text(npc)
+		s.visit_note = FR.visit_note(npc)
 	if bool(a.up):
 		s.grow_up = true
 		s.position = Vector2(float(a.x), vp.y - float(a.bottom))

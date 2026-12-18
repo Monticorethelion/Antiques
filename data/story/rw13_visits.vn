@@ -1,5 +1,5 @@
 # Rework step 13: visits. An hour with a friend where they are (labels <npc>_d<tier>, by the friendship
-# tier they open at) and one evening visit after the shops shut (<npc>_e<tier>). Picked by
+# tier they open at) and one evening visit (you set off between four and six) (<npc>_e<tier>). Picked by
 # autoload/friendship.gd from data/people.json "visits" / "evenings" (story-gated there by "flag").
 # Warmth is booked by the game after the scene (FR.add); nothing here moves rel.
 # Facts stay with their tier: a line only says what the People page says by that tier, or less.
@@ -60,15 +60,17 @@ dot[smile]: This is sensible. They're where she'd look.
 end
 
 # =====================================================================================================
-# DOT · evenings (Thursday pie at the diner; Sunday sherry in the office after the rent)
+# DOT · evenings (Thursday pie at the diner; Sunday sherry in the office once the till covers the rent).
+# The diner is Rhoda's (Lou is at the Playhouse). You first had the cherry with Dot by daylight
+# (w2_dot_diner, a Friday morning); Thursday night is Dot's own habit. Dot shuts your booth when you go.
 # =====================================================================================================
 label dot_e0
 if flag:fr_eve_spot=office -> dot_e0_office
 bg diner_eve 0.8
 show dot neutral center
-"The Larkspur Diner at night is all chrome and steam and enamel signs. Lou waves you to the corner booth."
-dot: Thursday. Pie night. Sacred. I don't share the booth with just anybody.
-dot: You'll have the cherry. Everybody has the cherry the first time. It's like a toll.
+"The Larkspur Diner at night is all chrome and steam and enamel signs. Rhoda, who owns it, waves you to the corner booth."
+dot: Morning pie is business. You've had that. Thursday night pie is mine. I don't share the booth with just anybody.
+dot: You'll have the cherry again. It's better at night. Don't ask me why, it's the same pie.
 show dot farleft
 choice "The pie arrives. So does a second fork, for her."
   "Steal a bite of hers first." -> e0_steal
@@ -87,7 +89,7 @@ end
 label dot_e0_office
 bg mall_interior_eve 0.8
 show dot neutral center
-"The Nest after the rent's counted: the aisle lights off, the office lamp on, the till drawer squared away."
+"Rent night at the Nest. Dot's shut the till early, the aisle lights are off and the office lamp is on. Your rent's in the tin: the till covered it."
 dot: Sit. Rent nights I have one small sherry. Tonight I'm having two and one of them's yours.
 dot[thinking]: Every Sunday for forty years somebody's sat in that chair while I counted. Mostly Ros. Once, a raccoon.
 dot[smile]: The raccoon was better company than some dealers I could name. Ate less, too.
@@ -97,9 +99,11 @@ end
 label dot_e2
 bg diner_eve 0.8
 show dot neutral center
-"Pie night. Lou brings the cherry without asking now. You've been promoted."
-dot: Lou's been trying to buy my enamel coffee pot for nine years. Watch this.
-dot[smile]: Lou. Still forty dollars? ... She says fifty-five. She's getting desperate. I love it.
+"Pie night. Rhoda brings the cherry without asking now. You've been promoted."
+dot: Rhoda's been trying to buy my enamel coffee pot for nine years. Watch this.
+dot[smile]: Rhoda! Still forty dollars?
+"From behind the pie case: \"Fifty-five, and that's my final offer, Dorothea.\""
+dot[laugh]: Fifty-five. She's getting desperate. I love it.
 dot[thinking]: Ros and I came here after our first good week. Nineteen eighty-two. Split one slice because that's what we could afford.
 dot: She said, "One day we'll order two." We did, eventually. It wasn't as good. Funny, that.
 show dot farleft
@@ -112,17 +116,18 @@ dot[laugh]: Look at you. One slice, two forks. Don't make me get misty in public
 end
 label e2_two
 show dot center
-dot[smile]: ...Lou. Two more cherry. No, we're not hungry. Just bring them.
+dot[smile]: ...Rhoda. Two more cherry. No, we're not hungry. Just bring them.
 end
 
 label dot_e3
 bg mall_interior_eve 0.8
 show dot thinking center
 "The office lamp, the sherry, the ledger shut for the night. Dot turns her glass a slow quarter turn."
-dot: You've seen the postcard. So you know there was a Karl.
+dot: I told you about Karl the day I shut the mall. The box from the hall closet. The unit.
+dot[thinking]: I never told you why I married him.
 dot: I married him because he could fix a truck and make me laugh. By the end he could only do one of those.
 dot[worried]: I don't talk about him much. Not because it hurts. Because it bores me, and I hate being bored.
-dot[smile]: There. That's more than I've told Lou in twenty years, and Lou knows what everyone in this town had for breakfast.
+dot[smile]: There. That's more than I've told Rhoda in twenty years, and Rhoda knows what everyone in this town had for breakfast.
 end
 
 label dot_e4
@@ -140,7 +145,7 @@ end
 label dot_e4_office
 bg mall_interior_eve 0.8
 show dot smile center
-"Rent night, done. Two sherries. Dot hands you the ledger and the pencil."
+"Rent night, and the till's covered it. Two sherries. Dot hands you the ledger and the pencil."
 dot: You count it. Twice.
 "You count it. Twice. It comes out the same."
 dot[smile]: Good. That's the job. All of it, really. The rest is just knowing when to keep your mouth shut and when to buy the pie.
@@ -729,8 +734,9 @@ label vivian_e2
 bg night_street 0.8
 show vivian thinking center
 "Tonight Vivian's window holds one thing: a small watercolour of a violet, in a plain frame, under its own lamp."
+"You ask about it before you can stop yourself."
 vivian: Agnes. A study for the set. I bought it at a sale in the city for less than the frame.
-vivian[smile]: I put her in the window one Monday a year. Nobody ever asks about it. Tonight somebody did.
+vivian[smile]: I put her in the window one Monday a year. Nobody ever asks about it. Until tonight.
 end
 
 label vivian_e3

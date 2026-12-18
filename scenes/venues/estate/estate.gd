@@ -13,6 +13,7 @@ const RoomView := preload("res://scenes/venues/estate/room_view.gd")
 const HaggleView := preload("res://scenes/venues/estate/haggle_view.gd")
 const HaulSummary := preload("res://scenes/venues/auction/haul_summary.gd")
 const AData := preload("res://scenes/venues/auction/auction_data.gd")
+const FR := preload("res://autoload/friendship.gd")
 
 const TRAVEL_MIN := 60
 const MOVE_MIN := 5
@@ -108,12 +109,17 @@ func _intro() -> void:
 	var opts: Array = []
 	if GameState.has_perk("early_bird"):
 		opts.append("Knock on the side door (Early Bird)")
+	elif FR.perk_next("marisol"):
+		# rw13: you spent an hour helping her price a room: the side door's yours at her next sale
+		opts.append("Knock on the side door (Marisol said to)")
 	opts.append("Get in line early (wait an hour)")
 	opts.append("Stroll in when it opens")
 	var c: int = await VN.ask("Doors open at nine. There's already a line of folding chairs on the lawn.", opts, "")
 	var pick: String = opts[c]
 	if pick.begins_with("Knock"):
 		arrival = "early"
+		if pick.contains("Marisol said"):
+			FR.perk_use("marisol")
 		await VN.say("marisol", "Oh, it's you. Get in here before anyone sees. First pick of the house, and you didn't hear it from me.", "laugh")
 		GameState.add_rel("marisol", 1, "knocked at the side door", "shop")
 	elif pick.begins_with("Get in line"):

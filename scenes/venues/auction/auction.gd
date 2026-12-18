@@ -13,6 +13,10 @@ const PeekView := preload("res://scenes/venues/auction/peek_view.gd")
 const BidView := preload("res://scenes/venues/auction/bid_view.gd")
 const UncoverView := preload("res://scenes/venues/auction/uncover_view.gd")
 const HaulSummary := preload("res://scenes/venues/auction/haul_summary.gd")
+const FR := preload("res://autoload/friendship.gd")
+## rw13: an hour on the tailgate with Gus (here, or Thursday at the Nest): at his next sale he holds each
+## door up this much longer.
+const GUS_TIP_SECS := 2.0
 
 const TRAVEL_MIN := 60
 
@@ -140,7 +144,11 @@ func peek_current() -> void:
 	var u: Dictionary = units[cur]
 	_top.visible = false
 	var pv = PeekView.new()
-	pv.setup(u, peek_seconds)
+	var extra := 0.0
+	if FR.perk_today("gus") or FR.perk_next("gus"):
+		FR.perk_use("gus")
+		extra = GUS_TIP_SECS
+	pv.setup(u, peek_seconds + extra)
 	_swap(pv)
 	phase_changed.emit("peek")
 	var spotted: Array = await pv.finished
@@ -250,6 +258,9 @@ func make_hint(u: Dictionary, spotted: Array) -> Dictionary:
 			if seen:
 				# you saw the container, not what's in it: a label or a shape narrows it a little
 				var sharp := 0.15 if GameState.has_perk("keen_eye") else 0.0
+				# rw13: coffee with Vivian today: she reads the room for you
+				if FR.perk_today("vivian"):
+					sharp += 0.1
 				lo += g * (0.4 + sharp) + 2.0
 				hi += g * (1.7 - sharp) + 10.0
 			else:

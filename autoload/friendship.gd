@@ -34,10 +34,12 @@ extends RefCounted
 ##
 ## Rework step 13 (bottom of the file): where they are by the week (people.json spots / week / follows:
 ## a morning and an afternoon spot per weekday; here() and friends_at() read it, so a cameo only waits
-## where and when they really are), visits that cost an hour (visit_block / visit_preview / commit_visit:
-## a scene by tier from data/story/rw13_visits.vn, warmth via add() on a weekly VISIT_STEPS scale) and
-## one evening visit a day to a friend's evening spot (evening_options / evening_block; it ends the day,
-## scenes/hub/visits.gd plays it from the evening ledger).
+## where and when they really are; Dot is "away" while a story scene or your evening has her out of the
+## Nest; on a town day Benny's at the Nest), visits that cost an hour (visit_block / visit_preview /
+## commit_visit: a scene by tier from data/story/rw13_visits.vn, warmth via add() on a weekly VISIT_STEPS
+## scale, and the friend's small turn: perk_today / perk_next, read by the venues) and one evening visit
+## a day to a friend's evening spot (evening_options / evening_block: you go between four and six, so it
+## costs the after-work rush; it ends the day, scenes/hub/visits.gd plays it from the evening ledger).
 
 const VNP := preload("res://vn/vn_parser.gd")
 
@@ -582,19 +584,21 @@ static func why_label(h: Dictionary) -> String:
 # ============================================================================================
 # rw13: where they are by the week, visits that cost time, one evening visit a day
 # ============================================================================================
-## Mornings run until 1 PM; afternoons until the day ends (the shops in town keep the game's hours).
+## Mornings run until 1 PM; afternoons until the day ends (the venues keep the game's hours, to nine).
 const BLOCK_PM := 780
-## The shops shut at six: an evening visit is on from the end of the day's trading until eight, when
-## folks turn in. It ends the day (the clock runs on to nine while you're out).
-const EVE_FROM := 1080
-const EVE_LAST := 1200
+## The evening visit: you set off between four and six (supper's at six; you're out for the evening),
+## so it costs the after-work rush at the booth (5-7 PM); the clock runs on to nine while you're out and
+## the day ends. Before four it's too early (nobody's home yet), after six too late.
+const EVE_FROM := 960
+const EVE_LAST := 1080
 ## A day visit: an hour of the clock.
 const VISIT_MINS := 60
 ## Visit warmth by the visit's place in the friend's week (day and evening visits share the count), x
-## visit_pts / eve_pts, rounded up: the week's first visit counts in full, the next two half, then it's
-## just company (step 12's chat rule, with fewer steps: visits are the big gesture).
+## visit_pts / eve_pts, rounded up: the week's first two visits count in full, the next two half, then
+## it's just company (the friend's small turn, perk, still stands).
 const VISIT_STEPS := [1.0, 0.5, 0.5]
 const BLOCKS := ["am", "pm"]
+const MSRef := preload("res://autoload/mall_standing.gd")
 
 static func block(m := -1) -> String:
 	if m < 0:
@@ -616,13 +620,20 @@ static func _open_on(venue: String, d: int) -> bool:
 
 ## The key of npc's spot on day d (default today) in block "am" / "pm" (default now): their `week`, or
 ## all day at `follow_spot` when the venue they follow is open (Marisol's sales, Gus's and Vivian's
-## auctions, the story's special days too).
+## auctions, the story's special days too), or all day at `town_spot` on a town day (the Window Walk,
+## Founders' Day: Benny's at the Nest, not church). Right now, `away_spot` while Dot's away from the Nest
+## (a story scene has her elsewhere, or she's out with you for the evening: dot_minder.away_now()).
 static func spot_key(npc: String, d := -1, b := "") -> String:
+	var now := d < 0 and b == ""
 	if d < 0:
 		d = GameState.day
 	if b == "":
 		b = block()
 	var df := def(npc)
+	if df.has("away_spot") and (now or (d == GameState.day and b == block())) and GameState.dot_minder().away_now() != "":
+		return str(df.away_spot)
+	if df.has("town_spot") and MSRef.event_on(d) != "":
+		return str(df.town_spot)
 	var fo := str(df.get("follows", ""))
 	if fo != "" and _open_on(fo, d):
 		return str(df.get("follow_spot", ""))
@@ -652,8 +663,10 @@ static func around(b := "") -> Array:
 			continue
 		var k := spot_key(n, -1, b)
 		var s := spot(n, k)
+		var cur := b == "" or b == block()
 		out.append({"npc": n, "name": name_of(n), "key": k, "venue": str(s.get("venue", "")), "place": str(s.get("place", "")),
-			"short": str(s.get("short", "")), "doing": str(s.get("doing", "")), "visit": bool(s.get("visit", false)) and tier(n) >= 0,
+			"short": str(s.get("short", "")), "doing": str(s.get("doing", "")),
+			"visit": (visit_block(n, str(s.get("venue", ""))) == "") if cur else (bool(s.get("visit", false)) and tier(n) >= 0),
 			"chat": can_chat(n)})
 	return out
 
@@ -761,6 +774,50 @@ static func visit_points(npc: String, evening := false) -> int:
 static func visit_text(npc: String) -> String:
 	return str(def(npc).get("visit_txt", "Spend time with " + name_of(npc)))
 
+## What an hour would bring, in a line under the button: "+5 warmth · she waives her cut today", or
+## "just company this week · ..." once their week's visits are spent (so a visit never quietly counts
+## for nothing).
+static func visit_note(npc: String, evening := false) -> String:
+	var p := visit_points(npc, evening)
+	var w := ("+%d warmth" % p) if p > 0 else "just company this week"
+	var pk := "" if evening else perk_text(npc)
+	return w if pk == "" else "%s · %s" % [w, pk]
+
+# --------------------------------------------------------------------------------------------
+# the friend's small turn: a day visit leaves each friend doing you a small, concrete favour (people.json
+# "perk": {txt}), read by the venue it touches. Kept small (an hour at the booth is worth more on a good
+# day): Dot waives her cut for the rest of the day (dot_minder.rate), Benny's photos draw Swapline buyers
+# today (swapline_market), Ike puts the box you sorted out on the floor so tomorrow's trip isn't picked
+# over (venue_rhythm.picked_over), June's friend's price today (10% off her tickets, not Larkspur), the
+# side door at Marisol's next sale (an hour of queueing back), two more seconds of flashlight at Gus's
+# next sale, and Vivian reading the room (sharper gut ranges at today's auction).
+# --------------------------------------------------------------------------------------------
+static func perk_text(npc: String) -> String:
+	return str(def(npc).get("perk", {}).get("txt", ""))
+
+## True on the day you sat with npc.
+static func perk_today(npc: String) -> bool:
+	return perk_on(npc, GameState.day)
+
+## True if you sat with npc on day d.
+static func perk_on(npc: String, d: int) -> bool:
+	var e := _e_or_empty(npc)
+	return not e.is_empty() and int(e.get("perk_day", -1)) == d
+
+## True from the day after a visit until the favour's been used (and all through the day it's used).
+static func perk_next(npc: String) -> bool:
+	var e := _e_or_empty(npc)
+	if e.is_empty():
+		return false
+	var pd := int(e.get("perk_day", -1))
+	var used := int(e.get("perk_used", -1))
+	return pd >= 0 and pd < GameState.day and (used < 0 or used == GameState.day)
+
+## Marks a next-time favour used today.
+static func perk_use(npc: String) -> void:
+	if perk_next(npc):
+		entry(npc)["perk_used"] = GameState.day
+
 ## A visit scene for npc now: the unseen scene (data "visits" / "evenings") nearest their tier (their tier
 ## or the one below, open by the story, fitting tonight's spot), else a one-line visit from the quiet
 ## pool not said this week. {label, quiet}.
@@ -787,25 +844,32 @@ static func _pick_scene(npc: String, evening: bool, spot_k := "") -> Dictionary:
 	for v in cands:
 		if int(v.tier) >= top - 1 and not seen.has(str(v.label)):
 			return {"label": str(v.label), "quiet": ""}
-	# all seen: a quiet visit (one line), not one said in the last REPEAT_DAYS
+	# all seen: a quiet visit (one line), not one said in the last REPEAT_DAYS. A line is a string or
+	# {t, spot}: one set in a place (Dot's diner, her office) is only said there.
 	var pool: Array = def(npc).get("eve_quiet" if evening else "visit_quiet", [])
 	var said: Dictionary = e.get("said", {})
 	var pre := "eq." if evening else "vq."
 	var best := -1
 	var best_last := 1 << 30
 	for i in pool.size():
+		if typeof(pool[i]) == TYPE_DICTIONARY and str(pool[i].get("spot", spot_k)) != spot_k:
+			continue
 		var last := int(said.get(pre + str(i), -999))
 		if GameState.day - last >= REPEAT_DAYS:
-			return {"label": "", "quiet": str(pool[i]), "qkey": pre + str(i)}
+			return {"label": "", "quiet": quiet_text(pool[i]), "qkey": pre + str(i)}
 		if last < best_last:
 			best_last = last
 			best = i
 	if best >= 0:
-		return {"label": "", "quiet": str(pool[best]), "qkey": pre + str(best)}
+		return {"label": "", "quiet": quiet_text(pool[best]), "qkey": pre + str(best)}
 	# nothing written: the newest scene again
 	if not cands.is_empty():
 		return {"label": str(cands[-1].label), "quiet": ""}
 	return {"label": "", "quiet": "You spend a while together. It's good company."}
+
+## A quiet line's words (a string, or {t, spot}).
+static func quiet_text(q: Variant) -> String:
+	return str(q.get("t", "")) if typeof(q) == TYPE_DICTIONARY else str(q)
 
 ## What a visit would be, without changing anything: {npc, name, evening, spot, label (VN label in
 ## rw13_visits) or quiet (one line), points, tier, why}. {} when it can't happen.
@@ -824,7 +888,8 @@ static func visit_preview(npc: String, scene_key := "", evening := false, eve :=
 	var what := str(eve.get("lately", "an evening together")) if evening else str(spot(npc, sk).get("lately", "an hour together"))
 	var out := {"npc": npc, "name": name_of(npc), "evening": evening, "spot": sk, "label": str(sc.get("label", "")),
 		"quiet": _text(npc, str(sc.get("quiet", ""))), "qkey": str(sc.get("qkey", "")), "points": visit_points(npc, evening),
-		"tier": tier(npc), "why": ("evening:" if evening else "visit:") + what, "bg": str(eve.get("bg", "")), "where": scene_key}
+		"tier": tier(npc), "why": ("evening:" if evening else "visit:") + what, "bg": str(eve.get("bg", "")), "where": scene_key,
+		"perk": "" if evening else perk_text(npc)}
 	return out
 
 ## Books a visit once it's been played: the day's visit (or the day's evening visit) is used, the scene
@@ -841,6 +906,9 @@ static func commit_visit(v: Dictionary) -> Dictionary:
 	else:
 		e["visit_day"] = GameState.day
 		e["visit_n"] = int(e.get("visit_n", 0)) + 1
+		# their small turn (perk): today, or their next sale / your next trip
+		e["perk_day"] = GameState.day
+		e["perk_used"] = -1
 	if str(v.get("label", "")) != "":
 		if typeof(e.get("vis_seen", null)) != TYPE_DICTIONARY:
 			e["vis_seen"] = {}
@@ -858,10 +926,12 @@ static func commit_visit(v: Dictionary) -> Dictionary:
 	return {"points": pts, "tier": r.tier, "up": r.up}
 
 # --------------------------------------------------------------------------------------------
-# the evening visit: one a day, after the shops shut, to a friend's evening spot; it ends the day
+# the evening visit: one a day, setting off between four and six, to a friend's evening spot; it ends the day
 # --------------------------------------------------------------------------------------------
 ## Tonight's evening spots (friends met, not rivals, on their night, open by the story): [{npc, name, spot,
-## place, short, label, lately, bg, points}].
+## place, short, label, lately, bg, points}]. An evening marked `rent` (Dot's sherry after the rent's
+## counted) is only on tonight when the till already covers the rent and any arrears, so the scene's
+## "the rent's done" is true when the night collects it.
 static func evening_options(d := -1) -> Array:
 	if d < 0:
 		d = GameState.day
@@ -873,6 +943,8 @@ static func evening_options(d := -1) -> Array:
 			continue
 		for ev in def(n).get("evening", []):
 			if not (ev.get("days", []) as Array).has(wd) or not gate_open(ev.get("flag", null)):
+				continue
+			if bool(ev.get("rent", false)) and d == GameState.day and rent_short():
 				continue
 			var o: Dictionary = ev.duplicate()
 			o["npc"] = n
@@ -887,13 +959,35 @@ static func evening_done() -> bool:
 	var ev = GameState.friendship.get("eve", {})
 	return typeof(ev) == TYPE_DICTIONARY and int(ev.get("day", -1)) == GameState.day
 
-## Can you make an evening visit now? "" yes, else: done (one a day), late (after eight), none (nobody's
-## expecting you tonight). Story nights and town days are the hub's to check (scenes/hub/visits.gd).
+## True when the till doesn't yet cover tonight's rent (with arrears and Benny's loan, if due).
+static func rent_short() -> bool:
+	if GameState.days_until_rent() != 0:
+		return false
+	return GameState.money < GameState.next_rent() + maxi(0, GameState.rent_owed)
+
+## Can you make an evening visit now? "" yes, else: done (one a day), early (before four: nobody's home
+## yet), late (after six: supper's started without you), rent (the only evening tonight waits for the
+## rent to be covered), none (nobody's expecting you tonight). Story nights are the hub's to check
+## (scenes/hub/visits.gd).
 static func evening_block() -> String:
 	if evening_done():
 		return "done"
+	if evening_options().is_empty():
+		if rent_short() and _rent_evening_tonight():
+			return "rent"
+		return "none"
+	if GameState.minute < EVE_FROM:
+		return "early"
 	if GameState.minute > EVE_LAST:
 		return "late"
-	if evening_options().is_empty():
-		return "none"
 	return ""
+
+static func _rent_evening_tonight() -> bool:
+	var wd: String = WD[GameState.weekday_index()]
+	for npc in friends():
+		if not met(str(npc)) or tier(str(npc)) < 0:
+			continue
+		for ev in def(str(npc)).get("evening", []):
+			if bool(ev.get("rent", false)) and (ev.get("days", []) as Array).has(wd) and gate_open(ev.get("flag", null)):
+				return true
+	return false

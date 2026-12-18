@@ -30,7 +30,6 @@ const SE := preload("res://scenes/hub/season_end.gd")
 const MSRef := preload("res://autoload/mall_standing.gd")
 const AroundChip := preload("res://scenes/hub/around_chip.gd")
 const Visits := preload("res://scenes/hub/visits.gd")
-const FR13 := preload("res://autoload/friendship.gd")
 
 const MAP_SIZE := Vector2(1280, 720) * HV.MAP_SCALE
 
@@ -77,8 +76,9 @@ func _ready() -> void:
 	standing_chip.position = Vector2(HV.MAP_ORIGIN.x + 150, HV.MAP_ORIGIN.y + 478)
 	add_child(standing_chip)
 	around_chip = AroundChip.new()
-	# on the map's bottom edge, right of the Mall Standing chip, under Pellerin's tag
-	around_chip.position = Vector2(HV.MAP_ORIGIN.x + 404, HV.MAP_ORIGIN.y + 450)
+	# on the map's bottom edge, right of the Mall Standing chip, under Pellerin's tag (bottom at the map's
+	# edge, clear of the hint line)
+	around_chip.position = Vector2(HV.MAP_ORIGIN.x + 404, HV.MAP_ORIGIN.y + 442)
 	add_child(around_chip)
 	top = TopBar.new()
 	top.title = ""
@@ -399,9 +399,11 @@ func _update_hint() -> void:
 		hint_l.text = "Morning. Tap a pin to plan a trip; every drive costs time."
 	elif GameState.minute < 720:
 		hint_l.text = "Late morning. Still time for a proper trip out."
-	elif GameState.minute >= FR13.EVE_FROM and GameState.minute <= FR13.EVE_LAST and not Visits.evening_options().is_empty():
-		# rw13: the shops have shut; someone's expecting you
-		hint_l.text = "The shops have shut. End the day with an evening visit, or head home."
+	elif Visits.evening_block() == "":
+		# rw13: from four until six, someone's expecting you for the evening (it costs the after-work rush)
+		var who: Array = Visits.evening_options().map(func(o): return str(o.name))
+		hint_l.text = "%s expecting you tonight: set off by six (End day)." % (
+			("%s is" % who[0]) if who.size() == 1 else ("%s and %s are" % [", ".join(who.slice(0, who.size() - 1)), who[-1]]))
 	elif left < 150:
 		hint_l.text = "Getting late. Maybe one more stop, then home."
 	else:
@@ -729,7 +731,8 @@ func _on_end_day() -> void:
 		await FD.present_day(FD.due_event())
 		_refresh_all()
 	var left := GameState.minutes_left_today()
-	if left > 240:
+	# (rw13: from four, when someone's expecting you for the evening, going early is the point)
+	if left > 240 and Visits.evening_block() != "":
 		var hrs := int(round(left / 60.0))
 		# say what's actually still open today (the map shows the estate / auction days)
 		var open_names: Array = []
@@ -783,10 +786,13 @@ func _dot_go_booth() -> void:
 	_refresh_all()
 	_go_place("booth")
 
-## visit = a friend you're spending the evening with (rw13): the clock runs on to nine while you're out,
-## Dot's ledger first (she locks up as ever), then the evening at their spot, then the night as usual.
+## visit = a friend you're spending the evening with (rw13): the clock runs on to nine while you're out
+## (with Dot, the booth shuts as you leave: she's with you), Dot's ledger first (she locks up as ever),
+## then the evening at their spot, then the night as usual.
 func _night(visit := "") -> void:
 	busy = true
+	if visit != "":
+		Visits.set_off(visit)
 	if visit != "" and GameState.minute < GameState.DAY_END:
 		GameState.advance_time(GameState.DAY_END - GameState.minute)
 	# rw2: Dot keeps the booth open until nine, then hands over the day's ledger

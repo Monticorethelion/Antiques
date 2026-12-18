@@ -1,14 +1,15 @@
 extends PModal
 ## Evening ledger (P8): today's money in/out from GameState.ledger, what you bought and sold,
 ## rent countdown, workbench jobs and a peek at tomorrow. Closes with "sleep" or null.
-## Rework step 13: a "This evening" strip above the buttons: tonight's evening visits (a button per friend
-## expecting you: their cameo, "Pie at the diner with Dot", "ends the day"; closes with "visit:<npc>"),
-## or a line saying why not (too late: folks turn in by eight; nobody tonight, and who's expecting you
-## next).
+## Rework step 13: a "This evening" strip above the buttons: tonight's evening visits, from four until six
+## (a button per friend expecting you: their cameo, "Pie at the diner with Dot", "ends the day · +7
+## warmth" or "just company this week"; closes with "visit:<npc>"), or a line saying why not (too early,
+## too late: you set off by six; the rent first; nobody tonight, and who's expecting you next).
 
 const HV := preload("res://scenes/hub/hub_venues.gd")
 const PA := preload("res://scenes/notebook/people_art.gd")
 const Visits := preload("res://scenes/hub/visits.gd")
+const FR := preload("res://autoload/friendship.gd")
 
 var can_cancel := true
 
@@ -185,7 +186,7 @@ func _build() -> void:
 		var row := HBoxContainer.new()
 		row.alignment = BoxContainer.ALIGNMENT_CENTER
 		row.add_theme_constant_override("separation", 12)
-		var cap := Palette.label("THIS EVENING\n(one visit)", Palette.font_ui_black, 13, Palette.PLUM)
+		var cap := Palette.label("THIS EVENING\n(one visit)", Palette.font_ui_black, 16, Palette.PLUM)
 		cap.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 		row.add_child(cap)
 		for o in eve_opts.slice(0, 3):
@@ -236,8 +237,9 @@ func _visit_btn(o: Dictionary, n: int) -> Control:
 		for ln in lines:
 			b.draw_string(Palette.font_ui_black, Vector2(76, y), str(ln), HORIZONTAL_ALIGNMENT_LEFT, tw, fs, Palette.PAPER_LIGHT)
 			y += 21.0
-		HubGlyphs.draw(b, "moon", Vector2(84, r.end.y - 14), 12, Palette.BRASS_LIGHT)
-		b.draw_string(Palette.font_hand, Vector2(94, r.end.y - 8), "ends the day", HORIZONTAL_ALIGNMENT_LEFT, -1, 18, Palette.BRASS_LIGHT))
+		HubGlyphs.draw(b, "moon", Vector2(87, r.end.y - 15), 24, Palette.BRASS_LIGHT)
+		var foot := "ends the day · " + FR.visit_note(npc, true)
+		b.draw_string(Palette.font_hand, Vector2(100, r.end.y - 8), foot, HORIZONTAL_ALIGNMENT_LEFT, w - 108.0, 18, Palette.BRASS_LIGHT))
 	b.button_down.connect(func(): b.queue_redraw())
 	b.button_up.connect(func(): b.queue_redraw())
 	b.pressed.connect(func(): close("visit:" + npc))
