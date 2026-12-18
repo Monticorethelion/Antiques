@@ -1,12 +1,12 @@
 extends RefCounted
 ## Rework step 19: the Larkspur Falls Historical Society ("HS"), a late-game place. Not an autoload: a static
 ## helper over GameState.society (saved). The venue is scenes/venues/society/society.gd; the scenes are
-## data/story/rw19_society.vn; the host is Hazel Kowalczyk (data/cast.json "hazel": forty years the Gazette's
-## librarian, now the Society's honorary archivist, in the old Number Two schoolhouse on the hill road).
+## data/story/rw19_society.vn; the host is Hazel Kowalczyk (data/cast.json "hazel", 78: forty-four years at
+## the Gazette, most of them in charge of its morgue, now the Society's honorary archivist, in the old Number Two schoolhouse on the hill road).
 ##
 ## Opens: the morning Hazel comes to the Nest (intro_due(): from the day after the season's first Window Walk,
-## FIRST_DAY, once the Nest is at least Talked about; not on a story or town day; continue mode any later
-## morning). Then a pin on the hub map. Open Tue / Thu / Sat, 10 AM to 3 PM (OPEN_DAYS, OPEN, CLOSE: the
+## FIRST_DAY, once the Nest is at least Talked about; not on a story or town day; before INTRO_BY (eleven);
+## continue mode any later morning). Then a pin on the hub map. Open Tue / Thu / Sat, 10 AM to 3 PM (OPEN_DAYS, OPEN, CLOSE: the
 ## volunteers go home for their tea), 20 minutes' drive. Everything here costs hours you'd otherwise spend
 ## at the booth or out buying: a research sitting is two hours (90 minutes on Saturdays, when Dez Achebe
 ## from the county museum volunteers), and the doors close before the after-work rush.
@@ -20,25 +20,32 @@ extends RefCounted
 ##     (the registry's, LK), a keepsake, a chapter's object, a gift set aside or a piece on the bench.
 ##   Lend to the case (lend()): one piece at a time for LOAN_DAYS, out of your stock (kept in
 ##     society.loans, not in GameState.inventory, so no sale, shelf, gift or showcase can touch it); it
-##     comes back documented and "shown at the Historical Society". Give it (give()): for good. Both build
-##     the Society's share of the Nest's name: gift_points() by what it's worth (1 / 2 / 3, a gift x2),
-##     GIFT_CAP in all, plus reputation. Larkspur pieces stay at the Nest: the case by its front door is theirs.
+##     comes back "shown at the Historical Society" (not documented: that's research's job); "Ask Hazel for
+##     it back" (recall()) any open day. Give it (give()): for good. Hazel checks every piece at the desk: a
+##     copy is found out and turned away (no points, no reputation). Both build the Society's share of the
+##     Nest's name: gift_points() by what it's worth (1 / 2 / 3, a gift x2), GIFT_CAP in all, and reputation
+##     only while they still add to it (REP_MAX from the Society in all). A piece the case hasn't shown before
+##     brings people down the hill to your booth while it's in (case_factor, BL.mall_factor). Larkspur pieces
+##     never go up the hill (LARK_WHY): the set's case is by the Nest's front door; the Society letters its card.
 ##   Read in the archive (read_file()): the town's past, one file a sitting (two hours), each gated by the
-##     story (files(), file_gate()): the works by the falls; the painting room's wage book (once you know
-##     about Agnes Thorne); where the pieces went (Rosalind's Larkspur file); the Nest in 1952 (a
+##     story (files(), file_gate()): the works by the falls; the painting room's wage book (after Vivian's
+##     truce, day 58: it answers "my grandmother's name isn't on a single document in this town"); where the pieces went (Rosalind's Larkspur file); the Nest in 1952 (a
 ##     Destination); the painting room in 1927 (the glass negatives saved). Every sitting ends with
-##     Rosalind's Larkspur file brought up to date: a lead on where each missing piece goes next (LC.hear).
+##     Rosalind's Larkspur file brought up to date: a lead on where the next missing piece goes (LC.hear; one
+##     a sitting, the soonest to move).
 ##     Not on a story or town day (CH.story_day()): Hazel's at the front desk.
 ##   Support the Society (sponsor()): late-game sinks for a $15-30k bank. The plaque at the works site
 ##     PLAQUE_COST (the Nest's name +PLAQUE_PTS; it goes up PLAQUE_DAYS later); saving the Gazette's glass
 ##     negatives NEG_COST (+NEG_PTS; the last file NEG_DAYS later). Reputation either way, no money back.
+##     A year's membership MEMBER_COST (repeatable, each season-year): sittings MEMBER_SAVE minutes shorter.
+## Documented pieces catch buyers' eyes at the booth (PAPERS_EYE, BL.valuation).
 ## The Society's share of the Nest's name is one partner row ("The Historical Society", MS.PARTNERS "society"):
 ## SOCIETY_MAX at most, never an exhibition (Destination still needs the Window Walk or Founders' Day).
 ## No friendship warmth anywhere here (Hazel isn't one of the friends: rw12-18 pacing untouched).
 ## Old saves: no `society` -> {} (nothing opened yet; the intro comes the next due morning).
 ##   HS.unlocked(); HS.intro_due(); HS.open_today(); HS.enter_reason(); HS.block_reason(inst, kind);
 ##   HS.research(inst); HS.lend(inst); HS.give(inst); HS.file_due(); HS.read_file(id); HS.leads();
-##   HS.sponsor(kind); HS.night() -> lines; HS.points()
+##   HS.sponsor(kind); HS.recall(); HS.case_factor(d); HS.night() -> lines; HS.points()
 
 const LK := preload("res://autoload/larkspur.gd")
 const MS := preload("res://autoload/mall_standing.gd")
@@ -49,6 +56,10 @@ const FD := preload("res://scenes/hub/founders_day.gd")
 const KEY := "society"
 const SCRIPT := "rw19_society"
 const BG := "society_room"
+## r2: why no Larkspur piece goes up the hill (the picker's foot and block_reason): Hazel's answer to Vivian's
+## "I want it in a glass case at the historical society" (w9_vivian_truce.vn) is the ending's case at the Nest,
+## with the card the Society letters (data/story/rw19_society.vn file_where).
+const LARK_WHY := "Not the Larkspur pieces: Hazel says the set belongs where it was gathered, in the case by the Nest's front door. The Society will letter its card."
 ## The day after the season's first Window Walk (MS.WINDOW_FIRST, day 49): Hazel walked the windows.
 const FIRST_DAY := 50
 const MIN_TIER := 1
@@ -64,23 +75,41 @@ const DESK_MIN := 30
 const FILE_MIN := 120
 const LEADS_MIN := 60
 const RESEARCH_FLOOR := 40
-const DOC_LIFT := 0.2
-const DOC_CAP := 300
+const DOC_LIFT := 0.3
+const DOC_CAP := 400
 const LOAN_DAYS := 14
 ## The Society's share of the Nest's name from loans and gifts (each piece once), and the sponsorships.
 const GIFT_CAP := 12
 const PLAQUE_COST := 2500
 const PLAQUE_PTS := 6
 const PLAQUE_DAYS := 21
-const NEG_COST := 5000
+## r2: $3,500 (was $5,000, out of reach for an average season after the plaque: the last file unseen)
+const NEG_COST := 3000
 const NEG_PTS := 8
 const NEG_DAYS := 7
 const SOCIETY_MAX := GIFT_CAP + PLAQUE_PTS + NEG_PTS
 const REP_LOAN := 2
 const REP_GIFT := 3
 const REP_SPONSOR := 3
-## Agnes Thorne is known to you (the truce, or Dot telling you about the sketchbook): people.json's own gate.
-const AGNES_GATE := ["beat_w9_vivian_truce", "beat_rw9_sketchbook_dot"]
+## r2: reputation from the Society comes only with a loan or gift that still adds to the Nest's name (the
+## case's share not full, the piece not shown before) and the sponsorships, and REP_MAX in all: no farming
+## the case with a vanful of jugs.
+const REP_MAX := 15
+## r2: Hazel's morning at the Nest is a morning: she comes before eleven ("before you open up").
+const INTRO_BY := 660
+## r2: a piece of yours in the case brings people down the hill to the Nest: x CASE_DRAW browsers at your
+## booth (BL.mall_factor) while a piece the case hasn't shown before is in it.
+const CASE_DRAW := 1.08
+## r2: documented pieces ("with its papers") catch a buyer's eye: + PAPERS_EYE interest (BL.valuation).
+const PAPERS_EYE := 1.0
+## r2: a year's membership (a repeatable sink, a season-year of 84 days at a time): research and archive
+## sittings MEMBER_SAVE minutes shorter (members may take the boxes home overnight; Hazel trusts them).
+const MEMBER_COST := 300
+const MEMBER_SAVE := 30
+## r2: the wage book is the answer to Vivian's "my grandmother's name isn't on a single document in this
+## town" (w9_vivian_truce.vn, day 58): it opens only after the truce has said so. Dot's sketchbook beat
+## (rw9_sketchbook_dot) names Agnes earlier, but the Society keeps its find for after Vivian's own words.
+const AGNES_GATE := ["beat_w9_vivian_truce"]
 const FILES := ["works", "wages", "where", "nest", "room"]
 const FILE_TITLES := {"works": "The Works by the Falls", "wages": "The Wage Book", "where": "Where They Went",
 	"nest": "The Nest, 1952", "room": "The Painting Room"}
@@ -129,7 +158,7 @@ static func intro_due() -> bool:
 		return false
 	if GameState.day < FIRST_DAY or MS.tier() < MIN_TIER:
 		return false
-	if GameState.minutes_left_today() < 120:
+	if GameState.minutes_left_today() < 120 or GameState.minute > INTRO_BY:
 		return false
 	return CH.story_day() == ""
 
@@ -188,7 +217,21 @@ static func left_today() -> int:
 	return maxi(0, CLOSE - maxi(GameState.minute, OPEN))
 
 static func research_minutes(d := -1) -> int:
-	return RESEARCH_SAT if dez_in(d) else RESEARCH_MIN
+	return (RESEARCH_SAT if dez_in(d) else RESEARCH_MIN) - (MEMBER_SAVE if member() else 0)
+
+## An archive sitting (a story file): FILE_MIN, shorter for a member.
+static func file_minutes() -> int:
+	return FILE_MIN - (MEMBER_SAVE if member() else 0)
+
+## The season-year a day falls in (1 = the first 84 days; Continue mode's years are 84-day blocks too).
+static func year_of(d := -1) -> int:
+	if d < 0:
+		d = GameState.day
+	return (maxi(d, 1) - 1) / 84 + 1
+
+## A paid-up member this season-year (MEMBER_COST, renewed each year: a repeatable sink).
+static func member() -> bool:
+	return int(data().get("member", 0)) == year_of()
 
 ## Saturdays Dez Achebe (the county museum's registrar, one of your booth's regulars) volunteers.
 static func dez_in(d := -1) -> bool:
@@ -235,7 +278,7 @@ static func block_reason(inst: Dictionary, kind := "research") -> String:
 	if inst.is_empty():
 		return "Nothing to look at."
 	if is_lark(inst):
-		return "Larkspur stays at the Nest: the case by its front door is the set's."
+		return LARK_WHY
 	if GameState.is_keepsake(inst):
 		return "A keepsake. Not for the Society's shelves."
 	if GameState.is_chapter_held(inst):
@@ -250,6 +293,15 @@ static func block_reason(inst: Dictionary, kind := "research") -> String:
 	var BL = load("res://scenes/booth/booth_logic.gd")
 	if BL.is_listed(uid):
 		return "It's listed on Swapline."
+	# r2: a piece of a whole set on show stays with its set (DM.held_back's rule); a regular's story piece
+	# waits for them (RG.withheld: Lou's dairy sign is Lou's)
+	var sid := str(ItemDB.get_def(str(inst.get("id", ""))).get("set_id", ""))
+	if sid != "" and BL.booth_uids().has(uid) and BL.whole_sets_shown().has(sid):
+		return "It's part of a whole set on show at your booth."
+	var RG = load("res://autoload/regulars.gd")
+	for cid in RG.ids():
+		if RG.withheld(str(cid)) != "" and RG.withheld(str(cid)) == str(inst.get("id", "")):
+			return "You're keeping it for %s." % str(BL.cdef(str(cid)).get("name", "one of your regulars"))
 	match kind:
 		"research":
 			if inst.has("hs_doc"):
@@ -316,10 +368,18 @@ static func research(inst: Dictionary, spend_time := true) -> Dictionary:
 	inst["est_high"] = maxi(int(inst.est_low) + 1, _nice(after * 1.06))
 	data()["docs"] = int(data().docs) + 1
 	GameState.stats["hs_docs"] = int(GameState.stats.get("hs_docs", 0)) + 1
+	# r2: "write that on the tag": a tag you let the booth write (tag_auto) follows the papers up; a tag you
+	# wrote yourself stays yours
+	var retag := 0
+	if not copy and bool(inst.get("tag_auto", false)) and int(inst.get("ask_price", 0)) > 0:
+		var na: int = load("res://scenes/booth/booth_logic.gd").default_ask(inst)
+		if na > int(inst.ask_price):
+			inst["ask_price"] = na
+			retag = na
 	if spend_time:
 		GameState.advance_time(research_minutes())
 	GameState.inventory_changed.emit()
-	return {"ok": true, "copy": copy, "note": note, "before": before, "after": after, "why": ""}
+	return {"ok": true, "copy": copy, "note": note, "before": before, "after": after, "retag": retag, "why": ""}
 
 static func _nice(v: float) -> int:
 	return load("res://scenes/booth/booth_logic.gd").nice(v)
@@ -393,36 +453,69 @@ static func points_for(inst: Dictionary, give := false) -> int:
 static func gift_room() -> int:
 	return maxi(0, GIFT_CAP - int(data().gift_pts))
 
+## r2: Hazel checks every piece that comes to her desk for the case (lend or give): a copy is found out there
+## and then (a known copy, its note on the card), turned away, no points, no reputation; the desk's half hour
+## is spent all the same. Returns {} for a piece that passes, else the refusal.
+static func _desk_check(inst: Dictionary, spend_time: bool) -> Dictionary:
+	if bool(inst.get("authentic", true)):
+		return {}
+	var note := find_note(inst, true)
+	inst["repro_known"] = true
+	inst["hs_doc"] = {"d": GameState.day, "note": note, "copy": true, "kind": local_kind(inst)}
+	GameState.stats["hs_caught"] = int(GameState.stats.get("hs_caught", 0)) + 1
+	if spend_time:
+		GameState.advance_time(DESK_MIN)
+	GameState.inventory_changed.emit()
+	return {"ok": false, "copy": true, "note": note, "pts": 0, "why": "Hazel found it out at the desk: a later copy. The case is for the real thing."}
+
+## Reputation from the Society, REP_MAX in all (r2): returns what was actually added.
+static func _rep(n: int) -> int:
+	var got := mini(maxi(0, n), maxi(0, REP_MAX - int(data().get("rep", 0))))
+	if got > 0:
+		data()["rep"] = int(data().get("rep", 0)) + got
+		GameState.add_reputation(got)
+	return got
+
 ## Lends a piece to the case for LOAN_DAYS: out of your stock until it comes back. The clock runs DESK_MIN.
+## Hazel checks it first (_desk_check). A loan that adds to the Nest's name earns REP_LOAN when it's home; a
+## piece the case hasn't shown before brings people down the hill to your booth while it's in (CASE_DRAW).
 static func lend(inst: Dictionary, spend_time := true) -> Dictionary:
 	var why := block_reason(inst, "lend")
 	if why != "":
 		return {"ok": false, "why": why}
+	var caught := _desk_check(inst, spend_time)
+	if not caught.is_empty():
+		return caught
 	var pts := points_for(inst)
 	var uid := str(inst.uid)
 	var kept: Dictionary = inst
+	var draw := not inst.has("hs_shown")
 	GameState.remove_item(uid, "society", "lent to the Historical Society")
-	data().loans.append({"inst": kept, "back": GameState.day + LOAN_DAYS, "d": GameState.day, "pts": pts})
+	data().loans.append({"inst": kept, "back": GameState.day + LOAN_DAYS, "d": GameState.day, "pts": pts, "rep": pts > 0, "draw": draw})
 	data()["lent_n"] = int(data().lent_n) + 1
 	_add_points(pts)
 	if spend_time:
 		GameState.advance_time(DESK_MIN)
-	return {"ok": true, "pts": pts, "back": GameState.day + LOAN_DAYS}
+	return {"ok": true, "pts": pts, "back": GameState.day + LOAN_DAYS, "draw": draw}
 
-## Gives a piece to the Society for good. The clock runs DESK_MIN.
+## Gives a piece to the Society for good. The clock runs DESK_MIN. Hazel checks it first (_desk_check).
+## Reputation only while it still adds to the Nest's name (REP_GIFT, REP_MAX in all).
 static func give(inst: Dictionary, spend_time := true) -> Dictionary:
 	var why := block_reason(inst, "give")
 	if why != "":
 		return {"ok": false, "why": why}
+	var caught := _desk_check(inst, spend_time)
+	if not caught.is_empty():
+		return caught
 	var pts := points_for(inst, true)
 	GameState.remove_item(str(inst.uid), "society", "given to the Historical Society")
 	data().given.append({"id": str(inst.get("id", "")), "name": _name(inst), "d": GameState.day, "pts": pts})
 	_add_points(pts)
-	GameState.add_reputation(REP_GIFT)
+	var rep := _rep(REP_GIFT) if pts > 0 else 0
 	GameState.stats["hs_given"] = int(GameState.stats.get("hs_given", 0)) + 1
 	if spend_time:
 		GameState.advance_time(DESK_MIN)
-	return {"ok": true, "pts": pts}
+	return {"ok": true, "pts": pts, "rep": rep}
 
 static func _add_points(n: int) -> void:
 	data()["gift_pts"] = mini(GIFT_CAP, int(data().gift_pts) + maxi(0, n))
@@ -445,25 +538,61 @@ static func _sync_standing() -> void:
 static func on_loan() -> Dictionary:
 	return data().loans[0] if not data().loans.is_empty() else {}
 
-## A loan comes home (its day reached): back in your stock, documented and "shown at the Historical
-## Society", reputation +REP_LOAN. Returns the piece.
-static func return_loan(l: Dictionary) -> Dictionary:
+## r2: browsers at your booth on day d from the piece in the Society's case (BL.mall_factor): CASE_DRAW while
+## a piece the case hadn't shown before is in it, else 1.0.
+static func case_factor(d := -1) -> float:
+	if typeof(GameState.society) != TYPE_DICTIONARY or GameState.society.is_empty():
+		return 1.0
+	if d < 0:
+		d = GameState.day
+	for l in data().loans:
+		if typeof(l) == TYPE_DICTIONARY and bool(l.get("draw", false)) and d >= int(l.get("d", 0)) and d < int(l.get("back", 0)):
+			return CASE_DRAW
+	return 1.0
+
+## A loan comes home (its day reached): back in your stock, "shown at the Historical Society" (r2: shown,
+## not documented: documenting is a research sitting's job), reputation +REP_LOAN if the loan added to the
+## Nest's name. Returns the piece.
+static func return_loan(l: Dictionary, recalled := false) -> Dictionary:
 	var inst: Dictionary = l.get("inst", {})
 	data().loans.erase(l)
 	if inst.is_empty():
 		return {}
 	inst["hs_shown"] = GameState.day
-	if not inst.has("hs_doc") and bool(inst.get("authentic", true)):
-		inst["hs_doc"] = {"d": GameState.day, "note": find_note(inst), "copy": false, "kind": local_kind(inst)}
-		if bool(inst.get("appraised", false)):
-			var mv := ItemDB.market_value(inst)
-			inst["est_low"] = maxi(1, _nice(mv * 0.94))
-			inst["est_high"] = maxi(int(inst.est_low) + 1, _nice(mv * 1.06))
 	# straight back into the stockroom (not add_item: it was never sold, so no new purchase on the books)
 	GameState.inventory.append(inst)
 	GameState.inventory_changed.emit()
-	GameState.add_reputation(REP_LOAN)
+	if not recalled and bool(l.get("rep", int(l.get("pts", 0)) > 0)):
+		_rep(REP_LOAN)
 	return inst
+
+## r2: "Ask Hazel for it back": the piece in the case comes home now (Founders' Day, a buyer, the season's
+## end). Its points stay; the loan's reputation is forfeit. The clock runs DESK_MIN. Returns the piece.
+static func recall(spend_time := true) -> Dictionary:
+	var l := on_loan()
+	if l.is_empty():
+		return {}
+	var inst := return_loan(l, true)
+	if spend_time:
+		GameState.advance_time(DESK_MIN)
+	return inst
+
+## r2: a town day (Founders' Day, the Window Walk) inside a loan's fortnight: the picker warns when the piece
+## would tell that crowd a story (FD.theme_of). Returns the event's name or "".
+static func misses_town_day(inst: Dictionary, from := -1) -> String:
+	if from < 0:
+		from = GameState.day
+	if FD.theme_of(str(inst.get("id", ""))).is_empty():
+		return ""
+	for ev in FD.EV:
+		var nd := int(FD.next_day(from, str(ev)))
+		if nd >= from and nd < from + LOAN_DAYS:
+			return str(FD.EV[ev].name)
+	return ""
+
+## "Tuesday (day 66)": when a loan comes home (r2: a bare weekday is ambiguous a fortnight out).
+static func day_text(d: int) -> String:
+	return "%s (day %d)" % [Palette.weekday(d), d]
 
 # =============================================================================================
 # The archive
@@ -501,6 +630,12 @@ static func archive_reason() -> String:
 		return "Nothing new in the boxes yet."
 	return ""
 
+## Before a file's scene plays: the flags its branches read (r2: file_nest knows if the Nest is on the
+## county's register already, MS Landmark).
+static func prep_file(id: String) -> void:
+	if id == "nest":
+		GameState.flags["hs_landmark"] = 1 if MS.tier() >= 3 else 0
+
 static func read_file(id: String, spend_time := true) -> void:
 	data().files[id] = GameState.day
 	if id == "wages":
@@ -508,7 +643,7 @@ static func read_file(id: String, spend_time := true) -> void:
 	if id == "room":
 		GameState.flags["hs_room"] = GameState.day
 	if spend_time:
-		GameState.advance_time(FILE_MIN)
+		GameState.advance_time(file_minutes())
 
 ## Rosalind's Larkspur file, brought up to date: the pieces out there whose next stop isn't written down yet.
 static func leads_waiting() -> Array:
@@ -519,26 +654,38 @@ static func leads_waiting() -> Array:
 			out.append(str(id))
 	return out
 
-## Writes the leads into the notebook (the same as asking June, Marisol, Benny or Gus): returns the pieces.
+## Writes a lead into the notebook (the same as asking June, Marisol, Benny or Gus). r2: ONE lead a sitting
+## (the piece due to move soonest), so the Society is no one-hour stop for every friend's hint at once.
+## Returns the pieces heard ([] or [id]).
 static func leads() -> Array:
-	var out := leads_waiting()
-	for id in out:
-		LK.chains().hear(str(id))
-	return out
+	var w := leads_waiting()
+	if w.is_empty():
+		return []
+	w.sort_custom(func(a, b): return int(LK.entry(str(a)).get("next_at", 0)) < int(LK.entry(str(b)).get("next_at", 0)))
+	var id := str(w[0])
+	LK.chains().hear(id)
+	return [id] if bool(LK.entry(id).get("heard", false)) else []
 
 # =============================================================================================
 # Support the Society: the late-game sinks
 # =============================================================================================
 static func sponsor_cost(kind: String) -> int:
-	return PLAQUE_COST if kind == "plaque" else NEG_COST
+	match kind:
+		"plaque": return PLAQUE_COST
+		"member": return MEMBER_COST
+	return NEG_COST
 
 static func sponsored(kind: String) -> bool:
+	if kind == "member":
+		return member()
 	return int(data().get("plaque" if kind == "plaque" else "neg", 0)) > 0
 
-## Why you can't sponsor it now ("" = you can).
+## Why you can't sponsor it now ("" = you can). kind: "plaque" | "neg" | "member" (a year's membership).
 static func sponsor_reason(kind: String) -> String:
+	if not kind in ["plaque", "neg", "member"]:
+		return "No such thing."
 	if sponsored(kind):
-		return "Done. Thank you."
+		return "Paid up for the year. Thank you." if kind == "member" else "Done. Thank you."
 	if not file_read("works"):
 		return "Read the works' file first."
 	if GameState.money < sponsor_cost(kind):
@@ -548,20 +695,27 @@ static func sponsor_reason(kind: String) -> String:
 static func sponsor(kind: String, spend_time := true) -> bool:
 	if sponsor_reason(kind) != "":
 		return false
-	if not GameState.spend(sponsor_cost(kind), "The Historical Society: %s" % ("the plaque at the works" if kind == "plaque" else "the glass negatives")):
+	var what := "the plaque at the works" if kind == "plaque" else ("a year's membership" if kind == "member" else "the glass negatives")
+	if not GameState.spend(sponsor_cost(kind), "The Historical Society: %s" % what):
 		return false
-	data()["plaque" if kind == "plaque" else "neg"] = GameState.day
+	if kind == "member":
+		data()["member"] = year_of()
+		data()["member_n"] = int(data().get("member_n", 0)) + 1
+	else:
+		data()["plaque" if kind == "plaque" else "neg"] = GameState.day
+		_rep(REP_SPONSOR)
 	GameState.stats["hs_sponsored"] = int(GameState.stats.get("hs_sponsored", 0)) + sponsor_cost(kind)
-	GameState.add_reputation(REP_SPONSOR)
 	_sync_standing()
 	if spend_time:
 		GameState.advance_time(DESK_MIN)
 	return true
 
-## The plaque's words (the scene and the toast read it): Agnes's name on it once the wage book is read.
+## The plaque's words (the scene and the toast read it). With the wage book read (after the truce: hs_agnes),
+## Agnes Thorne is named as the painting room's head. r2: the plaque honours the works' people; the set's own
+## credit ("Painted by Agnes Thorne") is the case card's at the Nest (ending.vn), and stays Vivian's to see.
 static func plaque_words() -> String:
 	if GameState.flags.has("hs_agnes"):
-		return "LARKSPUR POTTERY WORKS. Its potters and its painters worked here, by the falls. Among them, Agnes Thorne, who painted the Larkspur service."
+		return "LARKSPUR POTTERY WORKS. Its potters and its painters worked here, by the falls. Agnes Thorne kept the painting room."
 	return "LARKSPUR POTTERY WORKS. Its potters and its painters worked here, by the falls."
 
 # =============================================================================================
@@ -574,9 +728,11 @@ static func night() -> Array:
 		return out
 	for l in data().loans.duplicate():
 		if GameState.day >= int(l.get("back", 0)):
+			var r0 := int(data().get("rep", 0))
 			var inst := return_loan(l)
 			if not inst.is_empty():
-				out.append("Hazel brought the %s back from the Society's case: shown at the Historical Society. Reputation +%d" % [_name(inst), REP_LOAN])
+				var got := int(data().get("rep", 0)) - r0
+				out.append("Hazel brought the %s back from the Society's case: shown at the Historical Society.%s" % [_name(inst), (" Reputation +%d" % got) if got > 0 else ""])
 	var pq := int(data().get("plaque", 0))
 	if pq > 0 and int(data().get("plaque_up", 0)) <= 0 and GameState.day >= pq + PLAQUE_DAYS:
 		data()["plaque_up"] = GameState.day
@@ -588,7 +744,7 @@ static func record_line() -> String:
 	var bits: Array = []
 	var l := on_loan()
 	if not l.is_empty():
-		bits.append("In the case: the %s, back %s" % [_name(l.inst), Palette.weekday(int(l.back))])
+		bits.append("In the case: the %s, back %s" % [_name(l.inst), day_text(int(l.back))])
 	if int(data().lent_n) > 0:
 		bits.append("%d lent" % int(data().lent_n))
 	if not data().given.is_empty():

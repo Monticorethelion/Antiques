@@ -2794,10 +2794,10 @@
     },
     {
      "id": "vivian_wagebook",
-     "tier": 0,
+     "tier": 2,
      "flag": "hs_agnes",
-     "text": "Has seen the works wage book at the Historical Society. Fourteen dollars a week, and two extra for the Larkspur set.",
-     "said": "Hazel showed me the wage book, darling. 'A. Thorne. Painting room.' Two dollars extra for the Larkspur set. Two dollars. I've asked for a photograph of the page."
+     "text": "Keeps Hazel's photostat of the works wage book framed over her desk. Fourteen dollars a week, and two extra for the Larkspur set.",
+     "said": "'A. Thorne. Painting room.' Two dollars extra for the Larkspur set. Two dollars. Hazel made three photostats, of course. Mine's framed over my desk, darling, where I can be cross at it."
     }
    ],
    "chat": {

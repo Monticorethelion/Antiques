@@ -67,10 +67,16 @@ var fav := {"ike_n": 0, "ike_paid": 0, "ike_val": 0, "june_n": 0, "june_paid": 0
 ## pays for the plaque / the negatives once the bank's past SOC_PLAQUE_AT / SOC_NEG_AT. The noon rush is
 ## missed those days (Dot minds the booth); the after-work rush as usual.
 var society_on := false
-const SOC_MIN_RESEARCH := 60
+## r2: false = the same Society player without the sinks (no plaque, negatives or membership): the hours'
+## trade-off alone
+var society_sinks := true
+const SOC_MIN_RESEARCH := 120
 const SOC_PLAQUE_AT := 15000
-const SOC_NEG_AT := 22000
-var soc := {"visits": 0, "docs": 0, "copies": 0, "lift": 0, "lent": 0, "files": 0, "sunk": 0, "hours": 0.0, "leads": 0}
+const SOC_NEG_AT := 15000
+const SOC_MEMBER_AT := 6000
+## back from the Society by a quarter to one: a late-lunch shift still
+const SOC_LUNCH_BY := 12 * 60 + 45
+var soc := {"visits": 0, "docs": 0, "copies": 0, "lift": 0, "lent": 0, "files": 0, "sunk": 0, "hours": 0.0, "leads": 0, "caught": 0, "member": 0}
 var rng := RandomNumberGenerator.new()
 ## rw10: called with the day number after the day's plan, before the night (story events in a sim)
 var day_hook: Callable
@@ -590,6 +596,9 @@ func day_plan() -> void:
 			workshop()
 			if not (society_on and society()):
 				rush(12 * 60)
+			elif GameState.minute <= SOC_LUNCH_BY:
+				# r2: back down the hill in time for the tail of lunch (a short sitting, a member's)
+				rush(GameState.minute)
 			rush(17 * 60)
 			close_shop()
 			# a look at the phone's evening batch on the way home; what it finds goes out tonight for Dot
@@ -1024,10 +1033,13 @@ func society() -> bool:
 				break
 	var file := HS.file_due() if HS.archive_reason() == "" else ""
 	var sp := ""
-	if HS.sponsor_reason("plaque") == "" and GameState.money >= SOC_PLAQUE_AT:
+	if not society_sinks:
+		pass
+	elif HS.sponsor_reason("plaque") == "" and GameState.money >= SOC_PLAQUE_AT:
 		sp = "plaque"
-	elif HS.sponsor_reason("negatives") == "" and GameState.money >= SOC_NEG_AT:
-		sp = "negatives"
+	elif HS.sponsor_reason("neg") == "" and GameState.money >= SOC_NEG_AT:
+		sp = "neg"
+	var mem := society_sinks and HS.sponsor_reason("member") == "" and GameState.money >= SOC_MEMBER_AT
 	if pick.is_empty() and lend.is_empty() and file == "" and sp == "":
 		return false
 	var t0 := GameState.minute
@@ -1036,6 +1048,10 @@ func society() -> bool:
 	HS.data()["visits"] = int(HS.data().visits) + 1
 	soc.visits = int(soc.visits) + 1
 	var m0 := GameState.minute
+	# (a member's sittings are half an hour shorter: joined at the desk first)
+	if mem and HS.sponsor("member", false):
+		soc.sunk = int(soc.sunk) + HS.MEMBER_COST
+		soc.member = int(soc.member) + 1
 	if not pick.is_empty():
 		var v0 := ItemDB.market_value(pick)
 		var r := HS.research(pick)
@@ -1049,8 +1065,11 @@ func society() -> bool:
 		soc.files = int(soc.files) + 1
 		soc.leads = int(soc.leads) + HS.leads().size()
 	if not lend.is_empty() and GameState.minute + HS.DESK_MIN <= HS.CLOSE:
-		if bool(HS.lend(lend).ok):
+		var lr: Dictionary = HS.lend(lend)
+		if bool(lr.ok):
 			soc.lent = int(soc.lent) + 1
+		elif bool(lr.get("copy", false)):
+			soc.caught = int(soc.caught) + 1
 	if sp != "" and GameState.minute + HS.DESK_MIN <= HS.CLOSE:
 		if HS.sponsor(sp):
 			soc.sunk = int(soc.sunk) + HS.sponsor_cost(sp)

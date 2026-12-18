@@ -93,8 +93,8 @@
     "color": "#7a4a5a", "portrait_dir": "", "expressions": []
   },
   "hazel": {
-    "name": "Hazel", "full_name": "Hazel Kowalczyk", "age": 66,
-    "role": "Honorary archivist of the Larkspur Falls Historical Society (the old Number Two schoolhouse); forty years the Larkspur Falls Gazette's librarian (rw19)",
+    "name": "Hazel", "full_name": "Hazel Kowalczyk", "age": 78,
+    "role": "Honorary archivist of the Larkspur Falls Historical Society (the old Number Two schoolhouse); forty-four years at the Larkspur Falls Gazette (1966-2010), most of them in charge of its morgue (rw19)",
     "signature": "bun with two pencils through it, tortoiseshell half-glasses on a beaded chain, rust cardigan, white archive gloves",
     "color": "#a8503c", "head": [165, 150, 290, 290],
     "portrait_dir": "res://art/characters/hazel/",

@@ -976,7 +976,9 @@ HZ_AUB = "#9a5a42"
 
 def hazel_hair_back(d, C):
     h = HZ
-    # the bun, high at the back of the head (the viewer's left: she faces right)
+    # the bun at the back of the head (the viewer's left: she faces right). rw19 r2: set lower (translate) so
+    # the bun and its pencils stay inside the VN frame (they were cropped at the top in close shots)
+    d.begin(transform="translate(8 30)")
     d.shaded(smooth([(176, 222), (186, 186), (214, 166), (248, 170), (262, 196), (254, 232), (228, 250), (196, 248)]),
              h[1], [(smooth([(176, 220), (214, 214), (232, 248), (196, 250)]), h[2])], sw=3.6)
     for s_ in ["M190 196C204 184 226 180 246 188", "M184 214C204 204 230 204 252 214", "M192 234C210 230 228 232 244 238"]:
@@ -990,6 +992,7 @@ def hazel_hair_back(d, C):
     d.path("M170 168L256 242", "none", "#e0b43a", 5.5)
     d.path("M170 168L162 161", "none", "#3b2a20", 9)
     d.path("M170 168L163 162", "none", "#e88a8a", 5.5)
+    d.end()
     # the hair mass behind the head
     d.shaded(smooth([(198, 250), (220, 206), (262, 180), (312, 172), (364, 184), (400, 220), (414, 280), (408, 330),
                      (380, 330), (230, 330), (204, 320)]), h[1], [], sw=3.5)

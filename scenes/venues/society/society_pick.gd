@@ -64,7 +64,7 @@ func _build() -> void:
 	body.add_child(_grid)
 	var foot := HBoxContainer.new()
 	foot.add_theme_constant_override("separation", 16)
-	var note := Palette.label("Larkspur pieces stay at the Nest: the case by its front door is theirs.", Palette.font_hand, 20, Color("#34527a"))
+	var note := Palette.label("Not the Larkspur pieces: Hazel says the set belongs in the case by the Nest's front door. The Society letters its card.", Palette.font_hand, 20, Color("#34527a"))
 	note.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	foot.add_child(note)
@@ -89,7 +89,7 @@ func _fill() -> void:
 		if give:
 			_sub.text = "For good: the Society keeps it and the Nest's name grows twice what a loan does (%d more points can come from the case). No money back." % room
 		else:
-			_sub.text = "It goes in the reading-room case for %d days, out of your stock, and comes home documented and shown at the Historical Society. %s" % [
+			_sub.text = "It goes in the reading-room case for %d days, out of your stock (ask for it back any open day), and comes home shown at the Historical Society. %s" % [
 				HS.LOAN_DAYS, ("The Nest's name: up to %d more points from the case." % room) if room > 0 else "The Nest's share from the case is full: it's for the town now."]
 	for c in _grid.get_children():
 		c.queue_free()
@@ -150,7 +150,14 @@ func _cell(it: Dictionary) -> Control:
 	else:
 		var p := HS.points_for(it, give)
 		line3 = ("The Nest's name +%d" % p) if p > 0 else ("for the town (the case's share is full)" if HS.gift_room() <= 0 else "for the town (the case has shown it before)")
-		line3 += "  ·  reputation +%d%s" % [HS.REP_GIFT if give else HS.REP_LOAN, "" if give else " when it's back"]
+		# r2: reputation only while it adds to the Nest's name, and only so much from the Society
+		var rp := mini(HS.REP_GIFT if give else HS.REP_LOAN, maxi(0, HS.REP_MAX - int(HS.data().get("rep", 0)))) if p > 0 else 0
+		if rp > 0:
+			line3 += "  ·  reputation +%d%s" % [rp, "" if give else " when it's back"]
+		# r2: a town day inside the loan's fortnight: it'd miss a crowd it has a story for
+		var miss := "" if give else HS.misses_town_day(it)
+		if miss != "":
+			line3 = "It would miss %s (in the case till day %d)" % [miss, GameState.day + HS.LOAN_DAYS]
 	var tex: Texture2D = ItemDB.thumb(str(it.get("id", "")), 128) if ItemDB.has_method("thumb") else ItemDB.art(str(it.get("id", "")))
 	c.draw.connect(func():
 		var r := Rect2(Vector2.ZERO, CELL)

@@ -6,14 +6,23 @@ extends "res://tools/test_base.gd"
 ##   hours        Tue / Thu / Sat, 10 to 3, "late" half an hour before closing, the hub's venue_open
 ##   research     who it looks at (where-from, the floor), the lift (20%, $300 cap), a copy found out, every
 ##                block (Larkspur, keepsake, chapter, gift, bench, listed, done), the time, Saturdays
-##   case         lend (out of stock, back in 14 days documented and shown, rep), give, points (1/2/3, x2,
-##                cap 12, a piece shown before adds nothing), one loan at a time, the Mall Standing row
-##   archive      the files' order and story gates, the wage book's flag, leads (heard only), story days
+##   case         lend (out of stock, back in 14 days shown, NOT documented; rep), give, points (1/2/3, x2,
+##                cap 12, a piece shown before adds nothing), one loan at a time, the Mall Standing row;
+##                r2: Hazel checks pieces at the desk (copies caught on lend and give: no points, no rep);
+##                reputation only while points come and REP_MAX in all (no farming); recall; the case's
+##                draw on browsers; Founders' Day warning; whole sets / regulars' story pieces blocked
+##   archive      the files' order and story gates, the wage book's flag, leads (heard only), story days;
+##                r2: the wage book waits for the truce (Dot's sketchbook beat alone doesn't open it), one
+##                lead a sitting, a live Larkspur chain moving on between sittings
 ##   support      the plaque and the negatives: money, points, rep, the last file, the plaque going up
 ##   standing     SOCIETY_MAX, a partner row (never an exhibition: Destination still needs one), night news
 ##   larkspur     no Larkspur piece or copy ever reaches the Society; leads move nothing; LK state untouched
 ##   save_load    a loan survives a save; an old save (no "society") loads with nothing opened
 ##   scenes       every label plays (intro opens the Society; no rel / warmth moves)
+##   continuity   r2: nothing pre-empts the truce (file_works' pre-truce path never credits Ashby alone; the
+##                wage book, Vivian's people line and the plaque's Agnes line come after day 58), the set's
+##                case is the Nest's (Hazel's file_where, the block reason), the ending's card credits the
+##                Society; ages and dates (Hazel 78, Dot nineteen in '74)
 ##   (economy: tests/rw19_society_econ_test.gd, the plain and the Society-engaged average player)
 const HS := preload("res://autoload/society.gd")
 const LK := preload("res://autoload/larkspur.gd")
@@ -40,6 +49,8 @@ func run() -> void:
 	standing()
 	larkspur()
 	save_load()
+	continuity()
+	economy_bits()
 	await scenes()
 	PatinaSettings.text_speed = speed
 	GameState.autosave_enabled = true
@@ -145,6 +156,10 @@ func unlock() -> void:
 	check(HS.intro_due(), "day %d, Talked about, a quiet morning: Hazel comes" % d)
 	GameState.minute = GameState.DAY_END - 100
 	check(not HS.intro_due(), "...not with under two hours of the day left")
+	GameState.minute = HS.INTRO_BY + 30
+	check(not HS.intro_due(), "r2: ...nor after eleven (Dot's \"before you open up\" is a morning line)")
+	GameState.minute = HS.INTRO_BY
+	check(HS.intro_due(), "...eleven sharp is still the morning")
 	GameState.minute = 9 * 60
 	# the town's days and the season's end
 	fresh(77, 9)
@@ -202,6 +217,7 @@ func hours() -> void:
 	eq(HS.research_minutes(), HS.RESEARCH_SAT, "...a sitting is 90 minutes")
 	GameState.day -= 2
 	eq(HS.research_minutes(), HS.RESEARCH_MIN, "Thursday: two hours")
+	eq(HS.file_minutes(), HS.FILE_MIN, "...an archive sitting two hours")
 	fresh(GameState.day, 9)
 	eq(HS.enter_reason(), "locked", "locked before Hazel's invitation")
 
@@ -221,7 +237,22 @@ func research() -> void:
 	check(bool(lamp.appraised), "...appraised")
 	check(int(lamp.est_low) <= after and int(lamp.est_high) >= after and int(lamp.est_high) - int(lamp.est_low) <= int(after * 0.15) + 2, "...a tight range round the truth (%d-%d, %d)" % [int(lamp.est_low), int(lamp.est_high), after])
 	eq(HS.block_reason(lamp), "Already looked up.", "...once only")
-	eq(int(GameState.stats.get("hs_docs", 0)), 1, "stats.hs_docs")
+	# r2: a tag the booth wrote follows the papers up; your own tag stays yours
+	var tg := give("parlor_violin")
+	BL.auto_tag(tg)
+	var ask0 := int(tg.ask_price)
+	var rt := HS.research(tg, false)
+	check(int(rt.retag) > ask0 and int(tg.ask_price) == int(rt.retag), "r2: an auto tag re-written with the papers ($%d -> $%d)" % [ask0, int(tg.ask_price)])
+	var tg2 := give("steamer_trunk")
+	tg2["ask_price"] = 77
+	HS.research(tg2, false)
+	eq(int(tg2.ask_price), 77, "...a tag you wrote yourself stays")
+	# r2: papers catch a buyer's eye at the booth
+	var plain_v := give("parlor_violin")
+	var i0 := float(BL.valuation("walkin", plain_v, 50).interest)
+	var i1 := float(BL.valuation("walkin", tg, 50).interest)
+	check(i1 > i0, "r2: a documented piece draws more interest (%.2f vs %.2f)" % [i1, i0])
+	eq(int(GameState.stats.get("hs_docs", 0)), 3, "stats.hs_docs (the lantern, the violin, the trunk)")
 	# the cap
 	var desk := give("mahogany_secretary")
 	desk["quality"] = 1.0
@@ -295,7 +326,7 @@ func blocks() -> void:
 	# Larkspur: never
 	for id in LK.PIECES:
 		var inst := GameState.story_give(str(id), "estate", 0)
-		eq(HS.block_reason(inst, "research"), "Larkspur stays at the Nest: the case by its front door is the set's.", "%s: research no" % id)
+		eq(HS.block_reason(inst, "research"), HS.LARK_WHY, "%s: research no" % id)
 		eq(HS.block_reason(inst, "lend"), HS.block_reason(inst, "research"), "...lend no")
 		eq(HS.block_reason(inst, "give"), HS.block_reason(inst, "research"), "...give no")
 		check(not HS.candidates("research").has(inst) and not HS.candidates("lend").has(inst), "...never a candidate")
@@ -303,6 +334,35 @@ func blocks() -> void:
 	copy["later_copy"] = true
 	check(HS.is_lark(copy), "a later Larkspur copy is Larkspur too")
 	check(HS.block_reason(copy) != "", "...blocked")
+	check(HS.LARK_WHY.contains("Nest's front door") and HS.LARK_WHY.contains("card"), "r2: the reason says why: the Nest's case, the Society's card")
+	# r2: a regular's story piece waits for them (Lou's dairy sign, RG.withheld)
+	open_up()
+	GameState.customers["lou"] = {"regular": true, "purchases": 3, "rf": {"s": 1}}
+	var sign := give("dairy_enamel_sign")
+	check(HS.block_reason(sign, "give").begins_with("You're keeping it for"), "r2: Lou's dairy sign is kept for Lou (%s)" % HS.block_reason(sign, "give"))
+	eq(HS.block_reason(sign, "research"), HS.block_reason(sign, "give"), "...not researched either")
+	GameState.customers["lou"].rf.s = 3
+	eq(HS.block_reason(sign, "give"), "", "...a friend now: it's yours to place")
+	# r2: a piece of a whole set on show stays with its set
+	open_up()
+	var sid := ""
+	for k in ItemDB.sets():
+		if str(k) != "larkspur" and (ItemDB.get_set(str(k)).get("pieces", []) as Array).size() >= 2:
+			sid = str(k)
+			break
+	check(sid != "", "a set to show (%s)" % sid)
+	var set_uids: Array = []
+	var pcs: Array = ItemDB.get_set(sid).get("pieces", [])
+	for i in pcs.size():
+		var sp := family_piece(str(pcs[i]))
+		sp["paid"] = 200
+		GameState.booth[i] = str(sp.uid)
+		set_uids.append(str(sp.uid))
+	check(BL.whole_sets_shown().has(sid), "...the whole %s on show" % sid)
+	var s0 := GameState.get_item(str(set_uids[0]))
+	eq(HS.block_reason(s0, "lend"), "It's part of a whole set on show at your booth.", "r2: a piece of a whole set on show: not for the case")
+	GameState.booth[1] = ""
+	check(not HS.block_reason(s0, "lend").begins_with("It's part of a whole set"), "...the set broken up: fine again")
 
 func case() -> void:
 	open_up()
@@ -326,8 +386,10 @@ func case() -> void:
 	eq(int(HS.data().gift_pts), pts, "...points")
 	eq(int(MS.data().extra.get("society", 0)), pts, "...the Mall Standing's Society row")
 	check(not MS.has_exhibit("society"), "...not an exhibition")
-	var w := give("dairy_enamel_sign")
-	eq(HS.block_reason(w, "lend"), "One loan at a time: the Parlor Violin is in the case." if ItemDB.get_def("parlor_violin").name == "Parlor Violin" else HS.block_reason(w, "lend"), "one loan at a time")
+	var w := give("steamer_trunk")
+	check(HS.case_factor() > 1.0, "r2: a piece new to the case brings people down the hill (x%.2f)" % HS.case_factor())
+	check(BL.mall_factor() >= HS.CASE_DRAW * 0.99, "...in the booth's browsers (mall_factor %.2f)" % BL.mall_factor())
+	eq(HS.case_factor(GameState.day + HS.LOAN_DAYS), 1.0, "...until it's home")
 	check(HS.block_reason(w, "lend").begins_with("One loan at a time"), "...one loan at a time")
 	eq(HS.block_reason(w, "give"), "", "...a gift is fine meanwhile")
 	# the night it comes home
@@ -342,18 +404,23 @@ func case() -> void:
 	var home := GameState.get_item(str(v.uid))
 	check(not home.is_empty(), "...in your stock again")
 	eq(int(home.hs_shown), back, "...shown at the Historical Society")
-	check(home.has("hs_doc"), "...documented")
+	check(not home.has("hs_doc"), "r2: ...shown, NOT documented (that's a research sitting's job)")
+	check(not str(HS.night()).contains("documented"), "...the morning line doesn't say documented")
 	eq(GameState.reputation, rep0 + HS.REP_LOAN, "...reputation +%d" % HS.REP_LOAN)
 	check(HS.on_loan().is_empty(), "the case is empty")
 	eq(HS.points_for(home), 0, "a piece shown before adds nothing on a second loan")
 	eq(HS.points_for(home, true), pts, "...and only the gift's extra if given")
 	HS.lend(home, false)
 	eq(int(HS.data().gift_pts), pts, "lent again: no more points")
+	eq(HS.case_factor(), 1.0, "r2: ...and no draw (the town's seen it)")
+	var rep_again := GameState.reputation
 	GameState.day = back + HS.LOAN_DAYS
 	HS.night()
+	eq(GameState.reputation, rep_again, "r2: ...and no reputation when it's home again")
 	# give for good
 	var rep1 := GameState.reputation
 	var gp := HS.points_for(w, true)
+	check(gp > 0, "the trunk adds to the name as a gift (%d)" % gp)
 	var rg := HS.give(w, false)
 	check(bool(rg.ok), "give: ok")
 	check(GameState.get_item(str(w.uid)).is_empty(), "...gone from your stock")
@@ -364,12 +431,62 @@ func case() -> void:
 	for i in 6:
 		HS.give(give("crestline_oil_sign"), false)
 	eq(int(HS.data().gift_pts), HS.GIFT_CAP, "gifts cap at %d" % HS.GIFT_CAP)
+	# r2: no farming the name: once the case's share is full, gifts and loans earn no reputation
+	var rep_full := GameState.reputation
+	for i in 10:
+		HS.give(give("crestline_oil_sign"), false)
+	eq(GameState.reputation, rep_full, "r2: ten more gifts with the share full: reputation +0")
+	check(int(HS.data().get("rep", 0)) <= HS.REP_MAX, "...the Society's reputation within %d (%d)" % [HS.REP_MAX, int(HS.data().get("rep", 0))])
 	eq(HS.gift_room(), 0, "...no room left")
 	eq(HS.points_for(give("steamer_trunk")), 0, "...a loan adds nothing more")
 	# copies and pieces without a where-from
 	var f := give("railway_lantern", false)
 	f["repro_known"] = true
 	check(HS.block_reason(f, "lend").begins_with("A known copy"), "a known copy: not for the case")
+	# r2: Hazel checks an unknown copy at the desk, lent or given: found out, turned away, nothing earned
+	for k in ["lend", "give"]:
+		open_up()
+		var cp := give("steamer_trunk", false, 25)
+		check(not bool(cp.get("repro_known", false)), "%s: an unknown copy (worth $%d as real)" % [k, HS.worth_as_real(cp)])
+		eq(HS.block_reason(cp, k), "", "...nothing stops it reaching the desk")
+		var r0 := GameState.reputation
+		var m0 := GameState.minute
+		var rc: Dictionary = HS.lend(cp) if k == "lend" else HS.give(cp)
+		check(not bool(rc.ok) and bool(rc.get("copy", false)), "r2 %s: Hazel found it out at the desk" % k)
+		check(bool(cp.get("repro_known", false)) and bool(cp.hs_doc.copy), "...marked a known copy, the note on its card")
+		check(not GameState.get_item(str(cp.uid)).is_empty(), "...still in your stock")
+		eq(int(HS.data().gift_pts), 0, "...no points")
+		eq(GameState.reputation, r0, "...no reputation")
+		check(HS.on_loan().is_empty() and HS.data().given.is_empty(), "...not in the case, not on the list")
+		eq(GameState.minute - m0, HS.DESK_MIN, "...the desk's half hour spent")
+		check(HS.block_reason(cp, k).begins_with("A known copy"), "...and refused at once next time")
+	# r2: recall: the piece home now, points kept, the loan's reputation forfeit
+	open_up()
+	var rv := give("parlor_violin", true, 120)
+	var lr := HS.lend(rv, false)
+	var p_before := int(HS.data().gift_pts)
+	var rep_r := GameState.reputation
+	var mr := GameState.minute
+	var got := HS.recall()
+	eq(str(got.get("uid", "")), str(rv.uid), "r2: recall brings the violin home")
+	check(not GameState.get_item(str(rv.uid)).is_empty() and HS.on_loan().is_empty(), "...in your stock, the case empty")
+	eq(int(HS.data().gift_pts), p_before, "...the Nest's name keeps its points")
+	eq(GameState.reputation, rep_r, "...no loan reputation")
+	eq(GameState.minute - mr, HS.DESK_MIN, "...half an hour at the desk")
+	check(got.has("hs_shown"), "...shown at the Society all the same")
+	GameState.day = int(lr.back)
+	eq(HS.night().size(), 0, "...nothing comes home on the old day")
+	eq(HS.recall(), {}, "nothing in the case: nothing to recall")
+	# r2: a town-history piece lent over Founders' Day: the picker warns
+	fresh(70, 10)
+	HS.open_now()
+	var tp := give("railway_lantern")
+	eq(HS.misses_town_day(tp), "Founders' Day", "r2: lent on day 70 a town piece would miss Founders' Day (day 77)")
+	var nt := give("bronze_heron")
+	eq(HS.misses_town_day(nt), "", "...a piece with no story for that crowd: no warning")
+	GameState.day = 78
+	eq(HS.misses_town_day(tp), "", "...after Founders' Day: none")
+	eq(HS.day_text(66), "%s (day 66)" % Palette.weekday(66), "r2: a loan's day names the day number")
 	var plain := give("cloche_hat")
 	if HS.local_kind(plain) == "":
 		eq(HS.block_reason(plain, "lend"), "The case shows pieces with a where-from: research it first.", "no where-from: research it first")
@@ -389,7 +506,10 @@ func archive() -> void:
 	eq(HS.file_due(), "where", "without knowing Agnes: Rosalind's folder next")
 	check(not HS.file_gate("wages"), "the wage book waits for the story")
 	GameState.flags["beat_rw9_sketchbook_dot"] = true
-	eq(HS.file_due(), "wages", "Dot's told you about the sketchbook: the wage book")
+	eq(HS.file_due(), "where", "r2 regression: Dot's sketchbook beat alone does NOT open the wage book (the truce's reveal comes first)")
+	check(not HS.file_gate("wages"), "...the wage book still waits")
+	GameState.flags["beat_w9_vivian_truce"] = true
+	eq(HS.file_due(), "wages", "after the truce (day 58): the wage book")
 	HS.read_file("wages", false)
 	check(GameState.flags.has("hs_agnes"), "...flag hs_agnes")
 	eq(HS.file_due(), "where", "...then Rosalind's folder")
@@ -402,6 +522,20 @@ func archive() -> void:
 	# story days: Hazel's at the desk
 	GameState.day = 77
 	eq(HS.archive_reason(), "Hazel's on the front desk today: the boxes another day.", "Founders' Day: no archive")
+	# r2 regression: a full Society run before the truce never reads the wage book nor names Agnes
+	open_up()
+	GameState.flags["beat_rw9_sketchbook_dot"] = true
+	for k in 6:
+		var f2 := HS.file_due()
+		if f2 != "":
+			HS.read_file(f2, false)
+	MS.data()["tier"] = 2
+	for k in 6:
+		var f3 := HS.file_due()
+		if f3 != "":
+			HS.read_file(f3, false)
+	check(not HS.file_read("wages") and not GameState.flags.has("hs_agnes"), "r2: before the truce no wage book, no hs_agnes")
+	check(not HS.plaque_words().contains("Agnes"), "...the plaque doesn't name her")
 	# leads: info only
 	open_up()
 	LK.move("larkspur_cake_stand", "elsewhere", "june", "test")
@@ -418,6 +552,31 @@ func archive() -> void:
 		was["larkspur_cake_stand"].erase("heard")
 		eq(JSON.stringify(after), JSON.stringify(was), "...nothing else in the registry moves")
 		eq(HS.leads_waiting().size(), 0, "...and nothing more waiting")
+	# r2: a live chain: one lead a sitting, the soonest to move first; the piece moves on and the next
+	# sitting has its new lead
+	open_up()
+	LK.move("larkspur_cake_stand", "elsewhere", "june", "test")
+	LK.move("larkspur_vase", "elsewhere", "buyer", "test")
+	var waiting := HS.leads_waiting()
+	check(waiting.size() == 2, "r2: two pieces out there with next stops (%s)" % str(waiting))
+	if waiting.size() == 2:
+		var soon := "larkspur_cake_stand" if int(LK.entry("larkspur_cake_stand").next_at) <= int(LK.entry("larkspur_vase").next_at) else "larkspur_vase"
+		var other := "larkspur_vase" if soon == "larkspur_cake_stand" else "larkspur_cake_stand"
+		eq(HS.leads(), [soon], "...one lead a sitting: the soonest to move (%s)" % soon)
+		eq(HS.leads_waiting(), [other], "...the other waits for the next sitting")
+		check(not bool(LK.entry(other).get("heard", false)), "...not heard yet")
+		var hop_at := int(LK.entry(soon).next_at)
+		var was_next := str(LK.entry(soon).next)
+		GameState.day = hop_at
+		LK.chains().tick()
+		eq(LK.holder(soon), was_next, "...the chain moves it on (day %d: to %s)" % [hop_at, was_next])
+		var nn2 := str(LK.entry(soon).get("next", ""))
+		check(not bool(LK.entry(soon).get("heard", false)), "...its new stop unheard")
+		var w2 := HS.leads_waiting()
+		check(w2.has(other) and (nn2 == "" or w2.has(soon)), "...both waiting again (%s)" % str(w2))
+		var l2 := HS.leads()
+		eq(l2.size(), 1, "...the next sitting: one lead (%s)" % str(l2))
+		check(LK.state(soon) == "elsewhere" and LK.state(other) == "elsewhere", "...information only: nothing comes home")
 	HS.read_file("works", false)
 	HS.read_file("where", false)
 	check(not GameState.flags.has("hs_agnes"), "no wage book, no hs_agnes")
@@ -437,11 +596,12 @@ func support() -> void:
 	eq(HS.sponsor_reason("plaque"), "Done. Thank you.", "...once")
 	check(not HS.sponsor("plaque", false), "...not twice")
 	GameState.money = 1000
-	eq(HS.sponsor_reason("negatives"), "It's %s." % Palette.money_str(HS.NEG_COST), "the negatives: not without the money")
-	check(not HS.sponsor("negatives", false), "...refused")
+	eq(HS.sponsor_reason("neg"), "It's %s." % Palette.money_str(HS.NEG_COST), "the negatives: not without the money")
+	check(not HS.sponsor("neg", false), "...refused")
+	eq(HS.sponsor_reason("negatives"), "No such thing.", "r2: an unknown kind is refused, not silently the negatives")
 	eq(GameState.money, 1000, "...nothing spent")
 	GameState.money = 20000
-	check(HS.sponsor("negatives", false), "the negatives: paid")
+	check(HS.sponsor("neg", false), "the negatives: paid")
 	eq(HS.points(), HS.PLAQUE_PTS + HS.NEG_PTS, "...+%d" % HS.NEG_PTS)
 	eq(int(GameState.stats.hs_sponsored), HS.PLAQUE_COST + HS.NEG_COST, "stats.hs_sponsored")
 	check(not HS.file_gate("room"), "the painting room: not yet")
@@ -458,6 +618,22 @@ func support() -> void:
 	check(not HS.plaque_words().contains("Agnes"), "the plaque's words keep Agnes out until the wage book")
 	GameState.flags["hs_agnes"] = GameState.day
 	check(HS.plaque_words().contains("Agnes Thorne"), "...and name her after")
+	check(not HS.plaque_words().contains("painted the Larkspur"), "r2: ...as the painting room's head; the set's credit stays the case card's")
+	# r2: a year's membership: repeatable, a year at a time; sittings half an hour shorter
+	GameState.money = 1000
+	var d1 := GameState.day
+	check(not HS.member(), "not a member")
+	check(HS.sponsor("member", false), "membership: paid")
+	eq(GameState.money, 1000 - HS.MEMBER_COST, "...$%d" % HS.MEMBER_COST)
+	check(HS.member(), "...a member")
+	eq(HS.research_minutes(), (HS.RESEARCH_SAT if HS.dez_in() else HS.RESEARCH_MIN) - HS.MEMBER_SAVE, "...research half an hour shorter")
+	eq(HS.file_minutes(), HS.FILE_MIN - HS.MEMBER_SAVE, "...the archive too")
+	check(not HS.sponsor("member", false), "...not twice in a year")
+	GameState.day = HS.year_of(d1) * 84 + 1
+	check(not HS.member(), "the next season-year: lapsed")
+	eq(HS.sponsor_reason("member"), "", "...renewable")
+	check(HS.sponsor("member", false), "...renewed")
+	eq(int(HS.data().member_n), 2, "...twice in all")
 
 func standing() -> void:
 	open_up()
@@ -465,7 +641,7 @@ func standing() -> void:
 	for i in 8:
 		HS.give(give("crestline_oil_sign"), false)
 	HS.sponsor("plaque", false)
-	HS.sponsor("negatives", false)
+	HS.sponsor("neg", false)
 	eq(HS.points(), HS.SOCIETY_MAX, "everything: %d" % HS.SOCIETY_MAX)
 	eq(int(MS.data().extra.society), HS.SOCIETY_MAX, "...the Mall Standing row")
 	eq(MS.exhibit_points(), 0, "...no exhibition points")
@@ -544,6 +720,7 @@ func save_load() -> void:
 			docd += 1
 			check(ItemDB.market_value(it) > 0, "a documented piece is worth something after load")
 	eq(docd, 1, "...the researched lantern still documented")
+	check(HS.member() == false, "...not a member (never joined)")
 	GameState.day = int(HS.on_loan().back)
 	HS.night()
 	check(not GameState.get_item(str(v.uid)).is_empty(), "...the loan comes home after a load")
@@ -606,5 +783,79 @@ func scenes() -> void:
 	GameState.flags["beat_w9_vivian_truce"] = true
 	for l in ["dez", "file_works", "file_room"]:
 		await play(l)
+	MS.data()["tier"] = 3
+	HS.prep_file("nest")
+	eq(int(GameState.flags.get("hs_landmark", 0)), 1, "r2: file_nest knows the Nest is on the county's register")
+	await play("file_nest")
+	MS.data()["tier"] = 2
+	HS.prep_file("nest")
+	eq(int(GameState.flags.get("hs_landmark", 0)), 0, "...and that it isn't, at Destination")
 	eq(snapshot(), s0, "no warmth or rel moved by any scene")
 	eq(GameState.money, m0, "...nor money")
+
+# =============================================================================================
+## r2: the main mystery comes first; the facts agree with the cast and the main story.
+func continuity() -> void:
+	var src := FileAccess.get_file_as_string("res://data/story/rw19_society.vn")
+	eq(HS.AGNES_GATE, ["beat_w9_vivian_truce"], "the wage book's gate is the truce alone")
+	var w := src.find("label file_works")
+	var works := src.substr(w, src.find("label file_wages") - w)
+	var pre := works.substr(0, works.find("label works_agnes"))
+	check(not pre.contains("Ashby"), "file_works before the truce never credits Ashby alone (Vivian's reveal)")
+	check(works.contains("if flag:beat_w9_vivian_truce -> works_agnes") and not works.contains("sketchbook_dot"), "...its Agnes branch is the truce's")
+	var wh := src.substr(src.find("label file_where"), src.find("label file_nest") - src.find("label file_where"))
+	check(wh.contains("where it was gathered") and wh.contains("Nest's front door") and wh.contains("Vivian"), "file_where: why the set's case is the Nest's, and Vivian's twenty-year ask")
+	check(src.contains("Getting the card right"), "file_wages: the Society letters the case card")
+	check(src.contains("isn't on a single document"), "file_wages answers Vivian's truce line")
+	check(not src.contains("Vivian Thorne should see this"), "...no longer a first-time 'should see this' after she's told you")
+	# ages, years and arithmetic
+	var hz: Dictionary = Palette.cast.get("hazel", {})
+	eq(int(hz.get("age", 0)), 78, "Hazel is 78")
+	check(str(hz.get("role", "")).contains("forty-four years") and str(hz.get("role", "")).contains("1966-2010"), "...forty-four years at the Gazette, 1966-2010")
+	check(src.contains("Forty-four years at the Gazette"), "...and Dot says so")
+	eq(2026 - 78, 1948, "Hazel born 1948: 18 in 1966, 26 in 1974 (she wrote the paragraph)")
+	var dot: Dictionary = Palette.cast.get("dot", {})
+	eq(int(dot.get("age", 0)), 71, "Dot is 71 (sixteen in 1971)")
+	check(src.contains("She was nineteen, and furious"), "Dot came in '74 at nineteen (born 1955)")
+	check(not src.contains("barely twenty"), "...not 'barely twenty'")
+	check(src.contains("Number Two. The last class left in 1961"), "the schoolhouse's last class 1961")
+	check(src.contains("nine years ago") and src.contains("Gazette gave us nine years ago"), "the boxes: from the Gazette nine years ago, in the intro and file_works alike")
+	check(src.contains("May 1952") and src.contains("Main Street, 1952"), "the Nest opened in 1952 (intro and file_nest agree)")
+	check(src.contains("box 14"), "the wage book's box number")
+	var ending := FileAccess.get_file_as_string("res://data/story/ending.vn")
+	check(ending.contains("if flag:hs_agnes -> complete_box") and ending.contains("box 14"), "the ending's card credits the Society's wage book")
+	# Vivian's people line: after the truce and a friend
+	var pj = JSON.parse_string(FileAccess.get_file_as_string("res://data/people.json"))
+	var found := false
+	for k in ["vivian"]:
+		var txt := JSON.stringify(pj)
+		var i := txt.find("vivian_wagebook")
+		found = i >= 0
+	check(found, "vivian_wagebook is in people.json")
+	var line := _people_line(pj, "vivian_wagebook")
+	eq(int(line.get("tier", 0)), 2, "...at Friend (no 'darling' from a rival)")
+	eq(str(line.get("flag", "")), "hs_agnes", "...after the wage book (itself after the truce)")
+	check(str(line.get("said", "")).contains("photostat"), "...the photostat Hazel made (three of everything)")
+
+func _people_line(node: Variant, id: String) -> Dictionary:
+	if typeof(node) == TYPE_DICTIONARY:
+		if str(node.get("id", "")) == id:
+			return node
+		for k in node:
+			var r := _people_line(node[k], id)
+			if not r.is_empty():
+				return r
+	elif typeof(node) == TYPE_ARRAY:
+		for v in node:
+			var r := _people_line(v, id)
+			if not r.is_empty():
+				return r
+	return {}
+
+## r2: the levers the economy test leans on, checked directly.
+func economy_bits() -> void:
+	fresh(60, 10)
+	eq(HS.case_factor(), 1.0, "no Society: no draw")
+	eq(HS.NEG_COST, 3000, "the negatives $3,000 (within an average season's reach)")
+	check(HS.DOC_LIFT <= 0.3 and HS.DOC_CAP <= 400, "the papers' lift stays modest (%d%%, $%d)" % [int(HS.DOC_LIFT * 100), HS.DOC_CAP])
+	check(HS.CASE_DRAW <= 1.1, "the case's draw stays modest (x%.2f)" % HS.CASE_DRAW)

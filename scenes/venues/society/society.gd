@@ -26,6 +26,12 @@ var _panel: PaperPanel
 var _clock_l: Label
 var _foot_l: RichTextLabel
 var _cards: Dictionary = {}
+## r2: the Society's case, drawn in the room's open floor between Hazel and the card (the painted one by the
+## window sits behind the card at both widths): what you've lent is in it
+var _case_view: Control
+const CASE_SIZE := Vector2(204, 178)
+## r2: what just happened at the table, in a line at the card's foot (instead of a toast over the next card)
+var _last := ""
 ## shots / tests: {"skip_arrival": true} skips the greeting
 var opts: Dictionary = {}
 
@@ -50,10 +56,18 @@ func _ready() -> void:
 	_hazel.offset_top = -630
 	_hazel.offset_bottom = 0
 	add_child(_hazel)
+	_case_view = Control.new()
+	_case_view.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_case_view.size = CASE_SIZE
+	_case_view.draw.connect(_draw_case)
+	add_child(_case_view)
+	resized.connect(_place_case)
 	_build_panel()
 	_top = TopBar.new()
 	_top.title = "Historical Society"
 	_top.show_back = true
+	# r2: the bar's clock says this place's hours, not the mall's
+	_top.close_note = "Closes 3 PM"
 	_top.back_pressed.connect(_on_back)
 	add_child(_top)
 	var p: Dictionary = Router.params if Router.current_key == "venue_society" else {}
@@ -137,7 +151,7 @@ func _card_info(k: String) -> Dictionary:
 			var l := HS.on_loan()
 			var line2 := ""
 			if not l.is_empty():
-				line2 = "In the case: the %s, home %s. Or give a piece for good." % [HS._name(l.inst), Palette.weekday(int(l.back))]
+				line2 = "In the case: the %s, home %s. Ask for it back, or give a piece for good." % [HS._name(l.inst), HS.day_text(int(l.back))]
 			else:
 				line2 = "Lend a piece for two weeks, or give one for good: the Nest's name, not money."
 			var any := false
@@ -145,13 +159,13 @@ func _card_info(k: String) -> Dictionary:
 				if HS.block_reason(it, "give") == "":
 					any = true
 					break
-			if not any:
+			if not any and l.is_empty():
 				line2 = "Nothing ready for the case yet: town history, or a piece you've had looked up."
-			return {"title": "Lend or give to the case", "cost": _dur(HS.DESK_MIN), "line": line2, "ok": any and left >= HS.DESK_MIN, "icon": "gift"}
+			return {"title": "Lend or give to the case", "cost": _dur(HS.DESK_MIN), "line": line2, "ok": (any or not l.is_empty()) and left >= HS.DESK_MIN, "icon": "gift"}
 		"archive":
 			var fd := HS.file_due()
 			var why := HS.archive_reason()
-			var m2 := HS.FILE_MIN if fd != "" else HS.LEADS_MIN
+			var m2 := HS.file_minutes() if fd != "" else HS.LEADS_MIN
 			var line3 := ""
 			if why != "":
 				line3 = why
@@ -159,7 +173,7 @@ func _card_info(k: String) -> Dictionary:
 				line3 = "The boxes: \"%s\". Then Rosalind's Larkspur file, brought up to date." % str(HS.FILE_TITLES[fd])
 			else:
 				var n2 := HS.leads_waiting().size()
-				line3 = "Rosalind's Larkspur file: %d %s on where the pieces go next." % [n2, "lead" if n2 == 1 else "leads"]
+				line3 = "Rosalind's Larkspur file: a lead on where the next piece goes (%d waiting)." % n2
 			if why == "" and left < m2:
 				line3 = "Not enough time before three: that's %s." % _dur(m2)
 			return {"title": "Read in the archive", "cost": _dur(m2), "line": line3, "ok": why == "" and left >= m2, "icon": "note"}
@@ -169,9 +183,10 @@ func _card_info(k: String) -> Dictionary:
 				if HS.sponsored(kind):
 					bits.append(("the plaque: paid" if kind == "plaque" else "the negatives: paid"))
 				else:
-					bits.append(("the plaque at the works %s" if kind == "plaque" else "saving the glass negatives %s") % Palette.money_str(HS.sponsor_cost(kind)))
-			var ok4 := not (HS.sponsored("plaque") and HS.sponsored("neg")) and HS.file_read("works") and left >= HS.DESK_MIN
-			var line4 := "  ·  ".join(bits) + ". The Nest's name, no money back."
+					bits.append(("the plaque %s" if kind == "plaque" else "the glass negatives %s") % Palette.money_str(HS.sponsor_cost(kind)))
+			bits.append("a member this year" if HS.member() else "a year's membership %s" % Palette.money_str(HS.MEMBER_COST))
+			var ok4 := HS.file_read("works") and left >= HS.DESK_MIN and not (HS.sponsored("plaque") and HS.sponsored("neg") and HS.member())
+			var line4 := "  ·  ".join(bits) + ". No money back."
 			if not HS.file_read("works"):
 				line4 = "Read the works' file in the archive first: then you'll know what it's for."
 			return {"title": "Support the Society", "cost": _dur(HS.DESK_MIN), "line": line4, "ok": ok4, "icon": "coin"}
@@ -240,12 +255,67 @@ static func _dur(m: int) -> String:
 		return "%d h" % (m / 60)
 	return "%d h %02d" % [m / 60, m % 60]
 
+## The case sits centred in the floor between Hazel (to x 444) and the card (604 + 24 from the right).
+func _place_case() -> void:
+	if _case_view == null:
+		return
+	var gap := size.x - 628.0 - 444.0
+	_case_view.position = Vector2(444.0 + maxf(0.0, (gap - CASE_SIZE.x) * 0.5), size.y - CASE_SIZE.y - 14.0)
+
+func _draw_case() -> void:
+	var c := _case_view
+	var ink := Palette.INK
+	var wood := Color("#6a4229")
+	# the glass box on a plinth, on four legs
+	var box := Rect2(6, 26, CASE_SIZE.x - 12, 96)
+	c.draw_rect(Rect2(box.position + Vector2(6, 8), box.size + Vector2(0, 48)), Color(0, 0, 0, 0.18))
+	for lx in [box.position.x + 10.0, box.end.x - 18.0]:
+		c.draw_rect(Rect2(lx, box.end.y + 16, 8, CASE_SIZE.y - box.end.y - 18), wood)
+		c.draw_rect(Rect2(lx, box.end.y + 16, 8, CASE_SIZE.y - box.end.y - 18), ink, false, 1.5)
+	c.draw_rect(Rect2(box.position.x + 14, CASE_SIZE.y - 26, box.size.x - 28, 5), wood.darkened(0.2))
+	c.draw_rect(Rect2(box.position.x - 4, box.end.y, box.size.x + 8, 18), wood)
+	c.draw_rect(Rect2(box.position.x - 4, box.end.y, box.size.x + 8, 18), ink, false, 2.0)
+	c.draw_rect(box, Color("#3f2a3a"))
+	c.draw_rect(Rect2(box.position + Vector2(4, box.size.y - 18), Vector2(box.size.x - 8, 14)), Color("#5a3a4e"))
+	var l := HS.on_loan()
+	if not l.is_empty():
+		var id := str((l.inst as Dictionary).get("id", ""))
+		var tex: Texture2D = ItemDB.thumb(id, 128) if ItemDB.has_method("thumb") else ItemDB.art(id)
+		if tex:
+			c.draw_texture_rect(tex, Rect2(box.get_center() - Vector2(44, 48), Vector2(88, 88)), false)
+		# the little tent card
+		var cr := Rect2(box.end.x - 64, box.end.y - 30, 54, 22)
+		c.draw_rect(cr, Color("#fbf5e8"))
+		c.draw_rect(cr, Color(ink, 0.5), false, 1.0)
+		c.draw_string(Palette.font_hand, cr.position + Vector2(4, 16), "the Nest", HORIZONTAL_ALIGNMENT_LEFT, cr.size.x - 6, 13, ink)
+	else:
+		c.draw_string(Palette.font_hand, Vector2(box.position.x, box.get_center().y + 6), "empty", HORIZONTAL_ALIGNMENT_CENTER, box.size.x, 20, Color("#f4ead7", 0.6))
+	# glass: a pale wash and two highlights, a brass frame
+	c.draw_rect(box, Color("#eaf4f2", 0.16))
+	c.draw_line(box.position + Vector2(18, 8), box.position + Vector2(52, box.size.y - 8), Color(1, 1, 1, 0.35), 4.0)
+	c.draw_line(box.position + Vector2(64, 8), box.position + Vector2(80, 44), Color(1, 1, 1, 0.25), 2.5)
+	c.draw_rect(box, Color("#c9a24a"), false, 3.0)
+	c.draw_rect(box, ink, false, 1.2)
+	# a label under it
+	var t := "In the case: the %s" % HS._name(l.inst) if not l.is_empty() else "The Society's case"
+	var fs := 18
+	while fs > 13 and Palette.font_hand.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x > CASE_SIZE.x:
+		fs -= 1
+	var lw := Palette.font_hand.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x + 16
+	Palette.draw_round_rect(c, Rect2((CASE_SIZE.x - lw) * 0.5, 0, lw, 22), 8, Color("#fbf5e8", 0.92), Color(ink, 0.4), 1.0)
+	c.draw_string(Palette.font_hand, Vector2(0, 17), t, HORIZONTAL_ALIGNMENT_CENTER, CASE_SIZE.x, fs, Color("#34527a"))
+
 func _refresh() -> void:
+	_place_case()
+	if _case_view:
+		_case_view.queue_redraw()
 	var left := HS.left_today()
 	_clock_l.text = ("Closes at 3  ·  %s left" % _dur(left)) if left > 0 else "Closing up"
 	for k in _cards:
 		(_cards[k] as Control).queue_redraw()
 	var bits: Array = []
+	if _last != "":
+		bits.append(_last)
 	var rl := HS.record_line()
 	if rl != "":
 		bits.append(rl)
@@ -361,20 +431,46 @@ func _research() -> void:
 		lines.append(["hazel", "Desmond, the %s. Small ads and the donor files; I'll take the directories." % nm, "thinking"])
 	else:
 		lines.append(["hazel", "The %s. Leave it with me and pass me that box. No, the other one." % nm, "thinking"])
-	lines.append(["", "%s pass over the long table: index cards, a street directory, the Gazette's bound back numbers, the slow scratch of Hazel's pencil." % ("An hour and a half" if HS.research_minutes() == 90 else "Two hours"), ""])
+	lines.append(["", "%s pass over the long table: index cards, a street directory, the Gazette's bound back numbers, the slow scratch of Hazel's pencil." % {60: "An hour", 90: "An hour and a half"}.get(HS.research_minutes(), "Two hours"), ""])
 	if bool(res.copy):
-		lines.append(["hazel", str(res.note), "worried"])
+		lines.append(["", str(res.note), ""])
 		lines.append(["hazel", "I'm sorry. Better you hear it from me than from a customer with a magnifying glass.", "neutral"])
 	else:
-		lines.append(["hazel", str(res.note), "smile"])
-		lines.append(["hazel", "With its papers, it's worth about %s. Write that on the tag, and write where it's from underneath." % Palette.money_str(int(res.after)), "smile"])
+		# (the archive's note is the card's text: read as narration, not in Hazel's mouth)
+		lines.append(["", str(res.note), ""])
+		if int(res.get("retag", 0)) > 0:
+			lines.append(["hazel", "With its papers, it's worth about %s. I've written you a new tag: %s, and where it's from underneath." % [Palette.money_str(int(res.after)), Palette.money_str(int(res.retag))], "smile"])
+		else:
+			lines.append(["hazel", "With its papers, it's worth about %s. Write that on the tag, and write where it's from underneath." % Palette.money_str(int(res.after)), "smile"])
 	await _say(lines)
+	# r2: the result stays on the card's foot (a toast here sat over the next thing you opened)
 	if bool(res.copy):
-		Toast.show_toast("The %s is a later copy. Marked as a known copy." % nm, "bad", "search", 4.5)
+		_last = "Just now: the %s is a later copy (marked a known copy)." % nm
 	else:
-		Toast.show_toast("Documented: the %s is worth about %s now (+%s)." % [nm, Palette.money_str(int(res.after)), Palette.money_str(int(res.after) - int(res.before))], "good", "search", 4.5)
+		_last = "Just now: the %s documented, worth about %s (+%s)%s." % [nm, Palette.money_str(int(res.after)), Palette.money_str(int(res.after) - int(res.before)),
+			(", re-tagged %s" % Palette.money_str(int(res.retag))) if int(res.get("retag", 0)) > 0 else ""]
 
 func _case() -> void:
+	# r2: with a piece in the case, you can ask for it back (or give another piece for good)
+	var ln := HS.on_loan()
+	if not ln.is_empty():
+		var lnm := HS._name(ln.inst)
+		_hazel.visible = false
+		VN.begin()
+		VN.show_char("hazel", "neutral", "center")
+		var i: int = await VN.ask("The %s is in the case till %s. Home early, the Nest keeps its points; the loan's reputation stays here." % [lnm, HS.day_text(int(ln.back))],
+			["Ask for it back (30 min)", "Give a piece for good", "Not now"], "hazel")
+		await VN.finish()
+		_hazel.visible = true
+		if i == 0:
+			var back := HS.recall()
+			if not back.is_empty():
+				await _say([["hazel", "Founders' Day, or a buyer with a gleam in their eye? Don't tell me. I'll fetch the key.", "smile"],
+					["hazel", "There. It's been somewhere. The card stays in my drawer for next time.", "smile"]])
+				_last = "Just now: the %s is back from the case." % lnm
+			return
+		if i != 1:
+			return
 	var r: Dictionary = await SocietyPick.pick("case")
 	if r.is_empty():
 		return
@@ -382,26 +478,31 @@ func _case() -> void:
 	if it.is_empty():
 		return
 	var nm := HS._name(it)
+	var res: Dictionary = HS.give(it) if bool(r.get("give", false)) else HS.lend(it)
+	if bool(res.get("copy", false)):
+		# r2: Hazel checks every piece at the desk: a copy is found out and goes home with you
+		await _say([["hazel", "The %s. Let me just..." % nm, "thinking"],
+			["", str(res.note), ""],
+			["hazel", "I can't put it in the case. Not with a card that says what it isn't. I'm sorry.", "neutral"]])
+		_last = "Just now: Hazel found the %s out at the desk: a later copy." % nm
+		return
+	if not bool(res.ok):
+		Toast.show_toast(str(res.why), "info", "info", 3.0)
+		return
 	if bool(r.get("give", false)):
-		var g := HS.give(it)
-		if not bool(g.ok):
-			Toast.show_toast(str(g.why), "info", "info", 3.0)
-			return
 		await _say([["hazel", "The %s. For good?" % nm, "surprised"],
 			["hazel", "Then it goes in the accession register, in ink, with your name in the donor column. Nobody in this town will ever lose track of it again.", "smile"]])
-		Toast.show_toast("Given to the Historical Society: the %s. Reputation +%d%s" % [nm, HS.REP_GIFT, ("  ·  The Nest's name +%d" % int(g.pts)) if int(g.pts) > 0 else ""], "good", "sparkle", 4.5)
+		_last = "Just now: the %s given to the Society.%s%s" % [nm, ("  The Nest's name +%d." % int(res.pts)) if int(res.pts) > 0 else "",
+			("  Reputation +%d." % int(res.rep)) if int(res.get("rep", 0)) > 0 else ""]
 	else:
-		var l := HS.lend(it)
-		if not bool(l.ok):
-			Toast.show_toast(str(l.why), "info", "info", 3.0)
-			return
 		await _say([["hazel", "The %s, in the case by the window, with a card: lent by the Magpie's Nest." % nm, "smile"],
-			["hazel", "The town walks up the hill for less. You'll have it back %s, and it'll have been somewhere." % Palette.weekday(int(l.back)), "smile"]])
-		Toast.show_toast("Lent to the Society's case until %s: the %s.%s" % [Palette.weekday(int(l.back)), nm, ("  The Nest's name +%d" % int(l.pts)) if int(l.pts) > 0 else ""], "good", "sparkle", 4.5)
+			["hazel", "The town walks up the hill for less, and then down it to see what else you've got. You'll have it back %s." % HS.day_text(int(res.back)), "smile"]])
+		_last = "Just now: the %s lent to the case.%s" % [nm, ("  The Nest's name +%d." % int(res.pts)) if int(res.pts) > 0 else ""]
 
 func _archive() -> void:
 	var fd := HS.file_due()
 	if fd != "":
+		HS.prep_file(fd)
 		await _play("file_" + fd)
 		HS.read_file(fd)
 	else:
@@ -412,9 +513,9 @@ func _archive() -> void:
 		var names: Array = []
 		for id in got:
 			names.append(str(LK.SHORT.get(str(id), "piece")).to_lower())
-		Toast.show_toast("Rosalind's Larkspur file: where the %s %s next is in your notebook." % [_and(names), "goes" if names.size() == 1 else "go"], "story", "note", 6.0)
+		_last = "Just now: %sRosalind's Larkspur file says where the %s %s next (in your notebook)." % [("\"%s\", then " % str(HS.FILE_TITLES[fd])) if fd != "" else "", _and(names), "goes" if names.size() == 1 else "go"]
 	elif fd != "":
-		Toast.show_toast("Read in the archive: %s." % str(HS.FILE_TITLES[fd]), "good", "note", 3.5)
+		_last = "Just now: read \"%s\" in the archive." % str(HS.FILE_TITLES[fd])
 
 static func _and(a: Array) -> String:
 	if a.size() <= 1:
@@ -424,12 +525,18 @@ static func _and(a: Array) -> String:
 func _support() -> void:
 	var opts_l: Array = []
 	var kinds: Array = []
-	for kind in ["plaque", "neg"]:
+	for kind in ["plaque", "neg", "member"]:
 		if HS.sponsored(kind):
 			continue
 		var why := HS.sponsor_reason(kind)
-		var t := ("A plaque at the works by the falls · %s · the Nest's name +%d" % [Palette.money_str(HS.PLAQUE_COST), HS.PLAQUE_PTS]) if kind == "plaque" else \
-			("Save the Gazette's glass negatives · %s · the Nest's name +%d" % [Palette.money_str(HS.NEG_COST), HS.NEG_PTS])
+		var t := ""
+		match kind:
+			"plaque":
+				t = "A plaque at the works by the falls · %s · the Nest's name +%d" % [Palette.money_str(HS.PLAQUE_COST), HS.PLAQUE_PTS]
+			"neg":
+				t = "Save the Gazette's glass negatives · %s · the Nest's name +%d" % [Palette.money_str(HS.NEG_COST), HS.NEG_PTS]
+			_:
+				t = "Join for the year · %s · sittings half an hour shorter" % Palette.money_str(HS.MEMBER_COST)
 		if why != "":
 			t += " (%s)" % why.trim_suffix(".")
 		opts_l.append(t)
@@ -438,7 +545,9 @@ func _support() -> void:
 	_hazel.visible = false
 	VN.begin()
 	VN.show_char("hazel", "thinking", "center")
-	var i: int = await VN.ask("The Society runs on jumble sales and stubbornness. Two things it can't do on its own:", opts_l, "hazel")
+	# r2: the purchase fund (Vivian's "the Historical Society would have paid you very nicely" for Agnes's
+	# sketchbook, rw9_vivian.vn) buys the town's own papers and nothing else
+	var i: int = await VN.ask("We've a purchase fund for the town's own papers, and we may spend it on nothing else. Everything else runs on jumble sales and stubbornness.", opts_l, "hazel")
 	await VN.finish()
 	_hazel.visible = true
 	if i < 0 or i >= kinds.size():
@@ -447,19 +556,30 @@ func _support() -> void:
 	if HS.sponsor_reason(kind) != "":
 		Toast.show_toast(HS.sponsor_reason(kind), "info", "coin", 3.0)
 		return
-	var ok: bool = await ConfirmDialog.ask("Support the Society?", ("A bronze plaque on the old wall by the falls where the works stood. [b]%s[/b], no money back: the Nest's name +%d and reputation +%d." % [Palette.money_str(HS.PLAQUE_COST), HS.PLAQUE_PTS, HS.REP_SPONSOR]) if kind == "plaque" else
-		("A conservator for the Gazette's 1920s glass-plate negatives, before the mould takes them. [b]%s[/b], no money back: the Nest's name +%d and reputation +%d, and what's on them in a week or so." % [Palette.money_str(HS.NEG_COST), HS.NEG_PTS, HS.REP_SPONSOR]), "Pay it", "Not today", "plum")
+	var body := ""
+	match kind:
+		"plaque":
+			body = "A bronze plaque on the old wall by the falls where the works stood. [b]%s[/b], no money back: the Nest's name +%d and reputation +%d." % [Palette.money_str(HS.PLAQUE_COST), HS.PLAQUE_PTS, HS.REP_SPONSOR]
+		"neg":
+			body = "A conservator for the Gazette's 1920s glass-plate negatives, before the mould takes them. [b]%s[/b], no money back: the Nest's name +%d and reputation +%d, and what's on them in a week or so." % [Palette.money_str(HS.NEG_COST), HS.NEG_PTS, HS.REP_SPONSOR]
+		_:
+			body = "A year's membership, [b]%s[/b], to day %d: your research and archive sittings are half an hour shorter (members take the index cards home overnight). Renew it each year." % [Palette.money_str(HS.MEMBER_COST), HS.year_of() * 84]
+	var ok: bool = await ConfirmDialog.ask("Support the Society?", body, "Pay it", "Not today", "plum")
 	if not ok or not HS.sponsor(kind):
 		return
-	if kind == "plaque":
-		await _say([["hazel", "Bronze. The foundry in the county seat does them. Three weeks, they say, which means four.", "smile"],
-			["hazel", "It'll read: \"%s\"" % HS.plaque_words(), "thinking"],
-			["hazel", "And on the back, where nobody looks, who paid for it. I'll know. That's enough for most people.", "smile"]])
-		Toast.show_toast("The plaque at the works is ordered: up in about three weeks. The Nest's name +%d" % HS.PLAQUE_PTS, "good", "sparkle", 4.5)
-	else:
-		await _say([["hazel", "Three hundred glass plates, nineteen-twenties, the Gazette's own. Half of them are growing a fur coat.", "worried"],
-			["hazel", "There's a woman in the city who cleans them one at a time with a brush finer than an eyelash. A week, she says. I'll ring you. Well. I'll leave it in the boxes for you.", "smile"]])
-		Toast.show_toast("The glass negatives go to the conservator: a week or so. The Nest's name +%d" % HS.NEG_PTS, "good", "sparkle", 4.5)
+	match kind:
+		"plaque":
+			await _say([["hazel", "Bronze. The foundry in the county seat does them. Three weeks, they say, which means four.", "smile"],
+				["hazel", "It'll read: \"%s\"" % HS.plaque_words(), "thinking"],
+				["hazel", "And on the back, where nobody looks, who paid for it. I'll know. That's enough for most people.", "smile"]])
+			_last = "Just now: the plaque at the works is ordered, up in about three weeks. The Nest's name +%d." % HS.PLAQUE_PTS
+		"neg":
+			await _say([["hazel", "Three hundred glass plates, nineteen-twenties, the Gazette's own. Half of them are growing a fur coat.", "worried"],
+				["hazel", "There's a woman in the city who cleans them one at a time with a brush finer than an eyelash. A week, she says. I'll ring you. Well. I'll leave it in the boxes for you.", "smile"]])
+			_last = "Just now: the glass negatives go to the conservator, a week or so. The Nest's name +%d." % HS.NEG_PTS
+		_:
+			await _say([["hazel", "A member. You get a card, a vote at the meeting nobody comes to, and the index cards overnight. Don't spill anything on them.", "smile"]])
+			_last = "Just now: a member of the Society till day %d. Sittings half an hour shorter." % (HS.year_of() * 84)
 
 ## Three o'clock: Hazel locks up and you head home.
 func _three_check() -> void:

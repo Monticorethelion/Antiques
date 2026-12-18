@@ -7,6 +7,8 @@ extends "res://tools/shot_script_base.gd"
 ## - research: the picker, the sitting, the result; the item card's Society line
 ## - the case: the picker (lend / give), a loan; the archive: the wage book; support: Hazel's ask
 ## - closed: a Wednesday (Hazel at the door)
+## Round 2: the piece in the case drawn on the room; asking for it back; a copy caught at the desk; the
+## membership in Hazel's ask; the trip card's wait-till-ten chip; the top bar's "Closes 3 PM".
 
 const HS := preload("res://autoload/society.gd")
 const MS := preload("res://autoload/mall_standing.gd")
@@ -66,7 +68,7 @@ func _setup(open := true) -> void:
 	var h := _give("bronze_heron")
 	h["source"] = "estate"
 	h["provenance"] = "It stood on the hall table and everybody patted its head on the way out. (from the Bellweather cottage)"
-	var f := _give("dairy_enamel_sign", false)
+	var f := _give("steamer_trunk", false)
 	f.erase("repro_known")
 
 func _give(id: String, authentic := true) -> Dictionary:
@@ -223,6 +225,39 @@ func _venue() -> void:
 	await _pump(func(): return VN.active, 10.0)
 	await _drain()
 	await shot("rw19_%d_room_lent" % W)
+	# r2: asking for it back
+	room._do.call_deferred("case")
+	await _pump(func(): return _choice_open(), 20.0)
+	await wait(0.6)
+	await shot("rw19_%d_case_recall_ask" % W)
+	VN._choice._on_pick(0)
+	await _at_line("fetch the key")
+	await _drain()
+	check(HS.on_loan().is_empty(), "recalled: the case is empty")
+	await shot("rw19_%d_room_recalled" % W)
+	# r2: a copy caught at the desk
+	var cp := {}
+	for it in GameState.inventory:
+		if str(it.get("id", "")) == "steamer_trunk" and not bool(it.get("authentic", true)):
+			cp = it
+	if not cp.is_empty() and HS.left_today() >= HS.DESK_MIN:
+		room._do.call_deferred("case")
+		await _pump(func(): return _modal(SocietyPick) != null or _choice_open(), 10.0)
+		if _choice_open():
+			VN._choice._on_pick(1)
+			await _pump(func(): return _modal(SocietyPick) != null, 10.0)
+		await wait(0.6)
+		pk = _modal(SocietyPick)
+		if pk:
+			pk._set_give(true)
+			await wait(0.3)
+			# give it straight (the confirm is the picker's; the desk check is what this shows)
+			pk.close({"uid": str(cp.uid), "give": true})
+		await _at_line("copy")
+		await shot("rw19_%d_desk_copy" % W)
+		await _drain()
+		check(bool(cp.get("repro_known", false)), "the copy is a known copy now")
+		await shot("rw19_%d_room_after_copy" % W)
 
 func _archive_support() -> void:
 	await _setup(true)

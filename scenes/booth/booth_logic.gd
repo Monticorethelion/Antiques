@@ -781,6 +781,11 @@ static func valuation(cid: String, inst: Dictionary, appeal_score: int) -> Dicti
 	v *= 1.0 + clampf(affinity * 0.01, -0.08, 0.08)
 	if traits.has("knows_worth"):
 		v = minf(v, mv * 1.10)
+	# rw19 r2: a piece with its papers (the Historical Society's research) catches the eye: the note on the tag
+	var hd: Variant = inst.get("hs_doc", null)
+	if hd is Dictionary and not bool((hd as Dictionary).get("copy", false)):
+		interest += float(_hs().PAPERS_EYE)
+		notes.append("papers")
 	# grime & damage put people off a little beyond the value maths
 	interest *= 1.0 - 0.3 * float(inst.get("dirt", 0)) / 100.0
 	var budget := float(d.get("budget_max", 200))
@@ -1082,8 +1087,12 @@ static func expected_visitors(appeal_score: int, start: int, end: int, d: int = 
 ## rw10: the mall's standing brings more people through the doors (weekends more so): 1.0 when Sleepy.
 ## rw11 round 2: and the town's days bring more again (Founders' Day, the Window Walk: MS.event_factor).
 ## rw18: x a friend regular's word on their days (RG.word_factor: +3% each, +6% at most).
+## rw19 r2: x a piece of yours new to the Historical Society's case (HS.case_factor: +5% while it's in).
 static func mall_factor(d: int = -1) -> float:
-	return float(MS.visitor_factor(d)) * float(MS.event_factor(d)) * float(RG.word_factor(d))
+	return float(MS.visitor_factor(d)) * float(MS.event_factor(d)) * float(RG.word_factor(d)) * float(_hs().case_factor(d))
+
+static func _hs() -> GDScript:
+	return load("res://autoload/society.gd")
 
 ## rw11 round 2: a piece in the Founders' Day showcase (or the Window Walk's) is on show all that day:
 ## nobody can buy it off the shelf (founders_day.gd stamps `fd_show_day`).

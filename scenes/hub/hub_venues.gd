@@ -31,7 +31,7 @@ const VENUES := {
 	# the map only once Hazel has asked you up (HS.unlocked()); its pin and the little schoolhouse are drawn by
 	# map_pin.gd (`painted`), its tag sits above the pin (`tag_exact`), clear of the Estate Sale pin.
 	"society": {"name": "Historical Society", "kind": "Archive & reading room", "owner": "hazel", "travel": 20, "route": "venue_society",
-		"bg": "society_room", "pin": Vector2(175, 176), "tag": Vector2(-118, -128), "tag_exact": true, "painted": true, "color": Color("#a8503c"),
+		"bg": "society_room", "pin": Vector2(175, 158), "tag": Vector2(-118, -120), "tag_exact": true, "painted": true, "color": Color("#3f5f8f"),
 		"blurb": "Hazel Kowalczyk's archive in the old schoolhouse. Bring a piece with a where-from and she'll find the rest. Lend to the case, read the town's past. It all takes hours you'd spend at the booth."},
 }
 

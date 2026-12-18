@@ -1,12 +1,17 @@
 # Rework step 19: the Larkspur Falls Historical Society (autoload/society.gd "HS"; the venue
-# scenes/venues/society/society.gd). Hazel Kowalczyk, 66: forty years the Gazette's librarian (its "morgue",
-# the clippings library), now the Society's honorary archivist, in the old Number Two schoolhouse on the hill
-# road. Rosalind sat at her reading table one winter; Hazel kept Rosalind's Larkspur file going.
+# scenes/venues/society/society.gd). Hazel Kowalczyk, 78: forty-four years at the Gazette (1966-2010), most of
+# them in charge of its "morgue" (the clippings library), now the Society's honorary archivist, in the old
+# Number Two schoolhouse on the hill road. Rosalind sat at her reading table one winter; Hazel kept Rosalind's
+# Larkspur file going. The boxes came from the Gazette's cellar nine years ago (the works' office papers with
+# the catalogue among them).
 # Labels: intro (at the Nest, a hub morning: HS.present_intro), first (the first visit's tour), dez (Saturdays:
-# Desmond Achebe volunteers; flag hs_dez_known = you know him from the booth), file_works, file_wages (once
-# Agnes Thorne is known: the truce or Dot's sketchbook beat), file_where (Rosalind's Larkspur file),
-# file_nest (the Nest a Destination), file_room (the glass negatives saved).
-# Spoilers: nothing here names Agnes before the story has (file_works branches on the same beats).
+# Desmond Achebe volunteers; flag hs_dez_known = you know him from the booth), file_works, file_wages (after
+# Vivian's truce, day 58: the wage book answers her "my grandmother's name isn't on a single document in this
+# town"), file_where (Rosalind's Larkspur file; why the set's case is the Nest's, not the Society's),
+# file_nest (the Nest a Destination; hs_landmark set by HS.prep_file), file_room (the glass negatives saved).
+# Continuity (round 2): nothing here gets ahead of the truce. Before it, the catalogue is only a catalogue
+# (Ashby's one-name credit is Vivian's reveal); the wage book waits for her words; the set's own credit,
+# "Painted by Agnes Thorne", is the case card's at the Nest (ending.vn), which the Society letters.
 
 label intro
 bg mall_interior 0.9
@@ -14,7 +19,7 @@ show dot smile left
 dot: Kiddo. Somebody to meet before you open up. She's been reading the old notices on the board by the door and correcting the dates in pencil.
 show hazel neutral right
 hazel: Only the one date. Your board says the Nest opened in 1953. It opened in May 1952. I wasn't there. I have the paper.
-dot: Hazel Kowalczyk. Forty years in charge of the Gazette's morgue.
+dot: Hazel Kowalczyk. Forty-four years at the Gazette, most of them in charge of its morgue.
 dot[laugh]: The clippings library, kiddo. Nobody died. Well. Lots of people died. She has them all in folders.
 hazel[smile]: Alphabetical, and cross-referenced by street. I'm retired now, so I do it for nothing, for the Historical Society. Two rooms in the old Number Two schoolhouse, up the hill road.
 hazel: The Gazette's started mentioning the Nest again. I like to see what people are talking about before I file it.
@@ -28,7 +33,7 @@ hazel: You know what she was looking for. You've got her notebook. The folder's 
 hazel[smile]: Come up and read it. It's yours as much as anybody's.
 jump what
 label what
-hazel: Bring me things with a where-from, and I'll find out the rest. Lend us something for the case by the window. And there are boxes in the back nobody's opened since the Gazette gave them to us.
+hazel: Bring me things with a where-from, and I'll find out the rest. Lend us something for the case by the window. And there are boxes in the back the Gazette gave us nine years ago. Nobody's got to the bottom of them yet.
 hazel: Tuesdays, Thursdays and Saturdays, ten till three. After three the volunteers go home for their tea, and so do I.
 dot[thinking]: Afternoons cost, mind. Lunch is when the town walks past your booth.
 hazel: History keeps, Dorothea. That's rather the point of it.
@@ -42,7 +47,8 @@ show hazel smile center
 hazel: Welcome to Number Two. The last class left in 1961. We bought it from the county for a dollar and spent the next thirty years paying for the roof.
 hazel: Archive on the left. Reading table in the middle: gloves on, please, for anything old enough to vote. The case by the window is for loans. The bell rope is not for pulling.
 hazel[thinking]: Here's what I can do for you, in the hours I've got. Bring me a piece with a where-from: a bit of the town's past, or a family's piece from one of Marisol Reyes's sales with its story on the ticket. Two hours, and I'll tell you where it's really from.
-hazel: Lend us something for the case and the town comes up the hill to see it, and your mall gets the credit. Give us something and it gets the credit for good.
+hazel: Lend us something for the case and the town comes up the hill to see it, then down the hill to see what else you've got. Give us something and the Nest gets the credit for good.
+hazel[thinking]: Not the Larkspur pieces. That set belongs where it was gathered, and I'll tell you why over the boxes one day.
 hazel[smile]: And the boxes in the back are yours, a sitting at a time. Ten till three. After three I'm a private citizen.
 end
 
@@ -67,20 +73,19 @@ hazel: The works first. Everything in this town starts at the falls, sooner or l
 "She lays out photographs on the long table, each in its own paper sleeve: a mill race, a waterwheel taller than a house, drying sheds, a chimney, men in aprons squinting at the camera."
 hazel: Larkspur Pottery Works. Clay from the riverbank, power from the falls. At its busiest it had sixty people on the books.
 hazel[thinking]: And this is nearly all the paper it left us. The catalogue.
-"A thin brown catalogue, its cover soft as cloth. Teapots, jugs, a cake stand drawn in pencil and ink. Under every drawing, the same name: Ashby."
-hazel: Designed by Ashby. Decorated by Ashby. Approved by Ashby. You'd think the man painted every cup himself between breakfast and lunch.
-hazel[smile]: He didn't, of course. Nobody does. But a catalogue is an advertisement, and advertisements have one name on them.
+"A thin brown catalogue, its cover soft as cloth. Teapots, jugs, a cake stand drawn in pencil and ink, each with a pattern number and a price."
+hazel: Sixty people, and a catalogue. You'd think a works that size would leave more of itself behind.
 show hazel thinking center
-hazel: There's a box in the back I've never got to the bottom of. The works' office papers, water-stained. They came to the Society with the catalogue, and I've been getting to them for nine years.
+hazel: There's a box in the back I've never got to the bottom of. The works' office papers, water-stained. They came up from the Gazette's cellar with the catalogue nine years ago, and I've been getting to them ever since.
 if flag:beat_w9_vivian_truce -> works_agnes
-if flag:beat_rw9_sketchbook_dot -> works_agnes
 hazel: Another day we'll open it together. I'd like a witness.
 jump works_end
 label works_agnes
+"Under every drawing, the same name: Ashby. Designed by Ashby. Decorated by Ashby."
 hazel[smile]: You've a look on your face. Somebody's told you a name that isn't in the catalogue.
-hazel: Good. Another day we'll open the box together. Bring that look.
+hazel: A catalogue's an advertisement, and advertisements have one name on them. Account books don't. Another day we'll open the box together. Bring that look.
 label works_end
-"Two hours, gone like twenty minutes. The light has moved across the table."
+"The morning, gone like twenty minutes. The light has moved across the table."
 end
 
 label file_wages
@@ -98,16 +103,18 @@ hazel[surprised]: Well. There it is. Her name and the set's on one line, in ink,
 show hazel smile center
 hazel: Nobody can take a wage book back. That's the thing about bookkeeping. It's dull, and it's true.
 choice "Hazel turns the book round so it faces you."
-  "\"Vivian Thorne should see this.\"" -> wages_viv
+  "\"Vivian says her grandmother's name isn't on a single document in this town.\"" -> wages_viv
   "\"Could it go on a card in a case?\"" -> wages_card
 label wages_viv
-hazel: Vivian. Agnes's granddaughter, yes. I'll make her a photostat, and one for you, and one for the file. I'm a librarian. I make three of everything.
+hazel: It wasn't. It was in a box under a coal account, which comes to nearly the same thing.
+hazel: I'll make her a photostat, and one for you, and one for the file. I'm a librarian. I make three of everything.
 hazel[thinking]: Take hers round yourself. Some things shouldn't arrive in the post.
 jump wages_end
 label wages_card
-hazel: On a card, on a plaque, for anyone who asks. I'll make three copies. I'm a librarian. I make three of everything.
-hazel[thinking]: And I'd show Vivian Thorne, if I were you. Some things shouldn't arrive in the post.
+hazel: On a card, for anyone who asks. I'll make three copies. I'm a librarian. I make three of everything.
+hazel[thinking]: And I'd take one to Vivian Thorne, if I were you. Some things shouldn't arrive in the post.
 label wages_end
+hazel[smile]: When that set's whole, the card in the case can say her name with a box number under it. That's all a historical society is for, really. Getting the card right.
 "Hazel writes a new index card: THORNE, Agnes. Painting room, Larkspur Pottery Works, from 1926. See wage book, box 14. She files it, then takes it out and reads it again."
 end
 
@@ -121,6 +128,15 @@ hazel[thinking]: Things like that don't vanish. They get sold in the small ads, 
 hazel: Rosalind's rule was that every time one changes hands, somebody in this town says so out loud. Usually in the Gazette. Occasionally in the post office queue.
 show hazel smile center
 hazel: So. Whenever you sit for the boxes, I'll bring it up to date for you. Who has what, and who they're likely to let have it next.
+if flag:beat_w9_vivian_truce -> where_viv
+hazel[thinking]: People have asked me for a case for that set up here, over the years. I tell them what I told Rosalind.
+jump where_case
+label where_viv
+hazel[thinking]: Vivian Thorne has asked me for a case for that set for years. She'll have told you. I've a case. I've never had the set.
+hazel: I tell her what I told Rosalind.
+label where_case
+hazel: It belongs where it was gathered. Whole, it goes in the case by the Nest's front door, where the town buys its teacups. The Society letters the card, and lends the photographs.
+hazel[smile]: History that sits on a hill gets visited on wet Sundays. History by a front door gets looked at every day.
 end
 
 label file_nest
@@ -131,8 +147,12 @@ hazel: Now the Gazette's written you up, I went looking for the Nest in my own b
 hazel: Opening day. The man cutting the ribbon is the mayor. The woman holding the scissors back from him is the first manager, who thought he'd do it wrong.
 hazel[laugh]: He did.
 hazel: Forty-two booths from the first day. The Gazette called it a home for everybody's attic. It's been that, on and off, for over seventy years.
-hazel[thinking]: Dorothea came in seventy-four. I wrote the paragraph: "New face at the Magpie's Nest." She's never forgiven me for "new face". She was barely twenty, and furious about it.
+hazel[thinking]: Dorothea came in seventy-four. I wrote the paragraph: "New face at the Magpie's Nest." She's never forgiven me for "new face". She was nineteen, and furious about it.
+if flag:hs_landmark>=1 -> nest_listed
 hazel: I'm putting the Nest's file in order. The building, the booths, the dealers, the people. When the county asks, and one day it will, it'll all be in one folder.
+end
+label nest_listed
+hazel[smile]: I'm putting the Nest's file in order. The building, the booths, the dealers, the people. The county's register has the Nest now, and the register will want feeding. It'll all be in one folder.
 end
 
 label file_room

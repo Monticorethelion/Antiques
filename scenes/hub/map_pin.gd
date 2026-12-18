@@ -164,8 +164,15 @@ func _draw() -> void:
 		draw_circle(c, 5, Color(Palette.INK, 0.25))
 	else:
 		draw_circle(c, 6, Color(Palette.INK, 0.2))
-	# a dotted leader from pin to tag (none for a tag sitting straight above its pin)
+	# a dotted leader from pin to tag (rw19 r2: a tag sitting straight above its pin gets a little pointer
+	# down to the pin's head instead)
 	if tag_exact:
+		if _tag:
+			var bx := clampf(0.0, _tag.position.x + 14.0, _tag.position.x + _tag.size.x - 14.0)
+			var by := _tag.position.y + _tag.size.y - 2.0
+			var head := Vector2(0, -44) if painted else Vector2(0, -30)
+			draw_colored_polygon(PackedVector2Array([Vector2(bx - 9, by), Vector2(bx + 9, by), Vector2(head.x, maxf(head.y, by + 6))]), Color("#f4ead7"))
+			draw_polyline(PackedVector2Array([Vector2(bx - 9, by), Vector2(head.x, maxf(head.y, by + 6)), Vector2(bx + 9, by)]), Color(Palette.INK, 0.6), 1.5, true)
 		return
 	var tag_anchor := _tag.position + Vector2(0 if _tag.position.x > 0 else _tag.size.x, _tag.size.y * 0.5) if _tag else c
 	var a := c + (tag_anchor - c).normalized() * 12
