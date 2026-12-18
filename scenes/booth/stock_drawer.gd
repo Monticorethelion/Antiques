@@ -110,8 +110,8 @@ func _sorted() -> Array:
 		else:
 			free.append(it)
 	free.sort_custom(func(a, b):
-		var la := 1 if (BL.is_listed(str(a.uid)) or BL.on_bench(str(a.uid))) else 0
-		var lb := 1 if (BL.is_listed(str(b.uid)) or BL.on_bench(str(b.uid))) else 0
+		var la := 1 if (BL.is_listed(str(a.uid)) or BL.on_bench(str(a.uid)) or GameState.is_set_aside(a)) else 0
+		var lb := 1 if (BL.is_listed(str(b.uid)) or BL.on_bench(str(b.uid)) or GameState.is_set_aside(b)) else 0
 		if la != lb:
 			return la < lb
 		return ItemDB.market_value(a) > ItemDB.market_value(b))
@@ -172,6 +172,11 @@ func _make_tile(it: Dictionary) -> Control:
 	elif BL.on_bench(uid):
 		badge = "ON BENCH"
 		badge_col = Palette.WOOD
+	# rw14: set aside as a gift: who for, in their colour, with a ribbon across the card
+	var aside := str(it.get("aside", ""))
+	if aside != "" and badge == "":
+		badge = "FOR " + Palette.cast_name(aside).to_upper()
+		badge_col = Color(str(Palette.cast_info(aside).get("color", "#6b4a6e"))).darkened(0.15)
 	var faded := badge != ""
 	if badge == "" and SA.rest_left(it) > 0 and SA.is_stale(it):
 		# rw3: taken down stale, resting until it can go back up as new
@@ -192,13 +197,14 @@ func _make_tile(it: Dictionary) -> Control:
 		Palette.draw_round_rect(c, r, 9, Palette.PAPER_LIGHT if not faded else Palette.PAPER_DARK, Palette.BRASS_DARK if sel else Color(Palette.INK, 0.55), 3.5 if sel else 2.0)
 		if sel:
 			Palette.draw_round_rect(c, r.grow(4), 12, Color(0, 0, 0, 0), Color(Palette.GLOW, 0.9), 3.0)
-		# condition / grime dots
-		var cc := _cond_col(int(it.get("condition", 100)))
-		c.draw_circle(Vector2(14, 14), 6, cc)
-		c.draw_arc(Vector2(14, 14), 6, 0, TAU, 14, Palette.INK, 1.4, true)
-		var dcol := Color("#7a5a3a") if int(it.get("dirt", 0)) > 45 else (Color("#b8a070") if int(it.get("dirt", 0)) > 15 else Color("#e8f0ec"))
-		c.draw_circle(Vector2(30, 14), 6, dcol)
-		c.draw_arc(Vector2(30, 14), 6, 0, TAU, 14, Palette.INK, 1.4, true)
+		# condition / grime dots (rw14: a gift's wider "FOR MARISOL" tag takes their place)
+		if aside == "":
+			var cc := _cond_col(int(it.get("condition", 100)))
+			c.draw_circle(Vector2(14, 14), 6, cc)
+			c.draw_arc(Vector2(14, 14), 6, 0, TAU, 14, Palette.INK, 1.4, true)
+			var dcol := Color("#7a5a3a") if int(it.get("dirt", 0)) > 45 else (Color("#b8a070") if int(it.get("dirt", 0)) > 15 else Color("#e8f0ec"))
+			c.draw_circle(Vector2(30, 14), 6, dcol)
+			c.draw_arc(Vector2(30, 14), 6, 0, TAU, 14, Palette.INK, 1.4, true)
 		var nm := str(def.get("name", "?"))
 		var f: Font = Palette.font_ui_bold
 		# the full name on up to two lines (phone-readable 15 px), only the second line ever trimmed
@@ -210,11 +216,19 @@ func _make_tile(it: Dictionary) -> Control:
 		# price line
 		var pt := ("Tag %s" % Palette.money_str(ask)) if ask > 0 else ("≈ %s" % Palette.money_str(int(kv.value)))
 		c.draw_string(Palette.font_hand, Vector2(8, 138), pt, HORIZONTAL_ALIGNMENT_LEFT, TILE.x - 14, 19, Palette.MONEY.darkened(0.2) if ask > 0 else Palette.INK_SOFT)
+		if aside != "":
+			# a string tied round the parcel: two lines across the art and a little bow
+			var sc := Color(badge_col, 0.85)
+			c.draw_line(Vector2(TILE.x * 0.5, 26), Vector2(TILE.x * 0.5, 92), sc, 3.0)
+			c.draw_line(Vector2(18, 58), Vector2(TILE.x - 18, 58), sc, 3.0)
+			c.draw_arc(Vector2(TILE.x * 0.5 - 7, 52), 6, 0, TAU, 14, sc, 2.5, true)
+			c.draw_arc(Vector2(TILE.x * 0.5 + 7, 52), 6, 0, TAU, 14, sc, 2.5, true)
 		if badge != "":
-			var bw := Palette.font_ui_black.get_string_size(badge, HORIZONTAL_ALIGNMENT_LEFT, -1, 11).x + 14
-			var br := Rect2(Vector2(TILE.x - bw - 6, 6), Vector2(bw, 18))
+			var bfs := 13 if aside != "" else 11
+			var bw := Palette.font_ui_black.get_string_size(badge, HORIZONTAL_ALIGNMENT_LEFT, -1, bfs).x + 14
+			var br := Rect2(Vector2(TILE.x - bw - 6, 6), Vector2(bw, bfs + 7))
 			Palette.draw_round_rect(c, br, 9, badge_col)
-			c.draw_string(Palette.font_ui_black, br.position + Vector2(7, 13), badge, HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Palette.PAPER_LIGHT)
+			c.draw_string(Palette.font_ui_black, br.position + Vector2(7, bfs + 2), badge, HORIZONTAL_ALIGNMENT_LEFT, -1, bfs, Palette.PAPER_LIGHT)
 		)
 	return c
 

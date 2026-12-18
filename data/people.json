@@ -229,7 +229,8 @@
      "cats": [
       "clocks_tech",
       "tools_signs"
-     ]
+     ],
+     "gift": "Now that measures honestly. It's going by the till, where I can't lose it. That's where I lost the last four."
     },
     {
      "id": "dot_ledgers",
@@ -238,7 +239,8 @@
      "said": "Found a 1950s feed-store ledger once. Better than a novel. Everyone owed everyone.",
      "cats": [
       "books_paper"
-     ]
+     ],
+     "gift": "Somebody's sums. Oh, look, they carried a one wrong. I'll be up all night with this, {name}. Thank you."
     },
     {
      "id": "dot_cups",
@@ -248,6 +250,11 @@
      "cats": [
       "glass_ceramics",
       "kitchenware"
+     ],
+     "gift": "A cup. With a saucer. Somebody raised you properly, {name}.",
+     "items": [
+      "hollis_bluebird_teacup",
+      "hollis_bluebird_saucer"
      ]
     },
     {
@@ -260,7 +267,8 @@
      ],
      "makers": [
       "Pellham Optical"
-     ]
+     ],
+     "gift": "I'll try them on, say no, and keep them in the drawer anyway. That's the highest honour I give."
     }
    ],
    "mentions": [
@@ -362,7 +370,60 @@
    "perk": {
     "txt": "she waives her cut today"
    },
-   "away_spot": "away"
+   "away_spot": "away",
+   "gift": {
+    "hello": "Something behind your back. Either a present or a bill. Go on.",
+    "fond": [
+     "art",
+     "furniture"
+    ],
+    "special": [
+     {
+      "items": [
+       "hollis_bluebird_teacup"
+      ],
+      "tier": 2,
+      "like": "dot_cups",
+      "line": "Bluebird. Ros drank out of one of these every morning and complained about the handle every morning. I'll drink out of it. I'll complain about the handle."
+     }
+    ],
+    "liked": [
+     "That's a proper piece. Not my usual, but proper.",
+     "I'll find it a spot in the office. Between the ledgers and the leak.",
+     "Hm. Good eye. Don't let me catch you giving the good stock away too often."
+    ],
+    "neutral": [
+     "Well. That's thoughtful. I'll put it somewhere it can watch the till.",
+     "Kind of you. I'll think of you every time I dust it, which is never.",
+     "You didn't have to. I'm glad you did. Don't tell anyone I said that."
+    ],
+    "kind": [
+     "Well. It's the thought, {name}. I'll find it a shelf. A low one.",
+     "...Thank you. I'll put it somewhere safe. Somewhere I won't have to look at it."
+    ],
+    "dislikes": [
+     {
+      "id": "dot_mugs",
+      "text": "Mugs. A mug is for paperclips.",
+      "items": [
+       "souvenir_mug"
+      ],
+      "line": "A mug. You've heard my views on mugs. It'll hold paperclips beautifully."
+     },
+     {
+      "id": "dot_toys",
+      "text": "Toys and wind-ups. 'What would I do with it, let it run the till?'",
+      "cats": [
+       "toys"
+      ],
+      "line": "And what would I do with this? Wind it up and let it run the till? ...Don't answer that."
+     }
+    ],
+    "copy": "It's a copy, {name}. A decent one. I'll keep it anyway, and I'll know.",
+    "again": "Another one? I've still got the last one. It's on the shelf, being looked at.",
+    "week": "Twice in one week? You'll spoil me, and then where will we be. Keep the next one for your booth.",
+    "set": "This goes with the one you brought me before. Now they've got each other. That's more than most of us get."
+   }
   },
   "benny": {
    "role_hand": "online reseller · Swapline whiz · best friend, mostly",
@@ -524,7 +585,8 @@
      ],
      "makers": [
       "Whirligig Works"
-     ]
+     ],
+     "gift": "No way. Okay, I'm filming this. Wind it up. Wind it up! ...I'm not selling it. Don't look at me like that."
     },
     {
      "id": "benny_knobs",
@@ -533,7 +595,8 @@
      "said": "Don't laugh. Doorknob people are the most loyal buyers on Swapline.",
      "cats": [
       "tools_signs"
-     ]
+     ],
+     "gift": "Proper old hardware! You listened. Nobody listens to me about hardware. I'm keeping it. I'm keeping it forever."
     },
     {
      "id": "benny_jackets",
@@ -542,7 +605,8 @@
      "said": "If you ever find a 1950s varsity jacket, I'm not saying I'd cry. I'm saying I'd cry.",
      "cats": [
       "clothing"
-     ]
+     ],
+     "gift": "This is going on right now. Indoors. Over the bomber. Layers are a lifestyle, {name}."
     },
     {
      "id": "benny_radio",
@@ -554,7 +618,8 @@
      ],
      "makers": [
       "Brightwater Radio Co."
-     ]
+     ],
+     "gift": "Look at the dial on this. Nobody makes dials any more, it's all screens. This goes on my shelf, not in my listings."
     }
    ],
    "mentions": [
@@ -641,7 +706,60 @@
    "perk": {
     "txt": "his photos bring Swapline buyers today"
    },
-   "town_spot": "nest"
+   "town_spot": "nest",
+   "gift": {
+    "hello": "Hey! What's that? Is that for me? Tell me that's for me.",
+    "fond": [
+     "books_paper",
+     "trinkets"
+    ],
+    "special": [
+     {
+      "items": [
+       "tube_radio",
+       "transistor_radio"
+      ],
+      "tier": 3,
+      "like": "benny_radio",
+      "line": "Brightwater. Grandad had this exact dial on his bench. ...Give me a minute. No, I'm fine. It's the dust."
+     }
+    ],
+    "liked": [
+     "Ooh. Okay. That photographs beautifully. I'm not going to sell it. Probably.",
+     "You got me something? I'm putting this in my bio.",
+     "This is so good. Is this a test? Am I supposed to know what it is? I love it."
+    ],
+    "neutral": [
+     "Aw, man. Thank you. I'll find it the perfect shelf. I have one shelf.",
+     "That's really nice of you. Seriously. I'll think of you every time I walk past it.",
+     "Thank you! I'm going to look up what it is later and pretend I knew."
+    ],
+    "kind": [
+     "That's so nice. I have no idea where it goes. I'll make room. I'll make a whole room.",
+     "Oh, wow. Okay. Thank you. I'm going to need a minute to work out what it's for."
+    ],
+    "dislikes": [
+     {
+      "id": "benny_furniture",
+      "text": "Big furniture. His flat over the laundromat is the size of a wardrobe.",
+      "cats": [
+       "furniture"
+      ],
+      "line": "Oh. It's a whole piece of furniture. My flat's over the laundromat, {name}. It's the size of this. I'll make it work. Somehow."
+     },
+     {
+      "id": "benny_kitchen",
+      "text": "Kitchen things. He eats cereal over the sink.",
+      "cats": [
+       "kitchenware"
+      ],
+      "line": "For cooking? I eat cereal over the sink, {name}. But okay. Okay. I'll learn. Maybe."
+     }
+    ],
+    "again": "You got me another one? Now it's a collection. Now I have a collection. Oh no.",
+    "week": "Again? Two gifts in a week is a lot of love. Save the next one for a buyer.",
+    "set": "It matches the other one! That's a set now. Sets sell for... no. Not selling. It's a set."
+   }
   },
   "ike": {
    "role_hand": "runs Second Chances thrift · gruff, soft in the middle",
@@ -798,7 +916,8 @@
      ],
      "makers": [
       "Ridgeway Tool Co."
-     ]
+     ],
+     "gift": "Worn handle. Somebody used this right. ...Good. Thanks."
     },
     {
      "id": "ike_enamel",
@@ -811,6 +930,10 @@
      "makers": [
       "Meadowlark Enamelware",
       "Bluefield Enamelware"
+     ],
+     "gift": "Enamel. Chipped in the right places. Coffee tastes better out of this. Don't argue.",
+     "items": [
+      "enamel_coffee_pot"
      ]
     },
     {
@@ -821,7 +944,8 @@
      "cats": [
       "books_paper",
       "kitchenware"
-     ]
+     ],
+     "gift": "Somebody read this. You can tell. ...I'll read it tonight. All of it."
     },
     {
      "id": "ike_galley",
@@ -831,7 +955,8 @@
      "cats": [
       "clocks_tech",
       "trinkets"
-     ]
+     ],
+     "gift": "Brass. Needs polishing. Good. Gives me something to do with my hands."
     }
    ],
    "mentions": [
@@ -915,6 +1040,58 @@
    },
    "perk": {
     "txt": "tomorrow's floor won't be picked over"
+   },
+   "gift": {
+    "hello": "Hm. You've got something. Go on, then.",
+    "fond": [
+     "furniture",
+     "toys"
+    ],
+    "special": [
+     {
+      "items": [
+       "enamel_coffee_pot"
+      ],
+      "tier": 1,
+      "like": "ike_enamel",
+      "line": "Blue speckle. Had one just like it, years back. Made a lot of coffee for a lot of people out of one of these. ...Kettle's on. Sit."
+     }
+    ],
+    "liked": [
+     "Huh. Good one. Thanks.",
+     "That's a keeper. Going behind the counter where Linda can't price it.",
+     "You've got an eye. Don't let it go to your head."
+    ],
+    "neutral": [
+     "Thanks. Didn't need to.",
+     "Hm. I'll find it a spot. Thanks.",
+     "Nice of you. It can go out back where the cat sleeps. Not my cat."
+    ],
+    "kind": [
+     "...Thanks. I'll find somebody it suits. That's what this place is for.",
+     "Hm. Not my kind of thing. Kind of you, though. That counts."
+    ],
+    "dislikes": [
+     {
+      "id": "ike_jewelry",
+      "text": "Jewelry. 'Where'm I going to wear it, the till?'",
+      "cats": [
+       "jewelry"
+      ],
+      "line": "Where'm I going to wear that? The till? ...Thanks. Linda'll like it."
+     },
+     {
+      "id": "ike_fancy",
+      "text": "Fancy glass and china. Too fine for his hands, he says.",
+      "cats": [
+       "glass_ceramics"
+      ],
+      "line": "Too fine for these hands. I'll break it by Tuesday. Thanks, though. Really."
+     }
+    ],
+    "again": "Another one. Got the last one on the shelf. They can keep each other company.",
+    "week": "Twice this week? Save it. Sell it. Pay your rent. ...Thanks, though.",
+    "set": "Goes with the other one. Good. Things ought to be with their own."
    }
   },
   "june": {
@@ -1069,7 +1246,8 @@
      "said": "A brooch tells you who someone wanted to be on a Tuesday. I find that touching.",
      "cats": [
       "jewelry"
-     ]
+     ],
+     "gift": "A brooch. Turn it over, young person. ...The pin is honest. So are you. Thank you."
     },
     {
      "id": "june_dovetails",
@@ -1081,7 +1259,8 @@
      ],
      "makers": [
       "Pemberton Cabinetmakers"
-     ]
+     ],
+     "gift": "Hand-cut. Look at those tails. Someone took their time, and so did you. I'm touched, dear."
     },
     {
      "id": "june_bluebird",
@@ -1093,7 +1272,8 @@
      ],
      "makers": [
       "Hollis & Wren Potteries"
-     ]
+     ],
+     "gift": "Hollis and Wren. The bluebird faces left, as it should. You've been listening, haven't you."
     },
     {
      "id": "june_odette",
@@ -1102,7 +1282,8 @@
      "said": "I wore an Odette hat to my first wedding. The hat was the best decision of the day.",
      "makers": [
       "Maison Odette"
-     ]
+     ],
+     "gift": "Odette. Oh, you terrible person. Now I'll have to wear something that deserves it."
     }
    ],
    "mentions": [
@@ -1186,6 +1367,59 @@
    },
    "perk": {
     "txt": "her friend's price today: 10% off"
+   },
+   "gift": {
+    "hello": "You've a parcel behind your back, young person. I can see the string. Out with it.",
+    "fond": [
+     "art",
+     "trinkets"
+    ],
+    "special": [
+     {
+      "items": [
+       "hollis_bluebird_teacup"
+      ],
+      "tier": 2,
+      "like": "june_bluebird",
+      "line": "A Bluebird cup. My mother's had a chip just here. This one doesn't. ...I'll drink from it on birthdays, dear. Hers and mine."
+     }
+    ],
+    "liked": [
+     "Oh, that's rather good. I'd have ticketed it higher than you'd think.",
+     "You've an eye, young person. Don't let it go to your head; it's a young eye still.",
+     "How kind. It's going in the window, where the people who matter can see it."
+    ],
+    "neutral": [
+     "How thoughtful. I'll find it a place. I always do.",
+     "Thank you, dear. It's not quite me, but it is quite kind.",
+     "A present. Nobody gives me presents; they bring me things to price. Thank you."
+    ],
+    "kind": [
+     "Oh. Dear. Well. It's the thought, and the thought is lovely.",
+     "...Thank you. I'll keep it in the back room, with the things I'm fond of the givers of."
+    ],
+    "dislikes": [
+     {
+      "id": "june_giftshop",
+      "text": "Gift-shop stock. 'A shrug in porcelain.'",
+      "makers": [
+       "Gift-shop stock"
+      ],
+      "line": "Gift-shop stock, dear. A shrug in porcelain. ...But you meant it kindly, and it can live in the office."
+     },
+     {
+      "id": "june_toys",
+      "text": "Toys. 'I was never a child, dear. I was born at sixty.'",
+      "cats": [
+       "toys"
+      ],
+      "line": "A toy. I was never a child, dear. I was born at sixty, with a loupe. ...Biscuit may enjoy it."
+     }
+    ],
+    "copy": "It's a copy, young person. A good one. You knew? Then you'll know I'm keeping it for the thought.",
+    "again": "Another of these. I have one already, dear. Now I have two, and a story about you.",
+    "week": "Twice in one week? You'll be ticketing at a loss. Keep the next one for your shelves.",
+    "set": "It goes with the one you brought before. A pair is a story, dear. One is just an object."
    }
   },
   "marisol": {
@@ -1402,7 +1636,8 @@
      "cats": [
       "books_paper",
       "kitchenware"
-     ]
+     ],
+     "gift": "Somebody used this, hon. You can tell. Look at that, a thumbprint. I love it."
     },
     {
      "id": "marisol_linens",
@@ -1416,7 +1651,8 @@
       "Stitched by a schoolgirl",
       "Larkspur Falls quilting circle",
       "Fairhaven Linen Co."
-     ]
+     ],
+     "gift": "Someone sat by a window all winter for this. Hon. I'm going to cry on it, and then I'm going to wash it."
     },
     {
      "id": "marisol_photos",
@@ -1429,7 +1665,8 @@
      ],
      "makers": [
       "Riverbend Photo-Card Co."
-     ]
+     ],
+     "gift": "Look at them. Somebody's somebody. I'll find out who, hon. I always do."
     },
     {
      "id": "marisol_abuela",
@@ -1440,7 +1677,8 @@
       "trinkets",
       "glass_ceramics"
      ],
-     "flag": "beat_ch1_end"
+     "flag": "beat_ch1_end",
+     "gift": "Abuela would have put this in the cupboard 'for when it's needed'. So that's where it's going."
     }
    ],
    "mentions": [
@@ -1549,6 +1787,58 @@
    },
    "perk": {
     "txt": "the side door at her next sale"
+   },
+   "gift": {
+    "hello": "Hon! What've you got there? Don't tell me. No, tell me.",
+    "fond": [
+     "jewelry",
+     "toys"
+    ],
+    "special": [
+     {
+      "items": [
+       "patchwork_quilt"
+      ],
+      "tier": 1,
+      "like": "marisol_linens",
+      "line": "The quilting circle. Look at the corner, hon: every square's signed. I know half these names. I've cleared some of their houses."
+     }
+    ],
+    "liked": [
+     "Oh, hon. That's lovely. That's going right on the kitchen shelf.",
+     "You picked this for me? I'm showing everyone at the next sale.",
+     "This has a story. I don't know it yet. I'll find it."
+    ],
+    "neutral": [
+     "Hon, you didn't have to. I'm so glad you did.",
+     "Thank you! I'll find it a home. I'm very good at finding things homes.",
+     "That's sweet. It's going by the door, so I see it on my way out."
+    ],
+    "kind": [
+     "Oh, hon. That's... kind. I'll find it the right home. That's my whole job.",
+     "I'm touched. It's not quite for me, but I know just the family it's for."
+    ],
+    "dislikes": [
+     {
+      "id": "marisol_clocks",
+      "text": "Clocks and gadgets. 'Every house I clear has one that doesn't work.'",
+      "cats": [
+       "clocks_tech"
+      ],
+      "line": "A clock! Hon, every house I clear has one that doesn't work. Now I have one that does. I think."
+     },
+     {
+      "id": "marisol_furniture",
+      "text": "Big furniture. She carries other people's all week.",
+      "cats": [
+       "furniture"
+      ],
+      "line": "Hon. I spend all week carrying other people's furniture. ...It's beautiful. Help me get it to the van."
+     }
+    ],
+    "again": "Another one! Now I've got two, hon. I'll put them side by side.",
+    "week": "Twice in one week, hon? Keep the next one for your shelves. Rent's real.",
+    "set": "Hon, it goes with the one you gave me! They've found each other."
    }
   },
   "gus": {
@@ -1761,7 +2051,8 @@
      "said": "A good sign is just an auctioneer made of tin. Can't beat it.",
      "cats": [
       "tools_signs"
-     ]
+     ],
+     "gift": "Now that's a sign that hollers! Going right on the truck. Sold, to the finest friend in the county!"
     },
     {
      "id": "gus_records",
@@ -1774,6 +2065,11 @@
      "makers": [
       "Vesper Sound",
       "Various labels"
+     ],
+     "gift": "Music! You know what I'm doing tonight? Loud. I'm doing loud tonight.",
+     "items": [
+      "jazz_records",
+      "record_player"
      ]
     },
     {
@@ -1784,7 +2080,8 @@
      "cats": [
       "jewelry",
       "clothing"
-     ]
+     ],
+     "gift": "Well, look at that. That's got some miles on it. Good miles. Thank you, partner."
     },
     {
      "id": "gus_trunks",
@@ -1796,7 +2093,8 @@
      ],
      "makers": [
       "Tillman Trunk & Bag"
-     ]
+     ],
+     "gift": "A trunk! Somebody was going somewhere. Now it's going somewhere with me."
     }
    ],
    "mentions": [
@@ -1883,6 +2181,58 @@
    },
    "perk": {
     "txt": "longer looks at his next sale"
+   },
+   "gift": {
+    "hello": "Well, now! What's that you're hiding? Don't make me guess. I'll guess wrong, loudly.",
+    "fond": [
+     "toys",
+     "kitchenware"
+    ],
+    "special": [
+     {
+      "items": [
+       "western_boots"
+      ],
+      "tier": 2,
+      "like": "gus_western",
+      "line": "Tooled boots. Look at the stitching on the shaft. Daddy had a pair just like 'em. I'll wear 'em to the next sale and stand up straighter."
+     }
+    ],
+    "liked": [
+     "Ha! That's a good one. Going, going, gone: to me!",
+     "Well, now. That'll sit nice in the office.",
+     "You've got taste, partner. I'd have opened the bidding high."
+    ],
+    "neutral": [
+     "Well, thank you kindly. I'll find it a spot.",
+     "For me? Huh! Folks don't give the auctioneer things. They give him bids.",
+     "Appreciated, partner. Truly."
+    ],
+    "kind": [
+     "Well, I'll be. ...What is it? Never mind. It's the thought, and the thought's a good one.",
+     "Huh. Not exactly my speed. Kind of you, though, and kind's my speed."
+    ],
+    "dislikes": [
+     {
+      "id": "gus_paintings",
+      "text": "Fine art. 'I'd only hang my hat on it.'",
+      "cats": [
+       "art"
+      ],
+      "line": "A picture! I'd only hang my hat on it, partner. ...Which, now I think about it, is a compliment."
+     },
+     {
+      "id": "gus_dainty",
+      "text": "Dainty china. 'Hands like mine, it's a hazard.'",
+      "cats": [
+       "glass_ceramics"
+      ],
+      "line": "Dainty! Hands like mine, that's a hazard. I'll keep it up high where I can't reach it."
+     }
+    ],
+    "again": "Another one? Well, now I've got a pair. A pair beats one. Ask anyone.",
+    "week": "Again this week? Save it for your booth, partner. Gus is spoiled enough.",
+    "set": "Goes with the one you gave me before! Now that's a lot. A lot of two."
    }
   },
   "vivian": {
@@ -2060,7 +2410,8 @@
      "said": "You bite a pearl, darling. Gritty is real. Smooth is plastic. Ladylike it is not.",
      "cats": [
       "jewelry"
-     ]
+     ],
+     "gift": "Pearls. Hold on. *A small, unladylike bite.* ...Gritty. Real. Darling, you may live."
     },
     {
      "id": "vivian_art",
@@ -2069,7 +2420,8 @@
      "said": "Buy the frame, darling. The painting is just what came in it.",
      "cats": [
       "art"
-     ]
+     ],
+     "gift": "A good frame. Never mind the painting, darling. The painting is a guest."
     },
     {
      "id": "vivian_agnes",
@@ -2086,7 +2438,8 @@
      "flag": [
       "beat_w9_vivian_truce",
       "beat_rw9_sketchbook_dot"
-     ]
+     ],
+     "gift": "I don't know what to say. I always know what to say."
     },
     {
      "id": "vivian_glass",
@@ -2098,7 +2451,8 @@
      ],
      "makers": [
       "Sorrel Glassworks"
-     ]
+     ],
+     "gift": "Glass. Good glass. It's going in my window, and I'll pretend I found it."
     }
    ],
    "mentions": [
@@ -2203,8 +2557,62 @@
    },
    "perk": {
     "txt": "sharper guesses on today's units"
+   },
+   "gift": {
+    "hello": "Darling. You're holding that as if it might bite. Hand it over.",
+    "fond": [
+     "furniture",
+     "trinkets"
+    ],
+    "special": [
+     {
+      "items": [
+       "uranium_candy_dish"
+      ],
+      "tier": 3,
+      "like": "vivian_glass",
+      "line": "Sorrel. Mother had one exactly like it, on the second shelf. ...I'm not going to cry in front of you, darling. Turn around."
+     }
+    ],
+    "liked": [
+     "Not bad, darling. Not bad at all. I'd have paid more, and then complained.",
+     "You have taste. Somewhere. I'll find it.",
+     "Hm. That's rather good. Don't tell anyone where it came from."
+    ],
+    "neutral": [
+     "How thoughtful. I'll find it a home. A small, quiet home.",
+     "Darling. A present. How unexpected. I'll be suspicious all week.",
+     "Thank you. Truly. I'm saying it once."
+    ],
+    "kind": [
+     "Oh, darling. Well. It's the gesture, and the gesture is very sweet.",
+     "...How kind. I'll put it somewhere it can't hurt anyone."
+    ],
+    "dislikes": [
+     {
+      "id": "vivian_kitchen",
+      "text": "Kitchen things. 'Darling. I have a kettle and a man who comes Tuesdays.'",
+      "cats": [
+       "kitchenware"
+      ],
+      "line": "Darling. A kitchen thing. I have a kettle and a man who comes Tuesdays. ...Thank you, though."
+     },
+     {
+      "id": "vivian_giftshop",
+      "text": "Gift-shop stock. 'Bless.'",
+      "makers": [
+       "Gift-shop stock"
+      ],
+      "line": "Gift-shop stock. Bless. It's going in my office, face to the wall, with love."
+     }
+    ],
+    "copy": "A copy, darling. A good one. You knew? Then it's a joke, and I do like a joke.",
+    "again": "Another one? I have the last one. I'll start a shelf. Don't let it go to your head.",
+    "week": "Twice in a week, darling? People will talk. Keep the next one for your customers.",
+    "set": "It goes with the other one. You've been plotting. I approve."
    }
   }
  },
- "_doc13": "Rework step 13: where they are and visits (autoload/friendship.gd). spots: key -> {venue: the Router scene key you meet them at ('' = somewhere you can't drop in), place (People page), short (map / week card), doing (who's around), visit: true when they've time to sit (a visit costs an hour), offer: their line when you tap to sit, lately (People page)}. week: weekday -> [morning spot, afternoon spot] (mornings until 1 PM). follows + follow_spot: on any day that venue is open (its own days and story days) they're at that spot all day. town_spot: their spot all day on a town day (Window Walk, Founders' Day). away_spot: Dot's spot while a story scene or your evening has her away from the Nest. evening: [{days, spot, place, short, label (the button), lately (People page), bg (VN background; '_eve' = dusk tint), flag, rent (only offered once the till covers tonight's rent), away (Dot's ledger: why the booth shut)}]: their evening spot on those nights (one evening visit a day: you set off between four and six, so it costs the after-work rush; it ends the day). visits / evenings: VN labels in data/story/rw13_visits.vn by tier (and story flag, and spot: only played there); visit_quiet / eve_quiet: one-line visits once those are seen (a string, or {t, spot}: only said there). visit_pts / eve_pts: warmth for the week's first two visits (half for the next two, nothing after; day and evening visits share the count). perk: {txt}: the friend's small turn after a day visit (FR.perk_today / perk_next; the venue it touches reads it)."
+ "_doc13": "Rework step 13: where they are and visits (autoload/friendship.gd). spots: key -> {venue: the Router scene key you meet them at ('' = somewhere you can't drop in), place (People page), short (map / week card), doing (who's around), visit: true when they've time to sit (a visit costs an hour), offer: their line when you tap to sit, lately (People page)}. week: weekday -> [morning spot, afternoon spot] (mornings until 1 PM). follows + follow_spot: on any day that venue is open (its own days and story days) they're at that spot all day. town_spot: their spot all day on a town day (Window Walk, Founders' Day). away_spot: Dot's spot while a story scene or your evening has her away from the Nest. evening: [{days, spot, place, short, label (the button), lately (People page), bg (VN background; '_eve' = dusk tint), flag, rent (only offered once the till covers tonight's rent), away (Dot's ledger: why the booth shut)}]: their evening spot on those nights (one evening visit a day: you set off between four and six, so it costs the after-work rush; it ends the day). visits / evenings: VN labels in data/story/rw13_visits.vn by tier (and story flag, and spot: only played there); visit_quiet / eve_quiet: one-line visits once those are seen (a string, or {t, spot}: only said there). visit_pts / eve_pts: warmth for the week's first two visits (half for the next two, nothing after; day and evening visits share the count). perk: {txt}: the friend's small turn after a day visit (FR.perk_today / perk_next; the venue it touches reads it).",
+ "_doc14": "Rework step 14 (autoload/gifts.gd): each like's 'gift' is what they say when you give them a piece it matches (loved); 'items' names pieces that match it outright. 'gift' per friend: hello (the chat slip when you bring them something), fond (categories they like without a hint), special ({items, tier, like, line}: a piece tied to their story, from the tier that like is told at), liked / neutral / kind (reaction pools), dislikes ({id, text for the People page, cats / makers / items, line}), copy (a dealer's eye spots a reproduction), again (a repeat), week (a second gift in one week), set (a piece that goes with a set piece you gave them before)."
 }

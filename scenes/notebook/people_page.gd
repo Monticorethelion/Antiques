@@ -8,13 +8,16 @@ extends RefCounted
 ##               "About" (the player's handwriting, filling in tier by tier and as the story allows),
 ##               "Likes" and "Things they've mentioned" (hint lines heard in chats; blanks for the ones still
 ##               to come: "(keep chatting)", "(once we're friends)", or "(in time)" while the story hasn't
-##               got there) and "Lately" (one line a day, story scenes by name, chat-only days folded).
+##               got there), "Gifts" (rw14: set aside for them, given, not for them) and
+##               "Lately" (one line a day, story scenes by name, chat-only days folded).
 ##   A friend not met yet: a faded cameo, "not met yet" and a wax seal; their page stays sealed.
 ##   PeoplePage.left(nb, root) / PeoplePage.right(nb, root)   (nb = the notebook, for its pen helpers)
 ## The selection is nb.sel_person (Router param "person").
 
 const FR := preload("res://autoload/friendship.gd")
 const PA := preload("res://scenes/notebook/people_art.gd")
+const GF := preload("res://autoload/gifts.gd")
+const SetAside := preload("res://scenes/hub/set_aside.gd")
 
 static func ids() -> Array:
 	return FR.friends()
@@ -120,12 +123,48 @@ static func right(nb, root: Control) -> void:
 	sc.add_row(nb._section("Things they've mentioned"))
 	for h in FR.hints(npc, "mentions"):
 		sc.add_row(_hint_row(nb, npc, h))
+	# --- gifts (rw14) -------------------------------------------------------------------------------
+	_gifts(nb, sc, npc, t)
 	# --- lately ------------------------------------------------------------------------------------
 	var hist: Array = FR.history(npc)
 	if not hist.is_empty():
 		sc.add_row(nb._section("Lately"))
 		sc.add_row(_lately(nb, hist))
 	sc.add_spacer(24)
+
+## rw14: "Gifts": a piece set aside for them (tap it to put it back in stock), what you've given them,
+## newest first ("Gave: ... · loved it (I knew she'd like it)", a repeat marked), and the things you've
+## learned aren't for them.
+static func _gifts(nb, sc, npc: String, t: int) -> void:
+	sc.add_row(nb._section("Gifts"))
+	var waiting: Array = GF.asides(npc)
+	for it in waiting:
+		var nm := str(ItemDB.get_def(str(it.id)).get("name", "piece"))
+		var row := _bullet(nb, "Set aside for %s: %s  (tap to put it back in stock)" % [SetAside._obj(npc), nm], Palette.PLUM.darkened(0.2), Palette.PLUM)
+		row.custom_minimum_size.y = 64
+		var uid := str(it.uid)
+		sc.add_row(row, func():
+			if await ConfirmDialog.ask("Back in stock?", "Put the [b]%s[/b] back in stock? It can go on a shelf again." % nm, "Back in stock", "Keep it aside"):
+				GF.unset(uid)
+				nb.select_person(npc))
+	var given: Array = GF.gifts(npc)
+	var lines: Array = []
+	for i in range(given.size() - 1, -1, -1):
+		var g: Dictionary = given[i]
+		var txt := GF.gift_line(g).replace("they'd", SetAside.pronoun(npc) + "'d")
+		if bool(g.get("repeat", false)):
+			txt += " (another one)"
+		lines.append(txt)
+	for txt in lines.slice(0, 6):
+		sc.add_row(_bullet(nb, txt, Palette.INK, Palette.TEAL))
+	if lines.size() > 6:
+		sc.add_row(nb._wrap_hand("(and %d more before that)" % (lines.size() - 6), 450, 21, nb.PENCIL))
+	for dl in GF.known_dislikes(npc):
+		sc.add_row(_bullet(nb, "Not for %s: %s" % [SetAside._obj(npc), str(dl)], Color("#7a4a3a"), Palette.DANGER))
+	if waiting.is_empty() and given.is_empty():
+		sc.add_row(nb._wrap_hand("(nothing yet. Tap a piece in your booth and \"Set aside…\" to keep it back for %s.)" % SetAside._obj(npc), 450, 21, nb.PENCIL))
+	elif t >= 0:
+		sc.add_row(nb._wrap_hand("(one gift a week counts; a thing %s loves counts most)" % SetAside.pronoun(npc), 450, 21, nb.PENCIL))
 
 static func _top(nb, npc: String, met: bool, t: int) -> Control:
 	var top := Control.new()

@@ -10,11 +10,14 @@ extends RefCounted
 ##     fr_eve_spot says which, for scenes set in two places), the warmth; the day then ends as usual
 ##     (rent, the next morning's events all unchanged; Dot's Sunday office sherry is only offered when the
 ##     till covers the rent, FR.evening_options).
+##   * Rework step 14: a piece set aside for the friend you visit is handed over at the end of the visit
+##     (scenes/hub/set_aside.gd present: their reaction, warmth via FR.add), day or evening.
 ##   const Visits := preload("res://scenes/hub/visits.gd")
 
 const FR := preload("res://autoload/friendship.gd")
 const SD := preload("res://scenes/hub/story_director.gd")
 const SCRIPT := "rw13_visits"
+const SetAside := preload("res://scenes/hub/set_aside.gd")
 
 ## Why no evening visit tonight, at the hub's level: "" (you can), "over" (game over), "story" (a story
 ## scene has the evening: w12_eve), else FR.evening_block(): done / early / late / rent / none.
@@ -70,6 +73,8 @@ static func play_day(npc: String, scene_key: String) -> Dictionary:
 		return {}
 	await _play(v)
 	var r := FR.commit_visit(v)
+	# rw14: you brought something along
+	var g: Dictionary = await SetAside.present(npc)
 	GameState.advance_time(FR.VISIT_MINS)
 	var nm := FR.name_of(npc)
 	var msg := "An hour with %s. %s" % [nm, "You're a little closer." if int(r.get("points", 0)) > 0 else "Good company."]
@@ -78,6 +83,7 @@ static func play_day(npc: String, scene_key: String) -> Dictionary:
 		msg += " " + pk.substr(0, 1).to_upper() + pk.substr(1) + "."
 	Toast.show_toast(msg, "good", "people", 4.5, "visit")
 	r.merge(v)
+	r["gift"] = g
 	return r
 
 ## Setting off for the evening with npc (before the clock runs on): with Dot, the booth shuts from now
@@ -100,6 +106,7 @@ static func play_evening(npc: String) -> Dictionary:
 	GameState.flags["fr_eve_spot"] = str(v.spot)
 	await _play(v)
 	var r := FR.commit_visit(v)
+	r["gift"] = await SetAside.present(npc)
 	r.merge(v)
 	return r
 

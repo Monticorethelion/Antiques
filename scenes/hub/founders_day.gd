@@ -152,7 +152,7 @@ static func _showable(it: Dictionary) -> bool:
 	if str(ItemDB.get_def(id).get("set_id", "")) == "larkspur":
 		return false
 	var u := str(it.get("uid", ""))
-	if BL.is_listed(u) or BL.reserved_for_requests().has(u) or GameState.is_on_bench(u):
+	if BL.is_listed(u) or BL.reserved_for_requests().has(u) or GameState.is_on_bench(u) or GameState.is_set_aside(it):
 		return false
 	# a keepsake (Agnes's sketchbook) can go on show, it just isn't for sale
 	return GameState.is_keepsake(it) or not bool(it.get("story", false))

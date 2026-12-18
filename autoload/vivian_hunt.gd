@@ -331,7 +331,7 @@ static func stake_candidates() -> Array:
 		if not it is Dictionary:
 			continue
 		var uid := str(it.get("uid", ""))
-		if bool(it.get("story", false)) or GameState.is_keepsake(it) or LK.is_piece(str(it.get("id", ""))) \
+		if bool(it.get("story", false)) or GameState.not_for_sale(it) or LK.is_piece(str(it.get("id", ""))) \
 				or GameState.is_on_bench(uid) or BL.is_listed(uid):
 			continue
 		out.append(it)

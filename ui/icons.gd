@@ -6,11 +6,12 @@ extends RefCounted
 ##        home, bag, note, plus, minus, info, search, tag, speech, sound, play, rent, menu, sparkle,
 ##        stow (an arrow down into a box: "put it away in the stockroom"),
 ##        trend (a zigzag rising to an arrowhead over a baseline: the notebook's Market tab, rw4),
-##        people (two heads and shoulders, one behind the other: the notebook's People tab, rw12)
+##        people (two heads and shoulders, one behind the other: the notebook's People tab, rw12),
+##        gift (a parcel tied with string and a bow: a piece set aside for a friend, rw14)
 
 const NAMES := ["back", "close", "history", "auto", "skip", "eye", "eye_off", "gear", "check", "coin", "star",
 	"clock", "calendar", "home", "bag", "note", "plus", "minus", "info", "search", "tag", "speech", "sound",
-	"play", "rent", "menu", "sparkle", "stow", "trend", "people"]
+	"play", "rent", "menu", "sparkle", "stow", "trend", "people", "gift"]
 
 static func _arc(ci: CanvasItem, c: Vector2, r: float, a0: float, a1: float, col: Color, w: float) -> void:
 	ci.draw_arc(c, r, a0, a1, 32, col, w, true)
@@ -160,6 +161,13 @@ static func draw(ci: CanvasItem, name: String, c: Vector2, size: float, col: Col
 			_arc(ci, c + Vector2(0.38, 0.55) * s, 0.42 * s, PI * 1.08, PI * 1.62, col, w * 0.75)
 			_arc(ci, c + Vector2(-0.22, -0.2) * s, 0.3 * s, 0, TAU, col, w * 0.85)
 			_arc(ci, c + Vector2(-0.22, 0.85) * s, 0.6 * s, PI * 1.02, PI * 1.98, col, w * 0.85)
+		"gift":
+			# a parcel tied with string, a bow on top
+			_pl(ci, [Vector2(-0.75, -0.25), Vector2(-0.75, 0.8), Vector2(0.75, 0.8), Vector2(0.75, -0.25), Vector2(-0.75, -0.25)], col, w * 0.85, s, c)
+			_pl(ci, [Vector2(0.0, -0.25), Vector2(0.0, 0.8)], col, w * 0.7, s, c)
+			_pl(ci, [Vector2(-0.75, 0.25), Vector2(0.75, 0.25)], col, w * 0.7, s, c)
+			_arc(ci, c + Vector2(-0.28, -0.52) * s, 0.26 * s, 0, TAU, col, w * 0.7)
+			_arc(ci, c + Vector2(0.28, -0.52) * s, 0.26 * s, 0, TAU, col, w * 0.7)
 		"menu":
 			for yy in [-0.5, 0.0, 0.5]:
 				_pl(ci, [Vector2(-0.65, yy), Vector2(0.65, yy)], col, w, s, c)

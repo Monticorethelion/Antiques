@@ -18,6 +18,11 @@ extends CanvasLayer
 ##     the cameo stays while a visit is still open, its tag reading "SIT WITH Ike"; tapping it opens a slip
 ##     with their offer line and the button. Cameos only wait where and when the friend really is (their
 ##     weekly schedule: FR.here reads the time of day too).
+##   * Rework step 14: gifts. A friend here with a piece set aside for them (GF.can_give: in person, not
+##     over the phone, once a day) gets a teal "Give it to June" button (the piece named over it) on the slip, with what you know
+##     of their taste pencilled over it; after the day's chat (and any visit) their cameo stays tagged
+##     "A GIFT FOR" until you've given it. Giving plays their reaction (scenes/hub/set_aside.gd present).
+##     A day or evening visit hands the piece over at the end of the visit by itself (visits.gd).
 ## `enabled` (default true) lets a probe switch the prompts off; `shown` keeps the chats that were booked;
 ## `toasts` the tier-ups that were announced (tests).
 
@@ -25,6 +30,8 @@ const FR := preload("res://autoload/friendship.gd")
 const PA := preload("res://scenes/notebook/people_art.gd")
 const ChatSlip := preload("res://scenes/hub/chat_slip.gd")
 const Visits := preload("res://scenes/hub/visits.gd")
+const GF := preload("res://autoload/gifts.gd")
+const SetAside := preload("res://scenes/hub/set_aside.gd")
 ## Scenes where nobody chats (menus and the notebook).
 const QUIET := ["title", "hub", "notebook", "office", "workshop"]
 const ARRIVE_DELAY := 0.9
@@ -59,6 +66,8 @@ var _card_t := 0.0
 ## rw13: a day visit is playing (no prompts meanwhile); `visits` keeps the visits played (tests, shots)
 var visiting := false
 var visits: Array = []
+## rw14: gifts handed over from the slip (tests, shots)
+var given: Array = []
 
 func _ready() -> void:
 	layer = 45   # above the scenes, under the VN (50), modals (70) and toasts (85)
@@ -124,6 +133,10 @@ func _tick_prompts(dt: float, calm: bool) -> void:
 		for npc in FR.visitable_at(_key):
 			if not want.has(npc):
 				want.append(npc)
+		# rw14: and while there's a piece set aside for them to give
+		for npc in GF.giftable_at(_key):
+			if not want.has(npc):
+				want.append(npc)
 		for npc in _prompts.keys():
 			# gone, or its tag no longer says the right thing (chat done: "SIT WITH")
 			if not want.has(npc) or str(_prompts[npc].get_meta("mode", "")) != _mode(str(npc)):
@@ -150,9 +163,12 @@ func _layout_prompts() -> void:
 			p.position = Vector2(float(a.x) + i * (PROMPT_SIZE.x + 150), float(a.top))
 		i += 1
 
-## "chat" while today's chat is still to come, else "sit" (a visit is open).
+## "chat" while today's chat is still to come, else "sit" (a visit is open), else "gift" (rw14: a piece
+## set aside for them to give).
 func _mode(npc: String) -> String:
-	return "chat" if FR.can_chat(npc) else "sit"
+	if FR.can_chat(npc):
+		return "chat"
+	return "sit" if FR.can_visit(npc, _key) else "gift"
 
 func _clear_prompts() -> void:
 	for p in _prompts.values():
@@ -171,7 +187,7 @@ func _make_prompt(npc: String) -> Control:
 	b.set_meta("npc", npc)
 	var mode := _mode(npc)
 	b.set_meta("mode", mode)
-	b.tooltip_text = ("Chat with " if mode == "chat" else "Sit with ") + FR.name_of(npc)
+	b.tooltip_text = {"chat": "Chat with ", "sit": "Sit with ", "gift": "A gift for "}.get(mode, "") + FR.name_of(npc)
 	b.draw.connect(func():
 		var c := PROMPT_SIZE * 0.5
 		PA.draw_cameo(b, c, 29, 31, npc, "smile", false, Color("#e9dcc4"), 1.2)
@@ -197,7 +213,7 @@ func _make_prompt(npc: String) -> Control:
 	var nm := FR.name_of(npc)
 	tag.draw.connect(func():
 		Palette.draw_paper(tag, Rect2(Vector2.ZERO, tag.size), 7 + npc.length(), Palette.PAPER, {"amp": 1.5, "shadow": 1.0})
-		tag.draw_string(Palette.font_ui_black, Vector2(14, 20), "CHAT WITH" if mode == "chat" else "SIT WITH · 1 H", HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color(Palette.INK, 0.65))
+		tag.draw_string(Palette.font_ui_black, Vector2(14, 20), {"chat": "CHAT WITH", "sit": "SIT WITH · 1 H", "gift": "A GIFT FOR"}.get(mode, ""), HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color(Palette.INK, 0.7))
 		tag.draw_string(Palette.font_hand, Vector2(14, 42), nm, HORIZONTAL_ALIGNMENT_LEFT, tag.size.x - 20, 24, Palette.INK))
 	b.add_child(tag)
 	add_child(b)
@@ -223,12 +239,18 @@ func open_chat(npc: String) -> Dictionary:
 	if _slip != null or visiting:
 		return {}
 	var c := FR.chat_preview(npc, _key)
+	var can_gift := GF.can_give(npc, _key)
 	if c.is_empty():
 		# rw13: today's chat is done, but there's time to sit: their offer and the button
-		if not FR.can_visit(npc, _key):
+		if FR.can_visit(npc, _key):
+			c = {"npc": npc, "name": FR.name_of(npc), "kind": "offer", "points": 0, "tier": FR.tier(npc),
+				"text": str(FR.spot_now(npc).get("offer", "Stay a while?"))}
+		elif can_gift:
+			# rw14: you've brought something: their hello and the gift button
+			c = {"npc": npc, "name": FR.name_of(npc), "kind": "gift", "points": 0, "tier": FR.tier(npc),
+				"text": FR._text(npc, str(GF.gift_def(npc).get("hello", "Hello again.")))}
+		else:
 			return {}
-		c = {"npc": npc, "name": FR.name_of(npc), "kind": "offer", "points": 0, "tier": FR.tier(npc),
-			"text": str(FR.spot_now(npc).get("offer", "Stay a while?"))}
 	PSfx.play("page", 1.1, -6.0)
 	var a := _anchor()
 	var vp := get_viewport().get_visible_rect().size
@@ -236,6 +258,10 @@ func open_chat(npc: String) -> Dictionary:
 	if FR.can_visit(npc, _key):
 		s.visit_txt = "%s · 1 h" % FR.visit_text(npc)
 		s.visit_note = FR.visit_note(npc)
+	if can_gift:
+		var gi := GF.waiting_for(npc)
+		s.gift_txt = "Give it to %s" % FR.name_of(npc)
+		s.gift_note = "the %s · %s" % [str(ItemDB.get_def(str(gi.id)).get("name", "piece")), GF.note_for(npc, gi)]
 	if bool(a.up):
 		s.grow_up = true
 		s.position = Vector2(float(a.x), vp.y - float(a.bottom))
@@ -250,10 +276,11 @@ func open_chat(npc: String) -> Dictionary:
 	add_child(s)
 	s.closed.connect(_on_slip_closed.bind(s))
 	s.visit.connect(_on_visit.bind(npc))
+	s.gift.connect(_on_gift.bind(npc))
 	return c
 
 func _tick_slip(dt: float, calm: bool) -> void:
-	if _slip == null or _slip_c.is_empty() or bool(_slip_c.get("_booked", false)) or str(_slip_c.get("kind", "")) == "offer":
+	if _slip == null or _slip_c.is_empty() or bool(_slip_c.get("_booked", false)) or str(_slip_c.get("kind", "")) in ["offer", "gift"]:
 		return
 	if not calm:
 		return
@@ -298,6 +325,31 @@ func sit_with(npc: String) -> Dictionary:
 	if not v.is_empty():
 		visits.append(v)
 	return v
+
+## rw14: the slip's "Give June the ...": the chat on it counts as read, the slip goes, the gift's handed
+## over and their reaction plays; then the prompts come back as they are.
+func _on_gift(npc: String) -> void:
+	await give_gift(npc)
+
+## Gives npc the piece set aside for them, here (the slip's button; shot scripts call it too).
+func give_gift(npc: String) -> Dictionary:
+	if visiting or not GF.can_give(npc, _key):
+		return {}
+	if not _slip_c.is_empty() and not str(_slip_c.get("kind", "")) in ["offer", "gift"] and not bool(_slip_c.get("_booked", false)):
+		var r := FR.commit_chat(_slip_c)
+		_slip_c["_booked"] = true
+		if not r.is_empty():
+			shown.append(r)
+	if _slip and is_instance_valid(_slip):
+		_slip.dismiss()
+	visiting = true
+	_clear_prompts()
+	var g: Dictionary = await SetAside.present(npc)
+	visiting = false
+	_calm = 0.0
+	if not g.is_empty():
+		given.append(g)
+	return g
 
 ## True while a chat slip is open (tests, shots).
 func slip_open() -> bool:

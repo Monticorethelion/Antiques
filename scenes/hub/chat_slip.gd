@@ -12,6 +12,9 @@ extends Control
 ## `visit_note` (FR.visit_note: "+5 warmth · she waives her cut on today's sales", or "just company this
 ## week · ..." once their week's visits are spent) is pencilled over the button, so you know what the
 ## hour brings before you spend it.
+## Rework step 14: `gift_txt` ("Give it to June") adds a teal button above the visit button
+## (`gift` fires), with `gift_note` (GF.note_for: what you know of their taste, a repeat, the week)
+## pencilled over it. kind "gift" is a slip with no chat, just their hello (you've brought something).
 
 const PA := preload("res://scenes/notebook/people_art.gd")
 const FR := preload("res://autoload/friendship.gd")
@@ -24,14 +27,19 @@ const CAM_X := 54.0
 
 signal closed
 signal visit
+signal gift
 
 var data: Dictionary = {}
 var W := 440.0
 var grow_up := false
 var visit_txt := ""
 var visit_note := ""
+var gift_txt := ""
+var gift_note := ""
 var _note_lines: Array = []
+var _gift_lines: Array = []
 var _btn: Control
+var _gbtn: Control
 var _lines: Array = []
 var _t := 0.0
 var _gone := false
@@ -52,6 +60,10 @@ func _ready() -> void:
 		if visit_note != "":
 			_note_lines = _wrap(visit_note, W - 128.0, Palette.font_hand, NOTE_FS).slice(0, 2)
 		_h += _visit_h()
+	if gift_txt != "":
+		if gift_note != "":
+			_gift_lines = _wrap(gift_note, W - 128.0, Palette.font_hand, NOTE_FS).slice(0, 3)
+		_h += _gift_h()
 	size = Vector2(W, _h)
 	custom_minimum_size = size
 	if grow_up:
@@ -73,6 +85,17 @@ func _ready() -> void:
 				visit.emit())
 		add_child(b)
 		_btn = b
+	if gift_txt != "":
+		var g := BrassButton.make(gift_txt, "teal", W - 124.0, BTN_H)
+		g.icon_name = "gift"
+		g.font_size = 18
+		g.position = Vector2(108, _text_h() + _gift_h() - BTN_H - 4.0)
+		g.size = Vector2(W - 124.0, BTN_H)
+		g.pressed.connect(func():
+			if not _gone and _t >= 0.35:
+				gift.emit())
+		add_child(g)
+		_gbtn = g
 	modulate.a = 0.0
 	position.x -= 24.0
 	var tw := create_tween().set_parallel(true)
@@ -82,6 +105,10 @@ func _ready() -> void:
 ## The visit part's height: the pencilled note (if any) and the button.
 func _visit_h() -> float:
 	return BTN_H + 10.0 + _note_lines.size() * NOTE_LH
+
+## rw14: the gift part's height (above the visit part).
+func _gift_h() -> float:
+	return BTN_H + 10.0 + _gift_lines.size() * NOTE_LH if gift_txt != "" else 0.0
 
 func _wrap(t: String, w: float, f: Font = null, fs := 17) -> Array:
 	if f == null:
@@ -107,7 +134,7 @@ func _process(dt: float) -> void:
 		dismiss()
 		return
 	_t += dt
-	if _t >= (VISIT_SECS if visit_txt != "" else SECS):
+	if _t >= (VISIT_SECS if visit_txt != "" or gift_txt != "" else SECS):
 		dismiss()
 
 func _on_cam_input(e: InputEvent) -> void:
@@ -126,15 +153,17 @@ func dismiss() -> void:
 		_cam.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	if _btn:
 		_btn.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	if _gbtn:
+		_gbtn.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var tw := create_tween()
 	tw.tween_property(self, "modulate:a", 0.0, 0.22)
 	tw.tween_callback(func():
 		closed.emit()
 		queue_free())
 
-## The height of the words part (the slip above the visit button).
+## The height of the words part (the slip above the gift and visit buttons).
 func _text_h() -> float:
-	return _h - (_visit_h() if visit_txt != "" else 0.0)
+	return _h - (_visit_h() if visit_txt != "" else 0.0) - _gift_h()
 
 ## The foot line under what they said.
 static func foot_text(d: Dictionary) -> String:
@@ -146,6 +175,8 @@ static func foot_text(d: Dictionary) -> String:
 			return FR.tier_name(npc, int(d.get("tier", 0)))
 		"offer":
 			return "an hour, if you can spare it"
+		"gift":
+			return "you've brought something"
 	if FR.is_rival(npc):
 		return "keeping score"
 	var p := int(d.get("points", 0))
@@ -189,8 +220,13 @@ func _draw() -> void:
 		draw_polyline(PackedVector2Array([Vector2(x, fy - 8), Vector2(x + 6, fy - 1), Vector2(x + 17, fy - 16)]), fcol, 2.4, true)
 	elif kind == "tierup":
 		PA.draw_button(self, Vector2(x + 10, fy - 7), 9, true)
+	# rw14: what you know of their taste, over the gift button
+	var gy := _text_h() + 16.0
+	for ln in _gift_lines:
+		draw_string(Palette.font_hand, Vector2(112, gy), str(ln), HORIZONTAL_ALIGNMENT_LEFT, W - 124.0, NOTE_FS, Color("#34527a"))
+		gy += NOTE_LH
 	# rw13: what the hour brings, over the button
-	var ny := _text_h() + 16.0
+	var ny := _text_h() + _gift_h() + 16.0
 	for ln in _note_lines:
 		draw_string(Palette.font_hand, Vector2(112, ny), str(ln), HORIZONTAL_ALIGNMENT_LEFT, W - 124.0, NOTE_FS, Color("#34527a"))
 		ny += NOTE_LH

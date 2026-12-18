@@ -214,7 +214,7 @@ static func close_day() -> void:
 	GameState.tending_booth = was
 
 # ---------------------------------------------------------------------------------------- selling
-## Pieces Dot won't sell: story pieces, Larkspur, pieces held back for a request, Swapline listings,
+## Pieces Dot won't sell: story pieces, keepsakes and gifts set aside (rw14), Larkspur, pieces held back for a request, Swapline listings,
 ## pieces of a complete set on show.
 static func held_back() -> Array:
 	var out: Array = []
@@ -224,7 +224,7 @@ static func held_back() -> Array:
 		var it: Dictionary = GameState.get_item(u)
 		var id := str(it.get("id", ""))
 		var sid := str(ItemDB.get_def(id).get("set_id", ""))
-		if bool(it.get("story", false)) or GameState.is_keepsake(it) or id.begins_with("larkspur_") or sid == "larkspur" \
+		if bool(it.get("story", false)) or GameState.not_for_sale(it) or id.begins_with("larkspur_") or sid == "larkspur" \
 				or held.has(u) or BL.is_listed(u) or BL.on_bench(u) or whole.has(sid) or BL.on_show(it):
 			out.append(u)
 	return out
