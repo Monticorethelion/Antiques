@@ -107,9 +107,14 @@ const DOT_OFF := [0.0, 0.0, 0.02, 0.03]
 const DEALERS_AT := [0, 1, 3, 5]
 ## The mall floor drawn on the card is one aisle of the Nest's forty-two booths: the river-side aisle,
 ## booths 12 to 20 (Rosalind's 14 and the half-booth 15 among them; ch1_intro.vn: "Forty-two booths.
-## Thirty-one tenants."). Yours, two old-timers, and five empty ones the new dealers fill in order (the
-## other six empty booths are elsewhere in the building and never drawn).
+## Thirty-one tenants."). Yours, two old-timers, and five empty ones: the new dealers fill four of them in
+## order (16, 13, 18, 20); the fifth, Ezra Bloom, takes a booth on the front aisle (never drawn). Booth
+## nineteen under the river window keeps its FOR LEASE card until Vivian takes it (rw18 round 2: Dot holds it
+## "for somebody"; scenes/hub/vivian_booth.gd); the other six empty booths are elsewhere in the building.
 const AISLE := "the river-side aisle"
+## How many of the new dealers take a stall on the drawn aisle (the rest go to the front aisle).
+const AISLE_DEALERS := 4
+const VIV_BOOTH := "booth nineteen"
 const OLD_TIMERS := [
 	{"name": "Earl Mott", "short": "Earl", "what": "fishing tackle", "col": "#5f7a8a"},
 	{"name": "Gladys Pruitt", "short": "Gladys", "what": "buttons & notions", "col": "#a8708a"},
@@ -237,7 +242,7 @@ static func _snap() -> Dictionary:
 			held.append(str(id))
 	return {"pts": points(), "credited": (data().credit as Dictionary).keys(), "held": held,
 		"rep": int(rows[0][1]), "sales": int(rows[1][1]), "req": int(rows[2][1]), "sets": int(rows[3][1]),
-		"extra": extra_points()}
+		"extra": exhibit_points(), "partner": partner_points()}
 
 ## Takes tonight's standing as the baseline for tomorrow night's word (no toast for what it holds).
 static func snapshot() -> void:
@@ -269,7 +274,7 @@ static func night_news() -> Dictionary:
 	for id in held_a:
 		if not (b.held as Array).has(id):
 			why.append("the " + _piece_name(str(id)) + " left your hands")
-	for e in [["rep", "your good name"], ["sales", "sales over the counter"], ["req", "a regular's request"], ["sets", "a complete set sold"], ["extra", "an exhibition"]]:
+	for e in [["rep", "your good name"], ["sales", "sales over the counter"], ["req", "a regular's request"], ["sets", "a complete set sold"], ["extra", "an exhibition"], ["partner", "Thorne at the Nest"]]:
 		if int(b[e[0]]) > int(a.get(e[0], 0)):
 			why.append(str(e[1]))
 	var delta := int(b.pts) - int(a.get("pts", 0))
@@ -365,6 +370,20 @@ static func extra_points() -> int:
 		n += int(data().extra[k])
 	return n
 
+## Rework step 18: a dealer who shares in the mall's success and adds to its name (not an exhibition):
+## Vivian Thorne's booth nineteen (scenes/hub/vivian_booth.gd adds it, key "vivian_booth"). key -> label.
+const PARTNERS := {"vivian_booth": "Thorne at the Nest"}
+
+static func partner_points() -> int:
+	var n := 0
+	for k in PARTNERS:
+		n += int(data().extra.get(k, 0))
+	return n
+
+## Exhibitions' points (the extras that aren't a partner's).
+static func exhibit_points() -> int:
+	return extra_points() - partner_points()
+
 static func points() -> int:
 	return piece_points() + trading_points() + extra_points()
 
@@ -378,7 +397,10 @@ static func breakdown() -> Array:
 		lbl += ", %d let go" % gone
 	out.append([lbl, piece_points()])
 	out.append_array(trading_rows())
-	out.append(["Exhibitions", extra_points()])
+	out.append(["Exhibitions", exhibit_points()])
+	for k in PARTNERS:
+		if data().extra.has(k):
+			out.append([str(PARTNERS[k]), int(data().extra[k])])
 	return out
 
 # =============================================================================================
@@ -518,6 +540,10 @@ static func walkin_weight() -> float:
 static func dot_rate_off() -> float:
 	return float(DOT_OFF[tier()])
 
+## rw18 round 2: Vivian's booth nineteen on the aisle (flags.vivian_booth; scenes/hub/vivian_booth.gd).
+static func vivian_in() -> bool:
+	return int(GameState.flags.get("vivian_booth", 0)) > 0
+
 static func dealer_count(t := -1) -> int:
 	if t < 0:
 		t = tier()
@@ -544,7 +570,17 @@ static func effect_lines(t := -1) -> Array:
 	out.append("Benny's Swapline: buyers find you %d%% more often" % int(round((SWAP[t] - 1.0) * 100)))
 	out.append("Ike sends shoppers over from Second Chances")
 	var n := dealer_count(t)
-	out.append(("Every empty stall on %s is let" % AISLE) if n >= DEALERS.size() else ("%d new dealer%s on %s" % [n, "" if n == 1 else "s", AISLE]))
+	var viv := vivian_in()
+	var on_aisle := mini(n, AISLE_DEALERS)
+	if on_aisle >= AISLE_DEALERS:
+		var l := ("Every stall on %s is let" % AISLE) if viv else ("Every stall on %s is let but %s" % [AISLE, VIV_BOOTH])
+		if n > on_aisle:
+			l += ", and %d more dealer%s out front" % [n - on_aisle, "" if n - on_aisle == 1 else "s"]
+		out.append(l)
+	else:
+		out.append("%d new dealer%s on %s" % [n, "" if n == 1 else "s", AISLE])
+	if viv:
+		out.append("Vivian Thorne in %s: Thorne at the Nest" % VIV_BOOTH)
 	if t >= 2:
 		out.append("Pearl helps Dot out: her cut is down to %d%%" % dot_pct_at(t))
 		out.append("The Gazette ran a feature on the Nest")
@@ -569,19 +605,27 @@ static func pearl_helps() -> bool:
 ## to yours (16) is the first to fill. {name, line, col, more, tip}.
 static func next_door() -> Dictionary:
 	var ds := dealers()
+	var viv := vivian_in()
 	if ds.is_empty():
 		return {"name": "For lease", "line": "the sign's been up for years", "col": "#9a8a74", "more": 0,
 			"tip": "Booth 16 next door is for lease. New dealers come as the Nest's name grows (Mall Standing: %s%s)." % [tier_name(), ("  ·  " + next_hint()) if next_hint() != "" else ""]}
 	var first: Dictionary = DEALERS[0]
-	var more := ds.size() - 1
+	var more := ds.size() - 1 + (1 if viv else 0)
 	var what := str(first.what)
 	what = what.substr(0, 1).to_upper() + what.substr(1)
 	var names: Array = []
-	for x in ds.slice(1):
+	for x in ds.slice(1, AISLE_DEALERS):
 		names.append(str(x.name))
+	if viv:
+		names.append("Vivian Thorne, in %s" % VIV_BOOTH)
 	var tip := "%s took booth 16 next door: %s." % [str(first.name), str(first.what)]
-	if more > 0:
+	if not names.is_empty():
 		tip += " New on the aisle too: %s." % ", ".join(names)
+	if ds.size() > AISLE_DEALERS:
+		var front: Array = []
+		for x in ds.slice(AISLE_DEALERS):
+			front.append(str(x.name))
+		tip += " Out front: %s." % ", ".join(front)
 	tip += " (Mall Standing: %s%s)" % [tier_name(), ("  ·  " + next_hint()) if next_hint() != "" else ""]
 	return {"name": str(first.name), "line": (what + (" · +%d more" % more if more > 0 else "")), "col": str(first.col), "more": more, "tip": tip}
 
@@ -608,7 +652,7 @@ const REMARKS_IKE := ["Ike at Second Chances drew me a map on the back of a rece
 const REMARKS_REGULAR := {
 	1: ["Busier in here than it's been in years. Good for you.", "Had to wait for a parking spot today. At the Nest!"],
 	2: ["I saw the Nest in the Gazette! Dot's pinned it by the till, of course.", "New faces every time I come in now."],
-	3: ["A plaque by the door. Rosalind would have polished it every morning.", "Every stall let. I never thought I'd see it."],
+	3: ["A plaque by the door. Rosalind would have polished it every morning.", "Hardly an empty stall in the place. I never thought I'd see it."],
 }
 
 ## Now and then a customer remarks on the mall's growing name (booth.gd, after their greeting): a

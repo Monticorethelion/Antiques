@@ -25,6 +25,7 @@ const TrendCard := preload("res://scenes/hub/trend_card.gd")
 const TrendChip := preload("res://scenes/hub/trend_chip.gd")
 const RumourCard := preload("res://scenes/hub/rumour_card.gd")
 const StandingScenes := preload("res://scenes/hub/standing_scenes.gd")
+const VB := preload("res://scenes/hub/vivian_booth.gd")
 const StandingChip := preload("res://scenes/hub/standing_chip.gd")
 const FD := preload("res://scenes/hub/founders_day.gd")
 const SE := preload("res://scenes/hub/season_end.gd")
@@ -470,6 +471,12 @@ func _enter_flow() -> void:
 		_refresh_all()
 		if _leaving:
 			return
+	# rw18: Vivian takes booth nineteen (the Nest a Destination, and she a close friend): one big moment a
+	# morning, so not on a morning the standing's scene or a town day played
+	if not tier_morning and not _leaving and VB.due():
+		await VB.present()
+		tier_morning = true
+		_refresh_all()
 	# rw4: Monday's Gazette: this week's hot and cold categories (once a week, from week 2), with the
 	# re-tag offer; from Thursday, word about next week's hot category (once a week). Round 2: not on a
 	# morning the standing's scene played (one big moment a morning): they wait for the next hub entry.

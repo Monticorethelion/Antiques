@@ -735,7 +735,11 @@ static func morning_news() -> Array:
 		f()["v9_spent_told"] = spent_day()
 		var sid := str(f().get("v9_spent_id", ""))
 		var what := ("the Larkspur %s" % str(LK.SHORT[sid]).to_lower()) if LK.SHORT.has(sid) else "a Larkspur piece"
-		out.append("The Gazette's dealer column: Thorne Fine Antiques had a quiet month, and Vivian Thorne has just paid out for %s. Word is she's pricing to move for a week or so." % what)
+		# (rw18 round 2: with booth nineteen she shares in the Nest's crowds: no "quiet month" then)
+		if int(f().get("vivian_booth", 0)) > 0:
+			out.append("The Gazette's dealer column: Vivian Thorne (Thorne Fine Antiques, and booth nineteen at the Nest) has just paid out for %s. Word is she's pricing to move for a week or so." % what)
+		else:
+			out.append("The Gazette's dealer column: Thorne Fine Antiques had a quiet month, and Vivian Thorne has just paid out for %s. Word is she's pricing to move for a week or so." % what)
 	# the box from Ruth's sewing room: paid when you have it
 	var owed := int(f().get("sk_owed", 0))
 	if owed > 0 and GameState.money >= owed + 50:

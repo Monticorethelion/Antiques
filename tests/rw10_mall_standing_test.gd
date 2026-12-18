@@ -324,9 +324,12 @@ func card_and_words() -> void:
 	var MV = load("res://scenes/hub/mall_view.gd")
 	var empties := 0
 	for k in MV.LAYOUT:
-		if str(k).begins_with("new:"):
+		if str(k).begins_with("new:") or str(k) == "viv":
 			empties += 1
-	eq(empties, MS.DEALERS.size(), "the aisle's empty stalls are the dealers' stalls")
+	# (rw18 round 2: four of the dealers take stalls here, the fifth goes out front; booth nineteen is Vivian's)
+	eq(empties, MS.AISLE_DEALERS + 1, "the aisle's empty stalls: the dealers' four and booth nineteen")
+	eq(MS.DEALERS.size(), MS.AISLE_DEALERS + 1, "...and one dealer on the front aisle")
+	eq(MV.LAYOUT.find("viv"), 6, "booth nineteen is the aisle's seventh stall (12, 13, 14-15, 16, 17, 18, 19)")
 	check(42 - 31 >= empties, "no more empty stalls on the aisle than empty booths in the building")
 	check(str(MS.effect_lines(0)).contains("Five empty stalls on the river-side aisle"), "Sleepy's line says which aisle")
 	eq(MV.LAYOUT[MV.LAYOUT.find("you") + 1], "new:0", "the first new dealer takes booth 16, next to yours")

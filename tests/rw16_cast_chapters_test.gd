@@ -81,7 +81,7 @@ const KEEP := {"dot": ["milk_glass_hen", "dot_first_ticket"], "benny": ["okafor_
 	"marisol": ["reyes_jar", "reyes_jar"], "gus": ["clipboards_record", "clipboards_record"], "vivian": ["celia_sorrel_dish", "celia_sorrel_dish"]}
 
 var reveals: Array = []
-var SAY_RX := RegEx.create_from_string("^[a-z]+(\\[[a-z]+\\])?:")
+var SAY_RX := RegEx.create_from_string("^[a-z_]+(\\[[a-z]+\\])?:")
 var lines: Array = []
 
 func run() -> void:
@@ -258,7 +258,7 @@ func data_ok() -> void:
 		var sp := str(c.get("speaker", c.get("who", "")))
 		if sp != "" and sp != "narrator":
 			check(Palette.cast.has(sp), "speaker %s is in the cast" % sp)
-	for v in ["clement", "abel", "lucia", "priya", "celia", "delgado"]:
+	for v in ["clement", "abel", "lucia", "nadia", "celia", "delgado"]:
 		check(Palette.cast.has(v) and src.find("\n%s:" % v) >= 0, "%s is a voice in the cast and speaks" % v)
 	# keeping off the main plot and the stacked tropes
 	var low := ""
@@ -425,7 +425,7 @@ func facts() -> void:
 	check(src.find("who bought it at Second Chances") >= 0 and src.find("a woman from St. Agatha's") < 0, "the hen's route: Halloran's sister bought it at Ike's; June sold it for a birthday")
 	# Gus: one record from the box of 48, not copy forty-nine of fifty; Priya plays keys
 	check(all.find("forty-nine") < 0, "no 'copy forty-nine' (the box held forty-eight)")
-	check(str(cast.priya.role).find("keys") >= 0 and src.find("on a keyboard") >= 0, "Priya plays keys, in the cast and the scene")
+	check(str(cast.nadia.role).find("keys") >= 0 and src.find("on a keyboard") >= 0, "Nadia plays keys, in the cast and the scene")
 	check(src.find("A stray. Rent stopped") < 0 and src.find("Sell the lot, Gus") >= 0, "Unit Nine is a lot on today's sheet (its owner selling), not a decades-unpaid stray")
 	# Marisol: seven near-matches counted are seven
 	check(src.find("Clear glass buttons: seven of them. Four are plastic") >= 0, "Marisol's buttons add up (4 + 2 + 1)")

@@ -22,9 +22,12 @@ const GF := preload("res://autoload/gifts.gd")
 const SetAside := preload("res://scenes/hub/set_aside.gd")
 const CH := preload("res://autoload/chapters.gd")
 const FV := preload("res://autoload/favours.gd")
+const RegularsPage := preload("res://scenes/notebook/regulars_page.gd")
+const VB := preload("res://scenes/hub/vivian_booth.gd")
 
+## The People tab's selectable keys: the friends, then (rw18) the regulars on first-name terms ("reg:<cid>").
 static func ids() -> Array:
-	return FR.friends()
+	return FR.friends() + RegularsPage.keys()
 
 static func left(nb, root: Control) -> void:
 	nb._header(root, "People", "friends around town · tap one")
@@ -32,8 +35,10 @@ static func left(nb, root: Control) -> void:
 	if nb.sel_person == "" or not list.has(nb.sel_person):
 		nb.sel_person = str(list[0]) if not list.is_empty() else ""
 	nb._left_scroll = nb._scroller(root, Rect2(24, 106, 480, 514))
-	for npc in list:
+	for npc in FR.friends():
 		nb._left_scroll.add_row(_row(nb, str(npc)), nb.select_person.bind(str(npc)))
+	# rw18: the regulars who are becoming friends, in a section of their own
+	RegularsPage.left_rows(nb, nb._left_scroll)
 	for c in nb._left_scroll.content.get_children():
 		if c.get_meta("key", "") == nb.sel_person:
 			nb._left_scroll.ensure_visible(c)
@@ -85,6 +90,9 @@ static func _row(nb, npc: String) -> Control:
 static func right(nb, root: Control) -> void:
 	nb._right_scroll = null
 	var npc: String = nb.sel_person
+	if RegularsPage.is_key(npc):
+		RegularsPage.right(nb, root, RegularsPage.cid_of(npc))
+		return
 	if npc == "" or not FR.is_friend(npc):
 		return
 	var met := FR.met(npc)
@@ -128,6 +136,9 @@ static func right(nb, root: Control) -> void:
 	# rw15: what their story left behind (a lasting line, in plum ink)
 	for k in CH.bio_lines(npc):
 		sc.add_row(_bullet(nb, str(k), Palette.PLUM.darkened(0.25), Palette.PLUM))
+	# rw18 round 2: Vivian's stall, in pencil, from her chapter 3 until she takes it (what it still waits on)
+	if npc == "vivian" and VB.hint() != "":
+		sc.add_row(_bullet(nb, VB.hint(), nb.PENCIL, Color(nb.PENCIL, 0.7)))
 	if FR.bio_more(npc) > 0:
 		var ml := Control.new()
 		ml.custom_minimum_size = Vector2(470, 34)

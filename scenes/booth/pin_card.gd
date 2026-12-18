@@ -26,6 +26,9 @@ func _ready() -> void:
 	_card = Control.new()
 	# taller for more than two handwritten lines (rw9: the wager's figures, stake and a caught copy)
 	_card.size = Vector2(262, 360 + 24.0 * maxi(0, (spec.get("lines", []) as Array).size() - 2))
+	# (rw18 round 2: a foot that wraps to two lines gets its own room under the money, never over it)
+	if Palette.font_ui_semibold.get_string_size(str(spec.get("foot", "")), HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x > _card.size.x - 24:
+		_card.size.y += 20.0
 	_card.position = Vector2(992, 150)
 	if bool(spec.get("center", false)):
 		_card.position.x = get_viewport().get_visible_rect().size.x * 0.5 - _card.size.x * 0.5
@@ -44,6 +47,7 @@ func _ready() -> void:
 
 var _settled := false
 const TOP_MARGIN := 84.0   # clear of the booth's top bar
+const CLEAR := 24.0
 
 ## Tracker #16: the card used to sit on top of the docked choice buttons. Once the choices are up,
 ## shrink the card into the space above them, right-aligned with the column.
@@ -54,14 +58,19 @@ func _process(_d: float) -> void:
 	if ch == null or not ch.visible or (ch._cards as Array).is_empty():
 		return
 	var top: float = ch._strip.position.y + 24.0
-	var room := top - 14.0 - TOP_MARGIN
+	# (rw18 round 2: the choice cards' paper and the card's own shadow reach ~20 px past their rects: keep a
+	# clear gap above the first choice, measured at 1280 and 1560)
+	var gap := 14.0 + CLEAR
+	var room := top - gap - TOP_MARGIN
 	var sc := clampf(room / _card.size.y, 0.5, 1.0)
 	var right: float = (ch._dock_x + VNChoiceMenu.DOCK_W) if ch.docked else ch.size.x - 24.0
-	var want_pos := Vector2(right - _card.size.x * sc - 4.0, maxf(TOP_MARGIN, top - 14.0 - _card.size.y * sc))
+	var want_pos := Vector2(right - _card.size.x * sc - 4.0, maxf(TOP_MARGIN, top - gap - _card.size.y * sc))
 	_card.pivot_offset = Vector2.ZERO
-	_card.rotation = lerpf(_card.rotation, 0.0, 0.3)
-	_card.scale = _card.scale.lerp(Vector2.ONE * sc, 0.3)
-	_card.position = _card.position.lerp(want_pos, 0.3)
+	# (rw18 round 2: eased by time, not by frame, so a slow frame rate still settles it clear of the choices)
+	var k := 1.0 - exp(-14.0 * _d)
+	_card.rotation = lerpf(_card.rotation, 0.0, k)
+	_card.scale = _card.scale.lerp(Vector2.ONE * sc, k)
+	_card.position = _card.position.lerp(want_pos, k)
 
 func dismiss() -> void:
 	if not is_inside_tree():

@@ -14,9 +14,13 @@ const TIER_COLS := [Color("#9a8a74"), Color("#c9a24a"), Color("#2f6f73"), Color(
 
 var risen := 0   # > 0: shown right after this tier's scene
 
-static func present(t := 0) -> void:
+## viv_new: Vivian just signed for booth nineteen (rw18): her stall glows like a new dealer's.
+var viv_new := false
+
+static func present(t := 0, viv_new := false) -> void:
 	var m = load("res://scenes/hub/standing_card.gd").new()
 	m.risen = t
+	m.viv_new = viv_new
 	PModal.root_add(m)
 	await m.closed
 
@@ -64,6 +68,7 @@ func _build() -> void:
 		for i in range(MS.dealer_count(risen - 1), MS.dealer_count(risen)):
 			fresh.append(i)
 		mv.fresh = fresh
+	mv.viv_fresh = viv_new
 	body.add_child(mv)
 	# two columns: what it brings | what's next + where the points come from
 	var cols := HBoxContainer.new()
@@ -83,7 +88,8 @@ func _build() -> void:
 	var ng := MS.next_goal()
 	if ng.is_empty():
 		right.add_child(Palette.label("THE TOP OF THE TREE", Palette.font_ui_black, 16, Palette.INK_SOFT))
-		right.add_child(_bullet("Nothing left to climb. Every stall on %s is let." % MS.AISLE, 440))
+		# (rw18 round 2: booth nineteen stays for lease until Vivian takes it)
+		right.add_child(_bullet(("Nothing left to climb. Every stall on %s is let." % MS.AISLE) if MS.vivian_in() else ("Nothing left to climb. Every stall on %s is let but nineteen, by the river window." % MS.AISLE), 440))
 	else:
 		right.add_child(Palette.label("NEXT: %s" % str(ng.name).to_upper(), Palette.font_ui_black, 16, Palette.INK_SOFT))
 		for n in ng.needs:

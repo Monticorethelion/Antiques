@@ -26,6 +26,7 @@ const DM := preload("res://scenes/booth/dot_minder.gd")
 const FD := preload("res://scenes/hub/founders_day.gd")
 const SE := preload("res://scenes/hub/season_end.gd")
 const Sim := preload("res://tests/lib/econ_sim.gd")
+const RG := preload("res://autoload/regulars.gd")
 
 const RUN_ID := "rw11_fixed_run"
 
@@ -634,6 +635,9 @@ func on_show_and_offers() -> void:
 	var got_a := 0
 	var got_b := 0
 	var rng := RandomNumberGenerator.new()
+	# rw18 round 2: the bluebird teapot is Mabel's story piece, withheld from her until she's a friend
+	BL.cstate("mabel")
+	RG.set_stage("mabel", 3)
 	for i in 400:
 		rng.seed = 1000 + i
 		var u := BL.pick_item("mabel", rng, 80)

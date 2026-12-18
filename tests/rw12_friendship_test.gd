@@ -69,6 +69,9 @@ func data_ok() -> void:
 		for c in load("res://autoload/chapters.gd").chapters(str(a)):
 			beats["ch_" + str(c.id)] = true
 			beats["!ch_" + str(c.id)] = true
+	# rw18: Vivian's stall at the Nest (scenes/hub/vivian_booth.gd sets it)
+	beats["vivian_booth"] = true
+	beats["!vivian_booth"] = true
 	for npc in ["dot", "benny", "vivian", "gus", "marisol", "ike", "june"]:
 		check(order.has(npc), "%s has a page" % npc)
 		var d := FR.def(npc)

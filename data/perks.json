@@ -549,8 +549,8 @@
     "spec_clothing"
    ],
    "name": "The Playhouse",
-   "desc": "Lou Fairweather dresses every show at the Falls Playhouse and needs props by Thursday. Always by Thursday.",
-   "quote": "Is it period? Will it survive a matinee? Sold. — Lou",
+   "desc": "Gil Fairweather runs props at the Falls Playhouse and needs them by Thursday. Always by Thursday.",
+   "quote": "Is it period? Will it survive a matinee? Sold. — Gil",
    "reads": [
     "toys"
    ],
@@ -558,7 +558,7 @@
    "effects": [
     [
      "phone",
-     "Lou Fairweather phones to buy clothing & toys at +30%"
+     "Gil Fairweather phones to buy clothing & toys at +30%"
     ],
     [
      "van",
@@ -573,7 +573,7 @@
      "Toys worth 10% more"
     ]
    ],
-   "short": "Lou will call"
+   "short": "Gil will call"
   },
   {
    "id": "spec_glass_ceramics",
@@ -848,18 +848,18 @@
    "pick": "Priya. A lawyer dropped off an estate box. The {item} isn't my line; {price} to you."
   },
   "g_clothing": {
-   "name": "Lou Fairweather",
-   "trade": "wardrobe, Falls Playhouse",
+   "name": "Gil Fairweather",
+   "trade": "props, Falls Playhouse",
    "cats": [
     "clothing",
     "toys"
    ],
    "color": "#c46a5a",
    "buy": [
-    "Lou, at the Playhouse! I NEED that {item}. Second act. {price}?",
-    "It's Lou. Our {item} got sat on by a tenor. Yours: {price}, by Thursday."
+    "Gil, at the Playhouse! I NEED that {item}. Second act. {price}?",
+    "It's Gil. Our {item} got sat on by a tenor. Yours: {price}, by Thursday."
    ],
-   "pick": "Lou! We're striking a set and there's a {item} nobody claims. {price} and you haul it."
+   "pick": "Gil! We're striking a set and there's a {item} nobody claims. {price} and you haul it."
   },
   "g_glass": {
    "name": "Kwame Osei",
