@@ -302,6 +302,10 @@ func _wrap_up(finished := true) -> void:
 		await VN.say("gus", "Nothing today? No shame in that. The best bid is sometimes the one you didn't make.", "smile")
 	else:
 		await VN.say("gus", "Pleasure doin' business! Mind your tailgate on the way out.", "laugh")
+	# rw17: his word before the sale, remembered after it (his favour as a moment, not a number)
+	var gl := FavourUI.gus_after(results)
+	if gl.size() == 2:
+		await VN.say("gus", str(gl[0]), str(gl[1]))
 	await VN.finish()
 	var mins := GameState.abs_minute() - start_abs
 	# rw16: a friend's chapter that waits for the end of the sale (Gus's loading dock: Visits.play_after),
@@ -455,6 +459,9 @@ func _tip() -> String:
 		var tp: Dictionary = e.get("tip", {})
 		if int(tp.get("i", -1)) < 0:
 			return "Gus says nothing's hiding today. Bid on the doorway, not a dollar past it."
+		var lbs: Array = tp.get("labels", []) if typeof(tp.get("labels", [])) == TYPE_ARRAY else []
+		if lbs.size() == 2:
+			return "Gus's word: Unit %s or Unit %s, one of the two. Which one? That's your read. Decide your number first." % [str(lbs[0]), str(lbs[1])]
 		return "Gus's nod: Unit %s.%s Still: decide your number first." % [str(tp.get("label", "")), (" Some good %s at the back." % str(tp.get("what", ""))) if str(tp.get("what", "")) != "" else ""]
 	return str(tips[(GameState.day + cur) % tips.size()])
 
@@ -483,10 +490,14 @@ func _sheet_row(i: int) -> Control:
 		row.draw_rect(Rect2(d.position.x - 4, d.position.y - 6, d.size.x + 8, 8), Palette.INK, false, 2.0)
 		row.draw_string(Palette.font_title_bold, Vector2(96, 38), "Unit %s" % u.label, HORIZONTAL_ALIGNMENT_LEFT, -1, 26, Palette.INK)
 		# rw17: Gus's nod (his favour's tip): a plum tag by the unit he meant
-		if FV.gus_nod() == i:
+		# (round 2: at his first level he narrows it to two doors: "ONE OF TWO" on both)
+		var nods: Array = FV.gus_nods()
+		if nods.has(i):
+			var ntx := "GUS'S NOD" if nods.size() == 1 else "ONE OF TWO"
 			var ux := 96.0 + Palette.font_title_bold.get_string_size("Unit %s" % u.label, HORIZONTAL_ALIGNMENT_LEFT, -1, 26).x + 14.0
-			Palette.draw_round_rect(row, Rect2(ux, 14, 120, 28), 14, Color(Palette.PLUM, 0.9), Palette.INK, 1.5)
-			row.draw_string(Palette.font_ui_black, Vector2(ux + 12, 34), "GUS'S NOD", HORIZONTAL_ALIGNMENT_LEFT, -1, 15, Palette.PAPER_LIGHT)
+			var nw := Palette.font_ui_black.get_string_size(ntx, HORIZONTAL_ALIGNMENT_LEFT, -1, 15).x + 24.0
+			Palette.draw_round_rect(row, Rect2(ux, 14, nw, 28), 14, Color(Palette.PLUM, 0.9), Palette.INK, 1.5)
+			row.draw_string(Palette.font_ui_black, Vector2(ux + 12, 34), ntx, HORIZONTAL_ALIGNMENT_LEFT, -1, 15, Palette.PAPER_LIGHT)
 		var sub := "%s  ·  rent unpaid since %s" % [u.size_label, u.paid_month]
 		if str(res.status) == "lost":
 			sub = str(res.note)

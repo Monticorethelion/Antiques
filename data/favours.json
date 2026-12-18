@@ -1,30 +1,30 @@
 {
-  "_doc": "Rework step 17: favours by friendship tier (autoload/favours.gd, FV). Each friend's favour unlocks at Friend (level 1) and improves at Close friend (2) and Kindred spirit (3); it starts working once they've offered it (a short scene in data/story/rw17_favours.vn, labels <npc>_f1/_f2/_f3). `name` heads the People page's \"What they'll do for you\"; `lines[level]` is what it is at that level (the next one waits in pencil); `toast[level]` says it when it's offered; `where` says where you'll meet it in play; `offer` is their line on the chat slip when they've a favour to offer; `paused` shows while you're on the outs or the friendship has slipped below the level it was offered at (it comes back by itself).",
+  "_doc": "Rework step 17: favours by friendship tier (autoload/favours.gd, FV). Each friend's favour unlocks at Friend (level 1) and improves at Close friend (2) and Kindred spirit (3); it starts working once they've offered it (a short scene in data/story/rw17_favours.vn, labels <npc>_f1/_f2/_f3). `name` heads the People page's \"What they'll do for you\"; `lines[level]` is what it is at that level (the next one waits in pencil); `toast[level]` says it when it's offered; `where` says where you'll meet it in play; `offer` is their line on the chat slip when they've a favour to offer; `tiers` (optional) moves the friendship tier each level needs (default Friend 2 / Close 3 / Kindred 4; Gus, whom you mostly meet at the sale, Friendly 1 / Close 3 / Kindred 4; Vivian Friendly 1 / Friend 2 / Close 3); `not_at` lists Router keys where they won't offer it (Benny not over the phone); `paused` shows while you're on the outs or the friendship has slipped below the level it was offered at (it comes back by itself).",
   "dot": {
     "name": "A friend's rate",
     "lines": [
       "",
-      "Minds the booth for 12% of what she sells, not 15%.",
-      "Her cut's down to 10%.",
-      "8%. The family rate. \"Don't spread it around.\""
+      "Minds the booth at a friend's rate: six points off her cut. Her ledger says what it kept you.",
+      "Eight points off.",
+      "Ten points off: the family rate. \"Don't spread it around.\""
     ],
     "toast": [
       "",
-      "Dot's cut on your booth is 12% now: a friend's rate",
-      "Dot's cut is down to 10%",
-      "Dot's cut is 8%: the family rate"
+      "Dot minds your booth at a friend's rate now: six points off her cut",
+      "Dot's cut is eight points under her usual",
+      "Dot's family rate: ten points off her cut"
     ],
-    "where": "Her cut shows on her \"While you were out\" ledger.",
+    "where": "On her \"While you were out\" ledger, and a Monday line for the week.",
     "paused": "Back to her usual 15% while things are sore between you.",
-    "offer": "Got a minute? Business. The nice kind, for once."
+    "offer": "Sit. This is business, and I don't do business standing up."
   },
   "benny": {
     "name": "Cross-listing",
     "lines": [
       "",
-      "Puts one piece from your booth on his Swapline page too, at your tag, no fee. It stays on your shelf till somebody buys it, here or there.",
+      "Puts one piece from your shelf on his Swapline page too, at your tag, no fee. His followers know what things go for: tag it near the street price or they won't bite.",
       "Two pieces at a time.",
-      "Three, and his followers trust your booth now: they're quicker off the mark."
+      "Three, and his followers are quicker off the mark."
     ],
     "toast": [
       "",
@@ -32,9 +32,12 @@
       "Benny's page takes two of your pieces now",
       "Benny's page takes three, and his followers are quick"
     ],
-    "where": "Tap a piece on your shelf, then \"On Benny's page\". It shows on Swapline too.",
+    "where": "Tap a piece on your shelf, then \"Benny's page\". It shows on Swapline too.",
     "paused": "His page is just his own for now.",
-    "offer": "Yo, before you go. I've been thinking about your booth. In a good way."
+    "offer": "Wait wait wait. Before you go. I had an idea in the shower. It's a good one.",
+    "not_at": [
+      "venue_online"
+    ]
   },
   "ike": {
     "name": "Donation calls",
@@ -42,23 +45,23 @@
       "",
       "Rings on Wednesday mornings when something good comes in at the back door, and keeps it behind the counter for you until closing the next day.",
       "Picks it with your eye now (your specialties first) and holds it three days.",
-      "Rings Saturdays too, and drops it round to the Nest on his way home. No trip."
+      "Rings Saturdays too, and drops it round to the Nest on his way home that night. No trip."
     ],
     "toast": [
       "",
       "Ike will ring when something good comes in at the back door",
       "Ike's calls know your eye now, and he holds things three days",
-      "Ike rings twice a week and drops things round to the Nest"
+      "Ike rings twice a week and drops things round on his way home"
     ],
     "where": "A morning phone call at the hub; collect at Second Chances.",
     "paused": "The phone's quiet from Second Chances for now.",
-    "offer": "Hang on. Got something to say and I'd like to say it once."
+    "offer": "Got a minute. Won't take more."
   },
   "june": {
     "name": "The finder",
     "lines": [
       "",
-      "Takes a request: a piece missing from a set you've started, or one a regular's asked you for. Found in a week, waiting at Albright's at her ticket price.",
+      "Takes a request: a piece missing from a set you've started, or one a regular's asked you for. Found in a week, waiting at Albright's at what it's worth plus her finder's fee.",
       "Anything you've jotted in your notebook (never Larkspur), found in five days.",
       "Two requests at a time, found in three days."
     ],
@@ -70,60 +73,70 @@
     ],
     "where": "Ask from her page here; collect at Albright's.",
     "paused": "June isn't taking requests from you just now.",
-    "offer": "A word, before you rush off. Sit. Not on that, it's Georgian."
+    "offer": "Young person. A moment. I have a proposal, and I only make it once."
   },
   "marisol": {
     "name": "Preview day",
     "lines": [
       "",
-      "The day before a sale she walks you round the house (an hour) and holds one piece for you at its tag.",
-      "Two pieces.",
-      "Three, at the price she'd come down to."
+      "The day before a sale she walks you round the house (the drive and an hour) and holds two pieces for you, fifteen percent off the ticket.",
+      "Three pieces, twenty percent off.",
+      "Four, at the price she'd come down to."
     ],
     "toast": [
       "",
       "Marisol will show you round the day before a sale",
-      "Marisol holds two pieces for you on preview day",
-      "Preview day: three pieces, at her lowest price"
+      "Preview day: three pieces, twenty percent off",
+      "Preview day: four pieces, at her lowest price"
     ],
     "where": "Marked PREVIEW on the week card; tap the estate sale on the map that day.",
     "paused": "No preview for now; see her on the day like everybody else.",
-    "offer": "Hon, come here a sec. I've had an idea and I need you to say yes to it."
+    "offer": "Hon. Come here. Hold this. Now listen."
   },
   "gus": {
     "name": "A word before the sale",
     "lines": [
       "",
-      "Once a week, before the bidding, tells you which unit has more in it than the doorway shows (or that none does).",
+      "Once a week, before the bidding, narrows it down to two units: one of them has more in it than the doorway shows (or he tells you none does).",
       "At every sale.",
-      "And what kind of thing it is."
+      "He names the one unit, and what kind of thing is at the back."
     ],
     "toast": [
       "",
-      "Gus will tip you off before a sale, once a week",
-      "Gus tips you off at every sale now",
-      "Gus's tips say what's hiding, too"
+      "Gus will have a word before a sale, once a week",
+      "Gus has a word for you at every sale now",
+      "Gus names the unit now, and what's hiding"
     ],
     "where": "At Pellerin's, before the first door goes up; his nod is on the run sheet.",
     "paused": "Gus keeps his tips to himself for now.",
-    "offer": "Hold up there, friend. A word, between the two of us and this here clipboard."
+    "offer": "Hold up there, friend. A word, just you and me and this here clipboard.",
+    "tiers": [
+      1,
+      3,
+      4
+    ]
   },
   "vivian": {
     "name": "A second opinion",
     "lines": [
       "",
-      "Looks over one piece a week from a photo: a close estimate, and whether it's a copy. Never Larkspur.",
+      "Looks over one piece a week from a photo: a close estimate, and whether it's a copy (she always knows). Never Larkspur, and never \"it's right\" from a photo.",
       "Three a week.",
-      "Six a week, and she's never fooled by a copy."
+      "Six a week."
     ],
     "toast": [
       "",
       "Vivian will give you a second opinion, once a week",
       "Vivian looks at three pieces a week now",
-      "Vivian looks at six a week, and no copy fools her"
+      "Vivian looks at six a week"
     ],
     "where": "On a piece's price sheet: \"Ask Vivian\".",
     "paused": "Not while you're rivals again.",
-    "offer": "Do you have a moment? I'd like to make you an offer. Not that kind. Sit down."
+    "offer": "Darling. A moment. I have a proposition, and I'd like to make it before I think better of it.",
+    "tiers": [
+      1,
+      2,
+      3
+    ]
   }
 }

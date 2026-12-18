@@ -3,12 +3,13 @@ extends "res://tools/shot_script_base.gd"
 ## RW17_W=1560; SHOT_TIMEOUT=1200):
 ## - the booth: Dot's cameo with a favour to offer, the slip ("Dot has a favour to offer"), the scene, the toast
 ## - Dot's ledger card with her friend's rate pencilled on the slip
-## - a piece's price sheet: "Put on Benny's page" and "Ask Vivian"
-## - the Swapline phone's selling page: ON BENNY'S PAGE
+## - a piece's price sheet: "Benny's page" and "Ask Vivian" in the actions row; Benny's word on a silly tag
+## - the Swapline phone's selling page: ON BENNY'S PAGE (with Benny's note on the silly tag)
 ## - the week card: Marisol's PREVIEW day
 ## - the estate trip card on preview day, the walk round, the picker
 ## - Ike's morning call (the card), and June's finder (the card)
-## - the auction: Gus's word before the sale and GUS'S NOD on the run sheet
+## - the auction: Gus's word before the sale and GUS'S NOD on the run sheet (Kindred), and his two doors,
+##   ONE OF TWO, at Friendly
 ## - the People page: "What she'll do for you" (Dot, June with "Ask June to find something", Ike paused)
 
 const FR := preload("res://autoload/friendship.gd")
@@ -91,6 +92,15 @@ func _day_on(d: int, wd: int) -> int:
 		if GameState.weekday_index(d + k) == wd and GameState.MS.event_on(d + k) == "":
 			return d + k
 	return d
+
+func _btn_prefix(pfx: String, under: Node = null) -> BaseButton:
+	var stack: Array = [under if under else tree.root]
+	while not stack.is_empty():
+		var n: Node = stack.pop_back()
+		if n is BaseButton and n.is_visible_in_tree() and "text" in n and str(n.text).begins_with(pfx):
+			return n
+		stack.append_array(n.get_children())
+	return null
 
 func _modal(script) -> Node:
 	for n in tree.get_nodes_in_group("patina_modal"):
@@ -215,17 +225,13 @@ func _booth_sheet() -> void:
 	PriceSheet.open(GameState.get_item(str(us[0])), true)
 	await wait(1.0)
 	await shot("rw17_%d_price_sheet_benny_vivian" % W)
-	var b: BaseButton = find_button("Ask Vivian · 3 left this week")
+	var b: BaseButton = _btn_prefix("Ask Vivian")
 	check(b != null, "the Ask Vivian button")
 	if b:
 		await tap(b.get_global_rect().get_center())
 		await wait(0.8)
 		await shot("rw17_%d_price_sheet_vivian_said" % W)
-	var b2: BaseButton = null
-	for n in tree.get_nodes_in_group("patina_modal"):
-		b2 = find_button("Put on Benny's page · 1/2", n)
-		if b2:
-			break
+	var b2: BaseButton = _btn_prefix("Benny's page")
 	check(b2 != null, "the Benny button")
 	if b2:
 		await tap(b2.get_global_rect().get_center())
@@ -235,9 +241,28 @@ func _booth_sheet() -> void:
 		if n.has_method("close"):
 			n.close({})
 	await wait(0.5)
+	Toast.clear_all(true)
+	# a silly tag (four times the street price): on his page, Benny says nobody will pay it
+	if us.size() >= 3:
+		FV.set_cross(str(us[0]), false)
+		var it2 := GameState.get_item(str(us[2]))
+		it2["ask_price"] = FV.benny_street(it2) * 4
+		it2.erase("tag_auto")
+		PriceSheet.open(it2, true)
+		await wait(1.0)
+		var b3: BaseButton = _btn_prefix("Benny's page")
+		if b3:
+			await tap(b3.get_global_rect().get_center())
+			await wait(0.6)
+			check(FV.benny_word(it2) != "", "Benny's word on a silly tag")
+			await shot("rw17_%d_price_sheet_benny_silly_tag" % W)
+	for n in tree.get_nodes_in_group("patina_modal"):
+		if n.has_method("close"):
+			n.close({})
+	await wait(0.5)
 	# a sale on his page last night, for the log
 	var e := FV.ent("benny")
-	e["sold"] = [{"d": GameState.day - 1, "id": str(GameState.get_item(str(us[2])).get("id", "")), "price": 48, "who": "@riverbend.r"}]
+	e["sold"] = [{"d": GameState.day - 1, "id": str(GameState.get_item(str(us[0])).get("id", "")), "price": 48, "who": "@riverbend.r"}]
 	Toast.clear_all(true)
 	var bo = scene()
 	if bo and bo.has_method("open_swapline"):
@@ -272,11 +297,13 @@ func _preview() -> void:
 	await wait(0.5)
 	GameState.day = _day_on(GameState.day, 3)
 	GameState.minute = 9 * 60
+	# (round 2: back to the hub so its top bar shows the preview day, not the Monday before)
+	await _hub()
 	check(not FV.preview_today().is_empty(), "a preview day (day %d)" % GameState.day)
 	TripCard.open_for("estate")
 	await wait(1.0)
 	await shot("rw17_%d_trip_card_preview" % W)
-	var b: BaseButton = find_button("Preview with Marisol · 1 h")
+	var b: BaseButton = _btn_prefix("Preview with Marisol")
 	check(b != null, "the trip card's Preview button")
 	if b == null:
 		return
@@ -312,6 +339,18 @@ func _calls() -> void:
 		await tap(b.get_global_rect().get_center())
 		await wait(0.8)
 		await shot("rw17_%d_ike_call_held" % W)
+	# Kindred: Saturday's call, dropped round (in your stockroom by morning)
+	await _setup(_day_on(36, 5), 8)
+	_tier("ike", 4)
+	await _hub()
+	FavourUI.ike_call_flow()
+	await wait(1.2)
+	await shot("rw17_%d_ike_call_kindred" % W)
+	var kb: BaseButton = _btn_prefix("Drop it round")
+	if kb:
+		await tap(kb.get_global_rect().get_center())
+		await wait(0.8)
+		await shot("rw17_%d_ike_call_kindred_toast" % W)
 	# June (Close): her People page, then the finder card
 	_tier("june", 3)
 	await goto("notebook", {"tab": "people", "person": "june"})
@@ -338,11 +377,11 @@ func _calls() -> void:
 		await shot("rw17_%d_june_asked" % W)
 
 ## The auction: Gus's word (Close) and his nod on the run sheet. A sale day with something hiding.
-func _auction() -> void:
-	await _setup(30, 9)
-	var d := 30
+func _auction(tier := 4, from := 30) -> void:
+	await _setup(from, 9)
+	var d := from
 	for k in 60:
-		var dd := 30 + k
+		var dd := from + k
 		if not [2, 5].has(GameState.weekday_index(dd)) or GameState.MS.event_on(dd) != "" or dd == 33 or dd == 34:
 			continue
 		GameState.day = dd
@@ -351,7 +390,7 @@ func _auction() -> void:
 			d = dd
 			break
 	GameState.day = d
-	_tier("gus", 4)
+	_tier("gus", tier)
 	await goto("venue_auction", {"no_travel": true})
 	await wait(1.0)
 	var said := false
@@ -366,14 +405,14 @@ func _auction() -> void:
 			await wait(0.4)
 			continue
 		var t := str(VN._box.text if "_box" in VN and VN._box and "text" in VN._box else "")
-		if FV.gus_nod() >= 0 and not said:
+		if not FV.gus_nods().is_empty() and not said:
 			said = true
 			await wait(1.0)
-			await shot("rw17_%d_auction_gus_word" % W)
+			await shot("rw17_%d_auction_gus_word_t%d" % [W, tier])
 		await advance_dialogue(1, 0.3)
 	await wait(1.0)
-	check(FV.gus_nod() >= 0, "Gus nodded at a unit (day %d)" % d)
-	await shot("rw17_%d_auction_run_sheet_nod" % W)
+	check(FV.gus_nods().size() == (1 if tier >= 4 else 2), "Gus's word at tier %d: %d door(s) (day %d)" % [tier, FV.gus_nods().size(), d])
+	await shot("rw17_%d_auction_run_sheet_t%d" % [W, tier])
 
 ## The People page: Dot (Kindred, all three), Ike paused (on the outs), Benny's offer in red pen.
 func _people() -> void:
@@ -386,6 +425,7 @@ func _people() -> void:
 	await wait(1.0)
 	Toast.clear_all(true)
 	var nb = scene()
+	_tier("gus", 1)
 	for npc in ["dot", "ike", "benny", "gus", "marisol"]:
 		nb.select_person(npc)
 		await wait(0.8)
@@ -407,6 +447,7 @@ func run() -> void:
 		await _booth_sheet()
 		await _preview()
 		await _calls()
-		await _auction()
+		await _auction(4, 30)
+		await _auction(1, 44)
 		await _people()
 	tree.root.size = Vector2i(1280, 720)

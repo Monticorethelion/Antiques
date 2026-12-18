@@ -83,12 +83,19 @@ static func rate() -> float:
 		return 0.0
 	return clampf(base_rate() - float(load("res://autoload/mall_standing.gd").dot_rate_off()), 0.05, 0.5)
 
-## Her rate before Pearl's help: the usual 15% (or a dev / old save's state.rate), or, rw17, her favour's
-## friend's rate (12% / 10% / 8% at Friend / Close / Kindred, once she's offered it; back to the usual
-## while things are sore between you), whichever is lower.
+## Her rate before Pearl's help: the usual 15% (or a dev / old save's state.rate), less, rw17, her favour's
+## points (a friend's rate: 3 / 5 / 7 off at Friend / Close / Kindred, once she's offered it; back to the
+## usual while things are sore between you). Pearl's help comes off on top; rate() never goes under 5%.
 static func base_rate() -> float:
 	var base := clampf(float(state().get("rate", COMMISSION)), 0.0, 0.5)
-	return minf(base, float(load("res://autoload/favours.gd").dot_rate()))
+	return maxf(0.0, base - float(load("res://autoload/favours.gd").dot_off()))
+
+## rw17: her rate as it would be without the favour (for what the friend's rate kept you).
+static func plain_rate() -> float:
+	if load("res://autoload/friendship.gd").perk_today("dot"):
+		return 0.0
+	var base := clampf(float(state().get("rate", COMMISSION)), 0.0, 0.5)
+	return clampf(base - float(load("res://autoload/mall_standing.gd").dot_rate_off()), 0.05, 0.5)
 
 ## Dot's cut of a sale: the rate, rounded down to the dollar (a $5 sale costs you nothing).
 static func cut_of(price: int) -> int:
@@ -336,6 +343,8 @@ static func sell(cid: String, inst: Dictionary, price: int) -> Dictionary:
 	var cut := cut_of(price)
 	if cut > 0:
 		GameState.add_money(-cut, "Dot's cut: %s" % nm)
+	# rw17: what her friend's rate kept you on this sale (said on her ledger, and on Mondays for the week)
+	load("res://autoload/favours.gd").dot_saved_add(int(floor(float(price) * plain_rate() + 0.0001)) - cut)
 	ItemDB.record_price(id, price, "booth")
 	var st := BL.cstate(cid)
 	(st.bought as Array).append({"id": id, "price": price, "day": GameState.day, "dot": true})

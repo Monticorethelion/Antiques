@@ -184,7 +184,7 @@ static func _favours(nb, sc, npc: String) -> void:
 			"offer":
 				sc.add_row(_bullet(nb, "%s · %s has a favour to offer: next time you see %s." % [t, FR.name_of(npc), SetAside._obj(npc)], nb.RED_PEN, nb.RED_PEN))
 			"next":
-				var need: String = ["", "once we're friends", "once we're close", "once we're kindred spirits"][clampi(lvl, 1, 3)]
+				var need: String = ["", "once we're friendly", "once we're friends", "once we're close", "once we're kindred spirits"][clampi(FV.tier_for(npc, lvl), 1, 4)]
 				sc.add_row(_bullet(nb, "(%s) %s" % [need, t], nb.PENCIL, Color(nb.PENCIL, 0.5)))
 	if FV.paused(npc):
 		sc.add_row(nb._wrap_hand(str(FV.def(npc).get("paused", "")), 450, 22, nb.PENCIL))
@@ -215,6 +215,9 @@ static func _favour_state(npc: String) -> Array:
 						out.append("Found: the %s, waiting at Albright's (%s)" % [nm, Palette.money_str(int(q.get("price", 0)))])
 		"ike":
 			var c := FV.ike_waiting()
+			var cc: Dictionary = FV.ike_call(false)
+			if str(cc.get("state", "")) == "sent":
+				out.append("Coming round tonight: the %s (paid)" % str(ItemDB.get_def(str(cc.inst.id)).get("name", "piece")))
 			if not c.is_empty():
 				out.append("At the till for you: the %s (%s)" % [str(ItemDB.get_def(str(c.inst.id)).get("name", "piece")), Palette.money_str(int(c.price))])
 		"benny":
@@ -222,15 +225,22 @@ static func _favour_state(npc: String) -> Array:
 			out.append("On his page: %s" % (", ".join(xs.map(func(u): return str(ItemDB.get_def(str(GameState.get_item(str(u)).get("id", ""))).get("name", "")))) if not xs.is_empty() else "nothing yet (%d free)" % FV.benny_slots()))
 		"vivian":
 			out.append("This week: %d more look%s" % [FV.viv_left(), "" if FV.viv_left() == 1 else "s"])
+		"dot":
+			var de: Dictionary = FV._e("dot")
+			var wk_s := int(de.get("s_week", 0)) if int(de.get("s_wk", -1)) == FV._week() else 0
+			out.append("Her cut: %d%% (it'd be %d%%). Kept you %s this week, %s all told." % [FV.dot_pct(), FV.dot_pct(0), Palette.money_str(wk_s), Palette.money_str(int(GameState.stats.get("dot_saved", 0)))])
 		"marisol":
+			# (today only if it can still happen today: time enough, not a big story day, not done already)
 			for i in 8:
-				if FV.preview_on(GameState.day + i):
+				if (i == 0 and not FV.preview_today().is_empty()) or (i > 0 and FV.preview_on(GameState.day + i)):
 					out.append("Next preview day: %s" % ("today" if i == 0 else ("tomorrow" if i == 1 else Palette.weekday(GameState.day + i))))
 					break
 		"gus":
 			var e: Dictionary = FV.ent("gus")
 			if int(e.get("tip_day", -1)) == GameState.day:
-				out.append("Today's word: %s" % ("nothing hiding" if int((e.get("tip", {}) as Dictionary).get("i", -1)) < 0 else "Unit " + str((e.get("tip", {}) as Dictionary).get("label", ""))))
+				var tp: Dictionary = e.get("tip", {})
+				var lbs: Array = tp.get("labels", []) if typeof(tp.get("labels", [])) == TYPE_ARRAY else []
+				out.append("Today's word: %s" % ("nothing hiding" if int(tp.get("i", -1)) < 0 else ("Unit %s or Unit %s, one of the two" % [str(lbs[0]), str(lbs[1])] if lbs.size() == 2 else "Unit " + str(tp.get("label", "")))))
 			elif FV.level("gus") == 1 and int(e.get("tip_wk", -1)) == FV._week():
 				out.append("This week's word is said; another next week.")
 	return out

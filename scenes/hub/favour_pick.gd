@@ -4,14 +4,18 @@ extends PModal
 ##       max (how many you may pick; 1 for a call), ok ("Hold it for me" / "Hold these"), no ("Not this
 ##       time"), pay: false when nothing's paid now (a hold, a request: the till doesn't grey the button)})
 ##       -> Array of the chosen entries ([] = not now)
-## Their cameo and words at the head; the pieces as cards in a touch-scrolling grid (196 x 220, art, name on
-## two lines, the price on a tag, a pencilled note: "for your Hollis Bluebird", "a regular asked"), tap to
-## pick (a brass rim and a tick; with max 1 a tap moves the pick); the foot says how many and what it
-## costs, greys the confirm when the till can't cover it.
+## Their cameo and words at the head; the pieces as cards in a touch-scrolling grid (196 x 222: art on the
+## left, the price on a tag in the column to its right (a struck-through ticket under it for a friend's
+## price: entry `was`), name on two lines, a pencilled note: "for your Hollis Bluebird", "Kitchen · good,
+## dusty"), tap to pick (a brass rim and a tick; with max 1 a tap moves the pick); the foot says how many
+## and what it costs, greys the confirm when the till can't cover it. The card is as wide as its pieces
+## need (one piece: a small card).
 
 const PA := preload("res://scenes/notebook/people_art.gd")
 const BL := preload("res://scenes/booth/booth_logic.gd")
 const CARD := Vector2(196, 222)
+## the art's width (left of the card; the price tag stands in the column to its right)
+const ART_W := 100
 
 var o: Dictionary = {}
 var picked: Array = []
@@ -31,8 +35,9 @@ func _build() -> void:
 	var entries: Array = o.get("entries", [])
 	var vw := get_viewport().get_visible_rect().size.x if get_viewport() else 1280.0
 	var cols := clampi(int((minf(vw - 120.0, 1240.0) - 60.0) / (CARD.x + 12.0)), 3, 6)
-	cols = mini(cols, maxi(3, entries.size()))
-	panel_size = Vector2(maxf(760.0, cols * (CARD.x + 12.0) + 60.0), 0)
+	# (round 2: sized to what's on it: one card from Ike's call makes a small card, not a 760 px one)
+	cols = mini(cols, maxi(1, entries.size()))
+	panel_size = Vector2(maxf(600.0 if entries.size() <= 2 else 760.0, cols * (CARD.x + 12.0) + 60.0), 0)
 	panel.custom_minimum_size = panel_size
 	panel.padding = 24
 	body.add_theme_constant_override("separation", 10)
@@ -84,13 +89,14 @@ func _build() -> void:
 	foot.alignment = BoxContainer.ALIGNMENT_CENTER
 	body.add_child(foot)
 	_sum = Palette.label("", Palette.font_ui_bold, 18, Palette.INK_SOFT)
-	_sum.custom_minimum_size.x = 300
+	var small := entries.size() <= 2
+	_sum.custom_minimum_size.x = 130 if small else 300
 	_sum.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	foot.add_child(_sum)
-	var no := BrassButton.make(str(o.get("no", "Not now")), "paper", 220, 66)
+	var no := BrassButton.make(str(o.get("no", "Not now")), "paper", 200 if small else 220, 66)
 	no.pressed.connect(func(): close([]))
 	foot.add_child(no)
-	_ok = BrassButton.make(str(o.get("ok", "Hold these")), "plum", 280, 66)
+	_ok = BrassButton.make(str(o.get("ok", "Hold these")), "plum", 260 if small else 280, 66)
 	_ok.icon_name = "check"
 	_ok.pressed.connect(func():
 		var out: Array = []
@@ -110,27 +116,40 @@ func _card(e: Dictionary, i: int) -> Control:
 	var nm := ItemDB.display_name(inst)
 	var price := int(e.get("price", 0))
 	var note := str(e.get("note", ""))
+	var was := int(e.get("was", 0))
 	c.draw.connect(func():
 		var on := picked.has(i)
 		var r := Rect2(Vector2(2, 2), CARD - Vector2(4, 4))
 		Palette.draw_round_rect(c, r, 12, Palette.PAPER_LIGHT if on else Palette.PAPER, Palette.BRASS_DARK if on else Color(Palette.INK, 0.35), 4.0 if on else 1.5)
-		Palette.draw_glow(c, Vector2(CARD.x * 0.5, 66), 56, Color(Palette.GLOW, 0.3))
+		Palette.draw_glow(c, Vector2(10 + ART_W * 0.5, 70), 54, Color(Palette.GLOW, 0.3))
 		c.draw_multiline_string(Palette.font_ui_bold, Vector2(12, 146), nm, HORIZONTAL_ALIGNMENT_LEFT, CARD.x - 24, 16, 2, Palette.INK)
 		# (a long set name wraps to a second line rather than running off the card)
 		var nfs := 17 if Palette.font_hand.get_string_size(note, HORIZONTAL_ALIGNMENT_LEFT, -1, 17).x <= CARD.x - 24 else 15
 		var ny := 211.0 if nfs == 17 else 193.0
 		c.draw_multiline_string(Palette.font_hand, Vector2(12, ny), note, HORIZONTAL_ALIGNMENT_LEFT, CARD.x - 24, nfs, 2, Color("#34527a"))
-		# the price on a little tag
+		# the price on a little tag, in its own column right of the art (round 2: never over the art at
+		# any width); a struck-through ticket under it when it's a friend's price
 		var pt := Palette.money_str(price)
-		var pw := Palette.font_hand.get_string_size(pt, HORIZONTAL_ALIGNMENT_LEFT, -1, 24).x + 18
-		var tr := Rect2(CARD.x - pw - 10, 10, pw, 30)
+		var pfs := 22
+		while pfs > 15 and Palette.font_hand.get_string_size(pt, HORIZONTAL_ALIGNMENT_LEFT, -1, pfs).x + 16 > CARD.x - ART_W - 22:
+			pfs -= 1
+		var pw := Palette.font_hand.get_string_size(pt, HORIZONTAL_ALIGNMENT_LEFT, -1, pfs).x + 16
+		var tr := Rect2(CARD.x - pw - 8, 12, pw, 30)
 		Palette.draw_round_rect(c, tr, 6, Color("#fbf3dc"), Palette.INK, 1.5)
-		c.draw_string(Palette.font_hand, tr.position + Vector2(9, 23), pt, HORIZONTAL_ALIGNMENT_LEFT, -1, 24, Palette.INK)
+		c.draw_string(Palette.font_hand, tr.position + Vector2(8, 22), pt, HORIZONTAL_ALIGNMENT_LEFT, -1, pfs, Palette.INK)
+		if was > price:
+			var wt := Palette.money_str(was)
+			var ww := Palette.font_hand.get_string_size(wt, HORIZONTAL_ALIGNMENT_LEFT, -1, 17).x
+			var wp := Vector2(CARD.x - ww - 12, 64)
+			c.draw_string(Palette.font_hand, wp, wt, HORIZONTAL_ALIGNMENT_LEFT, -1, 17, Palette.INK_SOFT)
+			c.draw_line(wp + Vector2(-2, -6), wp + Vector2(ww + 2, -6), Palette.DANGER, 1.6)
 		if on:
-			c.draw_circle(Vector2(26, 26), 15, Palette.PLUM)
-			c.draw_polyline(PackedVector2Array([Vector2(18, 26), Vector2(24, 32), Vector2(34, 19)]), Palette.PAPER_LIGHT, 3.0, true))
-	var art := BL.art(inst, 112, 128)
-	art.position = Vector2((CARD.x - 112) * 0.5, 12)
+			# (the tick in the right-hand column, under the price: the art would cover it on the left)
+			var tk := Vector2(CARD.x - 32, 106)
+			c.draw_circle(tk, 17, Palette.PLUM)
+			c.draw_polyline(PackedVector2Array([tk + Vector2(-8, 0), tk + Vector2(-2, 6), tk + Vector2(8, -7)]), Palette.PAPER_LIGHT, 3.0, true))
+	var art := BL.art(inst, ART_W, 120)
+	art.position = Vector2(10, 12)
 	art.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	c.add_child(art)
 	c.gui_input.connect(func(ev: InputEvent):

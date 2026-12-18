@@ -10,7 +10,8 @@ extends RefCounted
 ##   * marisol_preview(): preview day (the estate sale's trip card, the day before a sale): an hour round the
 ##     house with Marisol, then the pieces she'll hold.
 ##   * june_request(): the People page's "Ask June to find something": what she can look for, on a card.
-##   * gus_tip(units): Gus's word before the sale (the auction's intro); his nod on the run sheet after.
+##   * gus_tip(units): Gus's word before the sale (the auction's intro); his nod on the run sheet after;
+##     gus_after(results): his line at the wrap-up about how his word turned out.
 ##   * viv_look(inst): Vivian's second opinion from a piece's price sheet (a toast with her words).
 ##   const FavourUI := preload("res://scenes/hub/favour_ui.gd")
 
@@ -68,7 +69,7 @@ static func ike_call_flow() -> bool:
 	if c.is_empty() or str(c.get("state", "")) != "offer":
 		return false
 	var lv := int(c.get("lvl", 1))
-	var note: String = ["", "held till closing tomorrow", "held for three days", "dropped round tonight"][clampi(lv, 0, 3)]
+	var note: String = ["", "held till closing tomorrow", "held for three days", "in your stockroom by morning"][clampi(lv, 0, 3)]
 	var line := str(IKE_CALL[GameState.day % IKE_CALL.size()])
 	var ok_txt := ("Drop it round · %s" % Palette.money_str(int(c.price))) if lv >= 3 else "Hold it for me"
 	PSfx.play("page", 0.9, -4.0)
@@ -82,7 +83,7 @@ static func ike_call_flow() -> bool:
 			var by := "closing tomorrow" if int(c.until) == GameState.day + 1 else "closing on " + Palette.weekday(int(c.until))
 			Toast.show_toast("Ike's keeping the %s behind the counter for you until %s (%s)." % [nm, by, Palette.money_str(int(c.price))], "good", "people", 4.5, "favour")
 		"sent":
-			Toast.show_toast("Ike dropped the %s round to the Nest: in your stockroom (%s)." % [nm, Palette.money_str(int(c.price))], "good", "people", 4.5, "favour")
+			Toast.show_toast("Ike will drop the %s round on his way home tonight (%s, paid): in your stockroom by morning." % [nm, Palette.money_str(int(c.price))], "good", "people", 4.5, "favour")
 		"short":
 			Toast.show_toast("Not enough in the till for the %s. Ike says no rush: maybe next time." % nm, "info", "people", 4.0, "favour")
 			c["state"] = "declined"
@@ -160,32 +161,44 @@ static func _june_handover() -> bool:
 # ============================================================================================
 # Marisol: preview day
 # ============================================================================================
-## The walk round the house the day before a sale: an hour (and the drive), then the pieces she'll hold.
-## Returns the pieces you took home ([] if none; the hour's spent either way once you've gone).
+## The drive out and an hour round the house the day before a sale, then the pieces she'll hold (15% / 20%
+## off the tag at Friend / Close, at her floor at Kindred). Returns the pieces you took home ([] if none;
+## the time's spent either way once you've gone).
 static func marisol_preview() -> Array:
 	var pv := FV.preview_today()
 	if pv.is_empty():
 		return []
+	var lv := FV.level("marisol")
 	var ents: Array = FV.preview_stock(int(pv.sale_day))
 	ents.sort_custom(func(a, b): return int(BL.known_value(a.inst).value) > int(BL.known_value(b.inst).value))
+	GameState.advance_time(FV.PREVIEW_DRIVE)
 	VN.begin()
 	VN.set_bg("estate_house", 0.5)
 	VN.show_char("marisol", "smile", "center")
-	await VN.say("marisol", "Come in, come in. Mind the boxes. The family's done the hard part; I'm just putting tickets on it.", "smile")
-	await VN.say("marisol", "Nobody else sees this till nine tomorrow. Have a wander. Tell me what you want and I'll put it in the van for you.", "laugh")
+	var hi: Array = [
+		["Come in, come in. Mind the boxes, hon, the family's done the hard part. I'm just putting tickets on it.", "Doors open at nine tomorrow. Tonight it's just us and the tickets. Have a wander."],
+		["You made it. Shoes on, the floors are older than the house. I've done the kitchen; the rest is still a mystery.", "Look at whatever you like. If you pick it up twice, I'm putting it in your van."],
+		["Hon! Grab that end. No, the other end. Okay. Welcome to tomorrow's sale.", "Have a proper look. Open the drawers. Families always leave the best bit in a drawer."],
+	]
+	var pair: Array = hi[GameState.day % hi.size()]
+	await VN.say("marisol", str(pair[0]), "smile")
+	await VN.say("marisol", str(pair[1]), "laugh")
 	await VN.finish()
 	GameState.advance_time(FV.PREVIEW_MINS)
 	var entries: Array = []
 	for e in ents.slice(0, 12):
-		entries.append({"inst": e.inst, "price": int(e.fav_price), "note": ("her floor price" if FV.level("marisol") >= 3 else str(e.get("room", "")).capitalize()), "e": e})
-	var picks: Array = await FavourPick.open({"npc": "marisol", "cap": "Preview day · %s's sale" % Palette.weekday(int(pv.sale_day)),
+		var inst: Dictionary = e.inst
+		var cond := "%s, %s" % [ItemDB.condition_label(inst).to_lower(), ItemDB.dirt_label(inst).to_lower()]
+		entries.append({"inst": inst, "price": int(e.fav_price), "was": int(e.price), "note": "%s · %s" % [str(e.get("room", "")).capitalize(), cond], "e": e})
+	var how: String = ["", "15% off the ticket", "20% off the ticket", "at the price she'd come down to"][clampi(lv, 0, 3)]
+	var picks: Array = await FavourPick.open({"npc": "marisol", "cap": "Preview day · %s's sale · %s" % [Palette.weekday(int(pv.sale_day)), how],
 		"title": "Pick %d to hold" % int(pv.picks) if int(pv.picks) > 1 else "Pick one to hold",
 		"line": "Paid today, in your van tonight, off the floor tomorrow. The family pieces stay out for the sale; they've earned their morning.",
 		"entries": entries, "max": int(pv.picks), "ok": "Hold these", "no": "Just looking"})
 	var sel: Array = picks.map(func(p): return p.e)
 	var got: Array = FV.preview_take(int(pv.sale_day), sel)
 	if got.is_empty():
-		Toast.show_toast("A wander round tomorrow's sale with Marisol.", "info", "people", 3.5, "favour")
+		Toast.show_toast("A wander round tomorrow's sale with Marisol. Nothing held.", "info", "people", 3.5, "favour")
 	else:
 		var names: Array = got.map(func(i): return str(ItemDB.get_def(str(i.id)).get("name", "piece")))
 		Toast.show_toast("Marisol held the %s for you: in your stockroom." % " and the ".join(names), "good", "people", 4.5, "favour")
@@ -196,6 +209,11 @@ static func marisol_preview() -> Array:
 # ============================================================================================
 ## What June can look for, on a card; your picks become requests. True if any were placed.
 static func june_request() -> bool:
+	if GameState.flag("game_over") or FV.level("june") <= 0:
+		return false
+	if not FV.story_quiet():
+		Toast.show_toast("June's busy today, like the rest of town. Ask her tomorrow.", "info", "people", 3.5)
+		return false
 	var free := FV.june_free()
 	if free <= 0:
 		Toast.show_toast("June's already looking for something for you.", "info", "people", 3.0)
@@ -204,7 +222,6 @@ static func june_request() -> bool:
 	if opts.is_empty():
 		Toast.show_toast("Nothing to ask June for yet: start a set, or take a regular's request.", "info", "people", 4.0)
 		return false
-	var AD = load("res://scenes/venues/antique_store/antique_data.gd")
 	var entries: Array = []
 	for o in opts.slice(0, 18):
 		var r := RandomNumberGenerator.new()
@@ -213,10 +230,10 @@ static func june_request() -> bool:
 		if inst.is_empty():
 			continue
 		inst["authentic"] = true
-		entries.append({"inst": inst, "price": int(AD.price_for(inst)), "note": str(o.why), "id": str(o.id)})
+		entries.append({"inst": inst, "price": FV.june_price(inst), "note": str(o.why), "id": str(o.id)})
 	var days := int(FV.JUNE_DAYS[FV.level("june")])
 	var picks: Array = await FavourPick.open({"npc": "june", "cap": "June's finder · about %d days" % days, "title": "What shall I look for?",
-		"line": "Name it and I'll find it. The price on the ticket is about what it'll be. Larkspur, I don't hunt for anybody.",
+		"line": "Name it and I'll find it. What it's worth, and ten percent for my trouble: I'm a finder, not a charity. Larkspur, I don't hunt for anybody.",
 		"entries": entries, "max": free, "ok": "Ask June", "no": "Not now", "pay": false})
 	var n := 0
 	for p in picks:
@@ -240,6 +257,10 @@ static func gus_tip(units: Array) -> Dictionary:
 	await VN.say("", "Before the first door, Gus steps over and leans on the rope beside you, clipboard over his mouth.")
 	if int(tip.i) < 0:
 		await VN.say("gus", "Nothing's hiding today, friend. What you see is what you get. Bid on the doorway and not a dollar past it.", "neutral")
+	elif (tip.get("labels", []) as Array).size() == 2:
+		# level 1: narrowed to two doors; the reading's yours
+		var lb: Array = tip.labels
+		await VN.say("gus", "Unit %s or Unit %s. One of those two's got more in it than the doorway lets on. Which one, I couldn't rightly say. Reading doors is your half of the job." % [str(lb[0]), str(lb[1])], "smile")
 	else:
 		var what := str(tip.get("what", ""))
 		var t := "Unit %s. The doorway's selling it short." % str(tip.label)
@@ -250,6 +271,33 @@ static func gus_tip(units: Array) -> Dictionary:
 		await VN.say("gus", t, "smile")
 	VN.show_char("gus", "smile", "right")
 	return tip
+
+## Gus at the wrap-up, about how his word turned out (results: the auction's per-unit {status, winner}).
+## Returns [line, expression] or [] (no word today).
+static func gus_after(results: Array) -> Array:
+	var e := FV._e("gus")
+	if FV.level("gus") <= 0 or int(e.get("tip_day", -1)) != GameState.day:
+		return []
+	var tp: Dictionary = e.get("tip", {})
+	var i := int(tp.get("i", -1))
+	var won_any := false
+	for r in results:
+		if typeof(r) == TYPE_DICTIONARY and str(r.get("status", "")) == "won":
+			won_any = true
+	if i < 0:
+		if won_any:
+			return ["Told you nothing was hiding. You bid on the doorways like I said? Good. That's how you sleep at night.", "smile"]
+		return ["Nothing hiding, nothing bought, money still in your pocket. That's a good day too, friend. Don't let anybody tell you different.", "smile"]
+	var r: Dictionary = results[i] if i < results.size() and typeof(results[i]) == TYPE_DICTIONARY else {}
+	if str(r.get("status", "")) == "won" and str(r.get("winner", "")) == "you":
+		return ["Well, now. How was the weather in the back of that one? Don't tell me. I like a mystery.", "laugh"]
+	# (at level 1, the other door of the two)
+	for k in FV.gus_nods():
+		if int(k) != i and int(k) < results.size() and typeof(results[int(k)]) == TYPE_DICTIONARY and str(results[int(k)].get("status", "")) == "won":
+			return ["You picked the other door, huh? Can't win 'em all. Tell you what, that's why I only said two.", "laugh"]
+	if str(r.get("status", "")) == "lost":
+		return ["Somebody else read the weather on that one. Happens. You set your number and you kept it. That's the job.", "neutral"]
+	return ["You let it go by? Your call, partner. I only talk about the weather. The bidding's all yours.", "neutral"]
 
 static func _a(what: String) -> String:
 	var w := what.strip_edges()
@@ -270,5 +318,5 @@ static func viv_look(inst: Dictionary) -> Dictionary:
 	var res := FV.viv_opinion(inst)
 	if res.is_empty():
 		return {}
-	Toast.show_toast("Vivian: “%s” (%d more this week)" % [str(res.line), FV.viv_left()], "good", "people", 6.0, "favour")
+	Toast.show_toast("Vivian: “%s” (%d more this week)" % [str(res.line), FV.viv_left()], "info" if bool(res.get("copy", false)) else "good", "people", 6.5, "favour")
 	return res

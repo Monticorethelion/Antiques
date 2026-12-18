@@ -387,18 +387,21 @@ func _benny_section(v: VBoxContainer, FV) -> void:
 		c.add_child(ph)
 		var nm := str(ItemDB.get_def(str(inst.id)).get("name", ""))
 		var tag := Palette.money_str(BL.ask_of(inst))
+		# (round 2: past what his followers pay, Benny's note says so instead of the plain line)
+		var sub := "@benny.finds · on your shelf too" if FV.benny_word(inst) == "" else "Benny: too steep (street ~%s)" % Palette.money_str(FV.benny_street(inst))
+		var subc := GREY if FV.benny_word(inst) == "" else CORAL
 		c.draw.connect(func():
 			c.draw_string(Palette.font_ui_black, Vector2(92, 28), _fit(nm, 15, 250), HORIZONTAL_ALIGNMENT_LEFT, -1, 15, TXT)
 			c.draw_string(Palette.font_ui_black, Vector2(92, 52), tag, HORIZONTAL_ALIGNMENT_LEFT, -1, 17, CORAL)
-			c.draw_string(Palette.font_ui_semibold, Vector2(92, 74), "@benny.finds · on your shelf too", HORIZONTAL_ALIGNMENT_LEFT, -1, 14, GREY)
+			c.draw_string(Palette.font_ui_semibold, Vector2(92, 74), sub, HORIZONTAL_ALIGNMENT_LEFT, SCREEN.size.x - 100, 14, subc)
 			c.draw_line(Vector2(92, 83), Vector2(SCREEN.size.x, 83), LINE, 1))
 		v.add_child(c)
 	if xs.size() < int(FV.benny_slots()):
 		var e := Control.new()
-		e.custom_minimum_size = Vector2(SCREEN.size.x, 52)
+		e.custom_minimum_size = Vector2(SCREEN.size.x, 70)
 		e.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		e.draw.connect(func():
-			e.draw_multiline_string(Palette.font_ui_semibold, Vector2(16, 22), "Tap a piece on your shelf, then \"Put on Benny's page\". It sells at your tag; no haggling.", HORIZONTAL_ALIGNMENT_LEFT, SCREEN.size.x - 32, 14, -1, GREY))
+			e.draw_multiline_string(Palette.font_ui_semibold, Vector2(16, 22), "Tap a piece on your shelf, then \"Benny's page\". It sells at your tag, no haggling, if the tag's near what it goes for.", HORIZONTAL_ALIGNMENT_LEFT, SCREEN.size.x - 32, 14, -1, GREY))
 		v.add_child(e)
 	var lg: Array = FV.ent("benny").get("sold", [])
 	for k in range(lg.size() - 1, maxi(-1, lg.size() - 3), -1):

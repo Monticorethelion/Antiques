@@ -229,8 +229,14 @@ func _totals() -> Control:
 	var fav := ""
 	var FV = load("res://autoload/favours.gd")
 	if int(FV.level("dot")) > 0 and not load("res://autoload/friendship.gd").perk_today("dot"):
-		fav = ["", "A friend's rate · was 15%", "A friend's rate · was 15%", "The family rate · was 15%"][int(FV.level("dot"))]
-	c.custom_minimum_size = Vector2(250, 140 if fav == "" else 166)
+		# (what her rate would be without the favour, at today's Mall Standing; and what it kept you today)
+		var kept := 0
+		for sl in lg.get("sales", []):
+			kept += maxi(0, int(floor(float(sl.get("price", 0)) * float(FV.dot_pct(0)) / 100.0 + 0.0001)) - int(sl.get("cut", 0)))
+		fav = "%s · not %d%%" % ["The family rate" if int(FV.level("dot")) >= 3 else "A friend's rate", int(FV.dot_pct(0))]
+		if kept > 0:
+			fav += "\nkept you %s" % Palette.money_str(kept)
+	c.custom_minimum_size = Vector2(250, 140 if fav == "" else (166 if not fav.contains("\n") else 184))
 	c.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var gross := int(lg.get("gross", 0))
 	var cut := int(lg.get("cut", 0))
@@ -250,7 +256,9 @@ func _totals() -> Control:
 		var nw := Palette.font_title_black.get_string_size(nt, HORIZONTAL_ALIGNMENT_LEFT, -1, 34).x
 		c.draw_string(Palette.font_title_black, Vector2(r.size.x - 16 - nw, y + 20), nt, HORIZONTAL_ALIGNMENT_LEFT, -1, 34, Palette.MONEY if net > 0 else Palette.INK_SOFT)
 		if fav != "":
-			c.draw_string(Palette.font_hand, Vector2(16, r.size.y - 12), fav, HORIZONTAL_ALIGNMENT_LEFT, r.size.x - 24, 20, Palette.PLUM.darkened(0.2)))
+			var fl: PackedStringArray = fav.split("\n")
+			for k in fl.size():
+				c.draw_string(Palette.font_hand, Vector2(16, r.size.y - 10 - 22 * (fl.size() - 1 - k)), fl[k], HORIZONTAL_ALIGNMENT_LEFT, r.size.x - 24, 20, Palette.PLUM.darkened(0.2)))
 	c.set_meta("fav", fav)
 	return c
 

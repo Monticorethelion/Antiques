@@ -14,49 +14,65 @@ extends RefCounted
 ## and never gift-driven (a gift only ever counts toward the tier).
 ## Text: data/favours.json (name, lines, toast, where, paused). People page: "What they'll do for you".
 ##
-## The seven (levels Friend / Close / Kindred), each kept clear of the step-13 visit perks:
-##   dot      a friend's rate: her cut 12% / 10% / 8% (was 15%; Mall Standing's Pearl still takes a bit
-##            more off, never under 5%). The visit perk (no cut at all, the day you sit with her) stands.
+## The seven (levels Friend / Close / Kindred; Gus's first level at Friendly, Vivian's levels one tier
+## sooner, Friendly / Friend / Close, because you mostly see them at the sale), each kept clear of the
+## step-13 visit perks:
+##   dot      a friend's rate: 6 / 8 / 10 points off her cut (15% -> 9% / 7% / 5%; with Pearl's help at
+##            Destination 7 / 5 / 5), never under 5%. The ledger says what it kept you, every day she sold
+##            and in a Monday line for the week. The visit perk (no cut at all, that day) stands.
 ##   ike      donation calls: a Wednesday-morning call about a good piece in at the back door, held at the
 ##            till until closing tomorrow / picked with your eye and held three days / Saturdays too, and
-##            dropped round to the Nest (no trip). At thrift sticker (half its worth at most).
+##            dropped round to the Nest that night (no trip). At thrift sticker (half its worth at most).
 ##   benny    cross-listing: 1 / 2 / 3 booth pieces on his Swapline page too, at your tag, no fee; a nightly
-##            chance a follower buys one (quicker at Kindred). The piece stays on your shelf till then.
+##            chance a follower buys one, steeply less likely the further your tag sits over the street
+##            price and none at all past 1.5x (Benny says so, once). Quicker at Kindred.
 ##   june     the finder: a request you place (a set piece you're missing, a regular's ask / anything in
-##            your notebook / two at a time), found in 7 / 5 / 3 days, waiting at Albright's a week at her
-##            ticket. Never Larkspur, never a story piece.
-##   marisol  preview day: the day before a sale (no sale today, one tomorrow, not a story sale), an hour
-##            round the house, 1 / 2 / 3 pieces held at the tag (Kindred: at her floor). They're gone from
-##            the sale when it opens.
-##   gus      a word before the sale: which unit hides a standout (or none), once a week / every sale /
-##            and what it is. Read from the day's real units.
-##   vivian   a second opinion: 1 / 3 / 6 pieces a week appraised from a photo (an expert's spread, copies
-##            spotted; Kindred: always). Never Larkspur. Only once you're not rivals (her tier counts).
+##            your notebook / two at a time), found in 7 / 5 / 3 days, waiting at Albright's a week at
+##            what it's worth plus her finder's fee (10%). For completing a set or a regular's ask, not
+##            for flipping. Never Larkspur, never a story piece.
+##   marisol  preview day: the day before a sale (no sale today, one tomorrow, not a story sale), the drive
+##            and an hour round the house, 2 / 3 / 4 pieces held at 15% / 20% off the tag / her floor.
+##            They're gone from the sale when it opens.
+##   gus      a word before the sale: which two units, one of them hiding a standout (or that none does),
+##            once a week (Friendly) / every sale (Close) / the one unit and what it is (Kindred). Read from the day's real units; after the sale he remembers it.
+##   vivian   a second opinion: 1 / 3 / 6 pieces a week looked at from a photo (an expert's spread, and
+##            she always knows a copy; she never calls anything "right" from a photo). Never Larkspur.
+##            Only once you're not rivals (her tier counts).
 
 const FR := preload("res://autoload/friendship.gd")
 const DATA_PATH := "res://data/favours.json"
 const SCRIPT := "rw17_favours"
-## level -> the friendship tier it needs (Friend 2, Close 3, Kindred 4)
+## level -> the friendship tier it needs (Friend 2, Close 3, Kindred 4); a friend's favours.json `tiers`
+## can shift it (Gus and Vivian: Friendly 1, Friend 2, Close 3)
 const LV_TIER := [99, 2, 3, 4]
 const LV_NAMES := ["", "Friend", "Close friend", "Kindred spirit"]
 
-const DOT_RATE := [0.15, 0.12, 0.10, 0.08]
+## Dot: points off her cut by level (subtracted from whatever her rate is, Pearl's help on top; floor 5%)
+const DOT_OFF := [0.0, 0.06, 0.08, 0.10]
+const DOT_FLOOR := 0.05
 ## Ike: weekdays he rings (Mon = 0), days he holds it at the till after the call (L3 drops it round).
 const IKE_DAYS := [[], [2], [2], [2, 5]]
 const IKE_HOLD := [0, 1, 3, 0]
 const BENNY_SLOTS := [0, 1, 2, 3]
-## Benny's page: a follower's chance a night to buy a piece tagged at its street value (a = 1), x a^2,
-## clamped; his followers are quicker at Kindred.
+## Benny's page: a follower's chance a night to buy a piece tagged at its street value (a = 1), x a^3
+## (a = street / tag), up to BENNY_P_MAX and with NO floor: past BENNY_OVER x street nobody buys at all
+## (his followers know what things go for). Quicker at Kindred.
 const BENNY_P := 0.15
-const BENNY_P_MIN := 0.03
 const BENNY_P_MAX := 0.35
+const BENNY_OVER := 1.5
 const BENNY_KINDRED := 1.25
 const JUNE_DAYS := [0, 7, 5, 3]
 const JUNE_SLOTS := [0, 1, 1, 2]
 ## Days a found piece waits at Albright's before June puts it in her window.
 const JUNE_KEEP := 7
-const PREVIEW_PICKS := [0, 1, 2, 3]
+## June's finder's fee on top of what the piece is worth (street value), never under her own ticket
+const JUNE_FEE := 1.1
+const PREVIEW_PICKS := [0, 2, 3, 4]
+## Off the tag at Friend / Close (Kindred: her floor, which is lower still)
+const PREVIEW_OFF := [0.0, 0.15, 0.20, 0.0]
 const PREVIEW_MINS := 60
+## the drive out to the sale house (the same as the sale day's: hub_venues estate travel)
+const PREVIEW_DRIVE := 60
 const VIV_PER_WEEK := [0, 1, 3, 6]
 
 static var _data: Dictionary = {}
@@ -113,9 +129,18 @@ static func unlocked(npc: String) -> int:
 	if not has_favour(npc) or not FR.met(npc):
 		return 0
 	var t := FR.tier(npc)
-	if t < 2:
-		return 0
-	return clampi(t - 1, 0, 3)
+	var out := 0
+	for l in range(1, 4):
+		if t >= tier_for(npc, l):
+			out = l
+	return out
+
+## The friendship tier level `lvl` needs for this friend (favours.json `tiers`, else LV_TIER).
+static func tier_for(npc: String, lvl: int) -> int:
+	var ts = def(npc).get("tiers", null)
+	if typeof(ts) == TYPE_ARRAY and (ts as Array).size() == 3 and lvl >= 1 and lvl <= 3:
+		return int(ts[lvl - 1])
+	return int(LV_TIER[clampi(lvl, 0, 3)])
 
 ## The highest level they've offered you (their scene played).
 static func told(npc: String) -> int:
@@ -146,7 +171,7 @@ static func offer_at(scene_key: String) -> Array:
 		return out
 	for npc in friends():
 		var n := str(npc)
-		if pending(n) > 0 and FR.here(n, scene_key):
+		if pending(n) > 0 and FR.here(n, scene_key) and not (def(n).get("not_at", []) as Array).has(scene_key):
 			out.append(n)
 	return out
 
@@ -199,8 +224,49 @@ static func page_rows(npc: String) -> Array:
 # ============================================================================================
 # Dot: a friend's rate
 # ============================================================================================
-static func dot_rate() -> float:
-	return float(DOT_RATE[level("dot")])
+## Points off Dot's cut from her favour now (0 while it's off or paused).
+static func dot_off() -> float:
+	return float(DOT_OFF[level("dot")])
+
+## Her cut with the favour at `lvl` (default: as it is now), whole percent, at the Mall Standing as it is:
+## what the scenes ({dot_fav:<lvl>}) and the ledger say. Without the favour: dot_pct(0).
+static func dot_pct(lvl := -1) -> int:
+	var DM = load("res://scenes/booth/dot_minder.gd")
+	var base := clampf(float(DM.state().get("rate", DM.COMMISSION)), 0.0, 0.5)
+	var off := float(DOT_OFF[clampi(level("dot") if lvl < 0 else lvl, 0, 3)])
+	var pearl := float(load("res://autoload/mall_standing.gd").dot_rate_off())
+	return int(round(clampf(base - off - pearl, DOT_FLOOR, 0.5) * 100.0))
+
+## What the friend's rate kept in your till: today, the week so far ({today, week, wk}).
+static func dot_saved_add(n: int) -> void:
+	if n <= 0:
+		return
+	var e := ent("dot")
+	if int(e.get("s_day", -1)) != GameState.day:
+		e["s_day"] = GameState.day
+		e["s_today"] = 0
+	if int(e.get("s_wk", -1)) != _week():
+		e["s_wk"] = _week()
+		e["s_week"] = 0
+	e["s_today"] = int(e.get("s_today", 0)) + n
+	e["s_week"] = int(e.get("s_week", 0)) + n
+	GameState.stats["dot_saved"] = int(GameState.stats.get("dot_saved", 0)) + n
+
+static func dot_saved_today() -> int:
+	var e := _e("dot")
+	return int(e.get("s_today", 0)) if int(e.get("s_day", -1)) == GameState.day else 0
+
+## Monday morning: last week's savings, said once in Dot's words ("" if nothing).
+static func dot_week_line() -> String:
+	var e := _e("dot")
+	if e.is_empty() or GameState.weekday_index() != 0 or int(e.get("s_wk", -1)) != _week() - 1:
+		return ""
+	var n := int(e.get("s_week", 0))
+	if n <= 0 or int(e.get("s_said", -1)) == _week():
+		return ""
+	e["s_said"] = _week()
+	var q: Array = ["Put it toward the rent.", "Don't spend it all at June's.", "Don't thank me. Sell more.", "That's the friend's rate working. Mind you keep it."]
+	return "Dot's friend's rate kept %s in your till last week. \"%s\"" % [Palette.money_str(n), q[_week() % q.size()]]
 
 # ============================================================================================
 # Ike: donation calls
@@ -236,9 +302,9 @@ static func ike_due() -> bool:
 static func _ike_make() -> Dictionary:
 	var lv := level("ike")
 	var r := _rng("ike_call_%d" % GameState.day)
-	var f := {"min_value": 35, "max_rarity": 3, "no_story": true, "quality_bias": 0.1}
+	var f := {"min_value": 45, "max_rarity": 3, "no_story": true, "quality_bias": 0.2}
 	if lv >= 2:
-		f = {"min_value": 45, "min_rarity": 2, "max_rarity": 4, "no_story": true, "quality_bias": 0.2}
+		f = {"min_value": 60, "min_rarity": 2, "max_rarity": 4, "no_story": true, "quality_bias": 0.3}
 		var cats: Array = []
 		for c in ItemDB.categories():
 			if GameState.specialist_for(str(c)) != "":
@@ -266,8 +332,9 @@ static func LK_is(inst: Dictionary) -> bool:
 	return id.begins_with("larkspur_") or str(ItemDB.get_def(id).get("set_id", "")) == "larkspur"
 
 ## Your answer on the phone. yes: Friend / Close: he holds it at the till (until closing in IKE_HOLD days);
-## Kindred: he drops it round, paid now (if the till covers it). Returns what happened: "held" | "sent" |
-## "short" (can't pay for a drop-off) | "declined".
+## Kindred: he drops it round on his way home tonight, paid now (if the till covers it): it's in your
+## stockroom in the morning. Returns what happened: "held" | "sent" | "short" (can't pay for a drop-off) |
+## "declined".
 static func ike_answer(yes: bool) -> String:
 	var c := ike_call(false)
 	if c.is_empty() or str(c.get("state", "")) != "offer":
@@ -279,7 +346,7 @@ static func ike_answer(yes: bool) -> String:
 	if lv >= 3:
 		if GameState.money < int(c.price):
 			return "short"
-		_hand_over(c, "Ike's call (dropped round)", "thrift")
+		GameState.spend(int(c.price), "Ike's call (he'll drop it round)")
 		c["state"] = "sent"
 		return "sent"
 	c["state"] = "held"
@@ -305,13 +372,25 @@ static func ike_collect() -> bool:
 	c["state"] = "taken"
 	return true
 
-## Into your stock as bought (the price paid, the source).
-static func _hand_over(c: Dictionary, why: String, src: String) -> Dictionary:
+## Tonight (Kindred): what Ike said he'd drop round is in your stockroom by morning. Lines for the news.
+static func ike_drop() -> Array:
+	var c: Dictionary = _e("ike").get("call", {}) if typeof(_e("ike").get("call", {})) == TYPE_DICTIONARY else {}
+	if c.is_empty() or str(c.get("state", "")) != "sent":
+		return []
+	var inst := _hand_over(c, "Ike's call (dropped round)", "thrift", false)
+	c["state"] = "taken"
+	if inst.is_empty():
+		return []
+	return ["Ike dropped the %s round last night on his way home: it's in your stockroom. A note on it says \"Sticker's on the back. I.\"" % str(ItemDB.get_def(str(inst.id)).get("name", "piece"))]
+
+## Into your stock as bought (the price paid, the source). pay false: paid already.
+static func _hand_over(c: Dictionary, why: String, src: String, pay := true) -> Dictionary:
 	var inst: Dictionary = (c.get("inst", {}) as Dictionary).duplicate(true)
 	if inst.is_empty():
 		return {}
 	var price := int(c.get("price", 0))
-	GameState.spend(price, why)
+	if pay:
+		GameState.spend(price, why)
 	inst["uid"] = GameState.next_uid()
 	inst["paid"] = price
 	inst["source"] = src
@@ -348,8 +427,9 @@ static func cross_block(inst: Dictionary) -> String:
 		return "Kept back (a request, or a whole set on show)."
 	return ""
 
-## The pieces on Benny's page now (still on your shelf, still his to sell), oldest first; anything that's
-## left the shelf drops off his page.
+## The pieces on Benny's page now (still on your shelf, still his to sell), oldest first, never more than
+## his slots allow now: anything that's left the shelf drops off his page, and if the friendship slips a
+## level (fewer slots) the newest come off (and stay off: put them back when it's mended).
 static func crossed() -> Array:
 	var e := _e("benny")
 	var xs: Array = e.get("x", []) if typeof(e.get("x", [])) == TYPE_ARRAY else []
@@ -358,6 +438,13 @@ static func crossed() -> Array:
 		var it := GameState.get_item(str(u))
 		if not it.is_empty() and cross_block(it) == "":
 			out.append(str(u))
+	var n := benny_slots()
+	if out.size() > n:
+		out = out.slice(0, n)
+	# (a drop to fewer slots trims the list for good, newest off; on the outs altogether (no slots) the page
+	# just waits, and comes back as it was when it's mended)
+	if n > 0 and out.size() != xs.size() and not e.is_empty():
+		e["x"] = out.duplicate()
 	return out
 
 static func is_crossed(uid: String) -> bool:
@@ -382,16 +469,41 @@ static func set_cross(uid: String, on: bool) -> String:
 	e["x"] = xs
 	return ""
 
-## Tonight's chance a follower buys this piece off Benny's page.
+## Tonight's chance a follower buys this piece off Benny's page: 0.15 x (street / tag)^3, up to 0.35, no
+## floor; nobody at all once the tag's past 1.5x the street price (his followers know what things go for,
+## the way your booth's customers do: a copy tagged as the real thing just sits there).
 static func benny_p(inst: Dictionary, d := -1) -> float:
+	if benny_over(inst):
+		return 0.0
 	var BL = load("res://scenes/booth/booth_logic.gd")
 	var ask := maxi(1, int(BL.ask_of(inst)))
-	var a := clampf(float(maxi(1, ItemDB.street_value(inst))) / float(ask), 0.25, 1.8)
-	var p := clampf(BENNY_P * a * a, BENNY_P_MIN, BENNY_P_MAX)
+	var a := float(maxi(1, ItemDB.street_value(inst))) / float(ask)
+	var p := minf(BENNY_P * a * a * a, BENNY_P_MAX)
 	p *= float(load("res://autoload/mall_standing.gd").swapline_factor())
 	if level("benny") >= 3:
 		p *= BENNY_KINDRED
 	return clampf(p, 0.0, 0.6)
+
+## True when the tag sits past what his followers would ever pay (BENNY_OVER x the street price). seen:
+## judged on what you can see (a copy you haven't spotted counts as the real thing), for anything said to
+## you, so Benny's page never gives a copy away.
+static func benny_over(inst: Dictionary, seen := false) -> bool:
+	var BL = load("res://scenes/booth/booth_logic.gd")
+	var st := benny_street(inst) if seen else maxi(1, ItemDB.street_value(inst))
+	return float(BL.ask_of(inst)) > float(st) * BENNY_OVER
+
+## The street price as you can see it: a copy nobody's spotted looks like the real thing.
+static func benny_street(inst: Dictionary) -> int:
+	if not bool(inst.get("authentic", true)) and not bool(inst.get("repro_known", false)):
+		return maxi(1, ItemDB.street_value(ItemDB._as_genuine(inst)))
+	return maxi(1, ItemDB.street_value(inst))
+
+## Benny's word on a piece's tag for his page ("" when it's fine by what you can see): the price sheet
+## shows it, and the morning news says it once a piece has sat on his page three nights without a nibble.
+static func benny_word(inst: Dictionary) -> String:
+	if inst.is_empty() or not benny_over(inst, true):
+		return ""
+	return "Benny: \"Nobody on my page pays %s for that. Street's about %s.\"" % [Palette.money_str(int(load("res://scenes/booth/booth_logic.gd").ask_of(inst))), Palette.money_str(benny_street(inst))]
 
 ## The night's sales on Benny's page (GameState.end_day, before the day turns): at the tag, no fee, the
 ## money in the till by morning. Returns the lines for the morning's news.
@@ -399,10 +511,18 @@ static func benny_night() -> Array:
 	var out: Array = []
 	if level("benny") <= 0:
 		return out
+	var e0 := ent("benny")
+	var nights: Dictionary = e0.get("nights", {}) if typeof(e0.get("nights", {})) == TYPE_DICTIONARY else {}
+	var keep := {}
 	for u in crossed():
 		var it := GameState.get_item(u)
 		var r := _rng("benny_%d_%s" % [GameState.day, u])
 		if r.randf() >= benny_p(it):
+			# three nights on his page with the tag past what his followers pay: Benny says so (once a piece)
+			var nn := int(nights.get(u, 0)) + 1
+			keep[u] = nn
+			if nn == 3 and benny_over(it, true):
+				out.append(benny_word(it) + " (the %s, on his page)" % str(ItemDB.get_def(str(it.id)).get("name", "piece")))
 			continue
 		var BL = load("res://scenes/booth/booth_logic.gd")
 		var price := int(BL.ask_of(it))
@@ -421,7 +541,8 @@ static func benny_night() -> Array:
 		e["sold"] = lg
 		var xs: Array = e.get("x", [])
 		xs.erase(u)
-		out.append("Benny's page sold your %s overnight: +%s, no fee." % [nm, Palette.money_str(price)])
+		out.append("Benny's page sold your %s overnight to %s: +%s, no fee." % [nm, str(lg[-1].who), Palette.money_str(price)])
+	e0["nights"] = keep
 	return out
 
 # ============================================================================================
@@ -485,7 +606,8 @@ static func june_options() -> Array:
 			var d := ItemDB.get_def(str(id))
 			if not d.is_empty() and int(d.get("rarity", 1)) <= 4 and int(d.get("base_value", 0)) >= 20:
 				ids.append(str(id))
-		ids.sort_custom(func(a, b): return int(ItemDB.get_def(a).get("base_value", 0)) > int(ItemDB.get_def(b).get("base_value", 0)))
+		# (by name: she isn't a price list, and at her fee a dear one is no better a bet than a cheap one)
+		ids.sort_custom(func(a, b): return str(ItemDB.get_def(a).get("name", a)) < str(ItemDB.get_def(b).get("name", b)))
 		for id in ids:
 			add.call(str(id), "in your notebook")
 	return out
@@ -527,7 +649,7 @@ static func june_tick() -> Array:
 					AD._certify(inst, r, false)
 					inst["provenance"] = "June found it for you: \"You asked. I looked. I always find what I'm looking for, eventually.\""
 					q["inst"] = inst
-					q["price"] = int(AD.price_for(inst))
+					q["price"] = june_price(inst)
 					q["state"] = "found"
 					q["found"] = GameState.day
 					out.append("June rang: she's found the %s you asked for. It's waiting at Albright's (%s)." % [str(ItemDB.get_def(str(q.id)).get("name", "piece")), Palette.money_str(int(q.price))])
@@ -536,6 +658,14 @@ static func june_tick() -> Array:
 					q["state"] = "lapsed"
 					out.append("June put the %s in her window: you didn't come for it." % str(ItemDB.get_def(str(q.id)).get("name", "piece")))
 	return out
+
+## June's price for a find: what it's worth on the street plus her finder's fee (JUNE_FEE), never under
+## her own ticket. A find is for finishing a set or a regular's ask, not for flipping.
+static func june_price(inst: Dictionary) -> int:
+	var AD = load("res://scenes/venues/antique_store/antique_data.gd")
+	var v := float(ItemDB.street_value(inst)) * JUNE_FEE
+	var p := maxi(int(AD.price_for(inst)), int(round(v / 5.0)) * 5 if v >= 20.0 else int(ceil(v)))
+	return maxi(5, p)
 
 static func june_found() -> Array:
 	return june_reqs().filter(func(q): return str(q.get("state", "")) == "found")
@@ -565,11 +695,15 @@ static func preview_today() -> Dictionary:
 	var d := GameState.day
 	if not preview_on(d):
 		return {}
-	if int(_e("marisol").get("prev_day", -1)) == d or GameState.minutes_left_today() < PREVIEW_MINS + 60:
+	if int(_e("marisol").get("prev_day", -1)) == d or GameState.minutes_left_today() < preview_cost() + 30:
 		return {}
 	if not story_quiet():
 		return {}
 	return {"sale_day": d + 1, "picks": int(PREVIEW_PICKS[lv])}
+
+## The clock a preview costs: the drive out and the hour round the house.
+static func preview_cost() -> int:
+	return PREVIEW_MINS + PREVIEW_DRIVE
 
 ## True when day d is a preview day (the favour on; no sale on d, an ordinary sale on d + 1). The week card
 ## reads it for every day of the week.
@@ -587,7 +721,8 @@ static func preview_on(d: int) -> bool:
 	return true
 
 ## The pieces she'd show you for the sale on `sale_day`: the sale's own stock, minus the family pieces
-## (they wait for the day) and anything you've already had held. Each entry gets `fav_price`.
+## (they wait for the day), the day's sleeper and anything you've already had held. Each entry gets
+## `fav_price` (15% / 20% off the tag at Friend / Close; Kindred: her floor).
 static func preview_stock(sale_day: int) -> Array:
 	var ED = load("res://scenes/venues/estate/estate_data.gd")
 	# (the sale's own stock, from its own day's dice: the same pieces you'll find when it opens)
@@ -596,9 +731,11 @@ static func preview_stock(sale_day: int) -> Array:
 	var lv := level("marisol")
 	var out: Array = []
 	for e in stk.all:
-		if bool(e.get("attached", false)) or took.has(int(e.eid)) or LK_is(e.inst):
+		# (the sleeper, the jackpot curve's treasure among the knick-knacks, is the sale day's luck: Marisol
+		# doesn't know it's there and it isn't offered on preview)
+		if bool(e.get("attached", false)) or bool(e.get("jackpot", false)) or took.has(int(e.eid)) or LK_is(e.inst):
 			continue
-		e["fav_price"] = int(ED.item_floor(e)) if lv >= 3 else int(e.price)
+		e["fav_price"] = int(ED.item_floor(e)) if lv >= 3 else maxi(1, int(round(float(e.price) * (1.0 - float(PREVIEW_OFF[lv])))))
 		out.append(e)
 	return out
 
@@ -639,16 +776,8 @@ static func estate_filter(stk: Dictionary, sale_day: int) -> void:
 	var took := _took(sale_day)
 	if took.is_empty():
 		return
-	# the sale's sleeper (the jackpot curve plants it on the day) never hides in a piece you had held:
-	# it moves to the next piece still out
-	for x in stk.get("all", []):
-		if took.has(int(x.eid)) and bool(x.get("jackpot", false)):
-			for y in stk.get("all", []):
-				if not took.has(int(y.eid)) and not bool(y.get("attached", false)) and not bool(y.get("jackpot", false)):
-					y.inst = x.inst
-					y.price = x.price
-					y["jackpot"] = true
-					break
+	# (the sale's sleeper is never on preview: preview_stock leaves it out, so nothing you held can be it,
+	# and nothing on the floor is moved or overwritten to make room for it)
 	stk["all"] = (stk.get("all", []) as Array).filter(func(x): return not took.has(int(x.eid)))
 	var rooms: Dictionary = stk.get("rooms", {})
 	for rid in rooms:
@@ -658,8 +787,10 @@ static func estate_filter(stk: Dictionary, sale_day: int) -> void:
 # Gus: a word before the sale
 # ============================================================================================
 ## Gus's tip for today's units (auction_data.make_day's `units`), if he'll give one now: {i (unit index,
-## -1 = nothing hiding), label, what (Kindred: the kind of thing), lvl}. Friend: once a week; Close and up:
-## every sale. Doesn't mark it given (gus_tip_given does, when it's been said).
+## -1 = nothing hiding), label, pair ([i] once he names the unit; below level 3 two units, i and another, in
+## row order: "one of these two"), labels, what (level 3: the kind of thing), lvl}. Level 1: once a week,
+## narrowed to two doors; level 2: every sale, two doors; level 3: the one door and what's at the back.
+## Doesn't mark it given (gus_tip_given does, when it's been said).
 static func gus_tip(units: Array) -> Dictionary:
 	var lv := level("gus")
 	if lv <= 0:
@@ -669,7 +800,7 @@ static func gus_tip(units: Array) -> Dictionary:
 		return e.get("tip", {})
 	if lv == 1 and int(e.get("tip_wk", -1)) == _week():
 		return {}
-	var out := {"i": -1, "label": "", "what": "", "lvl": lv}
+	var out := {"i": -1, "label": "", "pair": [], "labels": [], "what": "", "lvl": lv}
 	for i in units.size():
 		var u: Dictionary = units[i]
 		if not bool(u.get("jackpot", false)):
@@ -683,6 +814,18 @@ static func gus_tip(units: Array) -> Dictionary:
 				break
 		if int(out.i) >= 0:
 			break
+	if int(out.i) >= 0:
+		var pair: Array = [int(out.i)]
+		if lv <= 2 and units.size() > 1:
+			# (a doorway he can't call between: the other unit is one of the day's others, by the day's dice)
+			var r := _rng("gus_pair_%d" % GameState.day)
+			var j := r.randi() % (units.size() - 1)
+			if j >= int(out.i):
+				j += 1
+			pair.append(j)
+			pair.sort()
+		out.pair = pair
+		out.labels = pair.map(func(k): return str((units[int(k)] as Dictionary).get("label", "")))
 	return out
 
 static func gus_tip_given(tip: Dictionary) -> void:
@@ -691,12 +834,23 @@ static func gus_tip_given(tip: Dictionary) -> void:
 	e["tip_wk"] = _week()
 	e["tip"] = tip
 
-## The unit index Gus nodded at today (-1 if none / no tip today).
+## The unit Gus named today (-1 if none, no tip today, or he only narrowed it to two: see gus_nods).
 static func gus_nod() -> int:
+	var ns := gus_nods()
+	return int(ns[0]) if ns.size() == 1 else -1
+
+## The units Gus's word pointed at today: [] (none / nothing hiding), [i], or two at level 1.
+static func gus_nods() -> Array:
 	var e := _e("gus")
 	if int(e.get("tip_day", -1)) != GameState.day:
-		return -1
-	return int((e.get("tip", {}) as Dictionary).get("i", -1))
+		return []
+	var tp: Dictionary = e.get("tip", {})
+	if int(tp.get("i", -1)) < 0:
+		return []
+	var pr = tp.get("pair", [])
+	if typeof(pr) != TYPE_ARRAY or (pr as Array).is_empty():
+		return [int(tp.i)]
+	return (pr as Array).map(func(k): return int(k))
 
 # ============================================================================================
 # Vivian: a second opinion
@@ -723,16 +877,18 @@ static func viv_block(inst: Dictionary) -> String:
 		return "She's looked at this week's already."
 	return ""
 
-## Her opinion from a photo: an appraisal at an expert's spread (copies spotted; Kindred: always). Uses one
-## of the week's looks. Returns ItemDB.appraise's result plus {line} ({} if she won't).
+## Her opinion from a photo: an appraisal at an expert's spread, and a copy is always called a copy (she's
+## right about copies, at every level: the levels differ only in how many she'll look at). She never
+## vouches for a piece from a photo: the most she says is that she can't see anything wrong. Uses one of
+## the week's looks. Returns ItemDB.appraise's result plus {line, copy} ({} if she won't).
 static func viv_opinion(inst: Dictionary) -> Dictionary:
 	if viv_block(inst) != "":
 		return {}
-	var lv := level("vivian")
 	var r := _rng("viv_%d_%s" % [GameState.day, str(inst.get("uid", ""))])
-	if lv >= 3 and not bool(inst.get("authentic", true)):
+	var copy := not bool(inst.get("authentic", true))
+	if copy:
 		inst["repro_known"] = true
-	var res: Dictionary = ItemDB.appraise(inst, 0.9 if lv < 3 else 1.0, 3, r)
+	var res: Dictionary = ItemDB.appraise(inst, 1.0, 3, r)
 	inst["appraised_by"] = "vivian"
 	var e := ent("vivian")
 	if int(e.get("wk", -1)) != _week():
@@ -740,23 +896,31 @@ static func viv_opinion(inst: Dictionary) -> Dictionary:
 		e["n"] = 0
 	e["n"] = int(e.get("n", 0)) + 1
 	var nm := str(ItemDB.get_def(str(inst.id)).get("name", "piece"))
-	if bool(res.get("repro_detected", false)) or bool(inst.get("repro_known", false)):
-		res["line"] = "A copy. A good one, which is the worst kind. %s to %s, as what it is." % [Palette.money_str(int(res.low)), Palette.money_str(int(res.high))]
+	res["copy"] = copy
+	if copy:
+		res["line"] = "A copy, darling. A good one, which is the worst kind. %s to %s, as what it is." % [Palette.money_str(int(res.low)), Palette.money_str(int(res.high))]
 	else:
-		res["line"] = "Your %s is right. %s to %s, and don't let anyone tell you otherwise." % [nm, Palette.money_str(int(res.low)), Palette.money_str(int(res.high))]
+		res["line"] = "Nothing wrong I can see from a photograph, which isn't the same as a hand on it. %s to %s for the %s, if it's what it looks like." % [Palette.money_str(int(res.low)), Palette.money_str(int(res.high)), nm]
 	return res
 
 # ============================================================================================
 # the day turning over (GameState.end_day): Benny's page at night, June's finds in the morning
 # ============================================================================================
-## Before the day turns (the night): Benny's followers. Lines for the morning.
+## Before the day turns (the night): Benny's followers; what Ike said he'd drop round. Lines for the morning.
 static func night() -> Array:
-	return benny_night()
+	var out := benny_night()
+	out.append_array(ike_drop())
+	return out
 
-## After the day turns (the morning): June's finds; Ike's held piece runs out. Lines for the morning.
+## After the day turns (the morning): June's finds; Ike's held piece runs out; on Mondays, what Dot's rate
+## kept you last week. Lines for the morning.
 static func morning() -> Array:
 	ike_waiting()
-	return june_tick()
+	var out := june_tick()
+	var dl := dot_week_line()
+	if dl != "":
+		out.push_front(dl)
+	return out
 
 ## One line per working favour for a probe / the sim report.
 static func summary() -> Dictionary:

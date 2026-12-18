@@ -44,11 +44,14 @@ const SCAM_FALL := {"naive": 0.7, "average": 0.3, "expert": 0.0}
 ## rw17: the "friendly player": any routine, with friends' favours in use (autoload/favours.gd). The
 ## friendships themselves aren't simulated here (no chats, visits or gifts): `friends_plan` gives each
 ## friend's tier by day ({npc: [[day, tier], ...]}, e.g. an average player's pacing from rw13-16), set as
-## warmth (never rel(), so no old perk moves) each morning, and the favour is taken as offered the day the
-## tier allows it. With favours_on the player: answers Ike's call when the piece is worth 1.8x its sticker
+## warmth (never rel(), so no old perk moves) each morning, and the favour is offered a few days after the
+## tier allows it (OFFER_LAG, off story days). With favours_on the player: answers Ike's call when the
+## piece is worth 1.8x its sticker
 ## (and collects it on the next thrift trip, or Kindred: it's dropped round), keeps Benny's page full of
 ## the booth's best-tagged pieces, keeps a request with June (the best margin she can find) and collects at
-## Albright's when passing, takes Marisol's preview hour when there is one (pieces worth 1.3x), and bids
+## Albright's when passing (rw17 round 2: at her finder's fee that's rarely worth it for a flip), takes
+## Marisol's preview (the drive and the hour) when there is one (pieces worth 1.3x), keeps Benny's page to
+## pieces tagged near the street price (sim tags are), and bids
 ## harder on the unit Gus nods at. Dot's rate is automatic. (Vivian's second opinion saves appraisal
 ## time, which the sim doesn't spend.)
 var favours_on := false
@@ -272,11 +275,13 @@ func auction() -> void:
 	var day_d: Dictionary = AuData.make_day(GameState.day)
 	# rw17: Gus's word before the sale (his favour): the unit whose doorway sells it short
 	var nod := -1
+	var nods: Array = []
 	if favours_on:
 		var tip := FV.gus_tip(day_d.units)
 		if not tip.is_empty():
 			FV.gus_tip_given(tip)
 			nod = int(tip.i)
+			nods = FV.gus_nods()
 			fav.gus_tips += 1
 	for ui in day_d.units.size():
 		var u: Dictionary = day_d.units[ui]
@@ -284,9 +289,10 @@ func auction() -> void:
 		# your read of the doorway, and how far you'll go on it
 		var guess := tv * (rng.randf_range(0.85, 1.15) if eye == "expert" else rng.randf_range(0.6, 1.4))
 		var my_max := guess * (0.62 if eye == "expert" else rng.randf_range(0.5, 0.72))
-		if ui == nod:
-			# you know there's more at the back than the doorway shows: you'll go to about half of it all
-			my_max = maxf(my_max, float(u.true_value) * 0.5)
+		if nods.has(ui):
+			# you know there's more at the back than the doorway shows (or, when he's narrowed it to two,
+			# that one of them has): you'll go to about half of it all (rw17 round 2: on either of the two)
+			my_max = maxf(my_max, float(u.true_value if ui == nod else tv) * 0.5 if nods.size() == 1 else tv * 0.95)
 		# the room: each rival bids to their own read (hidden from you)
 		var top := 0.0
 		for id in day_d.rivals:
@@ -820,7 +826,8 @@ func result() -> Dictionary:
 		"dot_vis": dot_vis, "dot_walks": dot_walks, "marked": marked, "scams": scams, "outbid": outbid,
 		"loan": int(GameState.flags.get("dot_loan", 0)), "loans": int(GameState.flags.get("dot_loans", 0)),
 		"dot_share": dot_share_of(int(GameState.stats.get("dot_sales", 0)), shift_sold),
-		"benny_n": int(GameState.stats.get("benny_sales", 0)), "benny": int(GameState.stats.get("benny_takings", 0)), "fav": fav.duplicate()}
+		"benny_n": int(GameState.stats.get("benny_sales", 0)), "benny": int(GameState.stats.get("benny_takings", 0)), "fav": fav.duplicate(),
+		"dot_saved": int(GameState.stats.get("dot_saved", 0))}
 
 ## Dot's share of the pieces sold (hers over hers + your shifts').
 static func dot_share_of(dot_n: int, sold: int) -> float:
@@ -843,8 +850,21 @@ static func table(r: Dictionary) -> String:
 # =============================================================================================
 # rw17: friends and their favours
 # =============================================================================================
-## Sets each planned friend's tier for day d (as warmth; met flags set; the favour taken as offered).
+## rw17 round 2: days between a friend reaching a tier and offering its favour (the offer needs you in person:
+## Dot's at the till every day; Benny at the Nest three afternoons a week; Ike at the till on your thrift
+## mornings; June on her Monday; Marisol at her Friday or Saturday sale or a visit; Gus and Vivian at the
+## sale). A rough average for a player who isn't chasing them; the offer also waits out a big story day
+## (FV.story_quiet), as in the game.
+const OFFER_LAG := {"dot": 1, "benny": 2, "ike": 2, "june": 4, "marisol": 4, "gus": 3, "vivian": 4}
+var _reach_d := {}
+var _benny_tried := {}
+
+## Sets each planned friend's tier for day d (as warmth; met flags set). The favour is offered OFFER_LAG days
+## after the tier is first reached, on a day that isn't a big story day.
 func apply_friends(d: int) -> void:
+	if d <= 1:
+		_reach_d = {}
+		_benny_tried = {}
 	for npc in friends_plan:
 		var t := -9
 		for st in friends_plan[npc]:
@@ -858,8 +878,13 @@ func apply_friends(d: int) -> void:
 		var have := FRf.points(str(npc))
 		if have < want or FRf.tier(str(npc)) > t:
 			e["warm"] = maxi(0, int(e.get("warm", 0)) + want - have)
-		if FV.unlocked(str(npc)) > FV.told(str(npc)):
-			FV.tell(str(npc), FV.unlocked(str(npc)))
+		var un := FV.unlocked(str(npc))
+		if un > FV.told(str(npc)):
+			var k := "%s_%d" % [npc, un]
+			if not _reach_d.has(k):
+				_reach_d[k] = d
+			if d >= int(_reach_d[k]) + int(OFFER_LAG.get(str(npc), 2)) and FV.story_quiet():
+				FV.tell(str(npc), un)
 
 ## Marks npc met (people.json met_flag: a flag, any of a list, or "a.b" nested).
 func _meet(npc: String) -> void:
@@ -888,10 +913,17 @@ func _favour_morning() -> void:
 			_fav_bought("ike", int(c.price), v)
 	# Benny's page: the booth's best-tagged pieces he'll take
 	if FV.level("benny") > 0:
+		# a piece that's sat on his page five nights without a buyer comes off for another (and isn't tried
+		# again): his followers have seen it
+		var nts: Dictionary = FV.ent("benny").get("nights", {})
+		for u in FV.crossed():
+			if int(nts.get(str(u), 0)) >= 5:
+				FV.set_cross(str(u), false)
+				_benny_tried[str(u)] = true
 		var cands: Array = []
 		for u in BL.booth_uids():
 			var it := GameState.get_item(str(u))
-			if FV.cross_block(it) == "" and not FV.is_crossed(str(u)):
+			if FV.cross_block(it) == "" and not FV.is_crossed(str(u)) and not FV.benny_over(it, true) and not _benny_tried.has(str(u)):
 				cands.append([BL.ask_of(it), str(u)])
 		cands.sort_custom(func(a, b): return int(a[0]) > int(b[0]))
 		for cc in cands:
@@ -901,7 +933,6 @@ func _favour_morning() -> void:
 	if FV.june_free() > 0:
 		var best := ""
 		var best_m := 0.0
-		var AD = load("res://scenes/venues/antique_store/antique_data.gd")
 		for o in FV.june_options().slice(0, 24):
 			var r := RandomNumberGenerator.new()
 			r.seed = hash(str(o.id))
@@ -909,7 +940,7 @@ func _favour_morning() -> void:
 			if inst.is_empty():
 				continue
 			inst["authentic"] = true
-			var m := value_of(inst) - float(AD.price_for(inst))
+			var m := value_of(inst) - float(FV.june_price(inst))
 			if m > best_m:
 				best_m = m
 				best = str(o.id)
@@ -918,7 +949,7 @@ func _favour_morning() -> void:
 	# Marisol's preview: an hour round tomorrow's sale, her held pieces worth 1.3x
 	var pv := FV.preview_today()
 	if not pv.is_empty() and not full():
-		go(FV.PREVIEW_MINS, "source")
+		go(FV.preview_cost(), "source")
 		fav.prev_h += 1
 		var ents: Array = FV.preview_stock(int(pv.sale_day))
 		var sc: Array = []
