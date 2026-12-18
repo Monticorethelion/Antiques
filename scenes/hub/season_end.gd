@@ -13,8 +13,8 @@ extends RefCounted
 ##        the pieces and the finale (end_variant: complete | shared | shared_partial | close | modest),
 ##        then the mall by its standing (end_mall: sleepy | talked | destination | landmark),
 ##        then each friend's line by the mall's tier (end_tier; Vivian shares only with flag vivian_booth,
-##        step 18's hook), and (rw12) a line more from Dot, Ike and June by your friendship
-##        (end_friend_<npc> = GameState.friend_tier: Friend 2+, Close friend 3+), then the coda.
+##        step 18's hook), and (rw12) a line more from each friend by your friendship
+##        (end_friend_<npc> = GameState.friend_tier: Friend 2, Close friend 3, Kindred spirit 4), then the coda.
 ##   4. the end card (end_card.gd "season"): Continue (a free-play year on the same save: flags.free_play,
 ##      rent stays at the week-12 level, missing pieces still findable, Founders' Day next year) or
 ##      Start over (a new season, from the title's name entry).

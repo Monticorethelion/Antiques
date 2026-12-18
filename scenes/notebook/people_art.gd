@@ -2,14 +2,15 @@ extends RefCounted
 ## Rework step 12: drawing helpers shared by the People pages (people_page.gd) and the chat slip
 ## (scenes/hub/chat_slip.gd).
 ##   face(npc, expr) -> Texture2D             the portrait SVG (art/characters/<id>/<expr>.svg)
-##   draw_cameo(ci, c, rx, ry, npc, expr, faded)   the head (cast.json "head" box) in an oval brass
+##   draw_cameo(ci, c, rx, ry, npc, expr, faded, bg, zoom)   the head (cast.json "head" box) in an oval brass
 ##                                            frame, mapped with UVs (no clipping needed)
 ##   draw_buttons(ci, origin, tier, progress, r, gap)  the friendship marks: five brass buttons sewn on
 ##                                            in red thread (Acquaintance = one ... Kindred spirit = five);
 ##                                            the places still to come are pencilled rings with two
 ##                                            pinholes; the thread runs on from the last button toward the
-##                                            next, with a needle (progress). The rival band: no buttons,
-##                                            a pair of crossed dressmaker's pins.
+##                                            next, with a needle (progress). The rival band: the first
+##                                            place pinned shut with crossed dressmaker's pins, a dashed
+##                                            thread creeping toward it (progress).
 
 const BRASS := Color("#c9a24a")
 const BRASS_DARK := Color("#8f6d2a")
@@ -37,7 +38,8 @@ static func head_rect(npc: String, t: Texture2D) -> Rect2:
 	return Rect2(float(head[0]) * k, float(head[1]) * k, float(head[2]) * k, float(head[3]) * k)
 
 ## An oval cameo: backing, the face mapped into the oval, a brass frame with a bead rim.
-static func draw_cameo(ci: CanvasItem, c: Vector2, rx: float, ry: float, npc: String, expr := "smile", faded := false, bg := Color("#e9dcc4")) -> void:
+## zoom > 1 widens the view (more hair and hat: Ike's glasses sit up on his head, Gus's hat brim).
+static func draw_cameo(ci: CanvasItem, c: Vector2, rx: float, ry: float, npc: String, expr := "smile", faded := false, bg := Color("#e9dcc4"), zoom := 1.0) -> void:
 	var n := 40
 	var frame := PackedVector2Array()
 	for i in n:
@@ -50,8 +52,8 @@ static func draw_cameo(ci: CanvasItem, c: Vector2, rx: float, ry: float, npc: St
 	var t := face(npc, expr)
 	var hr := head_rect(npc, t) if t else Rect2()
 	# zoom out a little so the shoulders show under the chin in a taller oval
-	var span := Vector2(hr.size.x * 1.05, hr.size.x * 1.05 * ry / rx)
-	var hc := hr.get_center() + Vector2(0, hr.size.y * 0.06)
+	var span := Vector2(hr.size.x * 1.05, hr.size.x * 1.05 * ry / rx) * zoom
+	var hc := hr.get_center() + Vector2(0, hr.size.y * (0.06 - 0.22 * (zoom - 1.0)))
 	for i in n:
 		var a := TAU * i / n
 		var d := Vector2(cos(a), sin(a))
@@ -107,9 +109,16 @@ static func draw_button(ci: CanvasItem, c: Vector2, r: float, sewn: bool) -> voi
 ## The five marks in a row from `origin` (the first button's centre), `gap` apart. tier -1 = rival.
 static func draw_buttons(ci: CanvasItem, origin: Vector2, t: int, progress: float, r := 14.0, gap := 38.0) -> void:
 	if t < 0:
-		for i in 5:
-			draw_button(ci, origin + Vector2(gap * i, 0), r, false)
-		_draw_pins(ci, origin + Vector2(gap * 2, 0), r * 1.6)
+		# the rival band: the first button's place is pinned shut (crossed dressmaker's pins, a red-headed
+		# pair); the other places are barely pencilled in. A dashed thread creeps toward it as the story
+		# mends things (progress).
+		for i in range(1, 5):
+			ci.draw_arc(origin + Vector2(gap * i, 0), r, 0, TAU, 24, Color(PENCIL, 0.18), 1.2, true)
+		draw_button(ci, origin, r, false)
+		if progress > 0.02:
+			var st := origin - Vector2(gap * 0.9, 0)
+			ci.draw_dashed_line(st, st.lerp(origin - Vector2(r + 2, 0), progress), Color(THREAD, 0.8), 1.6, 4.0)
+		_draw_pins(ci, origin, r * 1.5)
 		return
 	# the thread running from button to button, and on toward the next one
 	var last := origin + Vector2(gap * t, 0)

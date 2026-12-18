@@ -120,11 +120,15 @@ var pending_events: Array = []
 ## Today's foot traffic already drawn into the booth (rw1): {day:int, used:float (traffic-hours),
 ## shifts:int, seen:Array[cid]}. A stale day reads as fresh; see booth_logic.gd "Foot traffic".
 var foot_traffic: Dictionary = {}
-## rw12: friendship with the main friends (autoload/friendship.gd): per friend {bits (points past the
-## whole rel steps), best (highest tier reached), tierup (tier whose line is due), chat_day, chat_i, last,
-## heard:[hint ids], hist:[{d, n, why}]}. Points = relationships[npc] * 10 + bits.
+## rw12: friendship with the main friends (autoload/friendship.gd): per friend {warm (chat / shopping /
+## gift points, never in rel()), prel (rel steps that came from repeatable shopping), best (highest tier
+## reached), tierup (tier whose line is due), chat_day, chat_i, last, heard:[hint ids], said:{line: day},
+## wk / wk_n (this week's chats and shop days), hist:[{d, n, why}]}.
+## Points = (relationships[npc] - prel) * FR.REL_PTS + warm.
 var friendship: Dictionary = {}
 const FR := preload("res://autoload/friendship.gd")
+## rw12 round 2: Vivian's rel in a new game (the rival band; enc_stand reads rel relative to this).
+const VIVIAN_START := -2
 ## rw10: Mall Standing state (autoload/mall_standing.gd): credited pieces, tier, scenes seen, exhibitions.
 var standing: Dictionary = {}
 ## Dot minding the booth while you're away (rw2): {on:bool, day:int, upto:int (minute settled to),
@@ -201,7 +205,9 @@ func new_game() -> void:
 	# a new game's shelf days follow the rw3 rules from the start (stock_age.gd MIGRATED_FLAG)
 	flags = {"rw3_shelf_days": true}
 	pad_booth()
-	relationships = {}
+	# rw12 round 2: Vivian starts as the rival (the polite answer in ch1_intro softens it, the cold one
+	# deepens it; only the story brings her out of the rival band)
+	relationships = {"vivian": VIVIAN_START}
 	friendship = {}
 	FR.migrate()
 	customers = {}
@@ -906,11 +912,13 @@ func set_flag(k: String, v: Variant = true) -> void:
 func flag(k: String) -> Variant:
 	return flags.get(k, null)
 
-## d whole steps (customers and minor characters as before; for the main friends it's d * 10 friendship
-## points through add_friendship, so tiers, history and the tier-up toast follow). `why` goes in the history.
-func add_rel(npc: String, d: int, why := "") -> void:
+## d whole steps. Customers and minor characters: a plain int. The main friends: rel() moves (every old
+## perk reads it) and, through autoload/friendship.gd, the friendship tier, history and celebration follow.
+## kind "shop" marks a repeatable purchase step (June's $60+ buys, Marisol's sales): rel() still moves, but
+## toward friendship it counts as weekly-capped shopping warmth. `why` goes in the history.
+func add_rel(npc: String, d: int, why := "", kind := "") -> void:
 	if FR.is_friend(npc):
-		FR.add(npc, d * 10, why)
+		FR.add_rel(npc, d, why, kind)
 		return
 	relationships[npc] = int(relationships.get(npc, 0)) + d
 
@@ -928,7 +936,8 @@ func friend_tier(npc: String) -> int:
 func friend_tier_name(npc: String) -> String:
 	return FR.tier_name(npc)
 
-## n points with a short reason for the history; returns {tier, old, up}.
+## n friendship points (warmth: chats, gifts) with a short reason for the history; rel() doesn't move.
+## Returns {tier, old, up}.
 func add_friendship(npc: String, n: int, why := "") -> Dictionary:
 	return FR.add(npc, n, why)
 

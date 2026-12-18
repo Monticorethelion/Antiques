@@ -426,7 +426,7 @@ func purchase(e: Dictionary, price: int, haggled := false) -> void:
 	_st["spent"] = int(_st.get("spent", 0)) + price
 	var warmed := price >= 60
 	if warmed:
-		GameState.add_rel("june", 1, "a good buy at Albright's")
+		GameState.add_rel("june", 1, "a good buy at Albright's", "shop")
 	PSfx.play("coin", 1.0, -4.0)
 	Toast.show_toast("Bought %s for %s." % [ItemDB.display_name(e.inst), Palette.money_str(price)], "money", "bag", 2.0)
 	if warmed:

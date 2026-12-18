@@ -4,9 +4,11 @@ extends RefCounted
 ##   Left page:  the friends, each with a cameo, their tier in red pen and the brass-button marks.
 ##   Right page: the selected friend: a cameo on a mount, name and role, the marks (five brass buttons sewn
 ##               on in red thread, a needle and thread running on toward the next), "Where to find them",
-##               "About" (the player's handwriting, filling in tier by tier), "Likes" and "Things they've
-##               mentioned" (hint lines heard in daily chats; blanks for the ones still to come, with the
-##               tier they come at) and "Lately" (the last few things that moved the friendship).
+##               "About" (the player's handwriting, filling in tier by tier and as the story allows),
+##               "Likes" and "Things they've mentioned" (hint lines heard in chats; blanks for the ones still
+##               to come: "(keep chatting)", "(once we're friends)", or "(in time)" while the story hasn't
+##               got there) and "Lately" (one line a day, story scenes by name, chat-only days folded).
+##   A friend not met yet: a faded cameo, "not met yet" and a wax seal; their page stays sealed.
 ##   PeoplePage.left(nb, root) / PeoplePage.right(nb, root)   (nb = the notebook, for its pen helpers)
 ## The selection is nb.sel_person (Router param "person").
 
@@ -46,6 +48,13 @@ static func _row(nb, npc: String) -> Control:
 	var sl: Label = nb._hand(sub, 23, (nb.RED_PEN if t >= 0 else Palette.DANGER) if met else nb.PENCIL)
 	sl.position = Vector2(98, 48)
 	r.add_child(sl)
+	if not met:
+		var seal := Control.new()
+		seal.position = Vector2(300, 22)
+		seal.size = Vector2(60, 56)
+		seal.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		seal.draw.connect(func(): _seal(seal, Vector2(28, 28)))
+		r.add_child(seal)
 	if met:
 		var marks := Control.new()
 		marks.position = Vector2(270, 30)
@@ -83,14 +92,15 @@ static func right(nb, root: Control) -> void:
 	sc.add_row(nb._section("About"))
 	for b in FR.bio(npc):
 		sc.add_row(_bullet(nb, str(b), Color("#3f3328"), Color(nb.PENCIL, 0.8)))
-	var more := 0
-	for b in FR.def(npc).get("bio", []):
-		if int(b.get("tier", 0)) > maxi(t, 0):
-			more += 1
-	if more > 0:
+	if FR.bio_more(npc) > 0:
 		var ml := Control.new()
 		ml.custom_minimum_size = Vector2(470, 34)
-		var mt: Label = nb._hand("(more to learn as we get closer)", 22, nb.PENCIL)
+		# a line we're close enough for but the story hasn't reached yet reads "in time"
+		var waiting := false
+		for b in FR.def(npc).get("bio", []):
+			if int(b.get("tier", 0)) <= maxi(t, 0) and not FR.gate_open(b.get("flag", null)):
+				waiting = true
+		var mt: Label = nb._hand("(more to learn, in time)" if waiting else "(more to learn as we get closer)", 22, nb.PENCIL)
 		mt.position = Vector2(30, 2)
 		ml.add_child(mt)
 		sc.add_row(ml)
@@ -146,7 +156,7 @@ static func _top(nb, npc: String, met: bool, t: int) -> Control:
 		top.add_child(tl)
 		var nt := ""
 		if t < 0:
-			nt = "rivals, for now"
+			nt = "rivals, for now" if FR.def(npc).has("rival_name") else "on the outs, for now"
 		elif nxt > 0:
 			nt = "next: " + FR.tier_name(npc, t + 1)
 		else:
@@ -186,6 +196,9 @@ static func _hint_row(nb, npc: String, h: Dictionary) -> Control:
 	var need := "(keep chatting)"
 	if ht > FR.tier(npc):
 		need = "(once %s)" % ["we're closer", "we're friendly", "we're friends", "we're close", "we're kindred"][clampi(ht, 0, 4)]
+	elif not bool(h.get("open", true)):
+		# the story hasn't got there yet
+		need = "(in time)"
 	c.draw.connect(func():
 		c.draw_string(Palette.font_hand, Vector2(10, 26), "?", HORIZONTAL_ALIGNMENT_LEFT, -1, 26, nb.PENCIL)
 		c.draw_dashed_line(Vector2(36, 28), Vector2(256, 28), Color(nb.PENCIL, 0.4), 1.6, 6.0)
@@ -203,32 +216,71 @@ static func _sprig(ci: CanvasItem, c: Vector2) -> void:
 		ci.draw_circle(c + Vector2(6, -8) + d, 2.6, Color("#7d7fb8"))
 	ci.draw_circle(c + Vector2(6, -8), 1.8, Color("#e8c24a"))
 
-## The last few things that moved the friendship, newest first: "day 23 · shopped at Second Chances"
-## with a + or a -; a run of the same thing reads as one line ("days 19-22 · 4 chats").
+## A wax seal on a page not opened yet (a friend not met).
+static func _seal(ci: CanvasItem, c: Vector2) -> void:
+	var pts := PackedVector2Array()
+	for i in 14:
+		var a := TAU * i / 14.0
+		pts.append(c + Vector2(cos(a), sin(a)) * (20.0 + (3.0 if i % 2 == 0 else 0.0)))
+	ci.draw_colored_polygon(PA._shift(pts, Vector2(2, 3)), Color(0, 0, 0, 0.2))
+	ci.draw_colored_polygon(pts, Color("#9c2f2f"))
+	ci.draw_circle(c, 14, Color("#b23a36"))
+	ci.draw_arc(c, 14, 0, TAU, 24, Color("#7a2222"), 1.6, true)
+	ci.draw_string(Palette.font_ui_black, c + Vector2(-8, 7), "?", HORIZONTAL_ALIGNMENT_CENTER, 16, 18, Color("#f3d9c8"))
+
+## The last few days that moved the friendship, newest first, one line a day: "day 23 · a chat, a good
+## buy at Albright's  +", story scenes by name (people.json "scenes"). Runs of days with only chats read as
+## one line ("days 19-22 · 4 chats").
 static func _lately(nb, hist: Array) -> Control:
-	var groups: Array = []
+	var days: Array = []   # [{d, whats: [label...], chats, n}]
 	for i in range(hist.size() - 1, -1, -1):
 		var h: Dictionary = hist[i]
+		var d := int(h.get("d", 0))
+		if days.is_empty() or int(days[-1].d) != d:
+			days.append({"d": d, "whats": [], "chats": 0, "n": 0})
+		var g: Dictionary = days[-1]
+		g.n = int(g.n) + int(h.get("n", 0))
 		var lbl := FR.why_label(h)
-		var up := int(h.get("n", 0)) > 0
-		if not groups.is_empty() and groups[-1].lbl == lbl and groups[-1].up == up:
-			groups[-1].n += 1
-			groups[-1].d0 = int(h.get("d", 0))
-		else:
-			groups.append({"lbl": lbl, "up": up, "n": 1, "d0": int(h.get("d", 0)), "d1": int(h.get("d", 0))})
-	var show := mini(groups.size(), 4)
+		if lbl == "a chat":
+			g.chats = int(g.chats) + 1
+		elif not (g.whats as Array).has(lbl):
+			(g.whats as Array).append(lbl)
+	# fold runs of chat-only days
+	var rows: Array = []
+	for g in days:
+		var only_chat: bool = (g.whats as Array).is_empty()
+		if only_chat and not rows.is_empty() and bool(rows[-1].only_chat):
+			rows[-1].d0 = int(g.d)
+			rows[-1].chats = int(rows[-1].chats) + int(g.chats)
+			rows[-1].n = int(rows[-1].n) + int(g.n)
+			continue
+		rows.append({"d0": int(g.d), "d1": int(g.d), "whats": g.whats, "chats": int(g.chats), "n": int(g.n), "only_chat": only_chat})
+	var show := mini(rows.size(), 5)
+	var texts: Array = []
+	for j in show:
+		var g: Dictionary = rows[j]
+		var parts: Array = (g.whats as Array).duplicate()
+		if int(g.chats) > 0:
+			parts.append("a chat" if int(g.chats) == 1 else "%d chats" % int(g.chats))
+		texts.append(", ".join(parts))
 	var c := Control.new()
-	c.custom_minimum_size = Vector2(470, show * 32.0 + 8.0)
+	var ys: Array = []
+	var y := 4.0
+	for j in show:
+		var lines := ceili(Palette.font_hand.get_string_size(str(texts[j]), HORIZONTAL_ALIGNMENT_LEFT, -1, 23).x / 300.0)
+		ys.append(y)
+		y += 32.0 * maxi(1, lines)
+	c.custom_minimum_size = Vector2(470, y + 6.0)
 	c.draw.connect(func():
 		for j in show:
-			var g: Dictionary = groups[j]
-			var y := 26.0 + j * 32.0
+			var g: Dictionary = rows[j]
+			var yy: float = ys[j] + 22.0
 			var dtxt := ("day %d" % g.d1) if g.d0 == g.d1 else ("days %d-%d" % [g.d0, g.d1])
-			var what: String = g.lbl
-			if g.n > 1:
-				what = ("%d chats" % g.n) if g.lbl == "a chat" else "%s (x%d)" % [g.lbl, g.n]
-			c.draw_string(Palette.font_hand, Vector2(14, y), dtxt, HORIZONTAL_ALIGNMENT_LEFT, 110, 23, nb.PENCIL)
-			c.draw_string(Palette.font_hand, Vector2(126, y), what, HORIZONTAL_ALIGNMENT_LEFT, 300, 23, Palette.INK)
-			c.draw_string(Palette.font_hand, Vector2(436, y + 1), "+" if g.up else "-", HORIZONTAL_ALIGNMENT_LEFT, -1, 28, Palette.MONEY if g.up else Palette.DANGER)
-			c.draw_line(Vector2(10, y + 6), Vector2(456, y + 6), Color(nb.PENCIL, 0.16), 1.0))
+			var n := int(g.n)
+			c.draw_string(Palette.font_hand, Vector2(14, yy), dtxt, HORIZONTAL_ALIGNMENT_LEFT, 110, 23, nb.PENCIL)
+			c.draw_multiline_string(Palette.font_hand, Vector2(126, yy), str(texts[j]), HORIZONTAL_ALIGNMENT_LEFT, 300, 23, -1, Palette.INK)
+			var mark := "+" if n > 0 else ("-" if n < 0 else "·")
+			c.draw_string(Palette.font_hand, Vector2(436, yy + 1), mark, HORIZONTAL_ALIGNMENT_LEFT, -1, 28, Palette.MONEY if n > 0 else (Palette.DANGER if n < 0 else nb.PENCIL))
+			var next_y: float = (ys[j + 1] if j + 1 < show else c.custom_minimum_size.y - 6.0)
+			c.draw_line(Vector2(10, next_y - 4), Vector2(456, next_y - 4), Color(nb.PENCIL, 0.16), 1.0))
 	return c

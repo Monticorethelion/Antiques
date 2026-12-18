@@ -1515,12 +1515,23 @@ func _build_tabs() -> void:
 func _update_tabs() -> void:
 	book.queue_redraw()
 
+## The system Back: as the Back button (rw12: back to the booth when that's where the notebook came from).
+func on_back_request() -> bool:
+	if Router.current_key == "notebook" and str(Router.params.get("back", "")) == "booth":
+		Router.goto("booth")
+		return true
+	return false
+
 func _build_back() -> void:
 	var b := IconButton.make("back", "Back", 58)
 	b.position = Vector2(8, 14)
 	b.face_color = Palette.WOOD_DARK
 	b.caption_color = Palette.PAPER
-	b.pressed.connect(func(): Router.goto("hub"))
+	# rw12: opened from a friend's celebration card: Back returns there (the hub, or the booth)
+	var back := "hub"
+	if Router.current_key == "notebook" and str(Router.params.get("back", "")) in ["hub", "booth"]:
+		back = str(Router.params.get("back"))
+	b.pressed.connect(func(): Router.goto(back))
 	add_child(b)
 
 # ============================================================================================
