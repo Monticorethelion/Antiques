@@ -11,7 +11,12 @@ func _init() -> void:
 	set_anchors_preset(Control.PRESET_FULL_RECT)
 
 static func bg_path(id: String) -> String:
-	return "res://art/backgrounds/%s.svg" % id
+	return "res://art/backgrounds/%s.svg" % id.trim_suffix(EVE)
+
+## Rework step 13: "<id>_eve" is <id> at dusk (the evening visits): the same art under a blue-violet
+## evening tint, with a warm lamp glow low on the left so it reads as lit from inside.
+const EVE := "_eve"
+const EVE_TINT := Color(0.66, 0.6, 0.82)
 
 func set_bg(id: String, time: float = 0.6) -> void:
 	if id == current:
@@ -27,6 +32,12 @@ func set_bg(id: String, time: float = 0.6) -> void:
 			tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 			tr.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
 			n = tr
+			if id.ends_with(EVE):
+				tr.self_modulate = EVE_TINT
+				var glow := _Lamp.new()
+				glow.set_anchors_preset(Control.PRESET_FULL_RECT)
+				glow.mouse_filter = Control.MOUSE_FILTER_IGNORE
+				tr.add_child(glow)
 		else:
 			var f := _Fallback.new()
 			f.bg_id = id
@@ -113,3 +124,12 @@ class _Fallback extends Control:
 
 	func _vgrad(r: Rect2, a: Color, b: Color) -> void:
 		draw_polygon(PackedVector2Array([r.position, Vector2(r.end.x, r.position.y), r.end, Vector2(r.position.x, r.end.y)]), PackedColorArray([a, a, b, b]))
+
+
+## The evening tint's lamp: a soft warm pool of light (rw13 "_eve" backgrounds).
+class _Lamp extends Control:
+	func _draw() -> void:
+		var w := size.x
+		var h := size.y
+		Palette.draw_glow(self, Vector2(w * 0.3, h * 0.55), w * 0.4, Color(1.0, 0.78, 0.45, 0.28), 24)
+		draw_rect(Rect2(0, 0, w, h * 0.25), Color(0.12, 0.14, 0.3, 0.18))

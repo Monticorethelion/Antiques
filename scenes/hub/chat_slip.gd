@@ -6,17 +6,25 @@ extends Control
 ## Taps pass through everywhere but the cameo (tap it to close early). It fades on its own (SECS) and
 ## steps aside the moment a story scene starts (FriendChat only books the chat once it's been read).
 ##   ChatSlip.make(chat_dict, width) -> the slip; `grow_up`: the slip's bottom edge stays at `position.y`.
+## Rework step 13: `visit_txt` ("Sit with Ike a while · 1 h") adds a brass button along the slip's foot
+## (64 px, the only other part that takes taps; `visit` fires) and the slip stays up longer (VISIT_SECS).
+## kind "offer" is a slip with no chat, just their offer to sit (today's chat was already had).
 
 const PA := preload("res://scenes/notebook/people_art.gd")
 const FR := preload("res://autoload/friendship.gd")
 const SECS := 6.0
+const VISIT_SECS := 10.0
+const BTN_H := 64.0
 const CAM_X := 54.0
 
 signal closed
+signal visit
 
 var data: Dictionary = {}
 var W := 440.0
 var grow_up := false
+var visit_txt := ""
+var _btn: Control
 var _lines: Array = []
 var _t := 0.0
 var _gone := false
@@ -33,17 +41,29 @@ func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_lines = _wrap(str(data.get("text", "")), W - 128.0)
 	_h = maxf(108.0, 52.0 + _lines.size() * 23.0 + 30.0)
+	if visit_txt != "":
+		_h += BTN_H + 10.0
 	size = Vector2(W, _h)
 	custom_minimum_size = size
 	if grow_up:
 		position.y -= _h
 	# only the cameo takes taps (close early); the rest of the slip lets the scene through
 	_cam = Control.new()
-	_cam.position = Vector2(CAM_X - 44, _h * 0.5 - 46)
+	_cam.position = Vector2(CAM_X - 44, _text_h() * 0.5 - 46)
 	_cam.size = Vector2(88, 92)
 	_cam.mouse_filter = Control.MOUSE_FILTER_STOP
 	_cam.gui_input.connect(_on_cam_input)
 	add_child(_cam)
+	if visit_txt != "":
+		var b := BrassButton.make(visit_txt, "plum", W - 124.0, BTN_H)
+		b.font_size = 18
+		b.position = Vector2(108, _h - BTN_H - 12.0)
+		b.size = Vector2(W - 124.0, BTN_H)
+		b.pressed.connect(func():
+			if not _gone and _t >= 0.35:
+				visit.emit())
+		add_child(b)
+		_btn = b
 	modulate.a = 0.0
 	position.x -= 24.0
 	var tw := create_tween().set_parallel(true)
@@ -73,7 +93,7 @@ func _process(dt: float) -> void:
 		dismiss()
 		return
 	_t += dt
-	if _t >= SECS:
+	if _t >= (VISIT_SECS if visit_txt != "" else SECS):
 		dismiss()
 
 func _on_cam_input(e: InputEvent) -> void:
@@ -90,11 +110,17 @@ func dismiss() -> void:
 	_gone = true
 	if _cam:
 		_cam.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	if _btn:
+		_btn.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var tw := create_tween()
 	tw.tween_property(self, "modulate:a", 0.0, 0.22)
 	tw.tween_callback(func():
 		closed.emit()
 		queue_free())
+
+## The height of the words part (the slip above the visit button).
+func _text_h() -> float:
+	return _h - (BTN_H + 10.0 if visit_txt != "" else 0.0)
 
 ## The foot line under what they said.
 static func foot_text(d: Dictionary) -> String:
@@ -104,6 +130,8 @@ static func foot_text(d: Dictionary) -> String:
 			return "written in People"
 		"tierup":
 			return FR.tier_name(npc, int(d.get("tier", 0)))
+		"offer":
+			return "an hour, if you can spare it"
 	if FR.is_rival(npc):
 		return "keeping score"
 	var p := int(d.get("points", 0))
@@ -118,7 +146,7 @@ func _draw() -> void:
 	var col := Color(str(Palette.cast_info(npc).get("color", "#6b4a6e")))
 	var kind := str(data.get("kind", ""))
 	# a taller oval than the face is wide, so the hair (and Ike's glasses up on it) stay in
-	PA.draw_cameo(self, Vector2(CAM_X, _h * 0.5), 36, 46, npc, "laugh" if kind == "tierup" else "smile", false, Color("#e9dcc4"), 1.25)
+	PA.draw_cameo(self, Vector2(CAM_X, _text_h() * 0.5), 36, 46, npc, "laugh" if kind == "tierup" else "smile", false, Color("#e9dcc4"), 1.25)
 	# name ribbon
 	var nm := str(data.get("name", npc.capitalize()))
 	var f: Font = Palette.font_ui_black
@@ -139,10 +167,11 @@ func _draw() -> void:
 			fcol = Color("#34527a")
 		"tierup":
 			fcol = PA.THREAD
-	draw_string(Palette.font_hand, Vector2(112, _h - 12), foot, HORIZONTAL_ALIGNMENT_LEFT, -1, 20, fcol)
+	var fy := _text_h() - 12.0
+	draw_string(Palette.font_hand, Vector2(112, fy), foot, HORIZONTAL_ALIGNMENT_LEFT, -1, 20, fcol)
 	var x := 112.0 + Palette.font_hand.get_string_size(foot, HORIZONTAL_ALIGNMENT_LEFT, -1, 20).x + 8
 	if kind == "hint":
 		# a little pencil tick by the note
-		draw_polyline(PackedVector2Array([Vector2(x, _h - 20), Vector2(x + 6, _h - 13), Vector2(x + 17, _h - 28)]), fcol, 2.4, true)
+		draw_polyline(PackedVector2Array([Vector2(x, fy - 8), Vector2(x + 6, fy - 1), Vector2(x + 17, fy - 16)]), fcol, 2.4, true)
 	elif kind == "tierup":
-		PA.draw_button(self, Vector2(x + 10, _h - 19), 9, true)
+		PA.draw_button(self, Vector2(x + 10, fy - 7), 9, true)

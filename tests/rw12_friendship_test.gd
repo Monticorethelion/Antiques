@@ -67,7 +67,7 @@ func data_ok() -> void:
 	for npc in ["dot", "benny", "vivian", "gus", "marisol", "ike", "june"]:
 		check(order.has(npc), "%s has a page" % npc)
 		var d := FR.def(npc)
-		check(not d.get("where", []).is_empty(), "%s: where to find them" % npc)
+		check(not d.get("week", {}).is_empty() and not FR.where_lines(npc).is_empty(), "%s: where to find them (rw13: their week)" % npc)
 		check(d.get("likes", []).size() >= 3 and d.get("mentions", []).size() >= 3, "%s: likes and mentions" % npc)
 		check(d.get("bio", []).size() >= 5, "%s: a bio that fills in" % npc)
 		for t in [1, 2, 3, 4]:
