@@ -2868,7 +2868,7 @@
      "A woman asked me if I was the famous Vivian Thorne. I said yes. She'd meant someone off the television. I said yes anyway.",
      "Earl brought me a fishing fly as a welcome present. I've no idea what to do with it. I've put it in the window.",
      {
-      "t": "Mother complained about the amber again. I've moved it to the top shelf, where she has to look up to complain.",
+      "t": "Mother complained about the amber again. It's at her eye level, on her shelf, exactly where she can't miss it. That was rather the point.",
       "if": "flag:vivian_c3_nest"
      },
      {

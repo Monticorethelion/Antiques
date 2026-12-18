@@ -57,7 +57,7 @@ jump close
 label rag
 # staged: keeps the face clear of the choice menu
 show dot center
-dot[laugh]: Lou at the Playhouse will love you. Lou loves everyone who owns a hatbox.
+dot[laugh]: Gil at the Playhouse will love you. Gil loves everyone who owns a hatbox.
 dot: Check the zip. Metal and on the side: you're in business.
 jump close
 label china

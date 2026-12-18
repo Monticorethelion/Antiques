@@ -3,6 +3,9 @@ extends "res://tools/shot_script_base.gd"
 ## - the booth: Mabel's first beat (on first-name terms), her second (her story, then her personal request
 ##   pinned with the card and the choice), her third when you bring the Bluebird teapot (a friend);
 ##   Hank bringing a piece (card + choice); Kenji's standing order (card + choice)
+## Round 2: Mabel's handed a copy of the teapot first (her line, no sale), the real one on a later visit;
+##   Kenji's standing order catches a copy in your stockroom; Walt (an old save: he'd already bought a
+##   music box) remembers it in his beat 2 and is a friend then and there; Theo's new first beat
 ## - the notebook's People tab: the Regulars section under the friends; Mabel's page (a friend, perk in
 ##   ink); Walt's page (Friendly, his request open, perk in pencil)
 ## Weekly market cards are marked seen so only this step's things show.
@@ -11,6 +14,7 @@ const BL := preload("res://scenes/booth/booth_logic.gd")
 const RG := preload("res://autoload/regulars.gd")
 const MT := preload("res://scenes/hub/market_trends.gd")
 const SD := preload("res://scenes/hub/story_director.gd")
+const CH := preload("res://autoload/chapters.gd")
 
 var W := 1280
 var b = null
@@ -138,6 +142,9 @@ func _end_shift() -> void:
 	await wait(0.6)
 
 func _visit(cid: String) -> void:
+	# (round 2: no beats or perks on a story / town day: the Window Walk is day 49)
+	while CH.story_day() != "":
+		GameState.day += 1
 	GameState.minute = 600
 	GameState.time_changed.emit(GameState.day, GameState.minute)
 	await _stage()
@@ -176,8 +183,22 @@ func _booth() -> void:
 	await wait(0.8)
 	await _end_shift()
 	check(RG.stage("mabel") == 2 and RG.is_story_req(ms.request), "her personal request is pinned")
-	# the teapot: her third beat
+	# round 2: a copy of the teapot first (you didn't spot it): she does
 	GameState.day += 2
+	for it in GameState.inventory.duplicate():
+		if str(it.id) == "hollis_bluebird_teapot":
+			GameState.remove_item(str(it.uid))
+	var fakepot := _give("hollis_bluebird_teapot", 97, 0)
+	fakepot.authentic = false
+	await _visit("mabel")
+	await _pump(func(): return _choice_open(), 30.0)
+	VN._choice._on_pick(0)
+	await _at_line("strainer holes")
+	await shot("rw18_%d_mabel_copy" % W)
+	await _end_shift()
+	check(RG.stage("mabel") == 2 and bool(fakepot.get("repro_known", false)), "the copy caught, marked; still Friendly")
+	# the teapot: her third beat
+	GameState.day += 1
 	var pot := _give("hollis_bluebird_teapot", 94, 0)
 	await _visit("mabel")
 	await _pump(func(): return _choice_open(), 30.0)
@@ -213,6 +234,23 @@ func _booth() -> void:
 	ks.visits = 9
 	ks.requests_done = 3
 	ks["rf"] = {"s": 3, "d3": GameState.day - 20, "brought": 0, "stood": GameState.day - 10}
+	# round 2: an unknown copy in the back room first: he names it
+	var fakew := _give("mantel_clock", 95, 2, 0)
+	fakew.authentic = false
+	# (the preset's own back-room clocks and jewellery out of his way, so the copy is his pick)
+	for it in GameState.inventory:
+		if str(it.uid) != str(fakew.uid) and ["clocks_tech", "jewelry"].has(str(ItemDB.get_def(str(it.id)).get("category", ""))):
+			it.condition = mini(int(it.condition), 40)
+	while CH.story_day() != "":
+		GameState.day += 1
+	check(str(RG.standing_pick("kenji").get("uid", "")) == str(fakew.uid), "Kenji's pick is the copy")
+	await _visit("kenji")
+	await _at_line("Not that one")
+	await shot("rw18_%d_kenji_standing_copy" % W)
+	await _end_shift()
+	check(bool(fakew.get("repro_known", false)), "Kenji's caught copy is marked")
+	GameState.day += RG.STANDING_EVERY
+	ks["rf"]["last"] = -1
 	var watch := _give("pocket_watch", 92, 2, 0)
 	await _visit("kenji")
 	await _pump(func(): return _choice_open(), 30.0)
@@ -222,20 +260,44 @@ func _booth() -> void:
 	await wait(0.8)
 	await _end_shift()
 	check(GameState.get_item(str(watch.uid)).is_empty(), "the watch went to Kenji")
+	# Walt, from an old save: he'd already bought a music box from you (before the story piece was held
+	# back): his beat 2 remembers it, and he's a friend then and there
+	var wl: Dictionary = BL.cstate("walt")
+	wl.purchases = 7
+	wl.regular = true
+	wl.visits = 9
+	wl.requests_done = 2
+	wl.request = null
+	(wl.bought as Array).append({"id": "music_box", "price": 150, "day": GameState.day - 20})
+	wl["rf"] = {"s": 1, "d1": GameState.day - 10}
+	await _visit("walt")
+	await _at_line("you sold me one")
+	await shot("rw18_%d_walt_had" % W)
+	await _end_shift()
+	check(RG.is_friend("walt") and RG.open_request("walt").is_empty(), "Walt a friend, no request pinned")
+	# the new first beat: Theo's paperback from his own pocket
+	for cid in ["theo"]:
+		var cs: Dictionary = BL.cstate(cid)
+		cs.purchases = 4
+		cs.regular = true
+		cs.requests_done = 1
+		cs.request = null
+		cs["rf"] = {"s": 0}
+	await _visit("theo")
+	await _at_line("apron pocket")
+	await shot("rw18_%d_theo_1" % W)
+	await _end_shift()
 
 func _people() -> void:
-	# Walt, Friendly, his request open; Theo on first-name terms
-	var ws: Dictionary = BL.cstate("walt")
+	# Celeste, Friendly, her request open; Theo on first-name terms
+	var ws: Dictionary = BL.cstate("celeste")
 	ws.purchases = 6
 	ws.regular = true
 	ws.requests_done = 2
+	ws.request = null
 	ws["rf"] = {"s": 1, "d1": GameState.day - 9}
-	RG.set_stage("walt", 2)
-	RG.ask_story("walt")
-	var ts: Dictionary = BL.cstate("theo")
-	ts.purchases = 4
-	ts.regular = true
-	ts.requests_done = 1
+	RG.set_stage("celeste", 2)
+	RG.ask_story("celeste")
 	RG.set_stage("theo", 1)
 	await goto("notebook", {"tab": "people", "person": "reg:mabel"})
 	await wait(1.0)
@@ -246,12 +308,15 @@ func _people() -> void:
 	nb.scroll_right(420)
 	await wait(0.5)
 	await shot("rw18_%d_people_mabel_more" % W)
-	nb.select_person("reg:walt")
+	nb.select_person("reg:celeste")
 	await wait(0.7)
-	await shot("rw18_%d_people_walt" % W)
+	await shot("rw18_%d_people_celeste" % W)
 	nb.scroll_right(420)
 	await wait(0.5)
-	await shot("rw18_%d_people_walt_more" % W)
+	await shot("rw18_%d_people_celeste_more" % W)
+	nb.select_person("reg:walt")
+	await wait(0.7)
+	await shot("rw18_%d_people_walt_friend" % W)
 
 func run() -> void:
 	var widths := [1280, 1560]

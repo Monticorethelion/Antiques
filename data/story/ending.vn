@@ -121,7 +121,13 @@ label mall_landmark_news
 "At nine a clerk from the county came by with a letter. The historical commission met last night, and the Magpie's Nest is on the heritage register."
 "Gus had the brass plaque up by noon: *THE MAGPIE'S NEST, 1952. LARKSPUR FALLS HERITAGE REGISTER.* He's polished it four times since."
 label mall_landmark_aisle
-"Every stall on the river-side aisle is let. There's a waiting list on a clipboard by the till, and Dot guards it like a state secret."
+# rw18 round 2: booth nineteen under the river window is Vivian's, or still kept for her
+if flag:vivian_booth -> mall_landmark_let
+"Every stall on the river-side aisle is let but one: nineteen, under the river window. Dot keeps the waiting list on a clipboard by the till, guards it like a state secret, and won't let nineteen to anybody on it."
+jump mall_landmark_dot
+label mall_landmark_let
+"Every stall on the river-side aisle is let, nineteen too. There's a waiting list on a clipboard by the till, and Dot guards it like a state secret."
+label mall_landmark_dot
 show dot smile center
 dot: Fifty years I swept this floor waiting for somebody to notice it. Turns out the town just needed something worth looking at.
 jump friends
@@ -458,7 +464,7 @@ if flag:end_tier>=2 -> vivian_hi
 vivian: I still walk past the Nest on my way to the bank. Purely the route, darling.
 jump vivian_f
 label vivian_hi
-vivian: Thorne Fine Antiques had its best season in years. I credit my window. Certainly not the mall down the road.
+vivian[thinking]: On a Saturday there's a queue at the Nest's door and an empty pavement outside mine. I've noticed. I notice everything, darling.
 jump vivian_f
 label vivian_booth
 "Booth nineteen carries a sign in very good taste: *THORNE AT THE NEST.*"
@@ -536,7 +542,7 @@ label rg_after_lou
 if flag:rg_hank>=3 -> rg_hank
 jump rg_after_hank
 label rg_hank
-"Hank Dubois checks his pocket watch against the Nest's clock every time he comes in. The Nest's clock is usually wrong. He tells Dot."
+"Hank Dubois checks his pocket watch against the clock over Dot's till every time he comes in. One of them is always a minute out. He says it's the clock, and tells Dot."
 label rg_after_hank
 if flag:rg_kenji>=3 -> rg_kenji
 jump rg_after_kenji

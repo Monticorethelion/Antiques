@@ -57,7 +57,13 @@ dot[worried]: Nineteen fifty-two, this building went up. I started here in seven
 hide marisol
 show gus laugh right
 gus: Brass plaque by the door, folks! Polished it myself, and I'll be charging admission to look at it. Kidding! Mostly.
-dot[laugh]: Not one FOR LEASE card left on our aisle, Augustin. The Lindqvist sisters and Ezra Bloom moved in on Monday. I've got a waiting list.
+# rw18 round 2: booth nineteen under the river window is Vivian's, or kept for her (never a dealer's)
+if flag:vivian_booth -> tier3_let
+dot[laugh]: One FOR LEASE card left on our aisle, Augustin, and that's nineteen, by the window. I'm keeping that one for somebody. The Lindqvist sisters took twenty on Monday, and Ezra Bloom's out on the front aisle. I've got a waiting list.
+jump tier3_list
+label tier3_let
+dot[laugh]: Not one FOR LEASE card left on our aisle, Augustin. The Lindqvist sisters took twenty on Monday, next to Vivian, and Ezra Bloom's out on the front aisle. I've got a waiting list.
+label tier3_list
 gus[smile]: A waiting list! At the Nest! Rosalind would've bought a cake.
 hide gus
 show dot smile center

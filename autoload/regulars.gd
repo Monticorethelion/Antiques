@@ -12,15 +12,28 @@ extends RefCounted
 ##   stage 1 "On first-name terms"  a regular with STAGE[1] purchases and requests filled: a vignette
 ##   stage 2 "Friendly"             STAGE[2] more, GAP days on, no open request: a little of their story
 ##                                  and one personal request (a particular piece, STORY_DAYS to find it,
-##                                  at a fair price, never above their budget; asked again if it runs out)
-##   stage 3 "Friend"               you bring it: the payoff, and their small turn (perk):
-##     word      their word in the right ears on their days: +WORD browsers (BL.mall_factor), capped at
-##               WORD_CAP whoever's talking; now and then a walk-in says who sent them
+##                                  at a fair price, never above their budget; asked again if it runs out,
+##                                  ASK_AGAIN_DAYS later, ASK_LATE_DAYS once they've asked ASK_SOFTEN times;
+##                                  ordinary requests carry on in between)
+##   stage 3 "Friend"               you bring it (on a later visit than the one they asked on: one beat a
+##                                  visit), and it's genuine: the payoff, and their small turn (perk):
+##     word      their word in the right ears on their days: +WORD browsers (BL.mall_factor; the word days
+##               never overlap, WORD_CAP is only a guard), and now and then a walk-in says who sent them
 ##     brings    every BRING_EVERY days they bring you a piece to buy, genuine, at BRING_SHARE of its street
 ##               value (you can say no)
 ##     standing  a standing order: on a visit, every STANDING_EVERY days, they'll take one fitting piece
 ##               from your stockroom at no more than its street value (your tag if it's lower)
 ## Each is small and bounded: the booth's own sales are worth far more (tests/rw18_regulars_vivian_test.gd).
+## Round 2 (the critic's review):
+##   * the story piece is theirs to wait for: until they're a friend nobody hands it to them by any other
+##     door (withheld(): BL.pick_item, BL.make_request and the set offers skip it for that regular). A save
+##     from before that rule where they already bought one: beat 2 tells the story and remembers the one
+##     you sold them (flag rg_had while it plays), and they're a friend then and there (complete(cid, true)).
+##   * the hand-over waits for a visit after the one they asked on (handover_ok), and wants the real thing:
+##     a copy you didn't know about gets a line (data "copy"), is marked a known copy, no sale.
+##   * nothing on a story or town day (CH.story_day()).
+##   * the purchase counts in STAGE are met long before the requests are (any regular buys four or six
+##     times in a few weeks): the requests filled are the real gate.
 ## The People page lists them under "Regulars" from stage 1 (scenes/notebook/regulars_page.gd); the
 ## season's ending names the friends (ending.vn "regulars", flags rg_<cid> = stage, rg_friends = count).
 
@@ -30,6 +43,9 @@ const SCRIPT := "rw18_regulars"
 const STAGE := {1: {"purchases": 4, "requests": 1}, 2: {"purchases": 6, "requests": 2, "gap": 5}}
 const STORY_DAYS := 12
 const ASK_AGAIN_DAYS := 3
+## After ASK_SOFTEN asks they stop pressing: the next ask waits ASK_LATE_DAYS (ordinary requests meanwhile).
+const ASK_SOFTEN := 3
+const ASK_LATE_DAYS := 10
 const WORD := 0.03
 const WORD_CAP := 1.06
 const BRING_EVERY := 14
@@ -113,13 +129,60 @@ static func open_request(cid: String) -> Dictionary:
 static func is_story_req(q: Variant) -> bool:
 	return typeof(q) == TYPE_DICTIONARY and str(q.get("rg", "")) != ""
 
+static func story_id(cid: String) -> String:
+	return str(def(cid).get("story", {}).get("id", ""))
+
+## The piece a regular is waiting for you to find them, held back from every other way to them (the booth's
+## shelves, their ordinary requests, a set offer) until they're a friend: "" for anyone else / once a friend.
+static func withheld(cid: String) -> String:
+	if not has(cid) or stage(cid) >= 3:
+		return ""
+	return story_id(cid)
+
+## True when they already bought their story piece from you (a save from before withheld()).
+static func had_story(cid: String) -> bool:
+	var sid := story_id(cid)
+	for b in cust(cid).get("bought", []):
+		if typeof(b) == TYPE_DICTIONARY and str(b.get("id", "")) == sid:
+			return true
+	return false
+
+## Not on a story or town day (CH.story_day: Founders' Day, the Window Walk, a big beat, the finale).
+static func _quiet_day() -> bool:
+	return str(load("res://autoload/chapters.gd").story_day()) == ""
+
+## Whether the request can be handed over on this visit: a personal one not on the visit they asked it (or
+## told a beat): one beat a visit.
+static func handover_ok(cid: String, req: Variant) -> bool:
+	if not is_story_req(req):
+		return true
+	return int(_r(cid).get("last", -1)) != GameState.day
+
+## The piece in your stock for a personal request: the genuine one first if you've two (the best condition
+## among them), else whatever fits ("" if nothing).
+static func story_match_uid(req: Variant) -> String:
+	if typeof(req) != TYPE_DICTIONARY or req.is_empty():
+		return ""
+	var BL := _bl()
+	var best := ""
+	var bk := -1
+	for it in GameState.inventory:
+		var u := str(it.get("uid", ""))
+		if not BL.request_matches(req, it) or BL.on_bench(u) or GameState.not_for_sale(it):
+			continue
+		var k := int(it.get("condition", 0)) + (1000 if bool(it.get("authentic", true)) else 0)
+		if k > bk:
+			best = u
+			bk = k
+	return best
+
 ## The beat that would play on their visit today: 1, 2 or 0 (nothing). One beat a day.
 static func beat_due(cid: String) -> int:
 	if not has(cid) or not is_regular(cid) or GameState.flag("game_over"):
 		return 0
 	var r := _r(cid)
 	var s := int(r.get("s", 0))
-	if int(r.get("last", -1)) == GameState.day:
+	if int(r.get("last", -1)) == GameState.day or not _quiet_day():
 		return 0
 	if s == 0:
 		var n := _need(1)
@@ -142,6 +205,11 @@ static func next_text(cid: String) -> String:
 		var q := open_request(cid)
 		if is_story_req(q):
 			return "Looking for %s for %s · %s" % [story_short(cid), nm, _bl().deadline_text(q)]
+		if had_story(cid):
+			return "Next time %s's in, there's more to the story" % nm
+		var at := int(_r(cid).get("ask", 0)) + ask_gap(cid)
+		if GameState.day < at:
+			return "%s will ask again about %s in %d day%s" % [nm, story_short(cid), at - GameState.day, "" if at - GameState.day == 1 else "s"]
 		return "%s will ask again about %s next time they're in" % [nm, story_short(cid)]
 	var n := _need(s + 1)
 	var bits: Array = []
@@ -154,6 +222,11 @@ static func next_text(cid: String) -> String:
 	if bits.is_empty():
 		return "Next time %s's in, there's more to the story" % nm
 	return "Getting to know %s: %s" % [nm, " and ".join(bits)]
+
+## Days after a lapsed personal request before they ask again: ASK_AGAIN_DAYS, ASK_LATE_DAYS once asked
+## ASK_SOFTEN times.
+static func ask_gap(cid: String) -> int:
+	return ASK_LATE_DAYS if int(_r(cid).get("asks", 0)) >= ASK_SOFTEN else ASK_AGAIN_DAYS
 
 static func story_short(cid: String) -> String:
 	return str(def(cid).get("story", {}).get("short", "something"))
@@ -189,7 +262,9 @@ static func story_request(cid: String) -> Dictionary:
 	var want: Dictionary = BL.cdef(cid).get("want", {})
 	if BL.has_trait(cid, "the_one"):
 		minc = maxi(minc, int(want.get("min_condition", 85)))
-		maxd = mini(maxd, int(want.get("max_dirt", 12)))
+		# (a story that names its own dirt keeps it: Kenji wants to see the earrings before you clean them)
+		if not st.has("max_dirt"):
+			maxd = mini(maxd, int(want.get("max_dirt", 12)))
 	var g: Vector2i = ItemDB.guide_range(id)
 	var reward: int = BL.nice((g.x + g.y) * 0.5 * 1.25 + 10.0)
 	var cap := int(BL.cdef(cid).get("budget_max", 0))
@@ -199,7 +274,7 @@ static func story_request(cid: String) -> Dictionary:
 	var cond_txt := "in good condition" if minc < 80 else ("in excellent condition" if minc < 88 else "in near-perfect condition")
 	var name := str(idef.get("name", id))
 	return {"id": id, "min_condition": minc, "max_dirt": maxd, "deadline": deadline, "made_day": GameState.day,
-		"reward": reward, "rel": 2, "text": "%s, %s, by %s." % [BL.an(name), cond_txt, Palette.weekday(deadline)],
+		"reward": reward, "rel": 2, "text": "%s, %s, within %d days." % [BL.an(name), cond_txt, STORY_DAYS],
 		"category": str(idef.get("category", "")), "rg": cid}
 
 ## Pins their personal request (beat 2, or asked again). Returns it.
@@ -217,14 +292,29 @@ static func ask_story(cid: String) -> Dictionary:
 ## Their personal request ran out (BL.expire_requests cleared it): they ask again on a visit
 ## ASK_AGAIN_DAYS after, with a fresh deadline. Never lost.
 static func ask_again_due(cid: String) -> bool:
-	if stage(cid) != 2 or not open_request(cid).is_empty() or GameState.flag("game_over"):
+	if stage(cid) != 2 or not open_request(cid).is_empty() or GameState.flag("game_over") or not _quiet_day():
 		return false
 	var r := _r(cid)
-	return GameState.day >= int(r.get("ask", 0)) + ASK_AGAIN_DAYS and int(r.get("last", -1)) != GameState.day
+	return GameState.day >= int(r.get("ask", 0)) + ask_gap(cid) and int(r.get("last", -1)) != GameState.day
 
-## The request just filled was their personal one: they're a friend now (the booth plays _3).
-static func complete(cid: String) -> void:
+## What they say when they ask again (softer once they've asked ASK_SOFTEN times).
+static func ask_again_line(cid: String) -> String:
+	if int(_r(cid).get("asks", 0)) >= ASK_SOFTEN and str(def(cid).get("ask_soft", "")) != "":
+		return str(def(cid).ask_soft)
+	return str(def(cid).get("ask_again", ""))
+
+## What they say over a copy: their own story piece (data "copy"), or a standing order's pick (perk "copy").
+static func copy_line(cid: String, standing_id := "") -> String:
+	if standing_id != "":
+		return str(perk(cid).get("copy", "That one's a copy, I'm afraid. A good one. I'd mark it, if I were you."))
+	return str(def(cid).get("copy", "Oh. Oh, no, dear. That's a copy. A good one, but a copy. Keep looking for me?"))
+
+## The request just filled was their personal one: they're a friend now (the booth plays _3). had: they'd
+## already bought one from you (beat 2's remembering branch): a friend without a request.
+static func complete(cid: String, had := false) -> void:
 	set_stage(cid, 3)
+	if had:
+		rec(cid)["had"] = GameState.day
 	var r := rec(cid)
 	r["brought"] = GameState.day - BRING_EVERY + BRING_FIRST
 	r["stood"] = GameState.day
@@ -269,7 +359,7 @@ static func word_remark(walkin_key: String, d := -1) -> String:
 
 ## True when a "brings" friend has a piece for you on this visit.
 static func brings_due(cid: String) -> bool:
-	if not is_friend(cid) or perk_kind(cid) != "brings" or GameState.flag("game_over"):
+	if not is_friend(cid) or perk_kind(cid) != "brings" or GameState.flag("game_over") or not _quiet_day():
 		return false
 	var r := _r(cid)
 	return GameState.day - int(r.get("brought", GameState.day)) >= BRING_EVERY and int(r.get("last", -1)) != GameState.day
@@ -318,12 +408,14 @@ static func decline_bring(cid: String) -> void:
 	r["brought"] = GameState.day
 	r["last"] = GameState.day
 
-## A standing order's piece on this visit: {uid, price} or {}. One fitting piece from your stockroom (not on a
-## shelf, listed, on the bench, held for a request, set aside, a keepsake, a story piece or Larkspur), genuine
-## (they know a copy), in good enough order, the one worth most to them; price = the lower of your tag (or
-## the tag it would get) and its street value.
+## A standing order's piece on this visit: {uid, price, street[, copy]} or {}. One fitting piece from your
+## stockroom (not on a shelf, listed, on the bench, held for a request, in today's showcase, set aside, a
+## keepsake, a story piece or Larkspur, nor one you know is a copy), in good enough order and within what
+## they'd spend (their budget), the one worth most by the book; price = the lower of your tag (or the tag it
+## would get) and its street value. They judge what you show them: a copy you didn't know about can be the
+## pick, and then they tell you (copy: true; the booth says their line and marks it a known copy).
 static func standing_pick(cid: String) -> Dictionary:
-	if not is_friend(cid) or perk_kind(cid) != "standing" or GameState.flag("game_over"):
+	if not is_friend(cid) or perk_kind(cid) != "standing" or GameState.flag("game_over") or not _quiet_day():
 		return {}
 	var r := _r(cid)
 	if GameState.day - int(r.get("stood", GameState.day)) < STANDING_EVERY or int(r.get("last", -1)) == GameState.day:
@@ -333,6 +425,7 @@ static func standing_pick(cid: String) -> Dictionary:
 	var cats: Array = p.get("cats", [])
 	var sets: Array = p.get("sets", [])
 	var minc := int(p.get("min_condition", 60))
+	var cap := int(BL.cdef(cid).get("budget_max", 0))
 	var held: Dictionary = BL.reserved_for_requests()
 	var best := {}
 	var bv := -1
@@ -342,19 +435,32 @@ static func standing_pick(cid: String) -> Dictionary:
 		var idef: Dictionary = ItemDB.get_def(id)
 		var sid := str(idef.get("set_id", ""))
 		if BL.slot_of(u) >= 0 or BL.is_listed(u) or BL.on_bench(u) or held.has(u) or GameState.not_for_sale(it) \
-				or bool(it.get("story", false)) or sid == "larkspur" or id.begins_with("larkspur_"):
+				or BL.on_show(it) or bool(it.get("story", false)) or sid == "larkspur" or id.begins_with("larkspur_"):
 			continue
-		if not bool(it.get("authentic", true)) or int(it.get("condition", 0)) < minc:
+		if bool(it.get("repro_known", false)) or int(it.get("condition", 0)) < minc:
 			continue
 		if not (cats.has(str(idef.get("category", ""))) or (sid != "" and sets.has(sid))):
 			continue
 		var sv := int(ItemDB.street_value(it))
+		if cap > 0 and sv > cap:
+			continue
 		if sv > bv:
 			bv = sv
 			best = it
 	if best.is_empty():
 		return {}
-	return {"uid": str(best.uid), "price": maxi(1, mini(int(BL.ask_of(best)), bv)), "street": bv}
+	var out := {"uid": str(best.uid), "price": maxi(1, mini(int(BL.ask_of(best)), bv)), "street": bv}
+	if not bool(best.get("authentic", true)):
+		out["copy"] = true
+	return out
+
+## They caught a copy in your stockroom (their standing order's pick): it's a known copy now, and the order
+## waits a week.
+static func standing_copy(cid: String, pick: Dictionary) -> void:
+	var inst: Dictionary = GameState.get_item(str(pick.get("uid", "")))
+	if not inst.is_empty():
+		inst["repro_known"] = true
+	decline_standing(cid)
 
 static func sell_standing(cid: String, pick: Dictionary) -> bool:
 	var inst: Dictionary = GameState.get_item(str(pick.get("uid", "")))

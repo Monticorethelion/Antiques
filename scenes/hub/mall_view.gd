@@ -2,16 +2,18 @@ extends Control
 ## Rework step 10: one aisle of The Magpie's Nest, drawn (no assets): the river-side aisle, booths 12
 ## to 20, eight stalls under the mall's sign (the Nest has forty-two booths; this is the one you work
 ## on). Yours (Rosalind's stall-and-a-half, 14 and 15), two old-timers, and five empty stalls with FOR
-## LEASE cards that the new dealers fill as the Mall Standing rises (mall_standing.gd DEALERS / dealers();
-## the first takes booth 16, next to yours).
+## LEASE cards: the new dealers fill four as the Mall Standing rises (mall_standing.gd DEALERS / dealers();
+## the first takes booth 16, next to yours; the fifth goes to the front aisle, MS.AISLE_DEALERS), and booth
+## nineteen under the river window keeps its card until Vivian takes it (rw18 round 2, "viv").
 ## Browsers in the aisle follow the tier; at Landmark a brass heritage plaque hangs under the sign.
 ##   var v := MallView.new(); v.tier = MS.tier(); v.fresh = [indices of dealers who just arrived]
 ## Used by the Mall Standing card (standing_card.gd) and the Gazette's feature (as an engraving).
 
 const MS := preload("res://autoload/mall_standing.gd")
 
-## Stall order along the floor: "you", "old:<i>", "new:<i>" (the dealers' order of arrival).
-const LAYOUT := ["old:0", "new:1", "you", "new:0", "old:1", "new:2", "new:3", "new:4"]
+## Stall order along the floor (booths 12, 13, 14-15, 16, 17, 18, 19, 20): "you", "old:<i>", "new:<i>" (the
+## dealers' order of arrival), "viv" (booth nineteen: Vivian's, or for lease).
+const LAYOUT := ["old:0", "new:1", "you", "new:0", "old:1", "new:2", "viv", "new:3"]
 const BROWSERS := [2, 4, 6, 8]
 
 var tier := 0
@@ -19,14 +21,14 @@ var tier := 0
 var fresh: Array = []
 ## Printed look for the newspaper: ink on newsprint, no colour.
 var printed := false
-## rw18: Vivian's booth nineteen (the LAYOUT slot "new:3"): -1 reads flags.vivian_booth, 0 / 1 forces it;
+## rw18: Vivian's booth nineteen (the LAYOUT slot "viv"): -1 reads flags.vivian_booth, 0 / 1 forces it;
 ## viv_fresh glows it like a new dealer (the morning she signs).
 var vivian := -1
 var viv_fresh := false
 var _t := 0.0
 
 ## rw18: booth nineteen is the aisle's seventh drawn stall (12, 13, 14-15, 16, 17, 18, 19, 20).
-const VIV_SLOT := "new:3"
+const VIV_SLOT := "viv"
 const VIV := {"short": "Thorne", "what": "Thorne at the Nest", "col": "#7a2e3a", "viv": true}
 const GLASS := ["#c98a2e", "#d98a9a", "#8fc79a", "#e0b04a", "#b8d8a0"]
 
@@ -93,11 +95,12 @@ func _draw() -> void:
 		var is_new := false
 		if key.begins_with("old:"):
 			who = MS.OLD_TIMERS[int(key.get_slice(":", 1))]
-		elif key == VIV_SLOT and _viv_on():
-			# rw18: Vivian's booth (the Lindqvist sisters, when they come, take a booth on another aisle)
-			who = VIV.duplicate()
-			who["glass"] = int(GameState.flags.get("vivian_c3_nest", 0)) > 0
-			is_new = viv_fresh
+		elif key == VIV_SLOT:
+			# rw18: booth nineteen, held for Vivian (round 2: no dealer takes it; FOR LEASE till she signs)
+			if _viv_on():
+				who = VIV.duplicate()
+				who["glass"] = int(GameState.flags.get("vivian_c3_nest", 0)) > 0
+				is_new = viv_fresh
 		elif key.begins_with("new:"):
 			var di := int(key.get_slice(":", 1))
 			if di < count:

@@ -23,6 +23,7 @@ const SetAside := preload("res://scenes/hub/set_aside.gd")
 const CH := preload("res://autoload/chapters.gd")
 const FV := preload("res://autoload/favours.gd")
 const RegularsPage := preload("res://scenes/notebook/regulars_page.gd")
+const VB := preload("res://scenes/hub/vivian_booth.gd")
 
 ## The People tab's selectable keys: the friends, then (rw18) the regulars on first-name terms ("reg:<cid>").
 static func ids() -> Array:
@@ -135,6 +136,9 @@ static func right(nb, root: Control) -> void:
 	# rw15: what their story left behind (a lasting line, in plum ink)
 	for k in CH.bio_lines(npc):
 		sc.add_row(_bullet(nb, str(k), Palette.PLUM.darkened(0.25), Palette.PLUM))
+	# rw18 round 2: Vivian's stall, in pencil, from her chapter 3 until she takes it (what it still waits on)
+	if npc == "vivian" and VB.hint() != "":
+		sc.add_row(_bullet(nb, VB.hint(), nb.PENCIL, Color(nb.PENCIL, 0.7)))
 	if FR.bio_more(npc) > 0:
 		var ml := Control.new()
 		ml.custom_minimum_size = Vector2(470, 34)

@@ -999,11 +999,11 @@
       ],
       "done": [
        {
-        "t": "Priya, sixteen, ended up with the records, and her band the Staplers learned all nine songs. THE STAPLERS PLAY THE CLIPBOARDS, says the flyer: Pellerin's loading dock, after the sale. They want the bass player. I told him Lot Number Nine would want him to.",
+        "t": "Nadia, sixteen, ended up with the records, and her band the Staplers learned all nine songs. THE STAPLERS PLAY THE CLIPBOARDS, says the flyer: Pellerin's loading dock, after the sale. They want the bass player. I told him Lot Number Nine would want him to.",
         "if": "flag:gus_c2_yes"
        },
        {
-        "t": "Priya, sixteen, ended up with the records, and her band the Staplers learned all nine songs. THE STAPLERS PLAY THE CLIPBOARDS, says the flyer: Pellerin's loading dock, after the sale. They want the bass player. I said I'd be on the front rope, bidding high."
+        "t": "Nadia, sixteen, ended up with the records, and her band the Staplers learned all nine songs. THE STAPLERS PLAY THE CLIPBOARDS, says the flyer: Pellerin's loading dock, after the sale. They want the bass player. I said I'd be on the front rope, bidding high."
        }
       ],
       "toast": "Gus's story, chapter 2: Rope Line Blues"
@@ -1043,7 +1043,7 @@
       "give": {
        "id": "clipboards_record",
        "keepsake": true,
-       "provenance": "The Clipboards, Live at the Grange, 1981: one of the forty-eight from the box behind Duke Lomax's canoe in Unit Nine, Row F, kept back by Priya Nair of the Staplers. Signed by the Staplers in four colours of pen, and by Gus: SOLD! TO MY FRONT ROPE."
+       "provenance": "The Clipboards, Live at the Grange, 1981: one of the forty-eight from the box behind Duke Lomax's canoe in Unit Nine, Row F, kept back by Nadia Nair of the Staplers. Signed by the Staplers in four colours of pen, and by Gus: SOLD! TO MY FRONT ROPE."
       },
       "done": [
        {
@@ -1200,7 +1200,7 @@
       ],
       "bio": [
        {
-        "t": "Her mother's Sorrel glass is in booth nineteen at the Nest now, on four shelves at Celia's height. Celia comes in on the first Monday of the month to complain about the amber.",
+        "t": "Her mother's Sorrel glass is in booth nineteen at the Nest now, on four shelves at Celia's height. On the first Monday of the month Vivian drives her in, opens the booth specially, and lets her complain about the amber.",
         "if": ["flag:vivian_booth", "flag:vivian_c3_nest"]
        },
        {

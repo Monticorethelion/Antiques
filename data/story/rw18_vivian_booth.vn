@@ -3,8 +3,11 @@
 # (scenes/hub/vivian_booth.gd "VB"), when the Nest is a Destination and she's a good friend (VB.gates):
 # after it, flags.vivian_booth = the day, her stall is on the mall floor (mall_view.gd), she's at the Nest on
 # some days (people.json week_alt) and the Nest's name rises (MS "Thorne at the Nest").
-# Branches by her story: vivian_c3_nest (Celia's "put it somewhere with people": the cabinet comes here),
-# vivian_c3_keep (the glass stays in her window: Agnes's brushes and her back room come here), or neither.
+# Always after her chapter 3 ("Glow", VB.gates): branches by what you told her and Celia that night:
+# vivian_c3_nest ("The Nest has people": the cabinet comes here; a Friend is enough) or vivian_c3_keep ("Keep
+# it. Light it up for her on Mondays": later, as a Close friend; she remembers that answer, the glass stays in
+# her window, and Agnes's brushes and her back room come here). (Round 2: the "plain" branch, for a stall
+# before chapter 3, is gone: the stall never comes first.)
 label start
 bg mall_interior 0.9
 show dot thinking left
@@ -15,8 +18,7 @@ dot[smile]: It drips on everybody, Vivian. It's very democratic.
 "Booth nineteen is the last on the river-side aisle, four doors down from yours, under the big window over the river. It's had a FOR LEASE card in it for as long as you've been here."
 vivian[thinking]: I always said that if I ever took a booth in this mall, it would be the one by the window. I'd like it noted that I'm a woman of my word.
 if flag:vivian_c3_nest -> nest
-if flag:ch_vivian_3 -> keep
-jump plain
+jump keep
 
 label nest
 show vivian smile right
@@ -27,14 +29,9 @@ vivian[smile]: Four glass shelves. At her height, not mine, so she can complain 
 jump terms
 
 label keep
-vivian: The glass stays in my window. The first Monday of the month it glows and Mother complains about the amber. That's settled, and it's ours.
-vivian[thinking]: But a window is a window. People look in and walk on. Here, they come in. I've counted them, darling, from the bench across the road, with a notebook, like a madwoman.
-vivian: Agnes's brushes are coming here, in their jam jar. Not for sale. Beside them, the best of my back room, at prices that will make Dorothea sit down.
-jump terms
-
-label plain
-vivian: My shop is by appointment. Do you know what "by appointment" means in a town this size? It means Wednesday.
-vivian[thinking]: Here, people come in. I've counted them, darling, from the bench across the road, with a notebook, like a madwoman.
+vivian: You told me to keep it. Light it up for her on Mondays. I did, and I'm keeping on doing it. The glass stays in my window. That's settled, and it's ours.
+vivian[thinking]: But a window is a window. People look in and walk on. My shop is by appointment, and in a town this size "by appointment" means Wednesday.
+vivian: Here, they come in. I've counted them, darling, from the bench across the road, with a notebook, like a madwoman.
 vivian: Agnes's brushes are coming here, in their jam jar. Not for sale. Beside them, the best of my back room, at prices that will make Dorothea sit down.
 
 label terms

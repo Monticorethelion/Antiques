@@ -704,7 +704,7 @@ label gus_c2_sold
 gus: Called it. Full patter. Do I hear a dollar. Not a peep. Do I hear fifty cents.
 gus[laugh]: Then a girl at the back in big headphones puts up her whole arm and says 'Five. For the lot.' Sold! To the young lady in the headphones! Best five dollars of my career.
 label gus_c2_flyer
-gus: Her name's Priya. Sixteen. She's got a band. Four of 'em, out of somebody's garage. The Staplers.
+gus: Her name's Nadia. Sixteen. She's got a band. Four of 'em, out of somebody's garage. The Staplers.
 "He turns the paper round. It's a flyer, photocopied, with a drawing of a bass player in a cowboy hat."
 "THE STAPLERS PLAY THE CLIPBOARDS · PELLERIN'S LOADING DOCK · AFTER THE SALE · BRING A CHAIR."
 gus[thinking]: They've learned the songs. All nine. Off the record. Rope Line Blues. Grange Hall Stomp. The slow one I wrote about a tractor.
@@ -715,7 +715,7 @@ gus[thinking]: Darlene used to say I played bass like I was calling a sale. Too 
 gus: She came to every Grange night. Sat at the front with her knitting. Didn't drop a stitch, even on the loud ones.
 you: Will she come?
 gus[smile]: She'll come. She'll bring the knitting. She says she's got to see this to believe it, and then she's going to tell everybody she didn't.
-gus[thinking]: Priya's got the songs better than we ever had 'em. She plays my bass line on a keyboard, with her left hand, and she's put a bit in the middle I never thought of.
+gus[thinking]: Nadia's got the songs better than we ever had 'em. She plays my bass line on a keyboard, with her left hand, and she's put a bit in the middle I never thought of.
 gus[laugh]: It's better. I told her so. She said, 'I know.' Sixteen!
 gus: She asked me what the songs were about. I told her the tractor one's about a tractor. She said 'Mr. Pellerin, it's obviously about a girl.'
 gus[smile]: ...It's about a girl.
@@ -752,12 +752,12 @@ bg storage_facility_eve 0.8
 "Porch night, except the porch is empty and the loading dock isn't. Folding chairs all along the rope. Four teenagers are plugging things into other things."
 label gus_c3_in
 "There's a man selling hot dogs out of a cooler. Benny is filming. Lot Number Nine is sitting on a hay bale at the front like he paid for it."
-priya_nair: Mr. Pellerin? We're ready when you are.
+nadia: Mr. Pellerin? We're ready when you are.
 show gus worried center
-"Gus is standing at the side of the dock in his good bolo and a bass guitar older than Priya's mother, with a strap made out of a seat belt."
+"Gus is standing at the side of the dock in his good bolo and a bass guitar older than Nadia's mother, with a strap made out of a seat belt."
 gus: Friend. My hands are going.
 "Darlene is in the second row with her knitting. She holds up one needle at him, like a conductor. He looks away quickly."
-priya_nair: Mr. Pellerin, it's just like the record. You come in on the second bar. We've practised it every night for a fortnight.
+nadia: Mr. Pellerin, it's just like the record. You come in on the second bar. We've practised it every night for a fortnight.
 gus: Every night. Friend, did you hear that? Every night.
 if flag:gus_c2_rope -> gus_c3_rope
 gus[thinking]: Lot Number Nine's watching. He'll know if I chicken out. He knows everything.
@@ -766,14 +766,14 @@ label gus_c3_rope
 "You take your place on the front rope, right in the middle. Gus sees you there and his shoulders come down an inch."
 gus[smile]: Front rope. Bidding high. All right.
 label gus_c3_play
-priya_nair: One, two, one two three four...
+nadia: One, two, one two three four...
 "It's loud. It's a little out of tune. It's Rope Line Blues: a man calling an auction to a girl in the front row who won't look up from her knitting."
 "Gus plays second from the left, the way he does on the record. By the second verse he's stopped looking at his hands. By the chorus he's singing the backing line nobody asked him to sing."
 "Grange Hall Stomp. The slow one about the tractor. Half the rope knows the words by the end, and the other half pretends."
 "Somewhere in the slow one, Darlene stops knitting."
 show gus laugh center
 gus: Thank you! Thank you, folks! We're the Staplers and the Clipboards, and that's... that's nine songs, that's all the songs we've got!
-"The rope won't have it. Somebody starts banging a folding chair. Priya looks at Gus. Gus looks at you."
+"The rope won't have it. Somebody starts banging a folding chair. Nadia looks at Gus. Gus looks at you."
 show gus farleft
 choice "One more song. Gus is waiting for a sign."
   "\"Call it, Gus! Call the encore like a lot!\"" -> gus_c3_call  [set flag:gus_c3_call=1]
@@ -781,7 +781,7 @@ choice "One more song. Gus is waiting for a sign."
 label gus_c3_call
 show gus laugh center
 gus: Folks! One more song! A fine Clipboards original, light wear, one bass player, do I hear a cheer? Do I hear two? Going once! Going twice!
-gus: SOLD, to the loading dock! Hit it, Priya!
+gus: SOLD, to the loading dock! Hit it, Nadia!
 "They play Rope Line Blues again. Faster. The rope bids on every chorus."
 jump gus_c3_end
 label gus_c3_twice
@@ -790,7 +790,7 @@ gus: Folks, we only know nine. So here's the first one again, and if you want it
 "They play Rope Line Blues twice. The second time, Gus sings the verse himself, a little off the note, the whole way through."
 label gus_c3_end
 show gus smile center
-"Afterwards, when the chairs are going back into car boots, Gus finds you by the rope with a record under his arm. One of the forty-eight: Priya kept one back."
+"Afterwards, when the chairs are going back into car boots, Gus finds you by the rope with a record under his arm. One of the forty-eight: Nadia kept one back."
 "It's signed across the sleeve: four teenagers' names in four colours of pen, and, in big confident capitals, SOLD! TO MY FRONT ROPE. GUS."
 gus: Last one in the world. I've decided. Every one I said that about before was practice.
 gus[thinking]: Forty-five years, friend. I'd have stood on that dock forty-five years ago if anybody had asked me.

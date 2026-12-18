@@ -263,6 +263,10 @@ static func request_subs(req: Dictionary) -> Dictionary:
 	var s := item_words(str(req.get("id", "")))
 	s["reward"] = Palette.money_str(int(req.get("reward", 0)))
 	s["day"] = Palette.weekday(int(req.get("deadline", GameState.day)))
+	# rw18 round 2: a deadline more than a week off isn't "by Sunday" (this Sunday?): say how far
+	var n := int(req.get("deadline", GameState.day)) - GameState.day
+	if n >= 7:
+		s["day"] = "%s, %d days from now" % [s.day, n]
 	var minc := int(req.get("min_condition", 70))
 	s["cond_s"] = "Nothing chipped or cracked, mind." if minc < 80 else ("It ought to be in really good condition." if minc < 88 else "It has to be near-perfect, I'm afraid.")
 	return s
@@ -844,11 +848,13 @@ static func pick_item(cid: String, rng: RandomNumberGenerator, appeal_score: int
 	var best: Array = []
 	var total := 0.0
 	var regular := is_regular(cid)
+	# rw18 round 2: the piece a regular's waiting for you to find them isn't for them to pick off a shelf
+	var wh := RG.withheld(cid)
 	for u in booth_uids():
 		if exclude.has(u):
 			continue
 		var it: Dictionary = GameState.get_item(u)
-		if on_show(it):
+		if on_show(it) or (wh != "" and str(it.get("id", "")) == wh):
 			continue
 		var val := valuation(cid, it, appeal_score)
 		var ask := float(ask_of(it))
@@ -1653,6 +1659,9 @@ static func make_request(cid: String, rng: RandomNumberGenerator) -> Dictionary:
 	# ...nor anything another regular is already waiting on, nor (if there's any choice) something
 	# already sitting in your stockroom — a request should send you hunting, not be free money
 	var taken: Array = owned.duplicate()
+	# rw18 round 2: nor the piece that's their own story (they ask for that themselves, as a friend's ask)
+	if RG.withheld(cid) != "":
+		taken.append(RG.withheld(cid))
 	for r in active_requests():
 		taken.append(str(r.req.get("id", "")))
 	var in_stock := {}
@@ -1693,8 +1702,15 @@ static func make_request(cid: String, rng: RandomNumberGenerator) -> Dictionary:
 static func an(name: String) -> String:
 	if name.begins_with("The ") or name.begins_with("A "):
 		return name
+	# rw18 round 2: a pair of earrings, not "a earrings"
+	var last := name.get_slice(" ", name.get_slice_count(" ") - 1)
+	if PLURAL_OF.has(last):
+		return str(PLURAL_OF[last]) + name
 	var v := ["A", "E", "I", "O", "U"]
 	return ("An " if v.has(name.substr(0, 1).to_upper()) else "A ") + name
+
+## Plural item names: how to say one of them ("A pair of Marguerite Pearl Drop Earrings").
+const PLURAL_OF := {"Earrings": "A pair of ", "Boots": "A pair of ", "Bangles": "A set of ", "Tags": "A bundle of "}
 
 static func days_left(req: Dictionary) -> int:
 	return int(req.get("deadline", 0)) - int(GameState.day)
@@ -1800,10 +1816,14 @@ static func collector_set_offer(cid: String, rng: RandomNumberGenerator) -> Dict
 		var first: String = str((ItemDB.get_set(sid).get("pieces", [""]) as Array)[0])
 		if favs.has(str(ItemDB.get_def(first).get("category", ""))):
 			sids.append(sid)
+	var wh := RG.withheld(cid)
 	for sid in sids:
 		var collector := has_trait(cid, "collector") and (cdef(cid).get("collects", []) as Array).has(sid)
 		var sd: Dictionary = ItemDB.get_set(str(sid))
 		if sd.is_empty():
+			continue
+		# rw18 round 2: a whole set with the piece they're waiting for you to find them: not as a set
+		if wh != "" and (sd.get("pieces", []) as Array).has(wh):
 			continue
 		var uids: Array = []
 		for p in sd.get("pieces", []):
@@ -1829,6 +1849,7 @@ static func partial_set_offer(cid: String, rng: RandomNumberGenerator) -> Dictio
 	var shown := booth_uids()
 	var collects: Array = cdef(cid).get("collects", []) if has_trait(cid, "collector") else []
 	var favs: Array = cdef(cid).get("favourites", [])
+	var wh := RG.withheld(cid)
 	for sid in ItemDB.sets():
 		if str(sid) == "larkspur":
 			continue
@@ -1842,6 +1863,8 @@ static func partial_set_offer(cid: String, rng: RandomNumberGenerator) -> Dictio
 			continue
 		var uids: Array = []
 		for pc in pieces:
+			if str(pc) == wh:
+				continue
 			for u in shown:
 				var it: Dictionary = GameState.get_item(u)
 				if str(it.id) == str(pc) and not bool(it.get("repro_known", false)) and not uids.has(u):

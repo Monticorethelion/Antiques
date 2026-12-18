@@ -1440,10 +1440,12 @@ func _visit(cid: String, pre: Dictionary = {}) -> void:
 	# small turn (a piece they've brought, a standing order). One a visit.
 	if not wi:
 		await _regular_moment(cid)
-	# 1) a regular's request we can fill?
+	# 1) a regular's request we can fill? (rw18 round 2: a personal one not on the visit they asked it, the
+	# genuine piece first if you've two)
 	var req = st.get("request", null)
-	if typeof(req) == TYPE_DICTIONARY and not req.is_empty():
-		var mu := BL.request_match_uid(req)
+	if typeof(req) == TYPE_DICTIONARY and not req.is_empty() and RG.handover_ok(cid, req):
+		var personal0 := RG.is_story_req(req)
+		var mu := RG.story_match_uid(req) if personal0 else BL.request_match_uid(req)
 		var rs := BL.request_subs(req)
 		if mu != "":
 			await _vn(cid, BL.line(cid, "request_check", rng, rs), "thinking")
@@ -1451,10 +1453,18 @@ func _visit(cid: String, pre: Dictionary = {}) -> void:
 			var card := _request_card(cid, req, "Their request", "yours: %s · %s" % [ItemDB.condition_label(mi).to_lower(), ItemDB.dirt_label(mi).to_lower()])
 			var ch: int = await VN.ask("You've got one that fits the bill.", ["Hand it over — %s" % Palette.money_str(int(req.reward)), "Not yet, sorry"], "")
 			card.dismiss()
-			if ch == 0:
+			if ch == 0 and personal0 and not bool(GameState.get_item(mu).get("authentic", true)):
+				# rw18 round 2: they know their own piece: a copy you didn't spot is caught here, kindly. No sale;
+				# it's a known copy now, and their request stays open.
+				GameState.get_item(mu)["repro_known"] = true
+				VN.show_char(cid, "worried", "center")
+				await _vn(cid, RG.copy_line(cid), "worried")
+				BL.note("%s spotted a copy: marked in your stock" % BL.cname(cid), "story", "note")
+				_refresh_all()
+			elif ch == 0:
 				var inst: Dictionary = GameState.get_item(mu)
 				var s := BL.slot_of(mu)
-				var personal := RG.is_story_req(req)
+				var personal := personal0
 				var r := BL.fulfil_request(cid, mu)
 				(report.fulfilled as Array).append({"cid": cid, "id": str(inst.id), "price": int(r.reward)})
 				(report.sales as Array).append({"cid": cid, "id": str(inst.id), "price": int(r.reward), "paid": int(inst.get("paid", 0)), "request": true})
@@ -1610,9 +1620,7 @@ func _maybe_request(cid: String, force := false) -> void:
 	var st := BL.cstate(cid)
 	if not bool(st.regular):
 		return
-	# rw18: someone whose personal request ran out asks about that again, not for something new
-	if RG.stage(cid) == 2:
-		return
+	# (rw18 round 2: a regular whose personal request ran out can ask for other things in between)
 	var req = st.get("request", null)
 	if typeof(req) == TYPE_DICTIONARY and not req.is_empty():
 		return
@@ -1645,16 +1653,25 @@ func _regular_moment(cid: String) -> void:
 	var b := RG.beat_due(cid)
 	if b > 0:
 		RG.set_stage(cid, b)
+		# rw18 round 2: a save from before the story piece was held back, where they already bought it from you:
+		# beat 2 remembers that one (flag rg_had while it plays) and they're a friend now
+		var had := b == 2 and RG.had_story(cid)
+		if had:
+			GameState.flags["rg_had"] = 1
 		await VN.play(RG.SCRIPT, "%s_%d" % [cid, b])
+		GameState.flags.erase("rg_had")
 		VN.show_char(cid, "smile", "center")
-		if b == 2:
+		if had:
+			RG.complete(cid, true)
+			BL.note("%s is a friend now: %s" % [BL.cname(cid), str(RG.perk_line(cid).short)], "story", "star")
+		elif b == 2:
 			await _pin_personal(cid, "%s's request" % BL.cname(cid))
 		else:
 			BL.note("On first-name terms with %s · in your People pages" % BL.cname(cid), "story", "star")
 		return
 	if RG.ask_again_due(cid):
 		RG.rec(cid)["last"] = GameState.day
-		await _vn(cid, str(RG.def(cid).get("ask_again", "")), "thinking")
+		await _vn(cid, RG.ask_again_line(cid), "thinking")
 		await _pin_personal(cid, "%s, asking again" % BL.cname(cid))
 		return
 	if RG.brings_due(cid):
@@ -1667,7 +1684,7 @@ func _regular_moment(cid: String) -> void:
 		var card := PinCard.show_card(self, {"cid": cid, "header": "%s brought you this" % BL.cname(cid), "ids": [str(inst.id)],
 			"title": str(ItemDB.get_def(str(inst.id)).get("name", "")),
 			"lines": ["%s · %s" % [ItemDB.condition_label(inst), ItemDB.dirt_label(inst).to_lower()], "street value ~%s" % Palette.money_str(ItemDB.street_value(inst))],
-			"money": int(off.price), "money_label": "Their price", "foot": "a friend's price: %d%% of what it fetches" % int(round(RG.BRING_SHARE * 100))})
+			"money": int(off.price), "money_label": "Their price", "foot": "a friend's price: %d%% of street" % int(round(RG.BRING_SHARE * 100))})
 		var can := GameState.money >= int(off.price)
 		var opts: Array = [("Buy it — %s" % Palette.money_str(int(off.price))) if can else "Can't afford it today", "Not this time"]
 		var ch: int = await VN.ask("Take what %s brought?" % BL.cname(cid), opts, "")
@@ -1684,10 +1701,16 @@ func _regular_moment(cid: String) -> void:
 	if not pick.is_empty():
 		var it: Dictionary = GameState.get_item(str(pick.uid))
 		await _vn(cid, str(RG.perk(cid).get("ask", "")), "thinking")
+		if bool(pick.get("copy", false)):
+			# rw18 round 2: they judge what you bring out: a copy you didn't know about, caught and named
+			RG.standing_copy(cid, pick)
+			await _vn(cid, RG.copy_line(cid, str(it.id)), "worried")
+			BL.note("%s spotted a copy in your stockroom: marked" % BL.cname(cid), "story", "note")
+			return
 		var card2 := PinCard.show_card(self, {"cid": cid, "header": "Their standing order", "ids": [str(it.id)],
 			"title": str(ItemDB.get_def(str(it.id)).get("name", "")),
 			"lines": ["from your stockroom", "street value ~%s" % Palette.money_str(int(pick.street))],
-			"money": int(pick.price), "money_label": "%s pays" % BL.cname(cid), "foot": "your tag or its street value, whichever is lower"})
+			"money": int(pick.price), "money_label": "%s pays" % BL.cname(cid), "foot": "your tag or street, the lower"})
 		var ch2: int = await VN.ask("Sell %s from the back?" % BL.item_words(str(it.id)).get("the_item", "it"), ["Sell it — %s" % Palette.money_str(int(pick.price)), "Not that one"], "")
 		card2.dismiss()
 		if ch2 == 0 and RG.sell_standing(cid, pick):

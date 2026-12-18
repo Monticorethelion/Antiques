@@ -5,7 +5,9 @@ extends "res://tools/shot_script_base.gd"
 ##   "Thorne at the Nest" row
 ## - the booth on a Tuesday: Vivian's cameo waiting, her chat slip (booth small talk)
 ## - the People page: where to find her (booth nineteen), her About lines
-## - the keep branch's opening (the glass stays in her window)
+## - the keep branch's opening (the glass stays in her window): round 2, she remembers your answer
+## - round 2: before the stall, her People page's pencil signpost (what it still waits on); the Landmark
+##   floor with booth nineteen still for lease (held for her)
 
 const FR := preload("res://autoload/friendship.gd")
 const MS := preload("res://autoload/mall_standing.gd")
@@ -178,11 +180,43 @@ func _people() -> void:
 func _keep_branch() -> void:
 	await _setup(false)
 	VN.play(VB.SCRIPT, "start")
+	await _at_line("You told me to keep it")
+	await shot("rw18_%d_vb_keep_told" % W)
 	await _at_line("a window is a window")
 	await shot("rw18_%d_vb_keep" % W)
 	await _at_line("Agnes's brushes")
 	await shot("rw18_%d_vb_keep_brushes" % W)
 	VN.close()
+	await wait(0.6)
+
+## Round 2: the signpost on her People page (chapter 3 told, "keep", a Friend: it waits on a close friendship),
+## and a Landmark floor with nineteen still for lease.
+func _signpost() -> void:
+	await _setup(false)
+	var e := FR.entry("vivian")
+	e["warm"] = 0
+	e["warm"] = maxi(0, int(FR.TIER_PTS[2]) - FR.points("vivian") + 5)
+	FR.reset_best()
+	check(VB.hint().find("close friend") >= 0, "the signpost: %s" % VB.hint())
+	await goto("notebook", {"tab": "people", "person": "vivian"})
+	await wait(1.0)
+	var nb = scene()
+	nb.scroll_right(2400)
+	await wait(0.5)
+	await shot("rw18_%d_people_vivian_signpost" % W)
+	nb.scroll_right(99999)
+	await wait(0.5)
+	await shot("rw18_%d_people_vivian_signpost_more" % W)
+	MS.data()["tier"] = 3
+	MS.data().tier_day["3"] = GameState.day - 1
+	MS.mark_scene(3)
+	StandingCard.present(0)
+	await _pump(func(): return _card() != null, 10.0)
+	await wait(1.0)
+	await shot("rw18_%d_landmark_nineteen_for_lease" % W)
+	var c = _card()
+	if c:
+		c.close("ok")
 	await wait(0.6)
 
 func run() -> void:
@@ -196,3 +230,4 @@ func run() -> void:
 		await _booth_chat()
 		await _people()
 		await _keep_branch()
+		await _signpost()
