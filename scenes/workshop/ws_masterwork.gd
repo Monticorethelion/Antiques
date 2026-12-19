@@ -72,7 +72,8 @@ func _opt_card(o: Dictionary) -> Control:
 		Palette.draw_round_rect(b, r, 12, Palette.PAPER_LIGHT if ok else Palette.PAPER_DARK, Color(Palette.INK, 0.5), 2.0)
 		b.draw_rect(Rect2(0, 8, 6, r.size.y - 16), Color("#a8503c") if ok else Color("#a8503c", 0.35))
 		b.draw_string(Palette.font_ui_black, Vector2(22, 32), str(o.label), HORIZONTAL_ALIGNMENT_LEFT, 430, 21, Palette.INK if ok else Palette.INK_SOFT)
-		var bits := "%d day%s on the bench  ·  %d min of yours  ·  %s" % [int(o.days), "" if int(o.days) == 1 else "s", int(o.hands), Palette.money_str(int(o.cost))]
+		var where := "away (its slot kept)" if str(o.k) == "pro" else "on the bench"
+		var bits := "%d day%s %s  ·  %d min of yours  ·  %s" % [int(o.days), "" if int(o.days) == 1 else "s", where, int(o.hands), Palette.money_str(int(o.cost))]
 		b.draw_string(Palette.font_ui_bold, Vector2(22, 58), bits, HORIZONTAL_ALIGNMENT_LEFT, 660, 16, Palette.TEAL.darkened(0.2) if ok else Palette.INK_SOFT)
 		var line := str(o.line) if ok else why
 		b.draw_string(Palette.font_hand, Vector2(22, 88), line, HORIZONTAL_ALIGNMENT_LEFT, 660, 19, Color("#34527a") if ok else Palette.DANGER)

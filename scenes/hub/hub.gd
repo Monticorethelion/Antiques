@@ -212,6 +212,10 @@ func _add_pin(k: String) -> void:
 	pin.key = k
 	pin.title = str(HV.VENUES[k].name)
 	pin.tag_offset = HV.VENUES[k].get("tag", Vector2(30, -10))
+	# rw21 r2: a tag that makes room for the riverbank's once it's on the map
+	if HV.VENUES[k].has("tag_rb") and load("res://autoload/riverbank.gd").unlocked():
+		pin.tag_offset = HV.VENUES[k].tag_rb
+		pin.tag_max_w = float(HV.VENUES[k].get("tag_w_rb", 262))
 	pin.tag_exact = bool(HV.VENUES[k].get("tag_exact", false))
 	pin.painted = bool(HV.VENUES[k].get("painted", false))
 	pin.position = HV.pin_screen(k)
@@ -385,6 +389,10 @@ func _refresh_all() -> void:
 		pin.open = _pin_open(k)
 		pin.highlight = not GameState.venue_event(k).is_empty()
 		pin.teaser = HV.pin_teaser(k)
+		# rw21 r2: the Estate Sale's tag makes room the moment the riverbank's pin goes on the map
+		if HV.VENUES.has(k) and HV.VENUES[k].has("tag_rb") and pins.has("riverbank"):
+			pin.tag_offset = HV.VENUES[k].tag_rb
+			pin.tag_max_w = float(HV.VENUES[k].get("tag_w_rb", 262))
 		var bd: Array = HV.badge(k)
 		pin.badge = str(bd[0])
 		pin.badge_col = bd[1]

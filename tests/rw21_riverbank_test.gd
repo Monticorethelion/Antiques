@@ -18,7 +18,15 @@ extends "res://tools/test_base.gd"
 ##               wage book, the kiln book in the Society's boxes, Vivian's morning (the story-day guard), the
 ##               pieces under the third window (at most two a sitting), the keepsake, restored, the payoff
 ##               morning; never failable (the payoff waits); Larkspur untouched (registry, set count, chains)
-##   save_load   mid-sitting, mid-restoration and mid-trail through a save; an old save (no riverbank); Continue
+##   deduction   r2: the scatter in a dug square's walls points at whole finds; the probe (solid / gritty / soft,
+##               PROBES a sitting, its minutes); the creeping water on a rising day (the bottom row, then over it);
+##               a thinner stretch shows fewer glints
+##   guards      r2: one guard (RB.in_pieces) for every outlet: not_for_sale, Hartwell's desk, Swapline, gifts,
+##               Founders' Day; the charger on its stand never shown twice; no Repair after the finish; honest vs
+##               invisible both worth choosing; the materials and the conservator
+##   save_load   mid-sitting, mid-restoration and mid-trail through a save; r2: re-entering after a save / load the
+##               same day resumes the same sitting (no fresh grid, no second copy of a find), and after a night the
+##               sitting's over (the stretch's richness falls); an old save (no riverbank); Continue
 ##   venue       the scene headless: closed (high water), a sitting by taps, climbing out, the back button
 ##   scenes      every label plays; no warmth / rel / money moved by a scene (the charger's sale aside)
 ##   ending      the works_* ending labels, season_end's flags
@@ -54,7 +62,10 @@ func run() -> void:
 	await charger_trail("case")
 	await charger_trail("sold")
 	charger_edges()
+	deduction()
+	guards()
 	save_load()
+	await resume_venue()
 	await venue()
 	await scenes()
 	ending()
@@ -238,8 +249,13 @@ func river() -> void:
 	fresh(rd, 9)
 	RB.data()["open"] = 61
 	eq(RB.enter_reason(), "", "a rising day: in for the morning")
+	check(str(HV.status("riverbank")[0]).contains("after noon"), "...the map: water after noon")
 	GameState.minute = RB.rise_at() - 20
-	eq(RB.enter_reason(), "late", "...not with the water due")
+	eq(RB.enter_reason(), "", "r2: no oracle: twenty minutes before the water, the map still lets you go")
+	check(str(HV.status("riverbank")[0]).contains("any time"), "...and says the water's due any time (%s)" % str(HV.status("riverbank")[0]))
+	check(not RB.river_line().contains(Palette.time_str(RB.rise_at())), "...never the minute")
+	GameState.minute = RB.rise_at() + 5
+	check(RB.water_up(), "...the water's up after it (the venue climbs you out on arrival)")
 	fresh(83, 9)
 	RB.data()["open"] = 61
 	eq(RB.enter_reason(), "finale", "the finale: not this weekend")
@@ -370,7 +386,7 @@ func returns() -> void:
 	check(is_equal_approx(RB.richness("kiln"), 1.0), "untouched: rich")
 	dig_all("kiln")
 	var r1 := RB.richness("kiln")
-	check(r1 <= 0.51, "dug out: half or less (%.2f)" % r1)
+	check(r1 <= 0.7, "dug out: much less (%.2f)" % r1)
 	GameState.day = d0 + 1
 	dig_all("kiln")
 	var r2 := RB.richness("kiln")
@@ -387,13 +403,51 @@ func returns() -> void:
 	# a new season-year: the spring floods
 	GameState.day = 84 * 2 + 3
 	check(is_equal_approx(RB.richness("kiln"), RB.RICH_YEAR), "a new year's spring: %.2f" % RB.richness("kiln"))
-	# a sitting part-dug takes less out of it
+	# r2: what a sitting takes is by value: three squares of silt take only the floor; whole finds far more
 	open_up()
-	RB.sit_begin("race")
-	for i in 3:
+	var sr := RB.sit_begin("race")
+	var silts: Array = []
+	for i in (sr.grid as Array).size():
+		if str(sr.grid[i].c) == "silt" and silts.size() < 3:
+			silts.append(i)
+	for i in silts:
 		RB.dig(i, "brush", false)
 	RB.sit_end()
-	check(RB.richness("race") > 0.85, "three squares barely touch it (%.2f)" % RB.richness("race"))
+	check(is_equal_approx(RB.richness("race"), 1.0 - RB.TAKE_FLOOR), "three squares of silt take only the floor (%.2f)" % RB.richness("race"))
+	open_up()
+	GameState.stats["run_id"] = "take3"
+	var sp := RB.sit_begin("tip")
+	var pcs := 0
+	for i in (sp.grid as Array).size():
+		if str(sp.grid[i].c) == "piece" and pcs < 3:
+			RB.dig(i, "brush", false)
+			pcs += 1
+	RB.sit_end()
+	if pcs >= 2:
+		check(RB.richness("tip") < 1.0 - RB.TAKE_FLOOR - 0.05, "%d whole finds take more (%.2f)" % [pcs, RB.richness("tip")])
+	GameState.stats["run_id"] = "rw21_test"
+	# r2: the cherry-picker's farm: brushing only the glints, sitting after sitting, thins a stretch too (by value),
+	# and a thinner stretch shows fewer glints
+	var gl_first := 0.0
+	var gl_fourth := 0.0
+	for k in runs:
+		open_up()
+		GameState.stats["run_id"] = "glint%d" % k
+		var d2 := GameState.day
+		for n in 4:
+			GameState.day = d2 + n
+			var v0 := inv_value()
+			var sg := RB.sit_begin("tip")
+			for i in (sg.grid as Array).size():
+				if str(sg.grid[i].sign) == "glint":
+					RB.dig(i, "brush", false)
+			RB.sit_end()
+			if n == 0:
+				gl_first += float(inv_value() - v0)
+			elif n == 3:
+				gl_fourth += float(inv_value() - v0)
+	GameState.stats["run_id"] = "rw21_test"
+	check(gl_fourth < gl_first * 0.75, "glints only: the fourth sitting gives much less too ($%d vs $%d)" % [int(gl_fourth / runs), int(gl_first / runs)])
 
 func inv_value() -> int:
 	var v := 0
@@ -458,7 +512,7 @@ func masterworks() -> void:
 	GameState._check_jobs()
 	eq(RB.mw_stage(urn), 1, "a day later: washed")
 	eq(int(urn.dirt), 6, "...clean")
-	eq(RB.stage_opts(urn).size(), 2, "stage 2: slow or quick")
+	eq(RB.stage_opts(urn).size(), 3, "stage 2: slow, quick, or the conservator")
 	# the bench full
 	var slots := WS.bench_slots()
 	var fill: Array = []
@@ -614,7 +668,7 @@ func charger_trail(br: String) -> void:
 	check(done[0], "[%s] Vivian's scene played" % br)
 	eq(RB.cg_stage(), 3, "[%s] stage 3: the third window" % br)
 	eq(snapshot(), f0, "[%s] no warmth from Vivian's morning" % br)
-	# the pieces, under the third window, two a sitting
+	# the pieces, under the third window, all in the next sitting there (r2: a shorter trail)
 	var sits := 0
 	while RB.cg_stage() == 3 and sits < 10:
 		GameState.day += 1
@@ -630,8 +684,9 @@ func charger_trail(br: String) -> void:
 				RB.dig(i, "trowel" if br == "sold" else "brush", false)
 		RB.sit_end()
 		sits += 1
-	eq(RB.cg_stage(), 4, "[%s] stage 4: all five pieces (%d sittings)" % [br, sits])
-	check(sits >= 2, "[%s] ...more than one sitting" % br)
+	eq(RB.cg_stage(), 4, "[%s] stage 4: all %d pieces (%d sittings)" % [br, RB.FRAGS, sits])
+	eq(sits, 1, "[%s] ...in one sitting under the window" % br)
+	check(RB.bg_name() == "riverbank_lit", "[%s] the third window's lit from here on" % br)
 	var inst := RB.charger_inst()
 	check(not inst.is_empty(), "[%s] the charger in your stock" % br)
 	check(GameState.is_keepsake(inst), "[%s] ...a keepsake while it's mended" % br)
@@ -653,6 +708,9 @@ func charger_trail(br: String) -> void:
 		GameState.day += 1
 	GameState.minute = 9 * 60
 	check(RB.payoff_due(), "[%s] payoff due" % br)
+	GameState.minute = 20 * 60
+	check(not RB.payoff_due(), "[%s] ...a morning thing (not at 8 PM)" % br)
+	GameState.minute = 9 * 60
 	var m0 := GameState.money
 	var pts0 := MS.partner_points()
 	var price := RB.cg_price()
@@ -670,9 +728,11 @@ func charger_trail(br: String) -> void:
 			check(RB.charger_inst().is_empty(), "[sold] sold: gone from your stock")
 			eq(GameState.money, m0 + price, "[sold] ...at the price, no haggling")
 		"case":
-			check(not RB.charger_inst().is_empty(), "[case] in your case")
+			check(not RB.charger_inst().is_empty(), "[case] on its stand by the case")
 			check(GameState.is_keepsake(RB.charger_inst()), "[case] ...a keepsake")
 			eq(MS.partner_points() - pts0, RB.CASE_PTS, "[case] the Nest's name +%d" % RB.CASE_PTS)
+			check(RB.on_stand(RB.charger_inst()), "[case] r2: on a stand of its own")
+			check(not FD._showable(RB.charger_inst()), "[case] r2: Founders' Day can't count it again")
 	eq(snapshot(), f1, "[%s] no warmth from the charger's home" % br)
 	check(not RB.payoff_due(), "[%s] once" % br)
 	check(not RB.charger("vivian"), "[%s] ...can't be done twice" % br)
@@ -699,6 +759,165 @@ func charger_edges() -> void:
 	for p in setdef.get("pieces", []):
 		check(str(p) != "agnes_charger", "the charger isn't in the Larkspur set")
 
+
+# =============================================================================================
+## r2: the dig as a small deduction game.
+func deduction() -> void:
+	open_up()
+	GameState.minute = 9 * 60
+	var s := RB.sit_begin("tip")
+	# the scatter: a dug square points at exactly its neighbours with a whole find in them
+	var ok := true
+	for i in (s.grid as Array).size():
+		RB.dig(i, "brush", false)
+		var want: Array = []
+		for j in RB.neighbours(i):
+			if str(s.grid[j].c) in ["piece", "frag", "urn"]:
+				want.append(j)
+		if RB.hints(i) != want:
+			ok = false
+	check(ok, "the scatter in a dug square's walls points at whole finds next door, and only those")
+	eq(RB.neighbours(0), [1, RB.COLS], "a corner has two neighbours")
+	eq(RB.neighbours(RB.COLS + 1).size(), 4, "a middle square has four")
+	RB.sit_end()
+	# the probe
+	open_up()
+	GameState.minute = 9 * 60
+	s = RB.sit_begin("kiln")
+	var m0 := GameState.minute
+	var pr := RB.probe(0)
+	check(bool(pr.ok), "the probe")
+	eq(GameState.minute - m0, RB.PROBE_MIN, "...takes its minutes")
+	check(not bool(s.grid[0].dug), "...and digs nothing")
+	check(RB.dig_reason(0, "probe") != "", "...once a square")
+	var right := true
+	var n := 1
+	for i in range(1, (s.grid as Array).size()):
+		if n >= RB.PROBES:
+			check(RB.dig_reason(i, "probe").contains("probes"), "%d probes a sitting" % RB.PROBES)
+			break
+		var p := RB.probe(i, false)
+		n += 1
+		var c := str(s.grid[i].c)
+		var want := "solid" if c in ["piece", "frag", "urn"] else ("gritty" if c == "shard" else ("solid" if bool(s.grid[i].stone) else "soft"))
+		if str(p.probe) != want:
+			right = false
+	check(right, "the probe says solid over a whole find (or a stone), gritty over shards, soft over silt")
+	RB.sit_end()
+	var stones := 0
+	var silts := 0
+	for k in 40:
+		GameState.day += 1
+		var ss := RB.sit_begin(RB.PLOT_ORDER[k % 4])
+		for g in ss.grid:
+			if str(g.c) == "silt":
+				silts += 1
+				stones += 1 if bool(g.stone) else 0
+		RB.sit_end()
+	check(stones > 0 and float(stones) / float(maxi(1, silts)) < 0.3, "a stone now and then fools the probe (%d of %d silt squares)" % [stones, silts])
+	# the creeping water: nothing on a low day; on a rising day the bottom row goes under before the water comes
+	open_up()
+	eq(RB.creep(), 0.0, "a low day: no water creeping")
+	var rd := low_day(GameState.day + 1, "rising")
+	GameState.day = rd
+	var ra := RB.rise_at()
+	GameState.minute = ra - RB.CREEP_FROM - 5
+	s = RB.sit_begin("race")
+	eq(RB.creep(), 0.0, "an hour and more before the water: dry")
+	GameState.minute = ra - RB.CREEP_FROM + 10
+	check(RB.creep() > 0.0 and RB.creep() < 1.0, "...then the line creeps up the bottom row (%.2f)" % RB.creep())
+	eq(RB.dig_reason((RB.ROWS - 1) * RB.COLS, "brush"), "", "...still diggable")
+	GameState.minute = ra - RB.CREEP_ROW + 1
+	eq(RB.creep(), 1.0, "...then it's over the bottom row")
+	check(RB.row_under((RB.ROWS - 1) * RB.COLS) and RB.dig_reason((RB.ROWS - 1) * RB.COLS, "trowel").contains("over that row"), "...no digging there")
+	eq(RB.dig_reason(0, "trowel"), "", "...the top row's still dry")
+	check(not RB.row_under(0), "...")
+	RB.sit_end()
+	# a thinner stretch shows fewer glints over its finds
+	var fresh_g := 0
+	var fresh_n := 0
+	var thin_g := 0
+	var thin_n := 0
+	for k in 80:
+		for rr in [1.0, 0.35]:
+			open_up()
+			GameState.stats["run_id"] = "thin%d" % k
+			RB.plot("tip")["rich"] = rr
+			RB.plot("tip")["last"] = GameState.day - 1
+			var a := RB.sit_begin("tip")
+			for g in a.grid:
+				if str(g.c) == "piece":
+					if rr > 0.5:
+						fresh_n += 1
+						fresh_g += 1 if str(g.sign) == "glint" else 0
+					else:
+						thin_n += 1
+						thin_g += 1 if str(g.sign) == "glint" else 0
+			RB.sit_end()
+	GameState.stats["run_id"] = "rw21_test"
+	var fr := float(fresh_g) / maxf(1.0, float(fresh_n))
+	var th := float(thin_g) / maxf(1.0, float(thin_n))
+	check(th < fr - 0.15, "a picked-over stretch shows fewer glints over its finds (%.2f vs fresh %.2f)" % [th, fr])
+
+# =============================================================================================
+## r2: one guard for a masterwork in pieces, everywhere it could leave or be shown; the finish; the materials.
+func guards() -> void:
+	open_up()
+	var u := RB._mint_mw("urn", "works_urn", 0)
+	check(RB.in_pieces(u), "the urn as dug: in pieces")
+	check(GameState.not_for_sale(u), "...not for sale (the booth, Dot, requests, standing orders, Vivian, favours)")
+	check(HW.consign_reason(u) != "", "...not for Hartwell's desk (%s)" % HW.consign_reason(u))
+	var SW = load("res://scenes/booth/swapline_market.gd")
+	check(str(SW.can_list(u)) != "", "...not for Swapline (%s)" % str(SW.can_list(u)))
+	var GF = load("res://autoload/gifts.gd")
+	check(GF.block_reason(u) != "", "...not a gift")
+	check(not FD._showable(u), "...not a Founders' Day piece")
+	check(HS.block_reason(u, "research") != "", "...not for the Society's desk")
+	var wr := {"id": "pemberton_sideboard", "uid": "wr1", "quality": 0.6, "condition": 16, "dirt": 70, "authentic": true, "mw": {"kind": "wreck", "stage": 1}}
+	GameState.add_item(wr)
+	check(RB.in_pieces(wr) and GameState.not_for_sale(wr) and HW.consign_reason(wr) != "", "a restorer's lot half done: the same")
+	# finished: for sale (the urn), a star; no Repair after the finish
+	for st in RB.STAGES.size():
+		RB.mw_of(u)["stage"] = st
+		RB.job_done({"uid": str(u.uid), "opt": str(RB.STAGES[st].opts[0].k)})
+	check(RB.mw_done(u) and not RB.in_pieces(u), "restored: out of pieces")
+	check(not GameState.not_for_sale(u), "...for sale")
+	eq(HW.consign_reason(u), "", "...Hartwell's will take it")
+	check(FD._showable(u), "...Founders' Day can show it")
+	check(RB.repair_block(u) != "", "r2: the ordinary Repair won't touch it (%s)" % RB.repair_block(u))
+	check(bool(u.get("repaired", false)), "...it counts as mended")
+	eq(RB.repair_block({"id": "lpw_jug"}), "", "...an ordinary piece can be repaired")
+	# r2: honest vs invisible: both worth choosing. Honest + Hazel's papers is the saleroom's best; invisible is the
+	# best a private collector (Pip's calls) or the booth will pay without the paperwork; neither wins everywhere.
+	var h := {"id": "works_urn", "quality": 0.72, "condition": 12 + 10 + 40 + 17, "dirt": 0, "authentic": true, "mw": {"kind": "urn", "stage": 3, "finish": "honest"}}
+	var iv := {"id": "works_urn", "quality": 0.72, "condition": 12 + 10 + 40 + 30, "dirt": 0, "authentic": true, "mw": {"kind": "urn", "stage": 3, "finish": "invisible"}}
+	var hd := h.duplicate(true)
+	hd["hs_doc"] = {"copy": false}
+	var h_sale := HW.value(hd)
+	var i_sale := HW.value(iv)
+	var h_call := HW.value(h, false)
+	var i_call := HW.value(iv, false)
+	var hd_call := HW.value(hd, false)
+	print("  rw21 finish: honest $%d (documented $%d), invisible $%d to a collector; the saleroom: honest+papers $%d, invisible $%d" % [h_call, hd_call, i_call, h_sale, i_sale])
+	check(h_sale > i_sale * 1.2, "the saleroom: honest with Hazel's papers well ahead ($%d vs $%d)" % [h_sale, i_sale])
+	check(i_call > h_call * 1.1, "a collector's call or the booth, no papers: invisible ahead ($%d vs $%d)" % [i_call, h_call])
+	check(absf(float(hd_call) / float(i_call) - 1.0) < 0.12, "...and the documented honest one within ~10%% of it ($%d vs $%d: the papers cost a Society sitting)" % [hd_call, i_call])
+	# r2: the materials are a real sink: 17-20% of the restored worth over three stages; the conservator a third
+	var rv := RB.restored_worth(u)
+	var lo := 0.0
+	var hi := 0.0
+	var pro := 0.0
+	for st in RB.STAGES.size():
+		var costs: Array = []
+		for o in RB.STAGES[st].opts:
+			costs.append(float(o.cost))
+			if str(o.k) == "pro":
+				pro = float(o.cost)
+		lo += costs.min()
+		hi += costs.max() if st != 1 else float(RB.STAGES[st].opts[0].cost)
+	check(lo >= 0.14 and hi <= 0.22, "the materials: %.0f%%..%.0f%% of the restored worth ($%d)" % [lo * 100.0, hi * 100.0, rv])
+	check(pro >= 0.25, "...the conservator %.0f%% (a day, a quarter hour of yours)" % (pro * 100.0))
+
 # =============================================================================================
 func save_load() -> void:
 	open_up()
@@ -722,6 +941,59 @@ func save_load() -> void:
 	eq(RB.dig_reason(2), "", "...and the rest can be")
 	var t := RB.sit_end()
 	eq(int(t.dug), 2, "...and climbing out after a load")
+	# r2: the save-scum dupe: a save mid-sitting, the app killed, the save loaded the same day: sit_begin resumes the
+	# same sitting (the same grid, what's dug stays dug), never deals it fresh to dig the same find twice
+	open_up()
+	GameState.minute = 9 * 60
+	var s1 := RB.sit_begin("tip")
+	var pi := -1
+	for i in (s1.grid as Array).size():
+		if str(s1.grid[i].c) == "piece" and pi < 0:
+			pi = i
+	if pi >= 0:
+		RB.dig(pi, "brush", false)
+	var inv1 := GameState.inventory.size()
+	var g1 := JSON.stringify(RB.sitting().grid)
+	GameState.save_game(7)
+	GameState.new_game()
+	GameState.load_game(7)
+	eq(GameState.inventory.size(), inv1, "a mid-sitting save: the find is in the save once")
+	var s2 := RB.sit_begin("tip")
+	eq(JSON.stringify(s2.grid), g1, "re-entering after the load: the same sitting, resumed")
+	if pi >= 0:
+		eq(RB.dig_reason(pi), "Already dug.", "...the find's square stays dug")
+		check(not bool(RB.dig(pi, "brush", false).ok), "...and can't give the find twice")
+	eq(GameState.inventory.size(), inv1, "...no second copy")
+	RB.sit_end()
+	check(RB.dug_today("tip"), "...climbed out: the stretch is done for the day")
+	RB.sit_begin("kiln")
+	RB.sit_end()
+	check(RB.plot_reason("tip") != "", "...and stays done (no fresh grid by walking away and back)")
+	# r2: the stale sitting: a sitting left open over a night is over, and the stretch's richness falls
+	open_up()
+	var dd := GameState.day
+	var s4 := RB.sit_begin("kiln")
+	for i in 6:
+		RB.dig(i, "brush", false)
+	var taken := RB.taken(s4)
+	GameState.save_game(7)
+	GameState.new_game()
+	GameState.load_game(7)
+	GameState.day = dd + 1
+	RB.on_load()
+	check(RB.sitting().is_empty() and not RB.data().has("sit"), "a sitting left open overnight is over by the morning")
+	check(is_equal_approx(float(RB.plot("kiln").rich), snappedf(1.0 - taken, 0.001)), "...its richness fell by what it gave (%.3f)" % float(RB.plot("kiln").rich))
+	eq(int(RB.plot("kiln").n), 1, "...counted as a sitting")
+	var s5 := RB.sit_begin("kiln")
+	check(int(s5.n) == 2, "...the next is a new sitting (n %d), not the old grid" % int(s5.n))
+	RB.sit_end()
+	# ...and through the night itself (end_day)
+	open_up()
+	RB.sit_begin("race")
+	RB.dig(0, "brush", false)
+	GameState.end_day()
+	check(not RB.data().has("sit"), "the night closes an open sitting")
+	check(float(RB.plot("race").rich) < 1.0, "...and counts what it took")
 	# a masterwork on the bench through a save
 	open_up()
 	var u := RB._mint_mw("urn", "works_urn", 0)
@@ -845,6 +1117,96 @@ func venue() -> void:
 	Router.params = {}
 	await wait(0.1)
 
+## r2: re-entering the venue after a save / load the same day (the sitting resumes from its card, the grid as it
+## was) and after a night (the stretch done, the old sitting gone).
+func resume_venue() -> void:
+	open_up()
+	GameState.minute = 9 * 60
+	Router.current_key = "venue_riverbank"
+	Router.params = {"skip_arrival": true, "stay": true, "no_travel": true}
+	var v = load("res://scenes/venues/riverbank/riverbank.tscn").instantiate()
+	tree.root.add_child(v)
+	await wait(0.1)
+	v._begin("tip")
+	var s := RB.sitting()
+	var pi := -1
+	for i in (s.grid as Array).size():
+		if str(s.grid[i].c) == "piece" and pi < 0:
+			pi = i
+	if pi < 0:
+		pi = 0
+	v.tool = "brush"
+	var dn := [false]
+	var fn := func():
+		await v._dig_at(pi)
+		dn[0] = true
+	fn.call()
+	await _drive(dn)
+	var inv1 := GameState.inventory.size()
+	var g1 := JSON.stringify(RB.sitting().grid)
+	GameState.save_game(7)
+	v.queue_free()
+	await wait(0.1)
+	GameState.new_game()
+	GameState.load_game(7)
+	var v2 = load("res://scenes/venues/riverbank/riverbank.tscn").instantiate()
+	tree.root.add_child(v2)
+	await wait(0.1)
+	check(bool(v2._card_info("tip").ok), "after the load: the stretch's card offers the open sitting")
+	check(str(v2._card_info("tip").line).contains("still open"), "...and says so (%s)" % str(v2._card_info("tip").line))
+	v2._begin("tip")
+	eq(JSON.stringify(RB.sitting().grid), g1, "...tapping it resumes the same grid")
+	check(str(v2._say_l.text).contains("left off"), "...and says so")
+	var dn2 := [false]
+	var fn2 := func():
+		await v2._dig_at(pi)
+		dn2[0] = true
+	fn2.call()
+	await _drive(dn2)
+	eq(GameState.inventory.size(), inv1, "...the dug square gives nothing twice")
+	# the probe and the hints by taps
+	var und := -1
+	for i in (RB.sitting().grid as Array).size():
+		if not bool(RB.sitting().grid[i].dug) and und < 0:
+			und = i
+	v2.tool = "probe"
+	var m0 := GameState.minute
+	var dn3 := [false]
+	var fn3 := func():
+		await v2._dig_at(und)
+		dn3[0] = true
+	fn3.call()
+	await _drive(dn3)
+	eq(GameState.minute - m0, RB.PROBE_MIN, "a probe by tap: its minutes")
+	check(str(RB.sitting().grid[und].probe) != "" and not bool(RB.sitting().grid[und].dug), "...marked, not dug")
+	check(str(v2._say_l.text).contains("rod"), "...and said")
+	check((v2._tools.probe as Control).custom_minimum_size.y >= 64, "the probe toggle is 64 px+")
+	v2._on_back()
+	await wait(0.1)
+	if is_instance_valid(v2):
+		v2.queue_free()
+	# after a night
+	GameState.save_game(7)
+	GameState.new_game()
+	GameState.load_game(7)
+	GameState.day += 1
+	RB.on_load()
+	var v3 = load("res://scenes/venues/riverbank/riverbank.tscn").instantiate()
+	tree.root.add_child(v3)
+	await wait(0.1)
+	check(RB.sitting().is_empty(), "the next day: no old sitting")
+	if RB.river() != "high":
+		check(not str(v3._card_info("tip").line).contains("still open"), "...the card doesn't offer one")
+		v3._begin("tip")
+		check(int(RB.sitting().n) == 2, "...a new sitting (n %d)" % int(RB.sitting().get("n", 0)))
+		v3._on_back()
+	await wait(0.1)
+	if is_instance_valid(v3):
+		v3.queue_free()
+	Router.params = {}
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(GameState.SAVE_PATH % 7))
+	await wait(0.1)
+
 func scenes() -> void:
 	open_up()
 	RB.data().erase("open")
@@ -890,7 +1252,7 @@ func scenes() -> void:
 
 func ending() -> void:
 	var src := FileAccess.get_file_as_string("res://data/story/ending.vn")
-	for l in ["works_end", "works_case", "works_viv", "works_mw", "works_bench"]:
+	for l in ["works_end", "works_case", "works_case_whole", "works_viv", "works_viv_booth", "works_mw", "works_bench"]:
 		check(src.contains("label %s\n" % l), "ending label %s" % l)
 	var se := FileAccess.get_file_as_string("res://scenes/hub/season_end.gd")
 	check(se.contains("end_cg") and se.contains("end_mws"), "season_end sets the ending's flags")

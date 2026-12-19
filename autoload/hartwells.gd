@@ -419,9 +419,11 @@ static func increment(bid: int) -> int:
 ## What a piece is worth to the room: its market value without your own specialist's eye (a spec_<category>
 ## perk is yours, not the city bidders'). The house's estimates, its lots' worth and the bidders' limits all read
 ## this; your own read of a lot (read()) adds your perk back.
-static func value(inst: Dictionary) -> int:
+## rw21 r2: `saleroom` false for Pip's private collectors (star calls): they buy with their eyes, so an invisible
+## restoration isn't marked down for them; the saleroom's catalogue does (RB.hw_factor).
+static func value(inst: Dictionary, saleroom := true) -> int:
 	# rw21: an invisible restoration is "extensively restored" in the city's catalogues (RB.hw_factor)
-	var rf: float = load("res://autoload/riverbank.gd").hw_factor(inst)
+	var rf: float = load("res://autoload/riverbank.gd").hw_factor(inst) if saleroom else 1.0
 	var p := "spec_" + str(ItemDB.get_def(str(inst.get("id", ""))).get("category", ""))
 	var i := GameState.perks.find(p)
 	if i < 0:
@@ -971,6 +973,9 @@ static func consign_reason(inst: Dictionary) -> String:
 		return "Not the Larkspur. Pip won't catalogue a piece of that set for you: she promised Rosalind it would go back together, not further apart."
 	if GameState.is_keepsake(inst):
 		return "A keepsake. Not for selling."
+	# rw21 r2: a masterwork still in pieces (autoload/riverbank.gd in_pieces)
+	if load("res://autoload/riverbank.gd").in_pieces(inst):
+		return "Half restored: finish it at the workshop first."
 	if GameState.is_chapter_held(inst):
 		return "You're keeping it for someone's story."
 	if GameState.is_set_aside(inst):
@@ -1216,7 +1221,7 @@ static func _star_call() -> Dictionary:
 		var r := _rng("call|%s|%d" % [str(it.get("uid", "")), GameState.day])
 		if r.randf() >= STAR_CALL_CHANCE:
 			continue
-		var price := _nice(float(value(it)) * float(ItemDB.trend_factor(it, "sell")) * r.randf_range(STAR_CALL_LO, STAR_CALL_HI))
+		var price := _nice(float(value(it, false)) * float(ItemDB.trend_factor(it, "sell")) * r.randf_range(STAR_CALL_LO, STAR_CALL_HI))
 		return {"uid": str(it.uid), "id": str(it.id), "price": price, "fee": int(round(price * STAR_CALL_FEE)), "who": str(CALLERS[r.randi() % CALLERS.size()]),
 			"d": GameState.day}
 	return {}

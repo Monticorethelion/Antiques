@@ -158,6 +158,11 @@ static func _showable(it: Dictionary) -> bool:
 	var u := str(it.get("uid", ""))
 	if BL.is_listed(u) or BL.reserved_for_requests().has(u) or GameState.is_on_bench(u) or GameState.is_set_aside(it):
 		return false
+	# rw21 r2: a masterwork still in pieces isn't a show piece; Agnes's charger on its stand by the case already
+	# counts for the Nest's name (a partner row): never shown twice (autoload/riverbank.gd)
+	var RBf = load("res://autoload/riverbank.gd")
+	if RBf.in_pieces(it) or RBf.on_stand(it):
+		return false
 	# a keepsake (Agnes's sketchbook) can go on show, it just isn't for sale
 	return GameState.is_keepsake(it) or not bool(it.get("story", false))
 

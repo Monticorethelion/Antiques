@@ -861,6 +861,9 @@ static func pick_item(cid: String, rng: RandomNumberGenerator, appeal_score: int
 		var it: Dictionary = GameState.get_item(u)
 		if on_show(it) or (wh != "" and str(it.get("id", "")) == wh):
 			continue
+		# rw21 r2: a masterwork still in pieces is nobody's to pick (autoload/riverbank.gd in_pieces)
+		if GameState.not_for_sale(it):
+			continue
 		var val := valuation(cid, it, appeal_score)
 		var ask := float(ask_of(it))
 		# rw3: a new arrival catches the eye (a regular's most of all); a stale piece gets passed over

@@ -6,17 +6,26 @@ extends Control
 ##     how much it still holds and the story's mark on it; the charger's trail and what the bank's given, at the
 ##     foot). A stretch dug today is done for the day (the grid wouldn't change; the bank's not a slot machine).
 ##   A sitting: the stretch as a 6 x 3 grid of squares (RB.sit_begin), each with its sign on the surface (a glint,
-##     a dark stain, plain silt); the trowel (quick, may chip) or the brush (slow, safe), each a 64 px+ toggle with
-##     its minutes on it; tap a square to dig it (RB.dig). What came out is drawn in the hole and said in the line
-##     under the grid. "Climb out" ends the sitting (RB.sit_end); so do the light and, on a rising day, the water.
+##     a dark stain, plain silt); the trowel (quick, may chip), the brush (slow, safe) or the probe (r2: a few
+##     minutes, a few a sitting: solid / gritty / soft marked on the square), each a 64 px+ toggle with its
+##     minutes on it; tap a square to dig (RB.dig) or probe it (RB.probe). What came out is drawn in the hole and
+##     said in the line under the grid; a dug square's walls point (amber chevrons) at neighbours with a whole find
+##     in them (RB.hints). On a rising day the water creeps up the bottom row (RB.creep), then covers it, then the
+##     sitting's over. "Climb out" ends the sitting (RB.sit_end); so do the light and the water. Under the third
+##     window (the charger's trail) its columns are washed gold and labelled. Coming back the same day resumes the
+##     sitting (its card says so).
 ## Arrival: the drive (RB.TRAVEL, unless Router.params.no_travel), waiting for the light till eight if early; the
 ## first time, the "first" scene. Closed (high water, the finale, too late, the night): a line on the bridge, back
-## to the hub, no drive charged.
+## to the hub, no drive charged. r2: on a rising day nobody tells you the minute: you can drive down and find the
+## water up ("water": the drive's spent, back you go). The background's third window is lit from the charger
+## trail's third stage (riverbank_lit.svg).
 ## Back returns to the hub (ending any sitting).
 
 const RB := preload("res://autoload/riverbank.gd")
 const HS := preload("res://autoload/society.gd")
 const CARD := Vector2(560, 92)
+## r2: the tool toggles (three now, and Climb out, in the grid's width)
+const TOOL_W := 172
 const SQ := Vector2(120, 104)
 const GAP := 8.0
 const GREEN := Color("#3e5a3a")
@@ -49,7 +58,7 @@ var left := false
 func _ready() -> void:
 	set_anchors_preset(Control.PRESET_FULL_RECT)
 	_bg = TextureRect.new()
-	_bg.texture = load("res://art/backgrounds/%s.svg" % RB.BG)
+	_bg.texture = load("res://art/backgrounds/%s.svg" % RB.bg_name())
 	_bg.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	_bg.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
 	_bg.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -65,6 +74,8 @@ func _ready() -> void:
 	add_child(_top)
 	var p: Dictionary = Router.params if Router.current_key == "venue_riverbank" else {}
 	opts = p
+	# r2: a sitting from an earlier day is over before anything else (it never outlives its day)
+	RB.settle()
 	var arrive := GameState.minute + (0 if bool(p.get("no_travel", false)) else RB.TRAVEL)
 	var why := RB.enter_reason(arrive)
 	if why != "":
@@ -75,6 +86,11 @@ func _ready() -> void:
 		GameState.advance_time(RB.TRAVEL)
 	if GameState.minute < RB.OPEN:
 		GameState.advance_time(RB.OPEN - GameState.minute)
+	if RB.water_up():
+		# r2: a rising day, and you came down too late to see it (the drive's spent)
+		_refresh()
+		_closed("water")
+		return
 	RB.data()["visits"] = int(RB.data().visits) + 1
 	_refresh()
 	if not bool(p.get("skip_arrival", false)):
@@ -82,7 +98,7 @@ func _ready() -> void:
 
 func _close_note() -> String:
 	if RB.river() == "rising":
-		return "Water after noon"
+		return RB.rise_word()
 	return "Light till 6 PM"
 
 # ---------------------------------------------------------------------------------------- the bank's card
@@ -276,9 +292,9 @@ func _build_dig() -> void:
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 12)
 	v.add_child(row)
-	for t in ["trowel", "brush"]:
-		var b := BrassButton.make("", "paper", 236, 68)
-		b.font_size = 20
+	for t in ["trowel", "brush", "probe"]:
+		var b := BrassButton.make("", "paper", TOOL_W, 68)
+		b.font_size = 18
 		b.pressed.connect(func():
 			if busy or VN.active:
 				return
@@ -290,7 +306,7 @@ func _build_dig() -> void:
 	var sp := Control.new()
 	sp.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	row.add_child(sp)
-	_out_btn = BrassButton.make("Climb out", "wood", 220, 68)
+	_out_btn = BrassButton.make("Climb out", "wood", 196, 68)
 	_out_btn.pressed.connect(func():
 		if busy or VN.active:
 			return
@@ -311,13 +327,15 @@ func _draw_grid() -> void:
 	var c := _grid
 	var ink := Palette.INK
 	var win := RB.cg_stage() == 3 and str(s.plot) == "steps"
+	# under the third window: a pale gold wash over its columns once Vivian's said so (drawn first, under the squares)
+	if win:
+		var a := _sq_rect(RB.WINDOW_COLS[0])
+		var b := _sq_rect(RB.WINDOW_COLS[-1] + (RB.ROWS - 1) * RB.COLS)
+		Palette.draw_round_rect(c, Rect2(a.position - Vector2(4, 4), b.end - a.position + Vector2(8, 8)), 12, Color("#f3d79a", 0.75), Color("#b08a3a"), 2.0)
 	for i in (s.grid as Array).size():
 		var g: Dictionary = s.grid[i]
 		var r := _sq_rect(i)
 		var dug := bool(g.dug)
-		# under the third window: a pale wash over its columns once Vivian's said so
-		if win and RB.WINDOW_COLS.has(i % RB.COLS):
-			Palette.draw_round_rect(c, r.grow(3), 10, Color("#f3d79a", 0.55))
 		Palette.draw_round_rect(c, Rect2(r.position + Vector2(2, 3), r.size), 10, Color(0, 0, 0, 0.18))
 		if not dug:
 			Palette.draw_round_rect(c, r, 10, Color("#b3a68c"), Color(ink, 0.45), 2)
@@ -329,12 +347,16 @@ func _draw_grid() -> void:
 			match str(g.sign):
 				"glint":
 					c.draw_circle(ctr, 10, Color("#9bbf9a"))
-					for a in 4:
-						var d := Vector2.RIGHT.rotated(a * PI * 0.5 + PI * 0.25)
+					for a2 in 4:
+						var d := Vector2.RIGHT.rotated(a2 * PI * 0.5 + PI * 0.25)
 						c.draw_line(ctr + d * 12, ctr + d * 24, Color("#fffbe8"), 3.0, true)
 					c.draw_circle(ctr + Vector2(-3, -3), 3, Color("#fffbe8"))
 				"dark":
 					c.draw_colored_polygon(PackedVector2Array([ctr + Vector2(-22, -6), ctr + Vector2(-6, -16), ctr + Vector2(16, -10), ctr + Vector2(22, 6), ctr + Vector2(4, 14), ctr + Vector2(-16, 10)]), Color("#6b4a2e", 0.75))
+			# r2: the probe's answer, a tag along the square's foot
+			var pr := str(g.get("probe", ""))
+			if pr != "":
+				_probe_tag(r, pr)
 		else:
 			Palette.draw_round_rect(c, r, 10, Color("#5c4f3c"), Color(ink, 0.45), 2)
 			var ctr2 := r.get_center() + Vector2(0, -10)
@@ -375,6 +397,62 @@ func _draw_grid() -> void:
 			for ln in ls:
 				c.draw_string(Palette.font_hand, Vector2(r.position.x + 4, ly), str(ln), HORIZONTAL_ALIGNMENT_CENTER, SQ.x - 8, fs, Color("#f4ead7"))
 				ly += fs + 1
+	# r2: the scatter in a dug square's walls: an amber chevron on each side with a whole find next door (bright
+	# while that square's undug)
+	for i in (s.grid as Array).size():
+		if not bool(s.grid[i].dug):
+			continue
+		for j in RB.hints(i):
+			_chevron(i, int(j), not bool(s.grid[j].dug))
+	if win:
+		# the window's label across the top of its columns
+		var a3 := _sq_rect(RB.WINDOW_COLS[0])
+		var b3 := _sq_rect(RB.WINDOW_COLS[-1])
+		var tr := Rect2(Vector2(a3.position.x + 10, a3.position.y - 2), Vector2(b3.end.x - a3.position.x - 20, 24))
+		Palette.draw_round_rect(c, tr, 10, Color("#6b4a6e"))
+		c.draw_string(Palette.font_ui_black, tr.position + Vector2(0, 17), "UNDER THE THIRD WINDOW", HORIZONTAL_ALIGNMENT_CENTER, tr.size.x, 13, Palette.PAPER_LIGHT)
+	# r2: the creeping water on a rising day: up the bottom row, then over it
+	var cr := RB.creep()
+	if cr > 0.0:
+		var top := _sq_rect((RB.ROWS - 1) * RB.COLS)
+		var h := (top.size.y + 6.0) * cr
+		var y0 := top.end.y + 3.0 - h
+		var w := float(RB.COLS) * (SQ.x + GAP) - GAP
+		c.draw_rect(Rect2(Vector2(-4, y0), Vector2(w + 8, h + 2)), Color("#4f7f93", 0.42 + 0.3 * cr))
+		var pts := PackedVector2Array()
+		for k in 25:
+			var x := -4.0 + (w + 8.0) * float(k) / 24.0
+			pts.append(Vector2(x, y0 + sin(float(k) * 1.3 + float(GameState.minute) * 0.2) * 3.0))
+		c.draw_polyline(pts, Color("#dceef2"), 2.5, true)
+		if cr >= 1.0:
+			c.draw_string(Palette.font_ui_black, Vector2(0, top.get_center().y + 6), "THE RIVER'S OVER THIS ROW", HORIZONTAL_ALIGNMENT_CENTER, w, 16, Palette.PAPER_LIGHT)
+
+## A probe's answer on an undug square: a small tag along its foot (solid / gritty / soft), with its mark.
+func _probe_tag(r: Rect2, pr: String) -> void:
+	var c := _grid
+	var col := Color("#2f6f73") if pr == "solid" else (Color("#8a6a3a") if pr == "gritty" else Color("#7d7566"))
+	var tr := Rect2(Vector2(r.position.x + 8, r.end.y - 30), Vector2(r.size.x - 16, 24))
+	Palette.draw_round_rect(c, tr, 10, col)
+	var word: String = {"solid": "solid", "gritty": "gritty", "soft": "soft"}.get(pr, pr)
+	c.draw_string(Palette.font_ui_black, tr.position + Vector2(0, 17), word.to_upper(), HORIZONTAL_ALIGNMENT_CENTER, tr.size.x, 14, Palette.PAPER_LIGHT)
+	# the rod's mark: a little steel pin in the silt above the tag
+	var p := Vector2(r.position.x + r.size.x - 18, r.position.y + 14)
+	c.draw_line(p, p + Vector2(0, 22), Color("#5d6b6d"), 3.0)
+	c.draw_circle(p, 4, Color("#c9a24a"))
+
+## The chevron on square i's side towards neighbour j.
+func _chevron(i: int, j: int, bright: bool) -> void:
+	var a := _sq_rect(i).get_center()
+	var b := _sq_rect(j).get_center()
+	var d := (b - a).normalized()
+	var half := (SQ.x * 0.5 if absf(d.x) > 0.5 else SQ.y * 0.5) + GAP * 0.5
+	# (straddling the gap, its tip just into the neighbour: clear of the dug square's label)
+	var tip := a + d * (half + 9.0)
+	var n := Vector2(-d.y, d.x)
+	var col := Color("#f0b13a") if bright else Color("#f0b13a", 0.35)
+	var pts := PackedVector2Array([tip - d * 14 + n * 11, tip, tip - d * 14 - n * 11])
+	_grid.draw_polyline(pts, Color(0, 0, 0, 0.35), 7.0, true)
+	_grid.draw_polyline(pts, col, 4.5, true)
 
 func _grid_input(e: InputEvent) -> void:
 	if not (e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT):
@@ -396,6 +474,21 @@ func _dig_at(i: int) -> void:
 		return
 	busy = true
 	PSfx.play("click")
+	if tool == "probe":
+		# r2: the probe: a few minutes, no digging; its answer's marked on the square
+		var pr := RB.probe(i)
+		if bool(pr.get("water", false)):
+			_last = str(pr.why)
+			_refresh()
+			await _say([str(pr.why)])
+			busy = false
+			_climb_out()
+			return
+		_last = _probe_line(str(pr.get("probe", "")))
+		busy = false
+		_refresh()
+		await _light_check()
+		return
 	var before := RB.cg_stage()
 	var out := RB.dig(i, tool)
 	if bool(out.get("water", false)):
@@ -420,7 +513,38 @@ func _dig_at(i: int) -> void:
 	_refresh()
 	await _light_check()
 
+func _probe_line(pr: String) -> String:
+	var left := RB.PROBES - int(RB.sitting().get("probes", 0))
+	var more := " %d %s left this sitting." % [left, "probe" if left == 1 else "probes"] if left > 0 else " That's your probes for this sitting."
+	match pr:
+		"solid":
+			return "The rod stops on [b]something solid[/b]. A whole piece, or a stone.%s" % more
+		"gritty":
+			return "The rod grates: [b]gritty[/b], shards most likely.%s" % more
+	return "The rod slides in: [b]soft[/b], silt all the way.%s" % more
+
+## r2: what the scatter in a dug square's walls says (the chevrons, in words).
+func _hint_line(out: Dictionary) -> String:
+	var hs: Array = out.get("hints", [])
+	if hs.is_empty() or str(out.get("c", "")) in ["urn", "frag"]:
+		return ""
+	var s := RB.sitting()
+	var dirs: Array = []
+	var i := int(out.get("i", -1))
+	for j in hs:
+		if i < 0 or bool(s.grid[j].dug):
+			continue
+		var d := int(j) - i
+		dirs.append("left" if d == -1 else ("right" if d == 1 else ("up the bank" if d < 0 else "down the bank")))
+	if dirs.is_empty():
+		return ""
+	return " The scatter in its walls points %s: something whole that way." % " and ".join(dirs)
+
 func _dig_line(out: Dictionary) -> String:
+	var line := _dig_line0(out)
+	return line + _hint_line(out)
+
+func _dig_line0(out: Dictionary) -> String:
 	var chip := bool(out.get("chip", false))
 	match str(out.get("c", "")):
 		"silt":
@@ -430,7 +554,8 @@ func _dig_line(out: Dictionary) -> String:
 		"piece":
 			var inst: Dictionary = out.inst
 			var nm := str(ItemDB.get_def(str(inst.get("id", ""))).get("name", "a piece"))
-			return "[b]%s[/b], whole under the mud%s. It's in your stock." % [nm, ": the trowel caught it, a fresh chip" if chip else ""]
+			var deep := " Deep down, where the silt kept it well." if bool(out.get("deep", false)) else ""
+			return "[b]%s[/b], whole under the mud%s.%s It's in your stock." % [nm, ": the trowel caught it, a fresh chip" if chip else "", deep]
 		"urn":
 			return "[b]Something big[/b], green-glazed, in pieces%s." % (" (the trowel caught an edge)" if chip else "")
 		"frag":
@@ -439,6 +564,16 @@ func _dig_line(out: Dictionary) -> String:
 				return "[b]A painted rim shard[/b]: violets in threes%s." % (" (chipped)" if chip else "")
 			return "[b]A piece of Agnes's charger[/b]: %d of %d%s." % [n, RB.FRAGS, ", a fresh chip on its edge" if chip else ""]
 	return ""
+
+## r2: every square still to dig is under the creeping water.
+func _only_under() -> bool:
+	var s := RB.sitting()
+	if s.is_empty():
+		return false
+	for i in (s.grid as Array).size():
+		if not bool(s.grid[i].dug) and not RB.row_under(i):
+			return false
+	return true
 
 func _nothing_left() -> bool:
 	var s := RB.sitting()
@@ -458,6 +593,10 @@ func _light_check() -> void:
 		await _say(["You've turned over every square of it. The river can have the rest."])
 		_climb_out()
 		return
+	if _only_under():
+		await _say(["The river's over the bottom row, and you've done the rest. Up the steps."])
+		_climb_out()
+		return
 	if RB.water_up():
 		await _say(["The river's talking louder, and the bottom step's gone under. Time to be up the steps."])
 		_climb_out()
@@ -467,8 +606,9 @@ func _light_check() -> void:
 
 func _begin(pid: String) -> void:
 	tool = "trowel"
+	var resumed := not RB.sitting().is_empty() and str(RB.sitting().plot) == pid
 	RB.sit_begin(pid)
-	_last = "Tap a square to dig it. A glint's usually something; usually."
+	_last = "Tap a square to dig. A glint's usually something. A dug square's walls point at whole finds next door." if not resumed else "Back where you left off: the squares you dug are as you left them."
 	_panel.visible = false
 	_dig.visible = true
 	_refresh()
@@ -490,8 +630,8 @@ func _climb_out() -> void:
 # ---------------------------------------------------------------------------------------- refresh
 func _refresh() -> void:
 	var left := RB.left_today()
-	var ends := "the light goes at 6" if RB.river() != "rising" else "the water's due after noon"
-	_clock_l.text = ("Water after noon" if RB.river() == "rising" and not RB.water_up() else "%s of light" % _dur(left)) if left > 0 and not RB.water_up() else "Done for today"
+	var ends := "the light goes at 6" if RB.river() != "rising" else "the water comes some time after noon"
+	_clock_l.text = (RB.rise_word() if RB.river() == "rising" and not RB.water_up() else "%s of light" % _dur(left)) if left > 0 and not RB.water_up() else "Done for today"
 	_river_l.text = RB.river_line()
 	for k in _cards:
 		(_cards[k] as Control).queue_redraw()
@@ -510,18 +650,19 @@ func _refresh() -> void:
 	var s := RB.sitting()
 	if _dig.visible and not s.is_empty():
 		_dig_title.text = str(RB.PLOTS[str(s.plot)].name)
-		_dig_clock.text = ("Water after noon" if RB.river() == "rising" else "%s of light" % _dur(left)) if left > 0 else "Time to go"
+		_dig_clock.text = ((("Water's creeping up" if RB.creep() > 0.0 else RB.rise_word()) if RB.river() == "rising" else "%s of light" % _dur(left))) if left > 0 else "Time to go"
 		_say_l.text = _last
 		for t in _tools:
 			var b: BrassButton = _tools[t]
 			var on: bool = str(t) == tool
 			b.variant = "teal" if on else "paper"
-			b.text = "%s  ·  %d min" % ["Trowel" if t == "trowel" else "Brush", RB.tool_min(str(t))]
+			b.text = "%s · %d min" % [str(t).capitalize(), RB.tool_min(str(t))]
 		var dugn := 0
 		for g in s.grid:
 			if bool(g.dug):
 				dugn += 1
-		_tally_l.text = "Trowel: quick, but it can chip a find.  Brush: slow and safe.  %d of %d squares dug." % [dugn, RB.COLS * RB.ROWS]
+		var pl := RB.PROBES - int(s.get("probes", 0))
+		_tally_l.text = "Trowel quick, may chip.  Brush slow, safe.  Probe: %d left.  %d of %d dug." % [pl, dugn, RB.COLS * RB.ROWS]
 		_grid.queue_redraw()
 	if _top:
 		_top.refresh()
@@ -559,7 +700,9 @@ func _closed(why: String) -> void:
 		"finale":
 			t = "Not this weekend. The whole town's somewhere else."
 		"late":
-			t = "By the time you got down the steps there'd be no light left to dig by." if RB.river() != "rising" else "The water's already coming up the steps. Another day."
+			t = "By the time you got down the steps there'd be no light left to dig by."
+		"water":
+			t = "The water's already over the bottom step, and climbing. You watch it from the wall for a while. Another day."
 		"night":
 			t = "It's dark, and the bank's no place to be in the dark."
 		_:

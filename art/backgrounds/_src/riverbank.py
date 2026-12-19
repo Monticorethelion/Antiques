@@ -13,12 +13,19 @@ foreground, the grey silt bank, scattered with shards (cream, brown, the works' 
 trowel. The lower third is darker and calmer for the dialogue box; everything that matters sits between y 90
 and y 630 (a 1560-wide screen crops ~80 px top and bottom).
 
-Run: python3 art/backgrounds/_src/riverbank.py
+Round 2: the painting room is the ground floor (six low windows on the river side, a door at the left end, a
+tide-mark across the sills: the flood came in through them); the upper row is the works' offices, all dark. The
+"lit" picture (riverbank_lit.svg, the venue and the scenes from the charger trail's third stage) lights the third
+window from the door and lays a pale wash on the bank and the steps below it.
+
+Run: python3 art/backgrounds/_src/riverbank.py && python3 art/backgrounds/_src/riverbank.py lit
 """
 import os
 import random
+import sys
 
-OUT = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "riverbank.svg"))
+LIT = len(sys.argv) > 1 and sys.argv[1] == "lit"
+OUT = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "riverbank_lit.svg" if LIT else "riverbank.svg"))
 INK = "#3b2a20"
 R = random.Random(21)
 parts = []
@@ -115,31 +122,38 @@ for row in range(1, 11):
     off = 0 if row % 2 else 22
     for x in range(int(WX + 20 + off), WX + WW - 10, 44):
         path("M%g %g L%g %g" % (x, y, x, y + 24), stroke=INK, sw=1, op=0.12)
-# the painting room's windows (the third one gets the low sun: a warm glow inside the empty frame)
+# the upper floor's windows (the works' offices): empty, dark
 for i in range(6):
     x = WX + 40 + i * 96
     y = WY + 70
-    w, h = 56, 96
-    fill = "#3c4a44" if i != 2 else "#f3d79a"
-    path("M%g %g L%g %g A%g %g 0 0 1 %g %g L%g %g Z" % (x, y + h, x, y + w / 2, w / 2, w / 2, x + w, y + w / 2, x + w, y + h), fill, INK, 2.2)
+    w, h = 56, 84
+    path("M%g %g L%g %g A%g %g 0 0 1 %g %g L%g %g Z" % (x, y + h, x, y + w / 2, w / 2, w / 2, x + w, y + w / 2, x + w, y + h), "#3c4a44", INK, 2.2)
     rect(x - 6, y + h, w + 12, 9, "#cbbb9c", INK, 1.6)
-    if i == 2:
-        path("M%g %g L%g %g" % (x + 8, y + h - 8, x + w - 8, y + 34), stroke="#ffffff", sw=3, op=0.5)
-# ground-floor openings (the flood's floor): low, dark, rubble
-for i in range(4):
-    x = WX + 60 + i * 140
-    rect(x, WY + 222, 70, 68, "#2f3a35", INK, 2)
-    poly([(x, WY + 290), (x + 20, WY + 268), (x + 48, WY + 276), (x + 70, WY + 262), (x + 70, WY + 290)], "#8e7c62", INK, 1.4)
+# the ground floor: the painting room (a door at the left end, six low windows down the river side, a tide-mark
+# across every sill where the flood came in through them)
+rect(WX + 22, WY + 214, 44, 76, "#2f3a35", INK, 2)
+path("M%g %g A22 22 0 0 1 %g %g" % (WX + 22, WY + 214, WX + 66, WY + 214), "#2f3a35", INK, 2)
+for i in range(6):
+    x = WX + 96 + i * 84
+    lit = LIT and i == 2
+    rect(x, WY + 220, 52, 58, "#f3d79a" if lit else "#2f3a35", INK, 2)
+    if lit:
+        path("M%g %g L%g %g" % (x + 8, WY + 270, x + 40, WY + 230), stroke="#ffffff", sw=3, op=0.55)
+    else:
+        poly([(x, WY + 278), (x + 14, WY + 262), (x + 34, WY + 270), (x + 52, WY + 258), (x + 52, WY + 278)], "#8e7c62", INK, 1.2)
+    rect(x - 5, WY + 278, 62, 7, "#cbbb9c", INK, 1.4)
+# the tide-mark, a brown line across the wall just over the sills
+path("M%g %g L%g %g" % (WX + 4, WY + 244, WX + WW - 4, WY + 246), stroke="#5a4630", sw=3, op=0.45)
 # chimney stub and broken gable
 rect(WX + 470, WY - 66, 44, 72, "#9a6a4e", INK, 2.2)
 rect(WX + 466, WY - 72, 52, 10, "#86593f", INK, 2)
 # ivy over the wall's end
 for k in range(40):
     ell(WX + WW - R.uniform(0, 90), WY + R.uniform(10, 260), R.uniform(8, 16), R.uniform(6, 12), R.choice(["#4f6e40", "#5f7d4c", "#6f8c55"]), op=0.95)
-# the plaque by the steps (a small bronze rectangle)
-rect(WX + 196, WY + 236, 42, 26, "#a07a3e", INK, 1.6, rx=3)
-rect(WX + 202, WY + 242, 30, 3, "#6e4f28")
-rect(WX + 202, WY + 249, 22, 3, "#6e4f28")
+# the plaque by the door (a small bronze rectangle)
+rect(WX + 26, WY + 182, 36, 22, "#a07a3e", INK, 1.6, rx=3)
+rect(WX + 31, WY + 187, 26, 3, "#6e4f28")
+rect(WX + 31, WY + 194, 18, 3, "#6e4f28")
 
 # the stone steps down from the wall's foot into the river
 for k in range(7):
@@ -147,6 +161,9 @@ for k in range(7):
     x0 = WX + 250 - k * 10
     w = 120 + k * 20
     rect(x0, y, w, 16, "#a8977b" if k % 2 else "#9c8b70", INK, 1.6)
+if LIT:
+    # the third window's light down the steps and onto the bank below it
+    path("M%g %g L%g %g L%g %g L%g %g Z" % (WX + 258, WY + 286, WX + 322, WY + 286, WX + 372, WY + WH + 112, WX + 208, WY + WH + 112), "#f7e2a8", op=0.42)
 # the bank's lip under the wall
 path("M560 408 C700 400 900 410 1280 404 L1280 432 C1000 440 760 430 560 436 Z", "#8b7d64", op=0.9)
 

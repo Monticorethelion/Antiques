@@ -17,6 +17,8 @@ var teaser := ""           # tiny third line: today's hook ("Sale today: the Whi
 var badge := ""            # rw5 venue rhythm: a ribbon on the tag's top edge ("NEW RACKS TODAY", "PICKED OVER")
 var badge_col := Palette.TEAL
 var tag_offset := Vector2(30, -10)
+## rw21 r2: the widest the tag may be (the Estate Sale's narrows once the riverbank's tag is beside it)
+var tag_max_w := 262.0
 ## rw19: the tag sits exactly at tag_offset (a negative x doesn't flip it to the pin's left)
 var tag_exact := false
 ## rw19: a place the painted town map doesn't have (the Historical Society): the pin and a little schoolhouse
@@ -102,7 +104,7 @@ func _size_tag() -> void:
 		w = maxf(w, Palette.font_ui_black.get_string_size(badge, HORIZONTAL_ALIGNMENT_LEFT, -1, 15).x + 60)
 	if teaser != "":
 		w = maxf(w, Palette.font_hand.get_string_size(teaser, HORIZONTAL_ALIGNMENT_LEFT, -1, 21).x + 34)
-	w = clampf(w, 190, 262)
+	w = clampf(w, 190, maxf(190.0, tag_max_w))
 	if teaser != "":
 		while teaser.length() > 8 and Palette.font_hand.get_string_size(teaser, HORIZONTAL_ALIGNMENT_LEFT, -1, 21).x > w - 34:
 			teaser = teaser.substr(0, teaser.length() - 2).strip_edges() + "…"

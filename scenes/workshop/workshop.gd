@@ -244,7 +244,8 @@ func _refresh_info() -> void:
 		bl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		bl.custom_minimum_size.x = 270
 		info_box.add_child(bl)
-	if WS.job_for(sel_uid).is_empty():
+	# (rw21 r2: a masterwork's time is its stages', on the Restore card: no clean / repair estimate)
+	if WS.job_for(sel_uid).is_empty() and not RB.is_mw(inst):
 		var th := WS.time_hint(inst)
 		if th != "":
 			var tl0 := Palette.label(th, Palette.font_ui_bold, 14, Palette.TEAL.darkened(0.15))
@@ -288,7 +289,7 @@ func _status_line(inst: Dictionary) -> String:
 		todo.append("appraise")
 	if int(inst.dirt) > 5:
 		todo.append("clean")
-	if int(inst.condition) < 90:
+	if int(inst.condition) < 90 and not RB.mw_done(inst):
 		todo.append("repair")
 	if held:
 		var who := Palette.cast_name(CHP.npc_of(str(inst.get("ch_hold", ""))))
@@ -386,7 +387,7 @@ func _refresh_buttons() -> void:
 		return
 	if int(inst.dirt) <= 3 or _mw_open(inst):
 		btn_clean.modulate = Color(1, 1, 1, 0.55)
-	if int(inst.condition) >= 95 and not _mw_open(inst):
+	if (int(inst.condition) >= 95 and not _mw_open(inst)) or RB.mw_done(inst):
 		btn_repair.modulate = Color(1, 1, 1, 0.55)
 	if WS.free_slots() <= 0:
 		btn_clean.modulate = Color(1, 1, 1, 0.55)
@@ -455,6 +456,9 @@ func blocked_reason(kind: String) -> String:
 		return "A masterwork: its restoration's first stage washes it. Tap Restore."
 	if kind == "repair" and _mw_open(inst):
 		return RB.mw_reason(inst)
+	# rw21 r2: a finished masterwork isn't patched over again (the finish is the finish: honest stays honest)
+	if kind == "repair" and RB.repair_block(inst) != "":
+		return RB.repair_block(inst)
 	if kind == "clean" and int(inst.dirt) <= 3:
 		return "It's already spotless."
 	if kind == "repair" and int(inst.condition) >= 95:
@@ -539,6 +543,9 @@ func _on_game_done(result: Dictionary, kind: String) -> void:
 	_refresh_tray()
 	select(sel_uid, false)
 	bench.refresh()
+	_flush_pending()
+
+func _flush_pending() -> void:
 	if not _pending_toasts.is_empty():
 		var msg: String = _pending_toasts[-1] if _pending_toasts.size() == 1 else "%d pieces finished on the bench." % _pending_toasts.size()
 		_pending_toasts.clear()
@@ -565,7 +572,8 @@ func _finish_appraise(inst: Dictionary, r: Dictionary) -> void:
 		res["repro_detected"] = false
 	else:
 		res = ItemDB.appraise(inst, skill, tools_n)
-	if WS.job_for(sel_uid).is_empty():
+	# (rw21 r2: a masterwork's time is its stages', on the Restore card: no clean / repair estimate)
+	if WS.job_for(sel_uid).is_empty() and not RB.is_mw(inst):
 		var th := WS.time_hint(inst)
 		if th != "":
 			var tl0 := Palette.label(th, Palette.font_ui_bold, 14, Palette.TEAL.darkened(0.15))
@@ -722,9 +730,12 @@ static func _mw_open(inst: Dictionary) -> bool:
 ## rw21: the Restore button on a masterwork: the next stage's card, then onto the bench.
 func _masterwork(inst: Dictionary) -> void:
 	busy = true
+	# r2: nothing over the card's title while it's up (a stage that comes off the bench meanwhile waits)
+	WS.clear_toasts()
 	var k: String = await MasterworkCard.open(inst)
 	busy = false
 	if k == "":
+		_flush_pending()
 		return
 	var stage_t := RB.stage_title(inst)
 	var r := RB.mw_start(inst, k)
@@ -732,6 +743,7 @@ func _masterwork(inst: Dictionary) -> void:
 		WS.toast(str(r.why), "info", "info")
 		return
 	PSfx.play("chime", 0.9, -8.0)
+	_pending_toasts.clear()
 	WS.toast("%s: %s. On the bench for %s." % [RB._name(inst), stage_t.to_lower(), ItemDB.duration_label(int(r.job.minutes))], "good", "check")
 	bench.refresh()
 	_refresh_tray()
@@ -743,6 +755,9 @@ func _on_job_finished(job: Dictionary) -> void:
 	if inst.is_empty():
 		return
 	var msg := "%s is ready: off the bench!" % ItemDB.display_name(inst)
+	# rw21 r2: a masterwork's stage: which one's done and what's next (it isn't "ready" till the last)
+	if str(job.get("kind", "")) == "masterwork" and RB.is_mw(inst):
+		msg = RB.stage_news(inst)
 	if busy:
 		_pending_toasts.append(msg)
 	else:

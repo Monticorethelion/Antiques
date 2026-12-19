@@ -121,11 +121,16 @@ var hwt := {"visits": 0, "cons": 0, "sold": 0, "net": 0, "cost": 0, "bought": 0,
 ## restorer's lot up to RB_WRECK_MARGIN of its restored worth, all in. The charger's trail as a thorough player
 ## plays it (the kiln book at the Society, Vivian's morning), and the charger to the Nest's case.
 ## dig_mode "every": the same, but to the bank every low-water day whatever it holds (the farming check).
+## r2: dig_mode "glints": the cherry-picker: brushes only the glints, ignores the scatter and the probe, climbs out
+## and spends the rest of the morning at the thrift. result().fair: book worth plus held stock at FAIR_FRAC of its
+## street value (book worth counts a dug find, paid $0, at $0 and a held masterwork at its materials: unfair to the
+## digger), keepsakes left out.
 var dig_on := false
 var dig_mode := "thorough"
 const RB_GO_RICH := 0.6
 const RB_BACK_BY := 12 * 60
 const RB_WRECK_MARGIN := 0.7
+const FAIR_FRAC := 0.6
 var rbt := {"visits": 0, "sittings": 0, "squares": 0, "finds": 0, "found": 0, "trays": 0, "hours": 0.0, "mws": 0, "mat": 0,
 	"wreck": 0, "wreck_spent": 0, "cg": 0, "urn": 0, "mw_hours": 0.0, "mw_held": 0}
 var rng := RandomNumberGenerator.new()
@@ -945,7 +950,17 @@ func result() -> Dictionary:
 		"loan": int(GameState.flags.get("dot_loan", 0)), "loans": int(GameState.flags.get("dot_loans", 0)),
 		"dot_share": dot_share_of(int(GameState.stats.get("dot_sales", 0)), shift_sold),
 		"benny_n": int(GameState.stats.get("benny_sales", 0)), "benny": int(GameState.stats.get("benny_takings", 0)), "fav": fav.duplicate(),
-		"dot_saved": int(GameState.stats.get("dot_saved", 0)), "soc": soc.duplicate(), "hs_sunk": int(soc.sunk), "hs_docs": int(soc.docs), "hw": hwt.duplicate(), "fd": fdt.duplicate(), "rb": rbt.duplicate()}
+		"dot_saved": int(GameState.stats.get("dot_saved", 0)), "soc": soc.duplicate(), "hs_sunk": int(soc.sunk), "hs_docs": int(soc.docs), "hw": hwt.duplicate(), "fd": fdt.duplicate(), "rb": rbt.duplicate(), "fair": fair_worth()}
+
+## r2: book worth with held stock valued fairly: each piece you hold (not a keepsake) at FAIR_FRAC of what it's
+## worth on the street when that's more than what it cost you (a dug find cost nothing; a masterwork, its materials).
+func fair_worth() -> int:
+	var w := GameState.book_worth()
+	for it in GameState.inventory:
+		if typeof(it) != TYPE_DICTIONARY or GameState.is_keepsake(it):
+			continue
+		w += maxi(0, int(FAIR_FRAC * float(ItemDB.market_value(it))) - maxi(0, int(it.get("paid", 0))))
+	return w
 
 ## Dot's share of the pieces sold (hers over hers + your shifts').
 static func dot_share_of(dot_n: int, sold: int) -> float:
@@ -1123,6 +1138,9 @@ func society() -> bool:
 				lend = it
 				break
 	var file := HS.file_due() if HS.archive_reason() == "" else ""
+	if dig_on and file == "kiln":
+		# rw21 r2: the thorough digger brings the charger's rim shard to Hazel before anything else
+		pick = {}
 	var sp := ""
 	if not society_sinks:
 		pass
@@ -1375,41 +1393,101 @@ func riverbank() -> bool:
 	var t0 := GameState.minute
 	go(RB.TRAVEL, "source")
 	wait_until(RB.OPEN)
+	if RB.water_up():
+		go(RB.TRAVEL, "source")
+		return false
 	RB.data()["visits"] = int(RB.data().visits) + 1
 	rbt.visits = int(rbt.visits) + 1
-	var inv0 := GameState.inventory.size()
 	var s := RB.sit_begin(pid)
-	var order: Array = []
-	for pass_sign in ["glint", "dark", "plain"]:
-		for i in (s.grid as Array).size():
-			if str(s.grid[i].sign) == pass_sign:
-				order.append(i)
-	for i in order:
-		var tool := "brush" if str(s.grid[i].sign) == "glint" else "trowel"
-		if GameState.minute + RB.tool_min(tool) + RB.TRAVEL > RB_BACK_BY:
+	var n := (s.grid as Array).size()
+	# r2: the engaged digger plays the deduction game: the glints with the brush, following the scatter in each dug
+	# square's walls to its neighbours; then the probe over the dark stains and plain squares (solid: the brush,
+	# gritty: the trowel, soft: leave it); then the trowel over what's left while there's time. The cherry-picker
+	# ("glints") brushes the glints and nothing else, and is off to the thrift with the morning that's left.
+	var queue: Array = []
+	for i in n:
+		if str(s.grid[i].sign) == "glint":
+			queue.append(i)
+	var done := {}
+	var stop := false
+	while not queue.is_empty() and not stop:
+		var i: int = queue.pop_front()
+		if done.has(i) or bool(s.grid[i].dug):
+			continue
+		done[i] = true
+		var out := _rb_dig(i, "brush")
+		if out.is_empty():
+			stop = true
 			break
-		var m0 := GameState.minute
-		var out := RB.dig(i, tool)
-		hours["source"] = float(hours.source) + float(GameState.minute - m0) / 60.0
-		if bool(out.get("water", false)) or not bool(out.get("ok", false)):
-			break
-		rbt.squares = int(rbt.squares) + 1
-		if str(out.c) == "piece":
-			rbt.finds = int(rbt.finds) + 1
-			rbt.found = int(rbt.found) + ItemDB.market_value(out.inst)
-		if str(out.c) == "urn":
-			rbt.urn = 1
+		if dig_mode != "glints":
+			for j in out.get("hints", []):
+				if not bool(s.grid[j].dug):
+					queue.push_front(int(j))
+	if not stop and dig_mode != "glints":
+		var rest: Array = []
+		for pass_sign in ["dark", "plain"]:
+			for i in n:
+				if str(s.grid[i].sign) == pass_sign and not bool(s.grid[i].dug):
+					rest.append(i)
+		for i in rest:
+			if int(RB.sitting().get("probes", 0)) >= RB.PROBES or GameState.minute + RB.PROBE_MIN + RB.TRAVEL > RB_BACK_BY:
+				break
+			if RB.dig_reason(i, "probe") != "":
+				continue
+			var m0 := GameState.minute
+			var pr := RB.probe(i)
+			hours["source"] = float(hours.source) + float(GameState.minute - m0) / 60.0
+			if bool(pr.get("water", false)):
+				stop = true
+				break
+		for i in rest:
+			if stop:
+				break
+			var pr2 := str(s.grid[i].get("probe", ""))
+			if pr2 == "soft" or bool(s.grid[i].dug):
+				continue
+			var out2 := _rb_dig(i, "brush" if pr2 == "solid" else "trowel")
+			if out2.is_empty():
+				break
+			for j in out2.get("hints", []):
+				if not bool(s.grid[j].dug) and GameState.minute + RB.BRUSH_MIN + RB.TRAVEL <= RB_BACK_BY:
+					_rb_dig(int(j), "brush")
 	RB.sit_end()
 	rbt.sittings = int(rbt.sittings) + 1
 	rbt.trays = int(RB.data().trays)
 	# (the finds are muddy: washed with the morning's workshop tomorrow)
 	go(RB.TRAVEL, "source")
 	rbt.hours = float(rbt.hours) + float(GameState.minute - t0) / 60.0
+	if dig_mode == "glints" and GameState.minute + 75 <= 12 * 60 - 10:
+		# the cherry-picker's morning isn't over: the thrift too
+		thrift()
 	return true
+
+## One square (the sim's clock, back by RB_BACK_BY): the dig's result, or {} if it's time to go / the water's up.
+func _rb_dig(i: int, tool: String) -> Dictionary:
+	if GameState.minute + RB.tool_min(tool) + RB.TRAVEL > RB_BACK_BY:
+		return {}
+	if RB.dig_reason(i, tool) != "":
+		return {"ok": false, "hints": []}
+	var m0 := GameState.minute
+	var out := RB.dig(i, tool)
+	hours["source"] = float(hours.source) + float(GameState.minute - m0) / 60.0
+	if bool(out.get("water", false)) or not bool(out.get("ok", false)):
+		return {}
+	rbt.squares = int(rbt.squares) + 1
+	if str(out.c) == "piece":
+		rbt.finds = int(rbt.finds) + 1
+		rbt.found = int(rbt.found) + ItemDB.market_value(out.inst)
+	if str(out.c) == "urn":
+		rbt.urn = 1
+	return out
 
 ## The masterworks at the workshop: the next stage as soon as the bench and the bank allow (wash, slow, honest).
 func restore() -> void:
-	for it in RB.masterworks():
+	var mws: Array = RB.masterworks()
+	# (Agnes's charger first: the story's waiting on it)
+	mws.sort_custom(func(x, y): return str(RB.mw_of(x).get("kind", "")) == "charger" and str(RB.mw_of(y).get("kind", "")) != "charger")
+	for it in mws:
 		if RB.mw_done(it) or GameState.is_on_bench(str(it.uid)):
 			continue
 		var opts := RB.stage_opts(it)

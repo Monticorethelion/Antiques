@@ -70,6 +70,9 @@ static func can_list(inst: Dictionary) -> String:
 		return "It's on the workshop bench."
 	if GameState.is_keepsake(inst):
 		return "Not for sale: a keepsake."
+	# rw21 r2: a masterwork still in pieces (autoload/riverbank.gd in_pieces)
+	if load("res://autoload/riverbank.gd").in_pieces(inst):
+		return "Half restored: finish it at the workshop first."
 	if GameState.is_chapter_held(inst):
 		return "Not for sale: it goes back to %s." % Palette.cast_name(load("res://autoload/chapters.gd").npc_of(str(inst.get("ch_hold", ""))))
 	return ""

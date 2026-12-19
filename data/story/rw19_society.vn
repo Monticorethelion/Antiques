@@ -183,12 +183,20 @@ hazel: Violets in threes. And that's a brush on the back, not a stamp.
 hazel[thinking]: The works never made anything that size for the shop. Wait there.
 "She goes back to box 14 and comes out with a second narrow book, bound in the same split cloth as the wage book."
 hazel: The kiln book. What went in, what came out, and who it was for. The same clerk, the same Thursdays.
-"The last page before the tide mark: Firing, Friday. One charger, eighteen inches. Miss Thorne's own, for the county show. Out Saturday morning, to the painting-room sill to cool."
+"The last page before the tide mark: Firing, Friday. One charger, eighteen inches. Miss Thorne's own, for the county show. Out of the kiln on Saturday, to the painting-room sill to cool."
 "Under it, in the same hand, smaller: Saturday. The river."
 show hazel worried center
 hazel: The river came in through the painting room's windows that night. Whatever was on the sills went out with it.
+hazel: The works ran on after the flood, smaller, until it closed in fifty-one. This book stops at the river.
 hazel: She made it for the show and nobody ever saw it. Her name on the back, where nobody looks.
+if flag:hs_room -> kiln_room
 show hazel thinking center
 hazel: Which sill, the book doesn't say. There were six windows down that room.
 hazel: There's one person in this town who might know, and it's her family's to tell, not mine. I'll ring her.
+end
+label kiln_room
+show hazel thinking center
+hazel: You've seen the photograph. Third bench, by the window: hers. And the round white thing she's bent over, I've measured it on the plate. Eighteen inches, near enough.
+hazel: So it went to a sill, and I'd bet my pension it was her own. But a bench count from a wage book isn't a fact about a window. Agnes kept a diary.
+hazel: That's her family's to tell, not mine. I'll ring her granddaughter.
 end

@@ -293,8 +293,7 @@ static func block_reason(inst: Dictionary, kind := "research") -> String:
 	if GameState.is_on_bench(uid):
 		return "It's on the workshop bench."
 	# rw21: a masterwork half restored is in pieces still (autoload/riverbank.gd)
-	var RBs = load("res://autoload/riverbank.gd")
-	if RBs.is_mw(inst) and not RBs.mw_done(inst):
+	if load("res://autoload/riverbank.gd").in_pieces(inst):
 		return "Half restored: finish it at the workshop first."
 	var BL = load("res://scenes/booth/booth_logic.gd")
 	if BL.is_listed(uid):
@@ -637,6 +636,9 @@ static func file_gate(id: String) -> bool:
 
 ## The next file the boxes have for you ("" = nothing new: the Larkspur file only).
 static func file_due() -> String:
+	# rw21 r2: the kiln book first when you've come with the charger's rim shard (Hazel goes straight to box 14)
+	if not file_read("kiln") and file_gate("kiln"):
+		return "kiln"
 	for id in FILES:
 		if not file_read(id) and file_gate(id):
 			return str(id)

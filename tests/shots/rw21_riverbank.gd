@@ -9,6 +9,9 @@ extends "res://tools/shot_script_base.gd"
 ##   morning with the diary; the payoff morning's choice
 ## - the workshop: a masterwork selected (the Restore button, its line), the stage card
 ## - closed: high water, a line on the bridge
+## r2: the deduction game (a probe's tags, the scatter's chevrons after a few squares), a rising day's creeping
+## water over the bottom row, the lit third window from the trail's third stage, the payoff's stand with its pencil
+## card, the workshop's stage toast (never over the stage card)
 
 const RB := preload("res://autoload/riverbank.gd")
 const HS := preload("res://autoload/society.gd")
@@ -161,21 +164,7 @@ func _intro() -> void:
 	var hub = scene()
 	check(hub.pins.has("riverbank"), "the hub has the riverbank's pin")
 	if hub.pins.has("riverbank"):
-		var rects := {}
-		for k in hub.pins:
-			var p = hub.pins[k]
-			if p._tag:
-				rects[k] = Rect2(p._tag.global_position, p._tag.size)
-		_no_overlap(rects, "map tags")
-		var rt: Rect2 = rects.get("riverbank", Rect2())
-		for k in hub.pins:
-			if k != "riverbank":
-				var head := Rect2(hub.pins[k].global_position + Vector2(-16, -52), Vector2(32, 52))
-				check(not rt.intersects(head), "%d the riverbank's tag clear of %s's pin" % [W, k])
-		var rh := Rect2(hub.pins["riverbank"].global_position + Vector2(-26, -52), Vector2(56, 72))
-		for k in rects:
-			if k != "riverbank":
-				check(not rh.intersects(rects[k]), "%d the riverbank's pin clear of %s's tag (%s / %s)" % [W, k, str(rh), str(rects[k])])
+		_tag_check(hub, "intro day")
 		await tap(hub.pins["riverbank"].global_position)
 		await wait(1.0)
 		await shot("rw21_%d_trip_card" % W)
@@ -183,6 +172,22 @@ func _intro() -> void:
 		if tc:
 			tc.close(false)
 		await wait(0.6)
+
+## r2: the map's tags clear of each other and of every pin's head (the Estate Sale's tag with a long teaser too).
+func _tag_check(hub, what: String) -> void:
+	var rects := {}
+	for k in hub.pins:
+		var p = hub.pins[k]
+		if p._tag:
+			rects[k] = Rect2(p._tag.global_position, p._tag.size)
+	_no_overlap(rects, "map tags (%s)" % what)
+	for k in rects:
+		for k2 in hub.pins:
+			if k2 == k:
+				continue
+			var head := Rect2(hub.pins[k2].global_position + Vector2(-17, -60), Vector2(34, 60))
+			if k2 == "riverbank" or k == "riverbank" or k == "estate":
+				check(not (rects[k] as Rect2).intersects(head), "%d %s: %s's tag clear of %s's pin (%s / %s)" % [W, what, k, k2, str(rects[k]), str(head)])
 
 func _hub_day(kind := "high") -> void:
 	await _setup(true, 62, 9)
@@ -192,6 +197,7 @@ func _hub_day(kind := "high") -> void:
 	await _drain()
 	await shot("rw21_%d_hub_%s" % [W, kind])
 	var hub = scene()
+	_tag_check(hub, "%s day" % kind)
 	if hub.pins.has("riverbank"):
 		await tap(hub.pins["riverbank"].global_position)
 		await wait(1.0)
@@ -236,6 +242,21 @@ func _venue() -> void:
 			n += 1
 	await wait(0.5)
 	await shot("rw21_%d_sitting_dug" % W)
+	# r2: the probe on two squares still to dig
+	v.tool = "probe"
+	v._refresh()
+	var pn := 0
+	for i in (s.grid as Array).size():
+		if not bool(s.grid[i].dug) and pn < 3:
+			await v._dig_at(i)
+			await _drain()
+			pn += 1
+	await wait(0.5)
+	await shot("rw21_%d_sitting_probe" % W)
+	_on_screen(v._dig, "the sitting's panel with the probe")
+	for t in v._tools:
+		_on_screen(v._tools[t], "the %s toggle" % t)
+	_on_screen(v._out_btn, "Climb out")
 	v._climb_out()
 	await wait(0.5)
 	await shot("rw21_%d_bank_after" % W)
@@ -246,7 +267,7 @@ func _trail() -> void:
 	GameState.flags["hs_agnes"] = 55
 	RB.cg()["stage"] = 3
 	RB.cg()["window_d"] = GameState.day - 1
-	RB.cg()["frags"] = [{"d": 60, "chip": false}, {"d": GameState.day - 1, "chip": false}, {"d": GameState.day - 1, "chip": false}]
+	RB.cg()["frags"] = [{"d": 60, "chip": false}]
 	await goto("venue_riverbank", {"skip_arrival": true})
 	await wait(1.0)
 	await shot("rw21_%d_bank_trail" % W)
@@ -259,13 +280,15 @@ func _trail() -> void:
 	for i in (s.grid as Array).size():
 		if str(s.grid[i].c) == "frag":
 			frags.append(i)
-	check(frags.size() == 2, "two pieces under the window (%d)" % frags.size())
+	check(frags.size() == RB.FRAGS - 1, "the rest of the pieces under the window, one sitting (%d)" % frags.size())
 	v.tool = "brush"
-	if frags.size() > 0:
-		await v._dig_at(frags[0])
+	for k in frags.size() - 1:
+		await v._dig_at(frags[k])
 		await _drain()
-	if frags.size() > 1:
-		v._dig_at.call_deferred(frags[1])
+	await wait(0.4)
+	await shot("rw21_%d_steps_two" % W)
+	if frags.size() > 0:
+		v._dig_at.call_deferred(frags[-1])
 		await _at_line("The last piece comes up")
 		await shot("rw21_%d_pieces_scene" % W)
 		await _drain()
@@ -314,6 +337,8 @@ func _workshop() -> void:
 	GameState.day += 1
 	GameState._check_jobs()
 	ws.select(str(u.uid), false)
+	await wait(0.5)
+	await shot("rw21_%d_workshop_stage_done" % W)
 	ws._masterwork.call_deferred(GameState.get_item(str(u.uid)))
 	await _pump(func(): return _modal(MasterworkCard) != null, 10.0)
 	await wait(0.8)
@@ -345,10 +370,29 @@ func _payoff() -> void:
 	await wait(0.8)
 	await shot("rw21_%d_payoff_choice" % W)
 	VN._choice._on_pick(1)
-	await _at_line("In the case")
+	await _at_line("Card to follow")
 	await shot("rw21_%d_payoff_case" % W)
 	await _drain()
 	check(str(GameState.flags.get("cg_to", "")) == "case", "the case")
+
+## r2: a rising day, late morning: the water creeping up the bottom row, then over it.
+func _rising() -> void:
+	await _setup(true, 62, 9)
+	_set_day(_day(62, "rising"))
+	GameState.minute = RB.rise_at() - RB.CREEP_FROM + 12
+	await goto("venue_riverbank", {"skip_arrival": true, "no_travel": true})
+	await wait(1.0)
+	var v = scene()
+	await shot("rw21_%d_bank_rising" % W)
+	v._begin("race")
+	await wait(0.6)
+	await shot("rw21_%d_sitting_creep" % W)
+	GameState.minute = RB.rise_at() - RB.CREEP_ROW + 2
+	v._refresh()
+	await wait(0.4)
+	await shot("rw21_%d_sitting_row_under" % W)
+	v._climb_out()
+	await wait(0.4)
 
 func _closed() -> void:
 	await _setup(true, 62, 9)
@@ -374,4 +418,5 @@ func run() -> void:
 		await _vivian()
 		await _workshop()
 		await _payoff()
+		await _rising()
 		await _closed()

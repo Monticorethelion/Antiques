@@ -583,17 +583,32 @@ label rg_birdie
 label rg_after_birdie
 # ================================================================== rw21: the riverbank, Agnes's charger
 # end_cg: where Agnes Thorne's charger went (case | vivian | sold, or 0); end_mws: masterworks restored
+# r2: the charger by the case has a pencil card ("Card to follow") until the set's whole; its lettered card comes
+# with the set's (end_variant complete / shared), never before. Vivian letters it only with booth nineteen.
 label works_end
 if flag:end_cg=case -> works_case
 if flag:end_cg=vivian -> works_viv
 if flag:end_cg=sold -> works_viv
 jump works_mw
 label works_case
-"In the case by the front door, on a stand of its own: a charger painted with larkspur and violets in threes."
-"*Painted and signed by Agnes Thorne, 1927.* Vivian rewrote the card nine times. It's propped so you can see the back."
+"By the case at the front door, on a stand of its own: a charger painted with larkspur and violets in threes."
+if flag:end_variant=complete -> works_case_whole
+if flag:end_variant=shared -> works_case_whole
+"Its card is still in Dot's pencil: *A. Thorne, 1927. Card to follow.* It'll follow the set."
+jump works_mw
+label works_case_whole
+"The pencil card's gone. The new one matches the set's: *Painted and signed by Agnes Thorne, 1927.* It's propped so you can see the back."
+if flag:vivian_booth>=1 -> works_case_viv
+jump works_mw
+label works_case_viv
+"Vivian lettered that one herself, up the aisle from booth nineteen, nine times over. She still says the set's font is wrong."
 jump works_mw
 label works_viv
+if flag:vivian_booth>=1 -> works_viv_booth
 "In Vivian Thorne's window, not for sale: Agnes Thorne's charger, stood so you can see the name on the back."
+jump works_mw
+label works_viv_booth
+"In booth nineteen, not for sale: Agnes Thorne's charger, stood so you can see the name on the back."
 label works_mw
 if flag:end_mws>=1 -> works_bench
 jump coda
@@ -632,7 +647,7 @@ label late_mall
 if flag:cg_to=case -> late_cg
 jump late_tier_line
 label late_cg
-"On its own stand beside them, Agnes Thorne's charger: her name on the back, propped so you can see it."
+"On its own stand beside them, Agnes Thorne's charger. Its pencil card's gone: the new one matches the set's, and it's propped so you can see her name on the back."
 label late_tier_line
 if flag:late_tier>=3 -> late_plaque
 dot[thinking]: The card's being lettered now. *Gathered by Rosalind Hale, Dorothea Kessler, and {name}.* Took us a while. Took everybody a while.

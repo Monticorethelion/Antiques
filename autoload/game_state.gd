@@ -1380,7 +1380,8 @@ func is_chapter_held(inst: Dictionary) -> bool:
 
 ## rw14: nobody sells it: a keepsake (rw9) or a piece set aside as a gift (rw15: or held for a chapter).
 func not_for_sale(inst: Dictionary) -> bool:
-	return is_keepsake(inst) or is_set_aside(inst) or is_chapter_held(inst)
+	# rw21 r2: a masterwork still in pieces (RB.in_pieces: the one guard)
+	return is_keepsake(inst) or is_set_aside(inst) or is_chapter_held(inst) or RB().in_pieces(inst)
 
 func _buyer_pick(cats: Array) -> Dictionary:
 	var best := {}
@@ -1388,9 +1389,6 @@ func _buyer_pick(cats: Array) -> Dictionary:
 	for it in inventory:
 		var def := ItemDB.get_def(str(it.get("id", "")))
 		if not cats.has(str(def.get("category", ""))) or bool(it.get("story", false)) or str(it.get("id", "")).begins_with("larkspur_") or not_for_sale(it):
-			continue
-		# rw21: a masterwork half restored is in pieces still
-		if RB().is_mw(it) and not RB().mw_done(it):
 			continue
 		if not bool(it.get("authentic", true)) or it.has("hustle") or is_on_bench(str(it.get("uid", ""))):
 			continue
