@@ -5,6 +5,11 @@ What Monti decided, newest first, with the reason where one was given. Only deci
 Sources: project notes kept across Claude threads, the archived [design proposals doc](https://claude.ai/artifact/JsSW8EQ9XapkTdzZBXwLSv) (17 Dec decision tables), and the [bug tracker sheet](https://docs.google.com/spreadsheets/d/1Svq0nGQFoDqkjZAdrPCDPybMS9wrcmyW9Gbhl16xFMo).
 
 ## 2026-12-19
+- **Devotion pays a little.** Spending time on friends should earn a modest bonus, never become the best way to make money. Built as: Close friends and Kindred spirits send people to your booth (+1% / +3% browsers each, +8% at most) and, about once a week at most, a buyer offering over street for one piece you hold. In the economy sim this adds about +5% for a player devoted to a few friends and about +1% for one with average friendships.
+- **The DESIGN intro keeps the new line** ("one season to keep up the weekly rent"), because back rent no longer exists in the game.
+- **README gets a "Start here" line** pointing to docs/START_HERE.md.
+- **Next steps:** a phone playtest first, since it also answers whether the late game is too easy.
+- **Bug #11 stays as it is** for now.
 - **Rent rule.** "Missing rent should end the game": one missed rent night ends the run. No grace days, no late marks, no rescue loan from Dot. Agreed wording: *the mall always survives, but your run ends the first night you can't pay rent.* Built in rework step 22.
 - **Documentation layout.** Project docs are START HERE, DESIGN (how it works now, no history), DECISIONS and BACKLOG. Old docs are archived, never deleted. "Is the late game too easy?" stays an open question in BACKLOG until a playtest answers it.
 

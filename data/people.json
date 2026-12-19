@@ -468,7 +468,8 @@
      "Dot nods at the till: the {item} you gave her sits beside it, where she can see it and pretend she can't.",
      "Dot mentions the {item} you gave her. It's on the office shelf, being looked at."
     ]
-   }
+   },
+   "sends": "Dot Kessler told me to come and find booth fourteen. She said, and I quote, \"Don't haggle, they're good.\""
   },
   "benny": {
    "role_hand": "online reseller · Swapline whiz · best friend, mostly",
@@ -841,7 +842,8 @@
      "Benny shows you a video. The {item} you gave him is in it, front and centre, on his one shelf.",
      "Benny says he looked up the {item} you gave him. He's pretending he knew all along."
     ]
-   }
+   },
+   "sends": "Benny Okafor said your booth is where his Swapline pieces go when they're too good for the internet."
   },
   "ike": {
    "role_hand": "runs Second Chances thrift · gruff, soft in the middle",
@@ -1214,7 +1216,8 @@
      "Ike tips his head at the counter: the {item} you gave him sits behind it, where Linda can't price it.",
      "Ike mentions the {item} you gave him. It's out back, where the cat sleeps. Not his cat."
     ]
-   }
+   },
+   "sends": "Ike at Second Chances said you'd have what he didn't. Then he said not to tell you he said it."
   },
   "june": {
    "role_hand": "owns Albright's Antiques · thirty-one years on the corner",
@@ -1571,7 +1574,8 @@
      "June mentions the {item} you gave her. It's in her window at Albright's, without a ticket. People ask.",
      "June mentions the {item} you gave her. It's in the back room, with the things she's fond of the givers of."
     ]
-   }
+   },
+   "sends": "June Albright sent me down. She says you've a good eye, which from June is practically a medal."
   },
   "marisol": {
    "role_hand": "runs pop-up estate sales · keeper of family stories",
@@ -2032,7 +2036,8 @@
      "Marisol tells you the {item} you gave her has pride of place at home. She tells everyone where it came from.",
      "Marisol says the {item} you gave her is by her door, so she sees it on her way out."
     ]
-   }
+   },
+   "sends": "Marisol Reyes gave me your booth number at her sale. She said you look after things properly."
   },
   "gus": {
    "role_hand": "auctioneer at Pellerin's · bolo tie, rapid patter",
@@ -2474,7 +2479,8 @@
      "Gus says the {item} you gave him has pride of place in the auction office. He points at it during sales.",
      "Gus mentions the {item} you gave him. It's up on a high shelf in the office, safe from his elbows."
     ]
-   }
+   },
+   "sends": "Gus said, very fast, that I should get myself over to the Nest and see your booth. I think that's what he said."
   },
   "vivian": {
    "role_hand": "owns Thorne Fine Antiques · the polished rival",
@@ -3005,9 +3011,11 @@
      "Vivian mentions the {item} you gave her. It's in Pellerin's window. She tells people she found it.",
      "Vivian mentions the {item} you gave her. It's in her office. Facing the room, she adds, not the wall."
     ]
-   }
+   },
+   "sends": "Vivian Thorne said if I couldn't afford her window, I should try yours. I think it was a compliment."
   }
  },
  "_doc13": "Rework step 13: where they are and visits (autoload/friendship.gd). spots: key -> {venue: the Router scene key you meet them at ('' = somewhere you can't drop in), place (People page), short (map / week card), doing (who's around), visit: true when they've time to sit (a visit costs an hour), offer: their line when you tap to sit, lately (People page)}. week: weekday -> [morning spot, afternoon spot] (mornings until 1 PM). follows + follow_spot: on any day that venue is open (its own days and story days) they're at that spot all day. town_spot: their spot all day on a town day (Window Walk, Founders' Day). away_spot: Dot's spot while a story scene or your evening has her away from the Nest. evening: [{days, spot, place, short, label (the button), lately (People page), bg (VN background; '_eve' = dusk tint), flag, rent (only offered once the till covers tonight's rent), away (Dot's ledger: why the booth shut)}]: their evening spot on those nights (one evening visit a day: you set off between four and six, so it costs the after-work rush; it ends the day). visits / evenings: VN labels in data/story/rw13_visits.vn by tier (and story flag, and spot: only played there); visit_quiet / eve_quiet: one-line visits once those are seen (a string, or {t, spot}: only said there). visit_pts / eve_pts: warmth for the week's first two visits (half for the next two, nothing after; day and evening visits share the count). perk: {txt}: the friend's small turn after a day visit (FR.perk_today / perk_next; the venue it touches reads it).",
- "_doc14": "Rework step 14 (autoload/gifts.gd). Each like: 'short' (a few words for the picker and notes), the pieces that ARE the thing ('items' ids, 'makers', 'sets', 'subs' item subcategories, 'words' in the item's name): loved, and the like's own 'gift' line, which must be true of every one of them; and 'cats', the broad field it lives in: liked, with the like's 'near' line (a near miss that names the like, never the object). Write a new 'items'/'subs' entry only where the 'gift' line describes it. 'gift' per friend: hello (the chat slip when you bring them something), fond (categories they like without a hint: liked, the pool's words, and remembered on their page), special ({items, tier, like, line, keeps}: a piece tied to their story, from the tier that like is told at; 'keeps' is the lasting About line it leaves), liked / neutral / kind (reaction pools: never describe the object), dislikes ({id, short, text for the People page, cats / makers / items / subs, line}: checked before any like but a precise one), copy (a dealer's eye spots a reproduction), again (a repeat), week (a second gift in one week), set (a piece that goes with a set piece you gave them before), shown ([loved, other]: a later visit mentions a past gift, {item} = its name). vivian_agnes can't be met by a gift today: every Agnes / Larkspur piece is the hunt's or a keepsake (it stays for a future non-Larkspur Agnes piece)."
+ "_doc14": "Rework step 14 (autoload/gifts.gd). Each like: 'short' (a few words for the picker and notes), the pieces that ARE the thing ('items' ids, 'makers', 'sets', 'subs' item subcategories, 'words' in the item's name): loved, and the like's own 'gift' line, which must be true of every one of them; and 'cats', the broad field it lives in: liked, with the like's 'near' line (a near miss that names the like, never the object). Write a new 'items'/'subs' entry only where the 'gift' line describes it. 'gift' per friend: hello (the chat slip when you bring them something), fond (categories they like without a hint: liked, the pool's words, and remembered on their page), special ({items, tier, like, line, keeps}: a piece tied to their story, from the tier that like is told at; 'keeps' is the lasting About line it leaves), liked / neutral / kind (reaction pools: never describe the object), dislikes ({id, short, text for the People page, cats / makers / items / subs, line}: checked before any like but a precise one), copy (a dealer's eye spots a reproduction), again (a repeat), week (a second gift in one week), set (a piece that goes with a set piece you gave them before), shown ([loved, other]: a later visit mentions a past gift, {item} = its name). vivian_agnes can't be met by a gift today: every Agnes / Larkspur piece is the hunt's or a keepsake (it stays for a future non-Larkspur Agnes piece).",
+ "_doc_devotion": "2026-12-19 (Monti: devotion pays a little): `sends` is the line a walk-in says now and then when a Close friend or Kindred spirit sent them to your booth (FR.send_factor / FR.send_remark)."
 }

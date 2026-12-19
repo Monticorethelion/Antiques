@@ -59,6 +59,8 @@ const SCAM_FALL := {"naive": 0.7, "average": 0.3, "expert": 0.0}
 ## time, which the sim doesn't spend.)
 var favours_on := false
 var friends_plan: Dictionary = {}
+## buyers a friend sent, taken (FR.buyer_take)
+var fr_buyers := 0
 ## favour tallies over the run
 var fav := {"ike_n": 0, "ike_paid": 0, "ike_val": 0, "june_n": 0, "june_paid": 0, "june_val": 0, "prev_n": 0, "prev_paid": 0,
 	"prev_val": 0, "prev_h": 0, "gus_tips": 0, "gus_won": 0}
@@ -1038,6 +1040,10 @@ func play(r: String, days: int, seed_i: int = 99) -> Dictionary:
 			HW.data()["intro"] = GameState.day
 		if hartwells_on:
 			hw_calls()
+		# a buyer a friend sent (FR.buyer_night in end_day): above street, so take it
+		if FRf.buyer_open().size() > 0:
+			if FRf.buyer_take():
+				fr_buyers += 1
 		if dig_on:
 			dig_morning()
 		if fd_on and GameState.day == 77:

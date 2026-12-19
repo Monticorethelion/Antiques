@@ -197,6 +197,12 @@ static func _favours(nb, sc, npc: String) -> void:
 			"next":
 				var need: String = ["", "once we're friendly", "once we're friends", "once we're close", "once we're kindred spirits"][clampi(FV.tier_for(npc, lvl), 1, 4)]
 				sc.add_row(_bullet(nb, "(%s) %s" % [need, t], nb.PENCIL, Color(nb.PENCIL, 0.5)))
+	# a Close friend or Kindred spirit sends people to your booth (FR.send_factor; Monti 2026-12-19)
+	var snd := FR.send_line(npc)
+	if snd != "":
+		sc.add_row(_bullet(nb, snd, Palette.INK, Palette.BRASS_DARK))
+	elif FR.tier(npc) >= 0:
+		sc.add_row(_bullet(nb, "(once we're close) Sends people to your booth", nb.PENCIL, Color(nb.PENCIL, 0.5)))
 	if FV.paused(npc):
 		sc.add_row(nb._wrap_hand(str(FV.def(npc).get("paused", "")), 450, 22, nb.PENCIL))
 	if FV.level(npc) <= 0:

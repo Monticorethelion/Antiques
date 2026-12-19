@@ -1424,6 +1424,11 @@ func _visit(cid: String, pre: Dictionary = {}) -> void:
 		var wr := RG.word_remark("%s@%d" % [cid, GameState.minute], GameState.day)
 		if wr != "":
 			await _vn(cid, wr, "smile")
+		else:
+			# a Close friend or Kindred spirit sent them (FR.send_remark, hash: no dice)
+			var sr := BL.FRs.send_remark("%s@%d" % [cid, GameState.minute], GameState.day)
+			if sr != "":
+				await _vn(cid, sr, "smile")
 	# rw3: a returning browser notices what's new, and what's still sitting there
 	var rk := SA.remark(cid, prev_visit)
 	if not rk.is_empty():

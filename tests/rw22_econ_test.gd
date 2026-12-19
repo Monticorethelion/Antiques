@@ -58,9 +58,9 @@ func run() -> void:
 	check(pw >= 20500 and pw <= 23000, "the plain average player lands about $21-22k at week 12 ($%.0f)" % pw)
 	check(ef >= pf * 0.97 and ef <= pf * 1.10, "the engaged player, fair worth + what the Society was given, within a few percent of plain (%+.1f%%)" % ((ef / pf - 1.0) * 100.0))
 	check(df <= pf_l * 1.18, "the devoted player never dominant: at most +18%% (%+.1f%%)" % ((df / pf_l - 1.0) * 100.0))
-	# (rw22 r2: on these three seeds devotion lands level with the engaged player, within the Society's sink timing:
-	# seed 2024's engaged player gave the Society $3k less. Devotion's pay is the friendships and the favours'
-	# moments, not money; the money test is that it never costs.)
+	# (Monti 2026-12-19: devotion pays a little: friends send buyers, FR.send_factor / buyer_night. On three seeds
+	# the sim's noise is several percent either way, so this only guards against a real loss; the paired
+	# 16-seed measure of what friends' word adds is tests/devotion_pays_test.gd.)
 	check(df >= ef_l * 0.98, "...and devotion never costs: within 2%% of engaged (%+.1f%% vs engaged %+.1f%%)" % [(df / pf_l - 1.0) * 100.0, (ef_l / pf_l - 1.0) * 100.0])
 	for o in rows.continue:
 		check(int(o.money) >= 15000 and int(o.money) <= 60000, "seed %d: the free-play year's bank sits in the $15-60k band ($%d)" % [int(o.seed), int(o.money)])

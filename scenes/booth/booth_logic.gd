@@ -23,6 +23,7 @@ extends RefCounted
 ## rw10: Mall Standing (visitors, walk-ins)
 const MS := preload("res://autoload/mall_standing.gd")
 const RG := preload("res://autoload/regulars.gd")
+const FRs := preload("res://autoload/friendship.gd")
 const HOOK_Y := 118.0
 const SLOTS := [
 	{"kind": "shelf_mid", "x": 358, "y": 418, "w": 132, "h": 126, "tag": "r", "layer": 2},
@@ -1090,6 +1091,7 @@ static func expected_visitors(appeal_score: int, start: int, end: int, d: int = 
 ## rw10: the mall's standing brings more people through the doors (weekends more so): 1.0 when Sleepy.
 ## rw11 round 2: and the town's days bring more again (Founders' Day, the Window Walk: MS.event_factor).
 ## rw18: x a friend regular's word on their days (RG.word_factor: +3% each, +6% at most).
+## Friends send you buyers (FR.send_factor: Close +1%, Kindred +3% each, +8% at most; Monti 2026-12-19).
 ## rw19 r2: x a piece of yours new to the Historical Society's case (HS.case_factor: +5% while it's in).
 ## rw20 r2: x a Hartwell's star lot on your shelves (HW.star_factor: people come to see it).
 ## rw22: x what's been done off Dot's list in the free-play year (scenes/hub/year_end.gd factor: new glass, the sign,
@@ -1103,7 +1105,7 @@ static func mall_factor(d: int = -1) -> float:
 		_ye_s = load("res://scenes/hub/year_end.gd")
 	if _fs_s == null:
 		_fs_s = load("res://scenes/hub/festivals.gd")
-	return float(MS.visitor_factor(d)) * float(MS.event_factor(d)) * float(RG.word_factor(d)) * float(_hs().case_factor(d)) * float(_hw().star_factor(d)) * float(_ye_s.factor(d)) * float(_fs_s.factor(d))
+	return float(MS.visitor_factor(d)) * float(MS.event_factor(d)) * float(RG.word_factor(d)) * float(FRs.send_factor(d)) * float(_hs().case_factor(d)) * float(_hw().star_factor(d)) * float(_ye_s.factor(d)) * float(_fs_s.factor(d))
 
 static func _hs() -> GDScript:
 	return load("res://autoload/society.gd")
