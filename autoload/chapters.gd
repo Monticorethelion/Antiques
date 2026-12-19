@@ -225,6 +225,8 @@ static func unmet(npc: String, ch: Dictionary) -> Array:
 ## season's last days. A chapter never shares a day with one of these.
 const BIG_BEATS := ["ch1_end", "ch2_end", "w12_eve", "finale"]
 
+static var _fs: GDScript = null
+
 static func _sd() -> GDScript:
 	return load("res://scenes/hub/story_director.gd")
 
@@ -235,8 +237,9 @@ static func _big(b: Dictionary) -> bool:
 ## Walk, Founders' Day: "town"); a set piece still waiting in its window (the Reyes sale weekend, June's
 ## stand, the teapot listing: "beat"); a big beat played today (a chapter card, the end of a chapter:
 ## "beat"); the season's last two days, until you've chosen to play on ("finale").
-## rw22: a festival (scenes/hub/festivals.gd: Porch Sale Sunday, the Harvest Social, Candle Boats) is a town day
-## too, when it's held: with_fest false asks without it (the festival's own guard: a beat day has no festival).
+## rw22: a festival (scenes/hub/festivals.gd: Porch Sale Saturday, the Harvest Social, Candle Boats) is a town day
+## too while you can still go or once you went (FS.blocks_day; not once it's over unvisited or you've said no):
+## with_fest false asks without it (the festival's own guard: a beat day has no festival).
 static func story_day(d := -1, with_fest := true) -> String:
 	if d < 0:
 		d = GameState.day
@@ -254,8 +257,11 @@ static func story_day(d := -1, with_fest := true) -> String:
 			return "beat"
 		if b.has("event") and not SD.seen(b) and d >= int(b.day) and d <= SD._until(b) and d == GameState.day and _cond_light(b):
 			return "beat"
-	if with_fest and load("res://scenes/hub/festivals.gd").on(d) != "" and load("res://scenes/hub/festivals.gd").held_on(d):
-		return "town"
+	if with_fest:
+		if _fs == null:
+			_fs = load("res://scenes/hub/festivals.gd")
+		if _fs.on(d) != "" and _fs.blocks_day(d):
+			return "town"
 	return ""
 
 ## A beat's `if` without the story director's refresh (that reconciles the Larkspur registry: too heavy for a

@@ -28,6 +28,9 @@ func refresh() -> void:
 func _on_tap() -> void:
 	if info.is_empty():
 		return
+	# the morning's word sits over the flyer at 1280: it's been read once the flyer's tapped
+	Toast.clear_key("festival_morning", true)
+	Toast.clear_key("festival_flyer", true)
 	if bool(info.get("can", false)):
 		go.emit()
 		return
@@ -70,7 +73,12 @@ func _draw() -> void:
 	draw_string(Palette.font_title, rr.position + Vector2(0, 62), str(info.title), HORIZONTAL_ALIGNMENT_CENTER, rr.size.x, 19, Palette.INK)
 	draw_string(Palette.font_ui_bold, rr.position + Vector2(0, 80), str(info.place), HORIZONTAL_ALIGNMENT_CENTER, rr.size.x, 13, Palette.INK_SOFT)
 	var st_col: Color = Palette.TEAL.darkened(0.15) if bool(info.can) else Palette.INK_SOFT
-	draw_string(Palette.font_hand, rr.position + Vector2(0, 98), str(info.status), HORIZONTAL_ALIGNMENT_CENTER, rr.size.x, 18, st_col)
+	# r2: the status line shrinks to fit the flyer rather than running off its edge (both widths)
+	var st := str(info.status)
+	var fs := 18
+	while fs > 12 and Palette.font_hand.get_string_size(st, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x > rr.size.x - 14:
+		fs -= 1
+	draw_string(Palette.font_hand, rr.position + Vector2(7, 98), st, HORIZONTAL_ALIGNMENT_CENTER, rr.size.x - 14, fs, st_col)
 	draw_circle(rr.position + Vector2(rr.size.x * 0.5, 2), 5, Palette.ROSE.darkened(0.1))
 	draw_circle(rr.position + Vector2(rr.size.x * 0.5 - 1, 1), 2, Color(1, 1, 1, 0.6))
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)

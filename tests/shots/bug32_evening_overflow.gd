@@ -19,7 +19,6 @@ func run():
 		GameState.ledger.append({"day": GameState.day, "amount": 40 + i * 7, "reason": "Sold %s Victorian Walnut Tambour Mantel Clock No. %d on Swapline" % ["Exceptionally Lovely", i]})
 	for i in 4:
 		GameState.ledger.append({"day": GameState.day, "amount": -(12 + i), "reason": "Second Chances: Hand-painted Larkspur Falls Sugar Bowl %d" % i})
-	GameState.rent_owed = 180
 	GameState.minute = GameState.DAY_END
 	EveningSummary.present()
 	await wait(1.0)

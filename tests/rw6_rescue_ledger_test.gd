@@ -1,8 +1,7 @@
 extends "res://tools/test_base.gd"
 ## Rework step 6, round 2 (critic fixes), the game changes:
-## - Dot's loan: no game over in weeks 1-5. A second missed rent, or back rent still owed when the grace
-##   runs out, is Dot's loan instead (flags.dot_loan, event "dot_loan"); the late mark stays; she's paid
-##   back with a later rent the till covers both; from week 6 the old rule stands.
+## - Dot's loan: RETIRED in rw22 (missing rent ends the game in every week). What's left is an old save's loan, a
+##   plain debt repaid with a rent the till covers both, never a game over by itself.
 ## - Dot's mark-downs: DM.markdown_plan() (balked pieces to what folks offered, not below cost unless the
 ##   piece has sat two weeks; stale pieces -10%, halved after two weeks) and DM.apply_markdowns().
 ## - The town's limit: a regular is only half as sated (SATED_KEEP_REGULAR); a sated customer says what
@@ -31,52 +30,37 @@ func run() -> void:
 	dot_dice()
 	print("rw6 rescue / mark-downs / sated: checks run")
 
+## rw22 (Monti's rule: missing rent ends the game): Dot's rescue loan is retired. A short rent night in week 1-5 ends
+## the run like any other; a loan in an old save is only a debt, repaid with a rent the till covers both.
 func loan() -> void:
-	# week 1 short: a strike and the warning (unchanged), then the grace runs out still short: Dot's loan
 	GameState.new_game()
 	GameState.money = 120
 	_rent_night(7)
-	check(_types().has("rent_missed") and GameState.rent_strikes == 1, "week 1 short: a late mark and Dot's warning come first (%s)" % str(_types()))
-	var owed := GameState.rent_owed
-	check(owed == 200 - (120 - GameState.PARTIAL_RENT_FLOAT), "...the till down to the float, the rest owed ($%d)" % owed)
-	GameState.money = 50
-	for d in range(8, 11):
-		_rent_night(d)
-	check(not (GameState.flag("game_over") == true), "the grace runs out short in week 2: no game over")
-	check(_types().has("dot_loan"), "...Dot lends the rest instead (%s)" % str(_types()))
-	check(GameState.rent_owed == 0 and int(GameState.flags.get("dot_loan", 0)) == owed - 10, "...the back rent is cleared and written in her book ($%d lent, $10 from the till)" % int(GameState.flags.get("dot_loan", 0)))
-	check(GameState.rent_strikes == 1, "...and the late mark stays")
-	# week 2 rent missed again (a second strike would close the booth): Dot's loan again, still week 2
-	GameState.money = 0
+	check(_types().has("game_over") and not _types().has("dot_loan") and not _types().has("rent_missed"), "week 1 short: the run ends, no loan, no grace (%s)" % str(_types()))
+	eq(int(GameState.flags.get("dot_loan", 0)), 0, "...nothing lent")
+	GameState.new_game()
+	GameState.money = 5000
+	_rent_night(7)
+	GameState.money = 100
 	_rent_night(14)
-	check(not (GameState.flag("game_over") == true) and _types().has("dot_loan"), "a second missed rent in week 2: Dot's loan, not the end (%s)" % str(_types()))
-	var loan_now := int(GameState.flags.get("dot_loan", 0))
-	check(loan_now >= 275 and GameState.rent_strikes == 1, "...the loan grows by the week's rent ($%d) and the mark stays" % loan_now)
-	# week 5 is still covered
-	GameState.money = 0
-	_rent_night(35)
-	check(not (GameState.flag("game_over") == true), "week 5: still Dot's loan (RESCUE_WEEKS = %d)" % GameState.RESCUE_WEEKS)
-	# week 6, short with a late mark: the old rule (the booth closes)
-	GameState.money = 0
-	_rent_night(42)
-	check((GameState.flag("game_over") == true), "week 6 short with a late mark: the booth closes (the old rule)")
-	# paying her back: a good rent night from week 6 on takes the loan too (with the float left)
+	check(GameState.flag("game_over") == true, "week 2 short: the run ends too (no RESCUE_WEEKS)")
+	check(not FileAccess.get_file_as_string("res://autoload/game_state.gd").contains("const RESCUE_WEEKS"), "the rescue's constant is gone")
+	# an old save's loan: repaid with a rent the till covers both; a tight week, the loan waits (never a game over)
 	GameState.new_game()
 	GameState.flags["dot_loan"] = 300
-	GameState.money = 2000
-	_rent_night(35)
-	check(int(GameState.flags.get("dot_loan", 0)) == 300, "week 5's rent doesn't take the loan back yet")
-	GameState.money = 2000
+	GameState.money = GameState.rent_for_week(6) + 300
 	_rent_night(42)
-	check(int(GameState.flags.get("dot_loan", 0)) == 0 and _types().has("loan_repaid"), "week 6, the till covers both: Dot's paid back (%s)" % str(_types()))
-	check(GameState.money == 2000 - GameState.rent_for_week(6) - 300, "...rent and loan, nothing more ($%d)" % GameState.money)
+	check(int(GameState.flags.get("dot_loan", 0)) == 0 and _types().has("loan_repaid"), "the till covers both: Dot's paid back (%s)" % str(_types()))
 	GameState.flags["dot_loan"] = 500
 	GameState.money = GameState.rent_for_week(7) + 100
 	_rent_night(49)
-	check(int(GameState.flags.get("dot_loan", 0)) == 500 and not _types().has("loan_repaid") and _types().has("rent_paid"), "a tight week: rent paid, the loan waits")
-	# a fresh run has no loan (old saves: flags without dot_loan read as none)
+	check(int(GameState.flags.get("dot_loan", 0)) == 500 and not _types().has("loan_repaid") and _types().has("rent_paid") and GameState.flag("game_over") != true, "a tight week: rent paid, the loan waits")
 	GameState.new_game()
 	check(int(GameState.flags.get("dot_loan", 0)) == 0 and int(GameState.flags.get("dot_loans", 0)) == 0, "a new run has no loan")
+	# the scenes: no grace, no loan, no strikes left in Dot's lines
+	var src := FileAccess.get_file_as_string("res://data/story/rent_scenes.vn")
+	check(not src.contains("label loan") and not src.contains("label missed") and not src.contains("three days"), "rent_scenes: the loan and the grace scenes are gone")
+	check(src.contains("label gameover") and not src.contains("Twice is twice"), "the game-over scene doesn't count misses")
 
 func _put(id: String, slot: int, paid: int, ask: int, shelved: int) -> Dictionary:
 	var r := RandomNumberGenerator.new()

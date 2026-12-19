@@ -459,7 +459,7 @@ func evening() -> void:
 	check(Visits.next_evening_text() != "", "who's expecting you next (%s)" % Visits.next_evening_text())
 
 ## Rent night order: Dot's Sunday office sherry says the rent's done, so it's only offered when the till
-## covers the rent (and any arrears) before the night collects it.
+## covers the rent before the night collects it (rw22: no arrears exist any more; a short till ends the run).
 func rent_night() -> void:
 	fresh(7, 17)   # Sunday, rent night
 	var rent := GameState.next_rent()
@@ -469,11 +469,10 @@ func rent_night() -> void:
 	check(Visits.evening_note().contains("rent"), "...in words (%s)" % Visits.evening_note())
 	GameState.money = rent
 	check(FR.evening_options().any(func(o): return str(o.npc) == "dot" and str(o.spot) == "office"), "the till covers it: the office sherry's on")
-	GameState.rent_owed = 40
-	check(not FR.evening_options().any(func(o): return str(o.npc) == "dot"), "...not with arrears still owing on top")
-	GameState.money = rent + 40
-	check(FR.evening_options().any(func(o): return str(o.npc) == "dot"), "...until the till covers both")
-	GameState.rent_owed = 0
+	# rw22: Benny's teapot loan can wait a week; the sherry only asks that the rent itself is covered
+	GameState.flags["benny_debt"] = 300
+	check(FR.evening_options().any(func(o): return str(o.npc) == "dot"), "...a debt that can wait doesn't stop it")
+	GameState.flags.erase("benny_debt")
 	# a future Sunday still shows on the week (the money's not known yet)
 	at(1, 17)
 	check(FR.evening_options(7).any(func(o): return str(o.npc) == "dot"), "the week ahead still shows Sunday's sherry")
@@ -536,8 +535,7 @@ func evening_night() -> void:
 	eq(GameState.day, 8, "the evening visit ended the day")
 	check(GameState.rent_log.any(func(r): return int(r.get("week", 0)) == 1 and bool(r.get("paid", false)) and not bool(r.get("late", false))),
 		"Sunday's rent was collected after the office sherry, paid and on time (%s)" % str(GameState.rent_log))
-	eq(GameState.rent_strikes, 0, "...no missed rent after a scene that said it was done")
-	check(not bool(GameState.flags.get("game_over", false)) and int(GameState.flags.get("dot_loan", 0)) == 0, "...no loan, no game over")
+	check(not bool(GameState.flags.get("game_over", false)), "...no game over after a scene that said the rent was done")
 	eq(str(GameState.flags.get("fr_eve_spot", "")), "office", "the office scene, on a Sunday")
 	eq(int(GameState.friendship.get("eve", {}).get("day", -1)), 7, "the evening is booked on its day")
 	check(FR.history("dot").any(func(h): return str(h.why).begins_with("evening:")), "Dot's Lately has the evening")

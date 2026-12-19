@@ -804,11 +804,12 @@ func _right_sets(root: Control) -> void:
 			sc.add_row(_wrap_hand(hunt, 450, 21, Palette.PLUM))
 		sc.add_row(_wrap_hand("Pencil: Rosalind's notes and hearsay.  Ink: what I've seen myself. One of each in the world.", 450, 21, PENCIL))
 		# rw22: Agnes's charger, from the riverbank (autoload/riverbank.gd trail_line): the trail in a line once
-		# it's begun, the way the bank's card and the trip card tell it; nothing before the first shard
+		# it's begun, the way the bank's card and the trip card tell it; nothing before the first shard. Pencil while
+		# it's a trail (hearsay, a diary, a kiln book), ink once you've had the charger in your hands (the legend above)
 		var cg_line: String = RiverbankRules.trail_line()
 		if cg_line != "":
 			sc.add_row(_section("Agnes's charger"))
-			sc.add_row(_wrap_hand(cg_line, 450, 22, BLUE_PEN if RiverbankRules.cg_stage() < 6 else PENCIL))
+			sc.add_row(_wrap_hand(cg_line, 450, 22, PENCIL if RiverbankRules.cg_stage() < 6 else BLUE_PEN))
 		sc.add_spacer(10)
 	sc.add_row(_set_slip(sd, tally))
 	# the set's story and where to look

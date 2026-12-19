@@ -1094,11 +1094,16 @@ static func expected_visitors(appeal_score: int, start: int, end: int, d: int = 
 ## rw20 r2: x a Hartwell's star lot on your shelves (HW.star_factor: people come to see it).
 ## rw22: x what's been done off Dot's list in the free-play year (scenes/hub/year_end.gd factor: new glass, the sign,
 ## the tea corner): every stall feels it.
+## rw22 r2: x the week after the Harvest Social, when the hall talks about the Nest's prize (festivals.gd factor); and
+## in a free-play year the Nest's name past its tier (year_end.gd name_factor, inside factor).
 static var _ye_s: GDScript = null
+static var _fs_s: GDScript = null
 static func mall_factor(d: int = -1) -> float:
 	if _ye_s == null:
 		_ye_s = load("res://scenes/hub/year_end.gd")
-	return float(MS.visitor_factor(d)) * float(MS.event_factor(d)) * float(RG.word_factor(d)) * float(_hs().case_factor(d)) * float(_hw().star_factor(d)) * float(_ye_s.factor(d))
+	if _fs_s == null:
+		_fs_s = load("res://scenes/hub/festivals.gd")
+	return float(MS.visitor_factor(d)) * float(MS.event_factor(d)) * float(RG.word_factor(d)) * float(_hs().case_factor(d)) * float(_hw().star_factor(d)) * float(_ye_s.factor(d)) * float(_fs_s.factor(d))
 
 static func _hs() -> GDScript:
 	return load("res://autoload/society.gd")

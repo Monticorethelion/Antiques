@@ -20,6 +20,15 @@ func _build() -> void:
 	var sub := Palette.label((("Day %d of 84" % GameState.day) if GameState.day <= GameState.SEASON_DAYS else ("Day %d  ·  free-play year" % GameState.day)) + ("  ·  %s  ·  %s" % [Palette.weekday(GameState.day), load("res://scenes/hub/season_end.gd").week_name()]), Palette.font_ui_bold, 16, Palette.INK_SOFT)
 	sub.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	head.add_child(sub)
+	# rw22: Dot's list (the free-play years' projects), always open from the books while you play on
+	var YE = load("res://scenes/hub/year_end.gd")
+	if YE.playing_on():
+		var n: int = YE.open_count()
+		var lb := BrassButton.make("Dot's list" + (" (%d)" % n if n > 0 else ""), "plum", 220, 64)
+		lb.pressed.connect(func():
+			await YE.present("open")
+			close(null))
+		head.add_child(lb)
 	var close_b := IconButton.make("close", "", 52)
 	close_b.custom_minimum_size = Vector2(72, 66)
 	close_b.pressed.connect(func(): close(null))

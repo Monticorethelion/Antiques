@@ -5,12 +5,15 @@
 #   fs_prize      the raffle prize by its worth (0 none, 1 small, 2 good, 3 fine); fs_prize_name
 #   fs_shown      pieces on the Candle Boats table; fs_hazel (0, 1 written up, 2 found out a copy)
 #   rg_walt       Walt's stage as a regular (0-3: rw18), so the Social's Walt says only what you've heard
+#   fs_walt1_seen / fs_walt3_seen   Walt's Social lines once heard (set here), so a later year has its own line
+# Lines that count years branch on fs_year (2 = the first year back, 3+ = after that), never "next year" promises
+# that every year would repeat.
 # The free-play year: ye_list (Dot's list, the first morning you play on), ye_end (the year's end at the diner),
 # by the Mall Standing's tier (ye_tier) and the year (ye_year).
 
-# ------------------------------------------------------------------------------------------ Porch Sale Sunday
+# ------------------------------------------------------------------------------------------ Porch Sale Saturday
 label porch
-bg estate_house 0.8
+bg porch_sale 0.8
 if flag:fs_year>=2 -> porch_again
 "Every porch on the hill road has a card table on it, and every card table has a cash box and somebody's cousin minding it."
 show benny laugh center
@@ -18,16 +21,22 @@ benny: You came! I've walked the whole trail since seven. I have a system. The s
 benny[thinking]: Tip. The good stuff's never on the table. It's in the box under the table marked FREE, because somebody's dad packed it.
 "He lifts a shoebox off a porch step to show you. It's full of jar lids."
 benny[smile]: Not always. Five tables worth your time. I marked them on the back of a raffle ticket.
+benny[thinking]: And there's one at the top of the hill that's too good. Either somebody's nan didn't know what she had, or somebody's nephew knows exactly what he's doing. Your call.
 end
 label porch_again
 "The hill road again: card tables, cash boxes, and a hand-painted sign at the bottom that says PORCH SALE, with the year crossed out and written over."
 show benny smile center
-benny: I laminated the map this year. Don't laugh. It rained on the old one and I bought a lawnmower by mistake.
-benny[laugh]: Five tables. Same rules. Look in the FREE box.
+if flag:fs_year>=3 -> porch_again3
+benny: I laminated the map this time. Don't laugh. It rained on the old one and I bought a lawnmower by mistake.
+benny[laugh]: Five tables. Same rules. Look in the FREE box. And mind the one that's too good.
+end
+label porch_again3
+benny: The sign's got so many years crossed out it's mostly crossings-out. Mrs. Pruitt says that's the tradition now.
+benny[laugh]: Five tables, same rules, same lawnmower. I still haven't sold the lawnmower. Mind the one that's too good.
 end
 
 label porch_end
-bg estate_house 0.4
+bg porch_sale 0.4
 show benny smile center
 if flag:fs_porch_n>=3 -> porch_lots
 if flag:fs_porch_n>=1 -> porch_some
@@ -48,13 +57,17 @@ bg parish_hall 0.8
 if flag:fs_year>=2 -> social_again
 "St. Brigid's parish hall smells of floor polish and apple cake. The Falls Silver Band is six men in maroon jackets and one woman on the tuba who is better than all of them."
 show marisol smile left
-marisol: You came. Good. The Social stopped when the old committee did, seven years back. The parish council voted it back this year, for the roof.
+marisol: You came. Good. The Social stopped when the old committee did, seven years back. The parish council voted it back, for the roof.
 marisol[laugh]: The roof has been "for the roof" since my First Communion. Take a plate. If you don't take one, somebody will bring you one, and theirs will be bigger.
 jump social_gus
 label social_again
 "The Harvest Social again. Apple cake, floor polish, the band in its maroon jackets. Somebody has fixed the hall clock, which now runs exactly as fast as the band."
 show marisol smile left
-marisol: Second year back. The roof's done. Now it's the gutters. The gutters have opinions.
+if flag:fs_year>=3 -> social_again3
+marisol: The roof's done. Now it's the gutters. The gutters have opinions.
+jump social_gus
+label social_again3
+marisol: Roof, gutters, and now the boiler. Father says the building is a ship of Theseus. I said a ship would float. He's thinking about it.
 label social_gus
 show gus laugh right
 gus: And I'm calling the raffle. Father asked for somebody whose voice reaches the back of the hall.
@@ -85,13 +98,25 @@ if flag:rg_walt>=1 -> social_walt1
 jump social_bye
 label social_walt1
 show walt smile center
+if flag:fs_walt1_seen>=1 -> social_walt1_again
+set flag:fs_walt1_seen=1
 walt: First Social I've come to without a partner to argue with. She'd have led me straight across that floor.
 walt[thinking]: They end on The Skaters. They always did. I'll stand for it. You don't have to.
 jump social_bye
+label social_walt1_again
+walt[smile]: Same chair as last time. The committee's started putting a card on it. It says RESERVED in very small letters, so I won't feel looked after.
+walt[thinking]: I'll stand for The Skaters. I always do.
+jump social_bye
 label social_walt3
 show walt smile center
+if flag:fs_walt3_seen>=1 -> social_walt3_again
+set flag:fs_walt3_seen=1
 "At the interval Walt winds a music box on the end of the cake table. It plays a waltz. Not The Skaters. Two of the band put down their instruments to listen."
-walt[laugh]: Wrong tune. The band knows it now, though. They're going to play it next year. I've been told.
+walt[laugh]: Wrong tune. The band knows it now, though. They've promised to learn it. I've been told.
+jump social_bye
+label social_walt3_again
+"The band plays Walt's waltz before The Skaters, the one off the music box. The tuba player looks at him the whole way through. He pretends not to notice, and taps the time on his knee."
+walt[smile]: They learned it. Took them long enough. Don't tell them I said so.
 label social_bye
 hide all
 "The band plays The Skaters to close, and the hall empties into a blue evening, everybody carrying a plate of cake for somebody who couldn't come."
@@ -99,7 +124,7 @@ end
 
 # ------------------------------------------------------------------------------------------ Candle Boats
 label boats
-bg riverbank_eve 0.8
+bg candle_boats 0.8
 if flag:fs_year>=2 -> boats_again
 "At dusk half of Larkspur Falls walks down to the old works landing with paper boats. Every boat has a tea light in it and a name written on the side."
 show ike smile left
@@ -109,7 +134,11 @@ jump boats_table
 label boats_again
 "The landing again at dusk, and the river full of small lights going round the bend in no hurry at all."
 show ike smile left
-ike: Linda bought the tea lights in bulk this year. We've got enough for a second flood. Don't tell the river.
+if flag:fs_year>=3 -> boats_again3
+ike: Linda bought the tea lights in bulk. We've got enough for a second flood. Don't tell the river.
+jump boats_table
+label boats_again3
+ike: Linda's still working through the bulk tea lights. At this rate the river gets them till I retire. Which is never, ask anyone.
 label boats_table
 if flag:fs_hazel_on>=1 -> boats_hazel
 ike[thinking]: There's a table by the steps for things the river gave back, or the town did. People like to look at the old stuff in the candlelight. If you brought anything, put it out.
@@ -121,11 +150,11 @@ hazel[thinking]: Put something out, if you've brought it. I'll have my notebook 
 end
 
 label boats_end
-bg riverbank_eve 0.4
+bg candle_boats 0.4
 hide all
 show ike smile left
 if flag:fs_shown>=1 -> boats_shown
-ike: Nothing on the table from you this year? Watch the boats, then. That's the main thing.
+ike: Nothing on the table from you tonight? Watch the boats, then. That's the main thing.
 jump boats_bye
 label boats_shown
 ike[thinking]: Folks are bending down to read your cards by tea light. That's a good table.
@@ -159,7 +188,7 @@ end
 label ye_end
 bg diner 0.8
 show dot smile left
-dot: Another year, kiddo. Breakfast's on me. Rhoda's given us the corner booth, which she only does for funerals and anniversaries. I told her it's the second one.
+dot: Another year, kiddo. Breakfast's on me. Rhoda's put us in the corner booth, the Thursday-night one. In the morning it's for funerals and anniversaries. I told her it's the second one.
 if flag:ye_tier>=3 -> ye_landmark
 if flag:ye_tier>=2 -> ye_dest
 dot[thinking]: The Nest's still finding its feet. So are we. People come back, though. That's the part you can't buy.
@@ -170,5 +199,5 @@ jump ye_close
 label ye_dest
 dot[laugh]: Cars from the next county on a Saturday. I saw a man take a photograph of the sign. Our sign!
 label ye_close
-dot: Rhoda's cherry for breakfast, two forks, because it's that kind of morning. Then back to the Nest, and the year starts again. I've made you a new list.
+dot: Rhoda's cherry for breakfast, two forks, because it's that kind of morning. Then back to the Nest, and the year starts again. I've written you this year's list. It's in the books in the office, whenever you want it.
 end

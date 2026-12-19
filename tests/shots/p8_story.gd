@@ -1,7 +1,7 @@
 extends "res://tools/shot_script_base.gd"
 ## P8: key story scenes played straight from the hub with the state they expect:
 ## Vivian's first offer, Marisol's estate sale (creamer close-up), Ike's crate lid (close-up), the truce,
-## an ending variant (vase lost to the city dealer), a missed rent night and the game-over card.
+## an ending variant (vase lost to the city dealer), the rent night the till can't cover (Dot's scene) and the game-over card.
 
 var last := ""
 var choices: Array = []   # substrings of option texts to prefer, in order
@@ -125,10 +125,6 @@ func run() -> void:
 
 	# --- Missed rent, then the game-over card
 	await hub("midgame")
-	VN.play("rent_scenes", "missed")
-	await wait(1.2)
-	await shot("rent_missed_dot")
-	await finish()
 	VN.play("rent_scenes", "gameover")
 	await wait(1.2)
 	await shot("rent_gameover_dot")

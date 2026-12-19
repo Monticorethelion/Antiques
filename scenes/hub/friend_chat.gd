@@ -97,6 +97,8 @@ func _ready() -> void:
 # ============================================================================================
 func _on_scene(key: String) -> void:
 	_key = key
+	if key == "notebook" and _card != null:
+		_close_card()
 	_enter_tried = false
 	_fav_tried = false
 	_since = 0.0
@@ -544,7 +546,8 @@ func _tick_card(dt: float, calm: bool) -> void:
 		if _card_t >= CARD_SECS:
 			_close_card()
 		return
-	if _queue.is_empty() or not calm or _key == "title" or _key == "" or _since < 0.6:
+	# rw22: never over the notebook (it sat on the People page's header and the friend's name); it waits for the next scene
+	if _queue.is_empty() or not calm or _key == "title" or _key == "notebook" or _key == "" or _since < 0.6:
 		return
 	var q: Dictionary = _queue.pop_front()
 	_show_card(q)

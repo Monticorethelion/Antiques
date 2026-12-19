@@ -13,6 +13,8 @@ const FS := preload("res://scenes/hub/festivals.gd")
 var k := "porch"
 var cands: Array = []
 var chosen := {}
+## boats: the order you put pieces on the table (Hazel writes up the first)
+var order: Array = []
 var _tiles: Array = []
 var _foot: RichTextLabel
 var _go: BrassButton
@@ -48,12 +50,30 @@ func _build() -> void:
 			cands = FS.prize_candidates()
 		"boats":
 			cands = FS.table_candidates()
-	var kicks := {"porch": "PORCH SALE SUNDAY  ·  THE HILL ROAD", "social": "THE HARVEST SOCIAL  ·  ST. BRIGID'S HALL", "boats": "CANDLE BOATS  ·  THE OLD WORKS LANDING"}
-	var heads := {"porch": "Five tables worth the walk", "social": "The raffle for the roof", "boats": "Things the river gave back"}
-	var subs := {"porch": "[center]One piece on each, priced by people who want their porch back. Nothing's been looked at properly: what you see is what's on the table. Tap to buy.[/center]",
-		"social": "[center]A ham, a quilt, a haircut voucher. Give a piece from your stock as the top prize and the whole hall hears the Nest's name. Or just come for the dance.[/center]",
-		"boats": "[center]The table by the landing shows pieces of the town's own past while the boats go down. Put up to %d of yours on it.%s[/center]" % [FS.BOATS_MAX,
-			" Hazel's there with her notebook: she'll write up the first one she can." if load("res://autoload/society.gd").unlocked() else ""]}
+	var kicks := {"porch": "PORCH SALE SATURDAY  ·  THE HILL ROAD", "social": "THE HARVEST SOCIAL  ·  ST. BRIGID'S HALL", "boats": "CANDLE BOATS  ·  THE OLD WORKS LANDING"}
+	var heads := {"porch": "Five tables on the hill road", "social": "The raffle for the roof", "boats": "Things the river gave back"}
+	var subs := {"porch": "[center]One piece on each, priced by people who want their porch back. Four are ordinary porch finds at a fair porch price. One table's piece looks far too good for its price: it might be, or it might be a copy. Nothing's been looked at properly. Tap to buy.[/center]",
+		"social": "[center]A ham, a quilt, a haircut voucher. Give a piece from your stock as the top prize: the better the prize, the more the hall hears the Nest's name, and the more of them come in next week. Prices are what you know of each piece; the hall finds out what it's really worth. Or just come for the dance.[/center]",
+		"boats": "[center]The table by the landing shows pieces of the town's own past while the boats go down. Put up to %d of yours on it: the river's own finds and the pottery's count most, and papers from the Society add to it.%s[/center]" % [FS.BOATS_MAX,
+			" Hazel's there with her notebook: she'll write up the FIRST one you put out (a copy, she'll find out)." if load("res://autoload/society.gd").unlocked() else ""]}
+	# the festival's own picture as a strip across the top of the card
+	var bgid := str(FS.def(k).get("bg", ""))
+	if ResourceLoader.exists("res://art/backgrounds/%s.svg" % bgid):
+		var strip := TextureRect.new()
+		# a band of the picture centred where the festival is (the boats sit on the water, below the middle)
+		var full: Texture2D = load("res://art/backgrounds/%s.svg" % bgid)
+		var tsz := full.get_size()
+		var band := tsz.x * 84.0 / 940.0
+		var cy: float = {"boats": 0.625, "porch": 0.5, "social": 0.55}.get(k, 0.5) * tsz.y
+		var at := AtlasTexture.new()
+		at.atlas = full
+		at.region = Rect2(0, clampf(cy - band * 0.5, 0.0, tsz.y - band), tsz.x, band)
+		strip.texture = at
+		strip.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		strip.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+		strip.custom_minimum_size = Vector2(940, 84)
+		strip.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		body.add_child(strip)
 	var kick := Palette.label(str(kicks[k]), Palette.font_ui_black, 16, Palette.BRASS_DARK)
 	kick.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	body.add_child(kick)
@@ -75,6 +95,11 @@ func _build() -> void:
 		row.add_child(t)
 	_foot = para("", 19, 920)
 	body.add_child(_foot)
+	# rw22: rent tomorrow night (festivals are on Saturdays): said on the card, and kept in the till
+	var rl := FS.rent_line()
+	if rl != "":
+		var rlab := para("[center][color=#%s]%s%s[/color][/center]" % [FS.rent_col().to_html(false), rl, (" Whatever you buy, %s stays in the till." % Palette.money_str(FS.rent_keep())) if k == "porch" else ""], 16, 920)
+		body.add_child(rlab)
 	var btns := HBoxContainer.new()
 	btns.alignment = BoxContainer.ALIGNMENT_CENTER
 	body.add_child(btns)
@@ -85,6 +110,10 @@ func _build() -> void:
 
 func picks() -> Array:
 	var out: Array = []
+	if k == "boats":
+		for i in order:
+			out.append(cands[i])
+		return out
 	for i in cands.size():
 		if chosen.has(i):
 			out.append(int(cands[i].i) if k == "porch" else cands[i])
@@ -102,15 +131,16 @@ func _refresh() -> void:
 	match k:
 		"porch":
 			var c := _cost()
-			t = "[center][b]%s[/b]  ·  %s in the till[/center]" % [("Buying %d for %s" % [chosen.size(), Palette.money_str(c)]) if not chosen.is_empty() else "Just looking", Palette.money_str(GameState.money)]
+			t = "[center][b]%s[/b]  ·  %s in the till%s[/center]" % [("Buying %d for %s" % [chosen.size(), Palette.money_str(c)]) if not chosen.is_empty() else "Just looking", Palette.money_str(GameState.money),
+				("  ·  keeping %s for rent" % Palette.money_str(FS.rent_keep())) if FS.rent_keep() > 0 else ""]
 			_go.set_text("Buy and walk on" if not chosen.is_empty() else "Walk on")
 		"social":
 			var pr: Dictionary = cands[chosen.keys()[0]] if not chosen.is_empty() else {}
-			t = "[center][b]The Nest's name: +%d[/b]  ·  %s[/center]" % [FS.social_points(pr), ("the %s goes to the raffle (worth about %s)" % [str(pr.name), Palette.money_str(int(pr.value))]) if not pr.is_empty() else "for being there"]
+			t = "[center][b]The Nest's name: about +%d[/b]  ·  %s[/center]" % [FS.social_points(pr), ("the %s goes to the raffle (you'd say %s: about +%d%% browsers next week)" % [str(pr.name), Palette.money_str(int(pr.value)), int(round(FS.social_boost(int(pr.value)) * 100.0))]) if not pr.is_empty() else "for being there"]
 			_go.set_text("Give it to the raffle" if not pr.is_empty() else "Just come for the dance")
 		"boats":
 			var sh := picks()
-			t = "[center][b]The Nest's name: +%d[/b]  ·  %s[/center]" % [FS.boats_points(sh), ("%d on the table" % sh.size()) if not sh.is_empty() else "for being there"]
+			t = "[center][b]The Nest's name: +%d[/b]  ·  %s[/center]" % [FS.boats_points(sh), ("%d on the table%s" % [sh.size(), (", the %s first for Hazel" % str(sh[0].name)) if load("res://autoload/society.gd").unlocked() else ""]) if not sh.is_empty() else "for being there"]
 			_go.set_text("Put them on the table" if not sh.is_empty() else "Just watch the boats")
 	_foot.text = t
 	for tl in _tiles:
@@ -127,17 +157,19 @@ func _tile(i: int) -> Control:
 	b.pressed.connect(func():
 		if chosen.has(i):
 			chosen.erase(i)
+			order.erase(i)
 		elif k == "social":
 			chosen.clear()
 			chosen[i] = true
 		elif chosen.size() >= _max_pick():
 			Toast.show_toast("The table holds %d. Tap one to take it off first." % _max_pick(), "info", "", 2.5)
 			return
-		elif k == "porch" and _cost() + int(cd.price) > GameState.money:
-			Toast.show_toast("Not enough in the till for that one too.", "bad", "coin", 2.5)
+		elif k == "porch" and not FS.porch_affordable(_cost(), int(cd.price)):
+			Toast.show_toast("Not enough in the till for that one too." if _cost() + int(cd.price) > GameState.money else "That would leave the till short of tomorrow's rent.", "bad", "coin", 2.5)
 			return
 		else:
 			chosen[i] = true
+			order.append(i)
 		PSfx.play("click", 1.1, -6.0)
 		_refresh())
 	b.draw.connect(func():
@@ -146,7 +178,7 @@ func _tile(i: int) -> Control:
 		Palette.draw_round_rect(b, r, 10, Palette.PAPER_LIGHT if on else Color(Palette.PAPER_DARK, 0.6), Palette.TEAL if on else Color(Palette.INK, 0.25), 3 if on else 2)
 		var y0 := 10.0
 		if k == "porch":
-			b.draw_string(Palette.font_hand, Vector2(8, 26), str(cd.who), HORIZONTAL_ALIGNMENT_CENTER, b.size.x - 16, 18, Palette.PLUM.darkened(0.1))
+			b.draw_string(Palette.font_hand, Vector2(8, 26), str(cd.who), HORIZONTAL_ALIGNMENT_CENTER, b.size.x - (52 if on else 16), 18 if not on or Palette.font_hand.get_string_size(str(cd.who), HORIZONTAL_ALIGNMENT_LEFT, -1, 18).x <= b.size.x - 52 else 15, Palette.PLUM.darkened(0.1))
 			y0 = 32.0
 		var tex := ItemDB.thumb(str(inst.get("id", cd.get("id", ""))), 128)
 		if tex:
@@ -155,12 +187,21 @@ func _tile(i: int) -> Control:
 		var nm := ItemDB.display_name(inst) if not inst.is_empty() else str(cd.get("name", ""))
 		b.draw_multiline_string(Palette.font_ui_bold, Vector2(8, y0 + 108), nm, HORIZONTAL_ALIGNMENT_CENTER, b.size.x - 16, 14, 2, Palette.INK if on else Palette.INK_SOFT)
 		var foot := ""
+		var greyed := k == "porch" and not on and not FS.porch_affordable(_cost(), int(cd.price))
 		if k == "porch":
 			foot = "%s  ·  %s" % [Palette.money_str(int(cd.price)), str(ItemDB.condition_label(inst)).to_lower()]
 		elif k == "social":
-			foot = "worth %s  ·  +%d" % [Palette.money_str(int(cd.value)), int(cd.pts)]
+			foot = "~%s  ·  +%d" % [Palette.money_str(int(cd.value)), int(cd.pts)]
 		else:
-			foot = "+%d%s" % [int(cd.pts), "  ·  keepsake" if bool(cd.get("keep", false)) else ""]
+			foot = "+%d%s%s" % [int(cd.pts), "  ·  papers" if bool(cd.get("papers", false)) else "", "  ·  keepsake" if bool(cd.get("keep", false)) else ""]
+		if greyed:
+			b.draw_rect(Rect2(Vector2(4, 4), b.size - Vector2(8, 8)), Color(Palette.PAPER_DARK, 0.55))
+		if k == "porch" and bool(cd.get("good", false)):
+			var gr := Rect2(Vector2(b.size.x - 96, y0 + 2), Vector2(88, 20))
+			b.draw_rect(gr, Palette.ROSE.darkened(0.1))
+			b.draw_string(Palette.font_ui_black, gr.position + Vector2(0, 15), "TOO GOOD?", HORIZONTAL_ALIGNMENT_CENTER, gr.size.x, 12, Palette.PAPER_LIGHT)
+		if k == "boats" and on and order.find(i) == 0 and load("res://autoload/society.gd").unlocked():
+			b.draw_string(Palette.font_hand, Vector2(10, y0 + 18), "Hazel's", HORIZONTAL_ALIGNMENT_LEFT, -1, 18, Palette.PLUM)
 		b.draw_string(Palette.font_ui_black, Vector2(8, b.size.y - 12), foot, HORIZONTAL_ALIGNMENT_CENTER, b.size.x - 16, 15, Palette.MONEY if on else Palette.INK_SOFT)
 		var th: Dictionary = cd.get("theme", {})
 		if not th.is_empty():

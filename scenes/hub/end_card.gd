@@ -1,5 +1,6 @@
 extends PModal
-## End-of-run card (P8): "Closed for good" after a second missed rent, or the season-end report.
+## End-of-run card (P8): "The Lease Ends" when a rent night's till can't cover the rent (rw22: that ends the run;
+## Start over, back to rent day / the last morning, or the title), or the season-end report.
 ## Closes with "title" | "load" | "load_rent" | "load_auto" | "continue" | "start_over".
 ## rw11: the season's end offers Continue (a free-play year on this save) or Start over (a new season);
 ## "late" is the card after the set is made whole in continue mode (Keep trading / Start over). Both show
@@ -42,11 +43,14 @@ func _build() -> void:
 	panel.custom_minimum_size = panel_size
 	var over := kind == "game_over"
 	var late := kind == "late"
-	body.add_child(heading("Closed for Good" if over else ("The Set is Whole" if late else "The Season's End"), 40))
-	var sub := Palette.label(("The Magpie's Nest, after %d days" % GameState.day) if (over or late) else "Twelve weeks at The Magpie's Nest", Palette.font_title_italic, 22, Palette.INK_SOFT)
+	body.add_child(heading("The Lease Ends" if over else ("The Set is Whole" if late else "The Season's End"), 40))
+	var sub := Palette.label(("The Magpie's Nest, after %d days" % (int(GameState.flags.get("game_over_day", GameState.day)) if over else GameState.day)) if (over or late) else "Twelve weeks at The Magpie's Nest", Palette.font_title_italic, 22, Palette.INK_SOFT)
 	sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	body.add_child(sub)
 	body.add_child(ornament())
+	if over and verdict == "":
+		var sh := int(GameState.flags.get("game_over_short", 0))
+		verdict = "Rent night came and the till was %s short. Dot closed the book on booth fourteen and a half, gently." % Palette.money_str(sh) if sh > 0 else "Rent night came and the till couldn't cover it."
 	if verdict != "":
 		var v := para("[center]" + verdict + "[/center]", 21, 680)
 		body.add_child(v)
@@ -75,50 +79,48 @@ func _build() -> void:
 	btns.add_theme_constant_override("separation", 20)
 	body.add_child(btns)
 	if over:
-		var t := BrassButton.make("Title screen", "paper", 220)
-		t.pressed.connect(func(): close("title"))
-		btns.add_child(t)
-		# retry points from THIS run: the last morning, and the morning of the rent day you missed
-		# (the last morning alone can be a dead end if the arrears can't be earned in one day)
+		# rw22 (missing rent ends the game): kind and clear. What happened, then the ways back in: the morning of the
+		# rent day (the best retry: a whole day to sell), the last morning, or a new season from day one.
 		var rid := str(GameState.stats.get("run_id", ""))
 		var morning := GameState.save_info(GameState.MORNING_SLOT)
 		var rentday := GameState.save_info(GameState.RENT_DAY_SLOT)
 		var has_m := not morning.is_empty() and str(morning.get("run_id", "")) == rid
-		var has_r := not rentday.is_empty() and str(rentday.get("run_id", "")) == rid and int(rentday.get("day", 0)) < int(morning.get("day", 9999))
-		# no morning autosave (e.g. a run that never slept through a night): fall back to the last save
-		# of this run, the one Continue would load
+		var has_r := not rentday.is_empty() and str(rentday.get("run_id", "")) == rid
+		# no morning autosave (e.g. a run that never slept through a night): fall back to the last save of this run
 		var auto := GameState.save_info(0)
-		var has_a := not has_m and not auto.is_empty() and str(auto.get("run_id", "")) == rid
-		if has_m or has_r or has_a:
-			var hint := ""
-			if has_m:
-				hint = "Last morning (day %d): %s in hand, %s owed." % [int(morning.day), Palette.money_str(int(morning.money)), Palette.money_str(int(morning.get("rent_owed", 0)))]
-			elif has_a:
-				hint = "Last save (day %d): %s in hand, %s owed." % [int(auto.day), Palette.money_str(int(auto.money)), Palette.money_str(int(auto.get("rent_owed", 0)))]
-			if has_r:
-				hint += "  Rent day (day %d): %s in hand, before that rent fell due." % [int(rentday.day), Palette.money_str(int(rentday.money))]
-			hint += "\n[i]Continue on the title screen also picks up from your last save.[/i]"
-			var hl := para("[center]" + hint.strip_edges() + "[/center]", 18, 680)
-			body.add_child(hl)
-			body.move_child(hl, btns.get_index())
-		else:
-			var nl := para("[center][i]No save from this run to go back to. A new season starts from the title screen.[/i][/center]", 18, 680)
-			body.add_child(nl)
-			body.move_child(nl, btns.get_index())
+		var has_a := not has_m and not has_r and not auto.is_empty() and str(auto.get("run_id", "")) == rid
+		var hint := ""
 		if has_r:
-			btns.add_theme_constant_override("separation", 14)
-			t.custom_minimum_size.x = 190
-			var r := BrassButton.make("Back to rent day", "paper", 222)
+			hint = "[b]Back to rent day[/b] (day %d, %s in the till): the whole day again to sell before closing." % [int(rentday.day), Palette.money_str(int(rentday.money))]
+		elif has_m:
+			hint = "[b]Load last morning[/b] (day %d, %s in the till)." % [int(morning.day), Palette.money_str(int(morning.money))]
+		elif has_a:
+			hint = "[b]Load last save[/b] (day %d, %s in the till)." % [int(auto.day), Palette.money_str(int(auto.money))]
+		else:
+			hint = "[i]No save from this run to go back to.[/i]"
+		hint += "  [b]Start over[/b]: a new season from day one. Your notebook's lessons are yours either way."
+		var hl := para("[center]" + hint + "[/center]", 18, 680)
+		body.add_child(hl)
+		body.move_child(hl, btns.get_index())
+		btns.add_theme_constant_override("separation", 14)
+		var so := BrassButton.make("Start over", "paper", 200)
+		so.pressed.connect(func(): close("start_over"))
+		btns.add_child(so)
+		if has_r:
+			var r := BrassButton.make("Back to rent day", "teal", 250)
 			r.pressed.connect(func(): close("load_rent"))
 			btns.add_child(r)
-		if has_m:
-			var l := BrassButton.make("Load last morning", "teal", 244)
+		elif has_m:
+			var l := BrassButton.make("Load last morning", "teal", 250)
 			l.pressed.connect(func(): close("load"))
 			btns.add_child(l)
 		elif has_a:
 			var la := BrassButton.make("Load last save", "teal", 236)
 			la.pressed.connect(func(): close("load_auto"))
 			btns.add_child(la)
+		var t := BrassButton.make("Title screen", "paper", 190)
+		t.pressed.connect(func(): close("title"))
+		btns.add_child(t)
 	else:
 		# rw11: Continue (a free-play year on this save) or Start over (a new season)
 		var missing := 5 - GameState.larkspur_count()

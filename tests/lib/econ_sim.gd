@@ -134,13 +134,21 @@ const FAIR_FRAC := 0.6
 var rbt := {"visits": 0, "sittings": 0, "squares": 0, "finds": 0, "found": 0, "trays": 0, "hours": 0.0, "mws": 0, "mat": 0,
 	"wreck": 0, "wreck_spent": 0, "cg": 0, "urn": 0, "mw_hours": 0.0, "mw_held": 0}
 ## rw22: the "festival-goer" (fest_on): the town's festivals (scenes/hub/festivals.gd) as an average player goes to
-## them: Porch Sale Sunday first thing (buys what its eye reads at FEST_PORCH_MARGIN x the porch price or more), the
+## them: Porch Sale Saturday first thing (buys what its eye reads at FEST_PORCH_MARGIN x the porch price or more), the
 ## Harvest Social instead of the lunch rush (gives the cheapest piece that earns 2+ points as the raffle prize), Candle
 ## Boats instead of the after-work rush (the best two pieces of the town's past on the table).
 ## continue_on: chooses Continue on the season's end morning (day 85: SE.continue_year), so a run can go on into the
 ## free-play year; proj_on: then pays for Dot's list (scenes/hub/year_end.gd) in order once the bank holds the
 ## project's price plus PROJ_RESERVE.
 var fest_on := false
+## rw22 r2: the booth's regulars and their requests, as booth.gd runs them (requests_on): a regular with nothing
+## pinned asks for something (BL.make_request, taken on); a request you can fill is handed over on their next visit
+## (BL.fulfil_request); a regular's beats (RG.beat_due / set_stage, their personal request RG.ask_story), and a
+## friend's small turn (a piece they bring, a standing order). rgt counts them.
+var requests_on := false
+## rw22 r2: called right after a festival's attend() with (k, result), before its end scene would play (tests).
+var fest_after: Callable
+var rgt := {"asked": 0, "filled": 0, "reward": 0, "beats": 0, "friends": 0, "brought": 0, "standing": 0, "standing_net": 0}
 var continue_on := false
 var proj_on := false
 const FEST_PORCH_MARGIN := 1.4
@@ -189,6 +197,9 @@ var spent := 0
 var eod_stock := 0
 var eod_days := 0
 var weeks: Array = []
+## rw22: mornings Dot's rent card showed; whether it showed before the coming (or last) rent night
+var warned := 0
+var _warn_pending := false
 var bought_keys: Dictionary = {}
 ## Your shifts' sales by where the piece came from: {src: [n, takings, profit]} (diagnostics).
 var by_src: Dictionary = {}
@@ -217,6 +228,10 @@ func full() -> bool:
 	return backlog() >= max_backlog
 
 func can_pay(p: int) -> bool:
+	# rw22: Dot's red note (scenes/hub/rent_warning.gd: rent tonight or tomorrow and the till short) is on screen
+	# for every player: anyone who heeds it stops spending the rent money those two days
+	if heeds_warning and GameState.days_until_rent() <= 1 and GameState.money - p < GameState.rent_for_week((GameState.day - 1) / 7 + 1):
+		return false
 	return GameState.money - p >= GameState.next_rent() * reserve
 
 ## What this player thinks a piece is worth (expert: true value cleaned up; average: the guide by feel).
@@ -539,11 +554,17 @@ func shift() -> void:
 	var ap := int(BL.appeal().score)
 	var vis: Array = BL.shift_visitors(rng, ap)
 	shift_vis += vis.size()
+	if requests_on:
+		BL.expire_requests()
 	for vi in vis.size():
 		var cid = vis[vi]
 		dice("shift%d" % vi)
+		if requests_on and _regular_visit(str(cid)):
+			continue
 		var u := BL.pick_item(str(cid), rng, ap)
 		if u == "":
+			if requests_on:
+				_maybe_ask(str(cid))
 			continue
 		shift_picks += 1
 		var it := GameState.get_item(u)
@@ -565,6 +586,80 @@ func shift() -> void:
 	GameState.tending_booth = false
 	if DM.is_on():
 		DM.state()["upto"] = clampi(GameState.minute, GameState.DAY_START, GameState.DAY_END)
+
+## rw22 r2 (requests_on): a visitor's regular business before they browse, as booth.gd _on_customer runs it: a
+## beat of their story or their turn (one a visit), then a request you can fill handed over. True when they're done.
+func _regular_visit(cid: String) -> bool:
+	if BL.is_walkin(cid):
+		return false
+	var RG = load("res://autoload/regulars.gd")
+	if RG.has(cid):
+		var b: int = RG.beat_due(cid)
+		if b > 0:
+			RG.set_stage(cid, b)
+			rgt.beats = int(rgt.beats) + 1
+			if b == 2:
+				RG.ask_story(cid)
+		elif RG.ask_again_due(cid):
+			RG.rec(cid)["last"] = GameState.day
+			RG.ask_story(cid)
+		elif RG.brings_due(cid):
+			var off: Dictionary = RG.bring_offer(cid)
+			if not off.is_empty() and can_pay(int(off.price)) and RG.buy_bring(cid, off):
+				rgt.brought = int(rgt.brought) + 1
+				bought += 1
+				spent += int(off.price)
+			else:
+				RG.decline_bring(cid)
+		else:
+			var pick: Dictionary = RG.standing_pick(cid)
+			if not pick.is_empty():
+				if bool(pick.get("copy", false)):
+					RG.standing_copy(cid, pick)
+				else:
+					var paid := int(GameState.get_item(str(pick.uid)).get("paid", 0))
+					if RG.sell_standing(cid, pick):
+						rgt.standing = int(rgt.standing) + 1
+						rgt.standing_net = int(rgt.standing_net) + int(pick.price) - paid
+						shift_takings += int(pick.price)
+						shift_sold += 1
+	var st := BL.cstate(cid)
+	var req = st.get("request", null)
+	if typeof(req) != TYPE_DICTIONARY or (req as Dictionary).is_empty() or not RG.handover_ok(cid, req):
+		return false
+	var personal: bool = RG.is_story_req(req)
+	var mu: String = RG.story_match_uid(req) if personal else BL.request_match_uid(req)
+	if mu == "":
+		return false
+	if personal and not bool(GameState.get_item(mu).get("authentic", true)):
+		GameState.get_item(mu)["repro_known"] = true
+		return true
+	var r: Dictionary = BL.fulfil_request(cid, mu)
+	rgt.filled = int(rgt.filled) + 1
+	rgt.reward = int(rgt.reward) + int(r.get("reward", 0))
+	shift_takings += int(r.get("reward", 0))
+	shift_sold += 1
+	if personal:
+		RG.complete(cid)
+		rgt.friends = int(rgt.friends) + 1
+	return true
+
+## A regular with nothing pinned asks for something (booth.gd _maybe_request): this player always says yes.
+func _maybe_ask(cid: String) -> void:
+	var st := BL.cstate(cid)
+	if not bool(st.get("regular", false)):
+		return
+	var req = st.get("request", null)
+	if typeof(req) == TYPE_DICTIONARY and not (req as Dictionary).is_empty():
+		return
+	if rng.randf() > 0.6:
+		return
+	var r := BL.make_request(cid, rng)
+	if r.is_empty():
+		return
+	st.request = r
+	GameState.add_rel(cid, 1)
+	rgt.asked = int(rgt.asked) + 1
 
 ## A booth haggle the way this player haggles: settles once the offer is close enough to the tag (the
 ## expert at 85%, the guide eye somewhere from 72 to 92%, the naive player at 60%), otherwise counters
@@ -681,7 +776,7 @@ func day_plan() -> void:
 			# rw20: a Hartwell's afternoon (hartwells_on) instead of the lunch rush
 			if hartwells_on and hartwells():
 				pass
-			elif society_on and society():
+			elif society_on and not _social_today() and society():
 				# r2: back down the hill in time for the tail of lunch (a short sitting, a member's)
 				if GameState.minute <= SOC_LUNCH_BY:
 					rush(GameState.minute)
@@ -853,6 +948,14 @@ func configure(r: String) -> void:
 			eye = "average"
 	if eye_override != "":
 		eye = eye_override
+	heeds_warning = r != "naive"
+	if heed_override >= 0:
+		heeds_warning = heed_override == 1
+
+## rw22: the player heeds Dot's rent warning (stops buying with the rent money once it's on screen). Everyone but
+## the blind naive player does by default; tests can set heed_override (0 / 1).
+var heeds_warning := true
+var heed_override := -1
 
 ## -1: the routine decides whether Dot minds the booth (dot_for); 0: never; 1: always.
 var dot_override := -1
@@ -905,9 +1008,19 @@ func play(r: String, days: int, seed_i: int = 99) -> Dictionary:
 	for k in fst:
 		fst[k] = 0
 	_week_mark = _mark()
+	warned = 0
+	_warn_pending = false
 	for d in range(1, days + 1):
 		if GameState.flag("game_over"):
 			break
+		# rw22: Dot's rent card (scenes/hub/rent_warning.gd due()): the morning before rent night and on the day, while
+		# the till is short. Counted, and remembered for the coming rent night.
+		var dl := GameState.days_until_rent()
+		if dl <= 1:
+			var shown := GameState.money < GameState.rent_for_week((GameState.day - 1) / 7 + 1)
+			if shown:
+				warned += 1
+			_warn_pending = shown if dl == 1 else (_warn_pending or shown)
 		if dot_for(r) and (d >= 2 or r == "dot_only") and not DM.is_on():
 			DM.set_on(true)
 		if not friends_plan.is_empty():
@@ -977,9 +1090,9 @@ func result() -> Dictionary:
 		"inv": GameState.inventory.size(), "rep": GameState.reputation, "day": GameState.day,
 		"dot_vis": dot_vis, "dot_walks": dot_walks, "marked": marked, "scams": scams, "outbid": outbid,
 		"loan": int(GameState.flags.get("dot_loan", 0)), "loans": int(GameState.flags.get("dot_loans", 0)),
-		"dot_share": dot_share_of(int(GameState.stats.get("dot_sales", 0)), shift_sold),
+		"dot_share": dot_share_of(int(GameState.stats.get("dot_sales", 0)), shift_sold), "warned": warned, "warned_last": 1 if _warn_pending else 0,
 		"benny_n": int(GameState.stats.get("benny_sales", 0)), "benny": int(GameState.stats.get("benny_takings", 0)), "fav": fav.duplicate(),
-		"dot_saved": int(GameState.stats.get("dot_saved", 0)), "soc": soc.duplicate(), "hs_sunk": int(soc.sunk), "hs_docs": int(soc.docs), "hw": hwt.duplicate(), "fd": fdt.duplicate(), "rb": rbt.duplicate(), "fair": fair_worth(), "fest": fst.duplicate()}
+		"dot_saved": int(GameState.stats.get("dot_saved", 0)), "soc": soc.duplicate(), "hs_sunk": int(soc.sunk), "hs_docs": int(soc.docs), "hw": hwt.duplicate(), "fd": fdt.duplicate(), "rb": rbt.duplicate(), "fair": fair_worth(), "fest": fst.duplicate(), "rg": rgt.duplicate()}
 
 ## r2: book worth with held stock valued fairly: each piece you hold (not a keepsake) at FAIR_FRAC of what it's
 ## worth on the street when that's more than what it cost you (a dug find cost nothing; a masterwork, its materials).
@@ -1253,7 +1366,8 @@ func _festival_at(at: int) -> bool:
 	if k == "" or FS.went(k, FS.year_of(GameState.day, k)):
 		return false
 	var want := {"porch": -1, "social": 12 * 60, "boats": 17 * 60}
-	if k != "porch" and int(want[k]) != at:
+	# (the first rush at or after its time: a morning trip that ran long still makes the afternoon's festival)
+	if k != "porch" and at < int(want[k]):
 		return false
 	if k == "social":
 		wait_until(13 * 60)
@@ -1267,23 +1381,28 @@ func _festival_at(at: int) -> bool:
 			var cost := 0
 			for t in FS.porch_tables():
 				var v := value_of(t.inst)
-				if v >= float(t.price) * FEST_PORCH_MARGIN and can_pay(cost + int(t.price)):
+				if v >= float(t.price) * FEST_PORCH_MARGIN and can_pay(cost + int(t.price)) and FS.porch_affordable(cost, int(t.price)):
 					pick.append(int(t.i))
 					cost += int(t.price)
 					fst.porch_val = int(fst.porch_val) + int(ItemDB.market_value(t.inst))
 		"social":
+			# gives the cheapest piece (as it knows it) that earns 3+ when the bank's comfortable, else 2+
+			var need := 3 if GameState.money >= 3000 else 2
 			var c: Array = FS.prize_candidates(20)
 			c.sort_custom(func(a, b): return int(a.value) < int(b.value))
 			for x in c:
-				if int(x.pts) >= 2:
+				if int(x.pts) >= need:
 					pick = [x]
-					fst.given = int(fst.given) + int(x.value)
+					fst.given = int(fst.given) + ItemDB.market_value(GameState.get_item(str(x.ref)))
 					break
 		"boats":
 			pick = FS.table_candidates().slice(0, FS.BOATS_MAX)
 			fst.shown = int(fst.shown) + pick.size()
 	var t0 := GameState.minute
+	FS._scene_flags()
 	var r: Dictionary = FS.attend(k, pick)
+	if fest_after.is_valid():
+		fest_after.call(k, r)
 	fst.went = int(fst.went) + 1
 	fst.pts = int(fst.pts) + int(r.get("pts", 0))
 	if k == "porch":
@@ -1294,13 +1413,21 @@ func _festival_at(at: int) -> bool:
 		hours.source = float(hours.source) + float(GameState.minute - t0) / 60.0
 	return true
 
+## rw22 r2: the Harvest Social is today and not yet been (the festival-goer keeps lunch for it, not the Society).
+func _social_today() -> bool:
+	if not fest_on:
+		return false
+	var FS := FSf()
+	return FS.today() == "social" and not FS.went("social", FS.year_of(GameState.day, "social"))
+
 ## rw22: Dot's list in the free-play year, in order, once the bank can spare it.
 func _projects() -> void:
 	var YE = load("res://scenes/hub/year_end.gd")
 	if not YE.playing_on():
 		return
-	for id in YE.ORDER:
-		if not YE.funded(str(id)) and GameState.money >= int(YE.PROJECTS[id].cost) + PROJ_RESERVE and YE.fund(str(id)):
+	# (Dot's list is open any day from the office's books: the sim looks at it each morning, as the planner's note says)
+	for id in YE.list():
+		if YE.can_fund(str(id)) == "" and GameState.money >= int(YE.PROJECTS[id].cost) + PROJ_RESERVE and YE.fund(str(id)):
 			fst.proj = int(fst.proj) + 1
 			fst.proj_spent = int(fst.proj_spent) + int(YE.PROJECTS[id].cost)
 

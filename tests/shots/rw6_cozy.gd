@@ -1,7 +1,7 @@
 extends "res://tools/shot_script_base.gd"
 ## Rework step 6, round 2: the small game changes, at 1280 and 1560 wide.
-##   Dot's loan (no game over before week 6): the rent notice at night stamped LOAN; the morning scene
-##     (her first line, the choice) and the toast after it.
+##   (Dot's loan is gone since rework step 22: a rent the till can't cover ends the run; see rw22_festivals.gd's
+##   rent shots.)
 ##   Dot's mark-downs: her "While you were out" card with the mark-down strip (and the walk-out rows);
 ##     after "Mark down N"; the quiet lock-up card that only carries her plan.
 ##   The town's limit at the booth: three people who only looked, grouped into one "just browsed" beat;
@@ -54,49 +54,9 @@ func run() -> void:
 	for w in [1280, 1560]:
 		tree.root.size = Vector2i(w, 720)
 		await wait(0.3)
-		await loan(w)
 		await markdowns(w)
 		await booth(w)
 
-# ------------------------------------------------------------------------------------------ the loan
-func loan(w: int) -> void:
-	GameState.load_preset("midgame")
-	Router.goto("hub", {"skip_flow": true})
-	await Router.scene_changed
-	await wait(0.8)
-	Toast.clear_all(true)
-	# the night: the rent notice, stamped LOAN
-	var n = NightLayer.new()
-	n.day_ending = 28
-	PModal.root_add(n)
-	await n.shown
-	n.show_events([{"type": "dot_loan", "amount": 335, "paid": 40, "week": 4, "loan": 335}])
-	await wait(2.2)
-	await shot("rw6_%d_loan_night_notice" % w)
-	await _close_modals()
-	# the morning: Dot's scene, then the toast
-	GameState.pending_events = [{"type": "dot_loan", "amount": 335, "paid": 40, "week": 4, "loan": 335}]
-	# (this morning's Gazette and Thursday's rumour already read)
-	GameState.market["card_week"] = GameState.week()
-	GameState.market["rumour_week"] = GameState.week()
-	GameState.flags["dot_loan"] = 335
-	Router.goto("hub")
-	await Router.scene_changed
-	await _pump(func(): return VN.active and VN._box != null and VN._box.visible and not VN._box.typing, 12.0)
-	await _pump(func(): return VN.active and "Short again" in last and not VN._box.typing, 8.0)
-	await wait(0.6)
-	await shot("rw6_%d_loan_scene_line" % w)
-	await _pump(func(): return _choice_open(), 30.0)
-	await wait(0.8)
-	check(find_button("Thank you, Dot. I won't forget it.") != null, "the loan scene offers a thank-you")
-	await shot("rw6_%d_loan_scene_choice" % w)
-	await press_button("What am I doing wrong?")
-	await _pump(func(): return not VN.active, 30.0)
-	await wait(0.6)
-	await shot("rw6_%d_loan_toast" % w)
-	check(int(GameState.flags.get("dot_loan", 0)) == 335, "the loan is in the book")
-	Toast.clear_all(true)
-	await _close_modals()
 
 # ------------------------------------------------------------------------------------- the mark-downs
 func markdowns(w: int) -> void:

@@ -1,7 +1,7 @@
 extends PModal
 ## Rework step 22: the free-play year's card (scenes/hub/year_end.gd present):
 ##   "end"   the year in the ledger (left: a column of figures from YE.year_stats) beside Dot's list (right)
-##   "list"  Dot's list on its own (the first morning you play on)
+##   "list"  Dot's list on its own (the first morning you play on, and any day from the Office's books)
 ## Dot's list: a row per project (YE.PROJECTS): its name, Dot's line, what it does, the price and a Fund button
 ## (a brass DONE stamp once it's paid for; greyed with the reason when the till can't cover it). Funding asks
 ## first (ConfirmDialog), then the row stamps itself and the till on the card updates.
@@ -43,13 +43,27 @@ func _build() -> void:
 	var right := VBoxContainer.new()
 	right.add_theme_constant_override("separation", 8)
 	cols.add_child(right)
-	var lw := 640 if end else 980
-	var lh := Palette.label("DOT'S LIST  ·  things the Nest could use (every stall feels them)", Palette.font_ui_black, 14, Palette.INK_SOFT)
+	var lw := 680 if end else 980
+	var y := YE.year_of()
+	var lh := Palette.label("DOT'S LIST FOR YEAR %d  ·  things the Nest could use (every stall feels them)" % y, Palette.font_ui_black, 14, Palette.INK_SOFT)
 	right.add_child(lh)
-	for id in YE.ORDER:
-		var r := _project_row(str(id), lw)
+	# a scrolling column when last year's leftovers make it long (it never pushes the buttons off the card)
+	var ids: Array = YE.list()
+	var sc := ScrollContainer.new()
+	sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	sc.custom_minimum_size = Vector2(lw, mini(ids.size(), 3) * 124)
+	right.add_child(sc)
+	var col := VBoxContainer.new()
+	col.add_theme_constant_override("separation", 6)
+	sc.add_child(col)
+	for id in ids:
+		var r := _project_row(str(id), lw - (14 if ids.size() > 3 else 0))
 		_rows[str(id)] = r
-		right.add_child(r)
+		col.add_child(r)
+	var nf := YE.name_over()
+	if nf > 0:
+		var nl := Palette.label("The Nest's name past its tier (+%d): +%d%% browsers every day (+1%% per %d points, +%d%% at most)" % [nf, int(round((YE.name_factor() - 1.0) * 100.0)), YE.NAME_STEP, int(YE.NAME_CAP * 100)], Palette.font_ui_bold, 15, Palette.TEAL.darkened(0.2))
+		right.add_child(nl)
 	_till = Palette.label("", Palette.font_ui_bold, 17, Palette.INK_SOFT)
 	_till.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	right.add_child(_till)
@@ -62,7 +76,7 @@ func _build() -> void:
 	_refresh()
 
 func _refresh() -> void:
-	_till.text = "In the till: %s" % Palette.money_str(GameState.money)
+	_till.text = "In the till: %s  ·  kept back for rent: %s" % [Palette.money_str(GameState.money), Palette.money_str(YE.keep_back())]
 	for id in _rows:
 		_rows[id].queue_redraw()
 		var b: BrassButton = _rows[id].get_meta("btn")
@@ -73,7 +87,7 @@ func _refresh() -> void:
 ## The year's figures, a column on paper.
 func _ledger() -> Control:
 	var v := VBoxContainer.new()
-	v.custom_minimum_size = Vector2(340, 0)
+	v.custom_minimum_size = Vector2(300, 0)
 	v.add_theme_constant_override("separation", 6)
 	var rows := [
 		["Sold over the counter", "%s  ·  %d pieces" % [Palette.money_str(int(st.get("sold", 0))), int(st.get("n", 0))]],
@@ -81,6 +95,7 @@ func _ledger() -> Control:
 		["The Larkspur set", "%d of 5 home" % int(st.get("pieces", 0))],
 		["The Nest's name", str(st.get("tier_name", ""))],
 		["The town's festivals", "%d of 3 this year" % mini(3, int(st.get("fs", 0)))],
+		["Dot's list", "%d done this year  ·  %s spent" % [int(st.get("proj_n", 0)), Palette.money_str(int(st.get("proj_spent", 0)))]],
 		["Kindred spirits", str(int(st.get("kindred", 0)))],
 		["Regulars become friends", str(int(st.get("regulars", 0)))],
 	]
@@ -90,7 +105,7 @@ func _ledger() -> Control:
 		var a := Palette.label(str(r[0]).to_upper(), Palette.font_ui_black, 13, Palette.INK_SOFT)
 		var b := Palette.label(str(r[1]), Palette.font_body_bold, 19, Palette.INK)
 		b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		b.custom_minimum_size = Vector2(340, 0)
+		b.custom_minimum_size = Vector2(300, 0)
 		h.add_child(a)
 		h.add_child(b)
 		v.add_child(h)
@@ -99,22 +114,26 @@ func _ledger() -> Control:
 func _project_row(id: String, w: int) -> Control:
 	var p: Dictionary = YE.PROJECTS[id]
 	var c := Control.new()
-	c.custom_minimum_size = Vector2(w, 104)
+	c.custom_minimum_size = Vector2(w, 118)
 	c.draw.connect(func():
 		var done := YE.funded(id)
 		var r := Rect2(Vector2(0, 2), c.size - Vector2(0, 4))
 		Palette.draw_round_rect(c, r, 10, Palette.PAPER_LIGHT if not done else Color(Palette.PAPER_DARK, 0.5), Color(Palette.INK, 0.2), 2)
-		c.draw_string(Palette.font_ui_black, Vector2(16, 28), str(p.name), HORIZONTAL_ALIGNMENT_LEFT, w - 220, 17, Palette.INK)
-		c.draw_multiline_string(Palette.font_body, Vector2(16, 52), str(p.blurb), HORIZONTAL_ALIGNMENT_LEFT, w - 220, 15, 2, Palette.INK_SOFT)
-		c.draw_string(Palette.font_ui_bold, Vector2(16, 94), "%s  ·  the Nest's name +%d" % [str(p.effect), int(p.pts)], HORIZONTAL_ALIGNMENT_LEFT, w - 220, 15, Palette.TEAL.darkened(0.2))
-		c.draw_string(Palette.font_ui_black, Vector2(w - 196, 30), Palette.money_str(int(p.cost)), HORIZONTAL_ALIGNMENT_CENTER, 180, 20, Palette.MONEY)
+		# the name shrinks to fit its column rather than being cut ("...the 1952 photograp")
+		var nfs := 17
+		while nfs > 12 and Palette.font_ui_black.get_string_size(str(p.name), HORIZONTAL_ALIGNMENT_LEFT, -1, nfs).x > w - 220:
+			nfs -= 1
+		c.draw_string(Palette.font_ui_black, Vector2(16, 28), str(p.name), HORIZONTAL_ALIGNMENT_LEFT, w - 220, nfs, Palette.INK)
+		c.draw_multiline_string(Palette.font_body, Vector2(16, 50), str(p.blurb), HORIZONTAL_ALIGNMENT_LEFT, w - 220, 14, 3, Palette.INK_SOFT)
+		c.draw_string(Palette.font_ui_bold, Vector2(16, 108), "%s  ·  the Nest's name +%d" % [str(p.effect), int(p.pts)], HORIZONTAL_ALIGNMENT_LEFT, w - 220, 15, Palette.TEAL.darkened(0.2))
+		c.draw_string(Palette.font_ui_black, Vector2(w - 196, 30), Palette.money_str(int(p.cost)) + ("" if str(p.lasts) == "always" else " / yr"), HORIZONTAL_ALIGNMENT_CENTER, 180, 20, Palette.MONEY)
 		if done:
 			var sr := Rect2(Vector2(w - 180, 44), Vector2(150, 44))
 			c.draw_rect(sr, Color(Palette.BRASS_DARK, 0.15))
 			c.draw_rect(sr, Palette.BRASS_DARK, false, 2.0)
-			c.draw_string(Palette.font_ui_black, sr.position + Vector2(0, 30), "DONE", HORIZONTAL_ALIGNMENT_CENTER, sr.size.x, 20, Palette.BRASS_DARK)
+			c.draw_string(Palette.font_ui_black, sr.position + Vector2(0, 30), "DONE" if str(p.lasts) == "always" else "THIS YEAR", HORIZONTAL_ALIGNMENT_CENTER, sr.size.x, 20 if str(p.lasts) == "always" else 17, Palette.BRASS_DARK)
 		elif YE.can_fund(id) != "":
-			c.draw_string(Palette.font_hand, Vector2(w - 196, 100), YE.can_fund(id), HORIZONTAL_ALIGNMENT_CENTER, 180, 16, Palette.ROSE.darkened(0.2)))
+			c.draw_string(Palette.font_hand, Vector2(w - 196, 112), YE.can_fund(id), HORIZONTAL_ALIGNMENT_CENTER, 180, 16, Palette.ROSE.darkened(0.2)))
 	var b := BrassButton.make("Pay for it", "plum", 170)
 	b.position = Vector2(w - 190, 38)
 	b.custom_minimum_size = Vector2(170, 64)

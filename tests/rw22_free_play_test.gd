@@ -1,8 +1,11 @@
 extends "res://tools/test_base.gd"
 ## Rework step 22: the free-play year (Continue mode), system by system past day 84.
-## - Dot's list (scenes/hub/year_end.gd): offered the first morning after Continue (not the ending's own), each
-##   project paid for once, its standing on the partner row, its browsers in BL.mall_factor (weekends for the tea
-##   corner), refused before Continue or when the till can't cover it
+## - Dot's list (scenes/hub/year_end.gd): offered the first morning after Continue (not the ending's own) and open any
+##   day from the office's books; a new list each year (year 2, year 3, then a yearly three whose browsers last the
+##   year), leftovers carried; each project paid for once (a yearly one once a year), its standing on the partner row,
+##   its browsers in BL.mall_factor, refused before Continue, when the till can't cover it, or when it would leave the
+##   till short of the next rent
+## - the Nest's name past its tier (free play): +1% browsers per 25 points over the next tier's mark, +8% at most
 ## - the year's end: due the morning after day 168 (and within the week after for a late load), once; its figures
 ##   count the year's own sales (the snapshot taken at Continue), then the next year's snapshot
 ## - perk points keep coming in the free-play year (sales since Continue), never in the season
@@ -66,6 +69,7 @@ func projects() -> void:
 	eq(MS.points() - p0, int(YE.PROJECTS.glass.pts), "the Nest's name +%d" % int(YE.PROJECTS.glass.pts))
 	check(not YE.fund("glass"), "once")
 	eq(YE.can_fund("glass"), "Done.", "...it says so")
+	eq(YE.can_fund("upstairs"), "Not on this year's list.", "year 3's projects wait for year 3")
 	check(absf(YE.factor(86) - 1.03) < 0.001, "+3%% browsers (%.3f)" % YE.factor(86))
 	check(YE.fund("tearoom"), "the tea corner")
 	var wd := 86
@@ -82,6 +86,11 @@ func projects() -> void:
 	check(YE.can_fund("sign") != "", "short of money: not yet (%s)" % YE.can_fund("sign"))
 	check(not YE.fund("sign"), "...and nothing spent")
 	eq(GameState.money, 100, "the till untouched")
+	# r2: never past the next rent (missing rent ends the game)
+	GameState.money = int(YE.PROJECTS.sign.cost) + GameState.next_rent() - 1
+	check(YE.can_fund("sign").begins_with("Keep"), "a project that would leave the till short of rent waits (%s)" % YE.can_fund("sign"))
+	GameState.money += 1
+	eq(YE.can_fund("sign"), "", "...with the rent kept back, it's on")
 	# the costs sit where a $15-60k bank feels them
 	var total := 0
 	for id in YE.ORDER:
@@ -89,6 +98,55 @@ func projects() -> void:
 		check(int(YE.PROJECTS[id].cost) >= 3000 and int(YE.PROJECTS[id].cost) <= 10000, "%s costs $%d" % [id, int(YE.PROJECTS[id].cost)])
 	check(total >= 15000 and total <= 20000, "the list comes to $%d" % total)
 	check(YE.factor(wd) <= 1.12, "everything done: at most +12%% at weekends (%.3f)" % YE.factor(wd))
+	# r2: a new list each year
+	GameState.money = 60000
+	GameState.day = 170
+	eq(YE.year_of(), 3, "day 170 is year 3")
+	var l3: Array = YE.list()
+	check(l3.has("upstairs") and l3.has("lamps") and l3.has("mural"), "year 3's own list (%s)" % str(l3))
+	check(l3.has("sign") and not l3.has("glass"), "...with year 2's leftover still on it, not what's done")
+	var f3 := YE.factor(170)
+	check(YE.fund("upstairs"), "the upstairs gallery")
+	check(YE.factor(170) > f3, "...more browsers")
+	GameState.day = 254
+	eq(YE.year_of(), 4, "day 254 is year 4")
+	var l4: Array = YE.list()
+	check(l4.has("paper") and l4.has("fair") and l4.has("roof"), "year 4's yearly list (%s)" % str(l4))
+	var pp := MS.points()
+	check(YE.fund("paper") and YE.fund("roof"), "the city paper and the roof fund")
+	eq(MS.points() - pp, int(YE.PROJECTS.paper.pts) + int(YE.PROJECTS.roof.pts), "standing for them")
+	eq(YE.can_fund("paper"), "Done this year.", "once a year")
+	var f4 := YE.factor(254)
+	GameState.day = 338
+	eq(YE.year_of(), 5, "year 5")
+	eq(YE.can_fund("paper"), "", "the city paper's back on the list in year 5 (a yearly sink)")
+	check(YE.factor(338) < f4 * 1.0001 and YE.factor(338) <= f4, "...and last year's advert's browsers are gone (%.3f vs %.3f)" % [YE.factor(338), f4])
+	# the open entry: present("open") is the card any day (the office's books)
+	check(YE.open_count() > 0, "something on the list to do (%d)" % YE.open_count())
+	var src := FileAccess.get_file_as_string("res://scenes/office/ledger_board.gd")
+	check(src.contains("YE.present(\"open\")") and src.contains("playing_on"), "the office's books open Dot's list while you play on")
+	name_factor()
+
+func name_factor() -> void:
+	fresh(90, 30000)
+	eq(YE.name_factor(), 1.0, "no name past the tier yet")
+	var marks := [MS.TALKED, MS.DEST, MS.LANDMARK, MS.LANDMARK]
+	MS.data().extra["festivals"] = MS.TALKED
+	MS.refresh()
+	eq(MS.tier(), 1, "Talked about (no Larkspur pieces: Destination is out of reach)")
+	var over := MS.points() - int(marks[MS.tier()])
+	MS.data().extra["festivals"] = int(MS.data().extra.get("festivals", 0)) + maxi(0, -over) + 60
+	MS.refresh()
+	eq(MS.tier(), 1, "...still, however many points")
+	var n := YE.name_over()
+	check(n >= 50, "points past the tier's next mark (%d, tier %d)" % [n, MS.tier()])
+	check(absf(YE.name_factor() - (1.0 + 0.01 * float(n / 25))) < 0.001, "+1%% per 25 (%.3f)" % YE.name_factor())
+	MS.data().extra["festivals"] = int(MS.data().extra.get("festivals", 0)) + 1000
+	MS.refresh()
+	check(absf(YE.name_factor() - 1.08) < 0.001, "capped at +8%% (%.3f)" % YE.name_factor())
+	check(absf(YE.factor(90) - YE.name_factor()) < 0.001, "in the mall's browsers through YE.factor")
+	GameState.flags.erase("free_play")
+	eq(YE.name_factor(), 1.0, "only in a free-play year (the season's balance is untouched)")
 
 func year_end() -> void:
 	fresh(85, 30000)
@@ -178,7 +236,7 @@ func calendar() -> void:
 	eq(FD.due_event(), "founders", "year 2's Founders' Day, day 161")
 	GameState.day = 157
 	check(FD.notice_due("founders"), "Dot's notice the Wednesday before")
-	for d in [105, 147, 154, 189, 231, 238]:
+	for d in [104, 146, 153, 188, 230, 237]:
 		GameState.day = d
 		check(FS.today() != "", "a festival on day %d" % d)
 	eq(SE.week_name(85), "Y2 · Week 1", "the week's name")
@@ -253,7 +311,7 @@ func chains() -> void:
 	check(not LC.recover("larkspur_creamer", price).is_empty(), "bought back")
 
 func not_playing_on() -> void:
-	fresh(105, 30000, false)
+	fresh(104, 30000, false)
 	eq(FS.today(), "", "no festival after the season without Continue")
 	GameState.day = 169
 	eq(YE.due(), "", "no year's end")

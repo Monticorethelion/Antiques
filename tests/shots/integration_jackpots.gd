@@ -44,7 +44,7 @@ func _game_over_card() -> void:
 	GameState.day = d - 3
 	GameState.save_game(GameState.RENT_DAY_SLOT)
 	GameState.day = d
-	GameState.rent_owed = 400
+	GameState.flags["game_over_short"] = 220
 	GameState.save_game(GameState.MORNING_SLOT)
 	var EC = load("res://scenes/hub/end_card.gd")
 	EC.present("game_over")
@@ -53,7 +53,7 @@ func _game_over_card() -> void:
 	check(find_button("Back to rent day") != null and find_button("Load last morning") != null, "game over offers both retry points")
 	for m in tree.get_nodes_in_group("patina_modal"):
 		m.queue_free()
-	GameState.rent_owed = 0
+	GameState.flags.erase("game_over_short")
 
 # ------------------------------------------------------------------------------------------ 1
 func _jackpot_curve() -> void:

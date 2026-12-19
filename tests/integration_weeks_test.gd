@@ -2,7 +2,8 @@ extends "res://tools/test_base.gd"
 ## Integration: four players over the whole twelve-week season (the rent ramp: $200, $275, $350, rising
 ## to $600 by week 12), on the rework's day shape: busy and quiet hours, Dot minding the booth, fresh and
 ## stale stock, weekly trends, the venue rhythm. Real venue stock, starter stock, the workshop's cleaning,
-## the real booth customers, haggles and walk-outs, GameState's day loop with partial rent and Dot's loan.
+## the real booth customers, haggles and walk-outs, GameState's day loop with the rent (rw22: a rent night the till
+## can't cover ends the run; everyone but the blind naive player heeds Dot's rent warning: econ_sim heeds_warning).
 ## Each player is played on SEEDS (each seed its own dice and its own run of weekly trends); the week
 ## table is printed for the first seed, then a table of every seed.
 ## The players live in tests/lib/econ_sim.gd (shared with tests/rw6_loop_guardrails_test.gd):
@@ -21,11 +22,12 @@ extends "res://tools/test_base.gd"
 ##             the evening Swapline batch. Dot minds every hour they're away.
 ## Nobody sees more than a player could (econ_sim.gd header): auction rivals' limits are hidden, haggles
 ## can land badly or not at all, the guide eye misses reproductions and sometimes pays a scammer.
-## Targets (DESIGN §5): the expert ends week 3 with $800+, the naive player is still trading after week 3
-## (strikes allowed), playing well beats playing carelessly. rw6: nobody closes before week 6 (Dot's
-## loan; a missed rent and its warning come first), a careless player who's trying gets through the
-## season, the average player gets a real share of their sales through Dot and the rent ramp still
-## bites, and the expert has real money for the late game without income running away from week 1.
+## Targets (DESIGN §5): the expert ends week 3 with $800+, the naive player is still trading after week 3,
+## playing well beats playing carelessly. rw22 (missing rent ends the game): the average and the careless-but-
+## trying players make every rent of the season on every seed; the blind naive player (never cleans, spends the
+## rent money, ignores the warnings) can close, never before week 4, and never without Dot's warning card on
+## screen that morning or the day before; the average player gets a real share of their sales through Dot and
+## the rent ramp still bites, and the expert has real money for the late game without income running away.
 const Sim := preload("res://tests/lib/econ_sim.gd")
 const BL := preload("res://scenes/booth/booth_logic.gd")
 const SEEDS := [99, 7, 2024, 31337]
@@ -38,7 +40,7 @@ func wk(p: String, sd: int, w: int) -> Dictionary:
 	if ws.size() >= w:
 		return ws[w - 1]
 	# closed before week w: what it ended with
-	return {"money": int(res[p][sd].money), "worth": int(res[p][sd].worth), "over": true, "strikes": 2}
+	return {"money": int(res[p][sd].money), "worth": int(res[p][sd].worth), "over": true, "strikes": 0}
 
 func mean(p: String, f: Callable) -> float:
 	var t := 0.0
@@ -55,11 +57,11 @@ func run() -> void:
 			res[p][sd] = S.play(p, GameState.SEASON_DAYS, sd)
 	for p in PLAYERS + ["planner_avg"]:
 		var r: Dictionary = res[p][SEEDS[0]]
-		print("=== %s, seed %d: $%d (book worth $%d) at the end, strikes %d%s; %.0f active hours, $%.0f/hour; shifts sold %d for $%d, Dot sold %d for $%d (%d%% of pieces)" % [
-			p, SEEDS[0], r.money, r.worth, r.strikes, ", GAME OVER on day %d" % (int(r.day) - 1) if bool(r.over) else "", r.hours, Sim.per_hour(r),
+		print("=== %s, seed %d: $%d (book worth $%d) at the end%s; %.0f active hours, $%.0f/hour; shifts sold %d for $%d, Dot sold %d for $%d (%d%% of pieces)" % [
+			p, SEEDS[0], r.money, r.worth, ", GAME OVER on day %d" % (int(r.day) - 1) if bool(r.over) else "", r.hours, Sim.per_hour(r),
 			r.sold, r.shift, r.dot_n, r.dot, int(round(float(r.dot_share) * 100.0))])
 		print(Sim.table(r))
-	print("every seed: book worth at weeks 3 / 6 / 9 / 12 (x = closed that week), Dot's share of pieces sold, Dot's loans")
+	print("every seed: book worth at weeks 3 / 6 / 9 / 12 (x = closed that week), Dot's share of pieces sold, mornings Dot's rent card showed")
 	for p in PLAYERS + ["planner_avg"]:
 		for sd in SEEDS:
 			var r: Dictionary = res[p][sd]
@@ -67,7 +69,7 @@ func run() -> void:
 			for w in [3, 6, 9, 12]:
 				var row := wk(p, sd, w)
 				cells.append(("x $%d" % int(row.worth)) if bool(row.over) else "$%d" % int(row.worth))
-			print("  %-11s seed %5d: %-36s Dot %2d%%  loans %d%s" % [p, sd, " / ".join(cells), int(round(float(r.dot_share) * 100.0)), int(r.loans),
+			print("  %-11s seed %5d: %-36s Dot %2d%%  warned %d%s" % [p, sd, " / ".join(cells), int(round(float(r.dot_share) * 100.0)), int(r.warned),
 				("  closed after week %d" % int((int(r.day) - 1 + 6) / 7)) if bool(r.over) else ""])
 	# --- the first three weeks (the old targets), every seed ------------------------------------------
 	for sd in SEEDS:
@@ -76,33 +78,30 @@ func run() -> void:
 		var c3 := wk("careless", sd, 3)
 		var a3 := wk("average", sd, 3)
 		check(int(e3.money) >= 800, "seed %d: the expert ends week 3 with $800+ ($%d)" % [sd, int(e3.money)])
-		check(not bool(n3.over), "seed %d: the naive player survives three weeks (strikes allowed; $%d)" % [sd, int(n3.money)])
+		check(not bool(n3.over), "seed %d: the naive player survives three weeks ($%d)" % [sd, int(n3.money)])
 		check(int(a3.worth) > int(c3.worth) and int(c3.worth) > int(n3.worth), "seed %d: some timing beats careless beats blind ($%d > $%d > $%d after week 3)" % [sd, int(a3.worth), int(c3.worth), int(n3.worth)])
 		check(int(e3.worth) > int(a3.worth), "seed %d: ...and the planner beats the average player ($%d vs $%d)" % [sd, int(e3.worth), int(a3.worth)])
-	# --- nobody closes before week 6; a strike and its warning come first -------------------------------
+	# --- rw22: missing rent ends the game. Who closes, when, and never unwarned ------------------------
 	for p in PLAYERS:
 		for sd in SEEDS:
 			var r: Dictionary = res[p][sd]
 			if not bool(r.over):
 				continue
 			var closed_wk := (int(r.day) - 1 + 6) / 7
-			check(closed_wk >= 6, "%s, seed %d: no game over before week 6 (closed in week %d)" % [p, sd, closed_wk])
-			var warned := false
-			for row in r.weeks:
-				if not bool(row.over) and int(row.strikes) > 0:
-					warned = true
-			check(warned, "%s, seed %d: a missed rent (a strike and Dot's warning) comes before the booth closes" % [p, sd])
-	# the careless player can't coast: by mid-season (week 8) the rent has caught the blind one
+			check(p == "naive", "%s, seed %d: only the blind naive player ever closes (closed in week %d)" % [p, sd, closed_wk])
+			check(closed_wk >= 4, "%s, seed %d: never before week 4 (closed in week %d)" % [p, sd, closed_wk])
+			check(int(r.warned_last) >= 1, "%s, seed %d: Dot's rent card was on screen before the night it closed" % [p, sd])
+	# the blind player can't coast: by mid-season (week 8) the rent has caught them
 	for sd in SEEDS:
 		var n8 := wk("naive", sd, 8)
-		check(bool(n8.over) or int(n8.strikes) > 0 or int(n8.money) < 600, "seed %d: the blind player feels the rent by mid-season (week 8: $%d, strikes %d, closed %s)" % [sd, int(n8.money), int(n8.strikes), str(n8.over)])
-	# --- careless but trying: gets through the season (strikes allowed) ---------------------------------
+		check(bool(n8.over) or int(n8.money) < 600, "seed %d: the blind player feels the rent by mid-season (week 8: $%d, closed %s)" % [sd, int(n8.money), str(n8.over)])
+	# --- careless but trying: makes every rent ------------------------------------------------------
 	for sd in SEEDS:
 		var c: Dictionary = res.careless[sd]
-		check(not bool(c.over), "seed %d: the careless-but-trying player gets through all twelve weeks ($%d, strikes %d)" % [sd, int(c.money), int(c.strikes)])
+		check(not bool(c.over), "seed %d: the careless-but-trying player makes all twelve rents ($%d)" % [sd, int(c.money)])
 	# --- the average player ---------------------------------------------------------------------------
 	for sd in SEEDS:
-		check(not bool(res.average[sd].over), "seed %d: the average player gets through all twelve weeks" % sd)
+		check(not bool(res.average[sd].over), "seed %d: the average player makes all twelve rents" % sd)
 	var share := mean("average", func(r, _sd): return float(r.dot_share))
 	print("average: Dot sells %.0f%% of the pieces (mean of %d seeds)" % [share * 100.0, SEEDS.size()])
 	check(share >= 0.10, "the average player sells 10%%+ of their pieces through Dot (%.0f%%)" % [share * 100.0])

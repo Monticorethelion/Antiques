@@ -15,6 +15,15 @@ extends "res://tools/test_base.gd"
 ## game. At the end: the season's ending resolved (its flags; ending.vn walks to its end), the set made whole in the
 ## free-play year plays the late epilogue once (ending.vn late_whole walks), the year's end came with its card's
 ## figures, the festivals came round in year 2, Founders' Day / the Window Walk in both years, rent flat after week 12.
+## Round 2 (the critic: "the test overclaims"), so the run is honest:
+##   - no money is ever put in: a piece bought back waits until the till can pay for it and still meet the rent
+##   - the booth's regulars and their requests run (the sim's requests_on: asks, hand-overs, beats, friends' turns)
+##   - the year's end and Dot's list go through YE.open_end / close_end / open_list, the state half of YE.present
+##   - every festival is on a Saturday and every rent night a Sunday; all six festivals went (the sim's own count
+##     and FS.went), and the Mall Standing's festival row is exactly the points the six attend() calls returned
+##   - after each attend() (before its end scene would play) the game is saved and loaded, and the end scene takes
+##     the same road through rw22_festivals.vn before and after; attend() again is a no-op
+##   - every rent night was paid in full: an average trader never meets the new rule's game over
 ## (The economy bands are tests/rw22_econ_test.gd; the free-play year's systems one by one tests/rw22_free_play_test.gd.)
 
 const Sim := preload("res://tests/lib/econ_sim.gd")
@@ -40,7 +49,7 @@ const TL := [[1, "larkspur_sugar_bowl", "in"], [9, "larkspur_sugar_bowl", "out:v
 	[96, "larkspur_sugar_bowl", "back"], [110, "larkspur_teapot", "back"], [124, "larkspur_cake_stand", "back"]]
 
 var S
-var log := {"fd": [], "fw": [], "fest": [], "whole": -1, "late": -1, "saves": [], "routes_ok": 0, "elsewhere_days": 0, "back": {}, "end": {}, "year_end": {}}
+var log := {"fd": [], "fw": [], "fest": [], "fest_pts": 0, "fest_trips": 0, "pending_back": [], "whole": -1, "late": -1, "saves": [], "routes_ok": 0, "elsewhere_days": 0, "back": {}, "end": {}, "year_end": {}}
 var _bad_days := {}
 
 func run() -> void:
@@ -56,10 +65,13 @@ func run() -> void:
 	S.fest_on = true
 	S.continue_on = true
 	S.proj_on = true
+	S.requests_on = true
 	S.day_hook = _hook
+	S.fest_after = _fest_after
 	var t0 := Time.get_ticks_msec()
 	var r: Dictionary = S.play("average", DAYS, 7)
 	print("rw22 integration: %d days in %.1f s; money $%d, worth $%d, fair $%d; %s" % [DAYS, (Time.get_ticks_msec() - t0) / 1000.0, int(r.money), int(r.worth), int(r.fair), str(r.fest)])
+	print("rw22 integration: regulars %s" % str(r.rg))
 	print("rw22 integration: standing %d (%s, Landmark day %d): %s" % [MS.points(), MS.tier_name(), MS.tier_day(3), str(MS.breakdown())])
 	print("rw22 integration: saves %s; elsewhere-days %d (all with a way back: %d); town days %s / %s; festivals %s; whole %d, late %d; end %s; year end %s" % [
 		str(log.saves), int(log.elsewhere_days), int(log.routes_ok), str(log.fw), str(log.fd), str(log.fest), int(log.whole), int(log.late), str(log.end), str(log.year_end)])
@@ -78,7 +90,30 @@ func run() -> void:
 	# both town days both years, the festivals both years
 	eq((log.fw as Array).size(), 2, "the Window Walk in both years (%s)" % str(log.fw))
 	eq((log.fd as Array).size(), 2, "Founders' Day in both years (%s)" % str(log.fd))
-	eq(log.fest, [21, 63, 70, 105, 147, 154], "the festivals, both years (%s)" % str(log.fest))
+	eq(log.fest, [20, 62, 69, 104, 146, 153], "the festivals, both years (%s)" % str(log.fest))
+	for fd in log.fest:
+		eq(Palette.weekday(int(fd)), "Saturday", "festival day %d is a Saturday" % int(fd))
+	eq(int(r.fest.went), 6, "the trader went to all six festivals (the sim's count)")
+	for k in ["porch", "social", "boats"]:
+		for y in [1, 2]:
+			check(FS.went(k, y), "FS.went(%s, year %d)" % [k, y])
+	eq(int(log.fest_trips), 6, "six save/load round trips between attend() and the end scene")
+	var frow := 0
+	for row in MS.breakdown():
+		if str(row[0]) == str(MS.PARTNERS.festivals):
+			frow = int(row[1])
+	eq(frow, int(log.fest_pts), "the Mall Standing's festival row is the points attend() gave (%d)" % int(log.fest_pts))
+	check(frow > 0, "...and it's something")
+	# the rent: every Sunday paid in full, never a game over
+	var nights := 0
+	for e in GameState.rent_log:
+		nights += 1
+		check(bool(e.get("paid", false)) and not bool(e.get("loan", false)), "week %d rent paid" % int(e.get("week", 0)))
+	eq(nights, DAYS / 7, "a rent night every week (%d)" % nights)
+	check(not bool(GameState.flags.get("game_over", false)), "the average trader never missed a rent")
+	check((log.pending_back as Array).is_empty(), "every piece bought back with the trader's own money (%s)" % str(log.pending_back))
+	# the booth's regulars ran
+	check(int(r.rg.asked) >= 5 and int(r.rg.filled) >= 2, "regulars asked and had requests filled (%s)" % str(r.rg))
 	# the set made whole in the free-play year: on show, the late epilogue once
 	eq(LK.count_yours(), 5, "all five home by the end")
 	check(int(log.whole) > GameState.SEASON_DAYS, "the whole set on show after the season (day %d)" % int(log.whole))
@@ -119,18 +154,35 @@ func _hook(d: int) -> void:
 		var f := GameState.flags
 		log.end = {"variant": str(f.get("end_variant", "")), "tier": int(f.get("end_tier", -1)), "pieces": int(f.get("end_pieces", -1))}
 		log.end["walked"] = _walk_ending("start")
+	if d % 7 == 0:
+		check(Palette.weekday(d) == "Sunday" and GameState.days_until_rent() == 0, "day %d: rent night is a Sunday" % d)
 	if YE.due() == "end":
-		# the hub's year-end morning (the scene and the card are UI: their state, as present() leaves it)
-		var y := YE.ended_year()
-		GameState.flags["ye_end_%d" % y] = GameState.day
-		log.year_end = YE.year_stats(y)
-		YE.snapshot(y + 1)
+		# the hub's year-end morning: YE.present's own state calls around its scene and card
+		var st := YE.open_end()
+		log.year_end = st
+		check(_walk("res://data/story/rw22_festivals.vn", "ye_end")[0], "day %d: the year's-end scene walks to its end" % d)
+		YE.close_end(st)
+		check(YE.due() == "", "day %d: the year's end isn't due again" % d)
 	elif YE.due() == "list":
-		GameState.flags["ye_list"] = GameState.day
+		YE.open_list()
+		check(YE.due() == "", "day %d: Dot's list isn't due again" % d)
 	if SAVE_AT.has(d):
 		_round_trip(d)
 
 func _story(d: int) -> void:
+	# a piece waiting to be bought back: when the till can pay its route's price and still meet the next rent
+	for id in (log.pending_back as Array).duplicate():
+		var rs := LC.routes(str(id))
+		if rs.is_empty():
+			continue
+		var price := int(rs[0].get("price", 0))
+		if GameState.money < price + GameState.next_rent():
+			continue
+		var holder := str(rs[0].get("holder", ""))
+		var got := LC.recover(str(id), price)
+		check(not got.is_empty() and LK.state(str(id)) == "yours", "day %d: %s bought back from %s for $%d (the till's own money)" % [d, id, holder, price])
+		log.back[id] = [d, price]
+		(log.pending_back as Array).erase(id)
 	for ev in TL:
 		if int(ev[0]) != d:
 			continue
@@ -142,12 +194,7 @@ func _story(d: int) -> void:
 		elif what == "back":
 			var rs := LC.routes(id)
 			check(not rs.is_empty(), "day %d: a way back for %s (%s)" % [d, id, LK.holder(id)])
-			var price := int(rs[0].get("price", 0)) if not rs.is_empty() else 0
-			if GameState.money < price:
-				GameState.money = price + 100
-			var got := LC.recover(id, price)
-			check(not got.is_empty() and LK.state(id) == "yours", "day %d: %s bought back from %s for $%d" % [d, id, str(rs[0].get("holder", "")) if not rs.is_empty() else "?", price])
-			log.back[id] = [d, price]
+			(log.pending_back as Array).append(id)
 		else:
 			for it in GameState.inventory.duplicate():
 				if str(it.id) == id and LK.is_genuine(it):
@@ -155,6 +202,61 @@ func _story(d: int) -> void:
 					GameState.remove_item(str(it.uid), what.trim_prefix("out:"))
 					GameState.add_money(650, "Sold " + str(ItemDB.get_def(id).name))
 			check(LK.state(id) == "elsewhere", "day %d: %s let go (%s)" % [d, id, LK.holder(id)])
+
+## rw22 r2: right after a festival's attend(), before its end scene: the end scene's road through the script, then a
+## save and a load into a fresh game, the same road again, attend() again a no-op, the result's points logged.
+func _fest_after(k: String, r: Dictionary) -> void:
+	var d := GameState.day
+	var y := FS.year_of(d, k)
+	log.fest_pts = int(log.fest_pts) + int(r.get("pts", 0))
+	if not log.fest.has(d):
+		log.fest.append(d)
+	var before: Array = _walk("res://data/story/rw22_festivals.vn", k + "_end")
+	var fp := _fingerprint()
+	var dd := GameState._to_dict()
+	var fl := FileAccess.open(GameState.SAVE_PATH % 6, FileAccess.WRITE)
+	fl.store_string(JSON.stringify(dd))
+	fl.close()
+	GameState.new_game()
+	check(GameState.load_game(6), "day %d %s: the save between attend() and the end scene loads" % [d, k])
+	var after: Array = _walk("res://data/story/rw22_festivals.vn", k + "_end")
+	check(bool(before[0]) and bool(after[0]), "day %d %s: the end scene walks to its end" % [d, k])
+	eq(str(after[1]), str(before[1]), "day %d %s: the end scene takes the same road after the load" % [d, k])
+	var fp2 := _fingerprint()
+	for key in ["money", "uids", "flags", "points", "factor"]:
+		eq(str(fp2[key]), str(fp[key]), "day %d %s: %s survives the load" % [d, k, key])
+	check(FS.went(k, y), "day %d %s: went, after the load" % [d, k])
+	var again := FS.attend(k, [])
+	check(bool(again.get("again", false)) and int(again.pts) == 0, "day %d %s: attend() again changes nothing" % [d, k])
+	log.fest_trips = int(log.fest_trips) + 1
+
+## Walks a .vn label to its end the way the player would (first choice; flags read, sets applied to a scratch
+## copy only). Returns [reached the end, the labels it went through].
+func _walk(path: String, label: String) -> Array:
+	var sc := VNParser.parse(FileAccess.get_file_as_string(path))
+	var pc := int(sc.labels.get(label, -1))
+	var road: Array = [label]
+	var steps := 0
+	while pc >= 0 and pc < sc.cmds.size() and steps < 3000:
+		steps += 1
+		var c: Dictionary = sc.cmds[pc]
+		pc += 1
+		match str(c.t):
+			"jump":
+				road.append(str(c.target))
+				pc = int(sc.labels.get(str(c.target), -1))
+			"if":
+				if VNParser.eval_cond(str(c.cond)):
+					road.append(str(c.target))
+					pc = int(sc.labels.get(str(c.target), -1))
+			"choice":
+				var o: Dictionary = c.options[0]
+				if str(o.get("target", "")) != "":
+					road.append(str(o.target))
+					pc = int(sc.labels.get(str(o.target), -1))
+			"end":
+				return [true, road]
+	return [false, road]
 
 ## The town's two exhibition days every year (the hub's morning), Dot's weekend offer to show the whole set, the
 ## late epilogue.
@@ -174,10 +276,6 @@ func _town_days(d: int) -> void:
 		GameState.flags["late_ending_seen"] = d
 		log.late = d
 		log["late_walked"] = _walk_ending("late_whole")
-	var k := FS.today()
-	if k != "" and not log.fest.has(d):
-		# the sim goes when its rush comes round; note the day here
-		log.fest.append(d)
 
 func _walk_ending(label: String) -> bool:
 	var sc := VNParser.parse(FileAccess.get_file_as_string("res://data/story/ending.vn"))

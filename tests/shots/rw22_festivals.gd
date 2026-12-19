@@ -3,7 +3,11 @@ extends "res://tools/shot_script_base.gd"
 ## 1560 runs one; the shots need SHOT_WALL=1200 for both):
 ## - the hub: the festival flyer the day before (TOMORROW) and on the day (TODAY, the morning's line), clear of the
 ##   map's pins and chips
-## - Porch Sale Sunday: the confirm, a line of the scene, the five tables (one bought), the scene's end
+## - Porch Sale Saturday (the day before rent): the confirm and the card with the rent line, a line of the scene, the
+##   five tables (one bought; the good table marked; picks that would touch the rent greyed), the scene's end
+## - r2, missing rent ends the game: Dot's rent card the morning before rent night, the planner's red line, rent night
+##   with the till short (the lock-up warning, the evening summary, the FINAL NOTICE, Dot's scene, the end card with
+##   Start over / Back to rent day), then Back to rent day
 ## - the Harvest Social: the raffle card with a prize chosen; the Candle Boats table with two pieces and Hazel
 ## - the free-play year: Dot's list (the improvements), one paid for; the year's end at the diner and its ledger
 ## - the small gaps: Gus's People page (the tier clear of his role), the Larkspur page's charger trail
@@ -19,6 +23,7 @@ const HW := preload("res://autoload/hartwells.gd")
 const MS := preload("res://autoload/mall_standing.gd")
 const MT := preload("res://scenes/hub/market_trends.gd")
 const SD := preload("res://scenes/hub/story_director.gd")
+const RW := preload("res://scenes/hub/rent_warning.gd")
 
 var W := 1280
 var _line := ""
@@ -147,8 +152,9 @@ func _buttons(n: Node) -> Array:
 	return out
 
 ## Hub on day `d` at `hh`, tap the flyer, Go, play the scene to the card; shot what's on the way.
-func _festival(k: String, d: int, hh: int, tag: String, pick_n: int) -> void:
+func _festival(k: String, d: int, hh: int, tag: String, pick_n: int, money := 16000) -> void:
 	await _setup(d, hh)
+	GameState.money = money
 	if k == "boats":
 		_add("souvenir_mug")
 		_add("railway_lantern")
@@ -199,7 +205,7 @@ func _festival(k: String, d: int, hh: int, tag: String, pick_n: int) -> void:
 	check(FS.went(k, FS.year_of(d, k)), "%d %s: attended" % [W, k])
 
 func _flyer_days() -> void:
-	await _setup(20, 8)
+	await _setup(19, 8)
 	await goto("hub")
 	await wait(1.0)
 	await _hub_clear()
@@ -207,15 +213,75 @@ func _flyer_days() -> void:
 	check(h.fest_flyer.visible, "%d the day before: the flyer's up" % W)
 	_flyer_clear(h)
 	await shot("rw22_%d_flyer_tomorrow" % W)
-	await _setup(60, 8)
+	await _setup(59, 8)
 	await goto("hub")
 	await wait(1.0)
 	await _hub_clear()
 	check(not scene().fest_flyer.visible, "%d three days out: no flyer" % W)
 
+## r2: missing rent ends the game. The morning before rent night with the till short, then rent night itself.
+func _rent() -> void:
+	await _setup(27, 9)
+	GameState.money = 180
+	GameState.stats["run_id"] = "rw22_rent_%d" % W
+	await goto("hub")
+	var ok := await _pump(func(): return _modal(RW) != null, 30.0)
+	check(ok, "%d the morning before rent night, till short: Dot's rent card" % W)
+	await wait(0.8)
+	await shot("rw22_%d_rent_warning_card" % W)
+	if find_button("I'll find it"):
+		await press_button("I'll find it")
+	await wait(0.8)
+	await _hub_clear()
+	var h = scene()
+	var pc: Array = h.planner.pace_text()
+	check(str(pc[0]).contains("short right now"), "%d the planner's red rent line (%s)" % [W, str(pc[0])])
+	await shot("rw22_%d_rent_planner" % W)
+	# rent night: the morning's save is the rent day's (what Back to rent day loads)
+	await _setup(28, 15)
+	GameState.money = 180
+	GameState.stats["run_id"] = "rw22_rent_%d" % W
+	GameState.flags["rent_warn_28"] = 1
+	GameState.save_game(GameState.RENT_DAY_SLOT)
+	GameState.save_game(GameState.MORNING_SLOT)
+	GameState.save_game(0)
+	await goto("hub")
+	await wait(1.0)
+	await _hub_clear()
+	await press_button("End day")
+	await wait(0.8)
+	check(find_button("Lock up anyway") != null, "%d rent night, short: the lock-up warning" % W)
+	await shot("rw22_%d_rent_lockup_warning" % W)
+	await press_button("Lock up anyway")
+	await wait(1.0)
+	await shot("rw22_%d_rent_evening_summary" % W)
+	await press_button("Lock up & sleep")
+	await wait(3.2)
+	await shot("rw22_%d_rent_final_notice" % W)
+	ok = await _pump(func(): return VN.active and VN._box != null and "lease ends" in _line, 40.0)
+	await _settle_text()
+	await shot("rw22_%d_rent_gameover_scene" % W)
+	ok = await _pump(func(): return find_button("Start over") != null, 60.0)
+	check(ok, "%d the end card" % W)
+	await wait(1.6)
+	check(find_button("Back to rent day") != null, "%d the end card offers Back to rent day" % W)
+	await shot("rw22_%d_rent_end_card" % W)
+	await press_button("Back to rent day")
+	await wait(2.0)
+	await _pump(func(): return GameState.day == 28 and scene() != null and scene().name.to_lower().contains("hub") and not VN.active, 30.0)
+	await wait(1.0)
+	check(GameState.day == 28 and GameState.flag("game_over") != true, "%d back to rent day: day %d, still trading" % [W, GameState.day])
+	await shot("rw22_%d_rent_back_to_rent_day" % W)
+
 func _year() -> void:
 	await _setup(85, 8)
+	# a coherent ledger: the season's sales, then a year's worth on top (r2 #11: "$58,000 · 0 pieces" with a best
+	# sale of $160 read as a broken fixture)
 	GameState.stats["sold_total"] = 61000
+	GameState.stats["sold_count"] = 412
+	GameState.stats["best_sale"] = 2400
+	GameState.stats["best_sale_name"] = "Walnut Tall-Case Clock"
+	GameState.stats["fs_went"] = 3
 	SE.continue_year()
 	GameState.day = 86
 	GameState.minute = 480
@@ -241,6 +307,10 @@ func _year() -> void:
 	GameState.day = 169
 	GameState.minute = 480
 	GameState.stats["sold_total"] = 61000 + 58000
+	GameState.stats["sold_count"] = 412 + 236
+	GameState.stats["best_sale"] = 3150
+	GameState.stats["best_sale_name"] = "Larkspur Pottery Charger"
+	GameState.stats["fs_went"] = 3 + 2
 	check(YE.due() == "end", "%d day 169: the year's end is due" % W)
 	await goto("notebook", {"tab": "people", "person": "dot"})
 	await goto("hub")
@@ -288,8 +358,9 @@ func run() -> void:
 	for w in widths:
 		W = w
 		await _flyer_days()
-		await _festival("porch", 21, 9, "porch", 1)
-		await _festival("social", 63, 13, "social", 1)
-		await _festival("boats", 70, 17, "boats", 2)
+		await _rent()
+		await _festival("porch", 20, 9, "porch", 3, 450)
+		await _festival("social", 62, 13, "social", 1)
+		await _festival("boats", 69, 17, "boats", 2)
 		await _year()
 		await _gaps()

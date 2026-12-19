@@ -47,13 +47,13 @@ label window_end
 dot[smile]: Hardware store did lawnmowers again. We'll be fine.
 end
 label window_again
-"In the Nest's window: this year's pieces on Rosalind's old green velvet, and people stopping who stopped last year, bringing people who didn't."
+"In the Nest's window: this year's pieces on Rosalind's old green velvet, and people stopping who stopped before, bringing people who didn't."
 if flag:fw_lark>=1 -> window_again_lark
 jump window_again_end
 label window_again_lark
 "Somebody has put a child on their shoulders to see the Larkspur. The child is unimpressed. The father isn't."
 label window_again_end
-dot[laugh]: Hardware store did lawnmowers again. Two years running. That's not a window, kiddo, that's a habit.
+dot[laugh]: Hardware store did lawnmowers again. They always do lawnmowers. That's not a window, kiddo, that's a habit.
 end
 
 
@@ -175,7 +175,7 @@ label day_again
 "Founders' Day comes round again: the same bunting, a band that has learned a fifth song, and a line at the Nest's door before nine."
 show dot smile left
 show benny laugh right
-benny: A line two years running, Dot. Two's a tradition. I checked.
+benny: A line at the door again, Dot. Once is luck. Again is a tradition. I checked.
 dot[smile]: Doors, Benedict. Kiddo, the case.
 bg mall_interior 0.9
 hide benny

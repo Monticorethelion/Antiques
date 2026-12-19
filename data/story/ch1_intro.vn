@@ -52,6 +52,8 @@ dot[thinking]: She paid rent on time for forty years. The last two, not so much.
 dot: That's the debt. Back rent, mostly owed to me, and I'm not a charity, I'm a landlady with a leaky skylight.
 dot[neutral]: So. Rent's due every Sunday night. Two hundred this first week, while you find your feet. Three-fifty by the third, and it climbs from there.
 dot: It goes up as the season goes on, because the roof doesn't fix itself.
+dot[worried]: And the one rule I can't bend for anybody. The rent comes out of the till on Sunday night. If the till can't cover it, the lease goes.
+dot[thinking]: I'll tell you when you're running short. That's as far as I'm allowed to go.
 # staged: keeps the face clear of the choice menu
 show dot farleft
 choice "She lets that sit for a moment."
