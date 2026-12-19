@@ -98,8 +98,11 @@ func _settle_text() -> void:
 
 func _hub_clear() -> void:
 	# the morning's own cards (a trend, a toast) out of the way
-	for i in 30:
+	# (a morning's scene can start a second or two after the hub: wait for three quiet looks in a row)
+	var quiet := 0
+	for i in 60:
 		if VN.active:
+			quiet = 0
 			await _pump(func(): return not VN.active, 20.0)
 		var dismissed := false
 		for lbl in ["Good to know", "Got it", "Not now", "Lovely"]:
@@ -107,8 +110,15 @@ func _hub_clear() -> void:
 				await press_button(lbl)
 				dismissed = true
 				await wait(0.4)
-		if not dismissed and not VN.active:
-			break
+		var h = scene()
+		var busy: bool = h != null and "busy" in h and bool(h.busy)
+		if dismissed or VN.active or busy:
+			quiet = 0
+		else:
+			quiet += 1
+			if quiet >= 3:
+				break
+		await wait(0.6)
 	await wait(0.4)
 
 func _in_screen(c: Control, what: String) -> void:
