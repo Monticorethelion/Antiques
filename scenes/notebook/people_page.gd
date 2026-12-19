@@ -347,6 +347,9 @@ static func _top(nb, npc: String, met: bool, t: int) -> Control:
 	top.custom_minimum_size = Vector2(470, 262)
 	var prog := FR.progress(npc)
 	var nxt := FR.next_at(npc)
+	# rw22: how far the tier, its buttons and the "next" line sit lower when the name / role column wraps
+	# long (Gus's at 1280 ran into his tier); set once the column has its size
+	var drop := {"y": 0.0}
 	top.draw.connect(func():
 		# an oval mount, taped in
 		var c := Vector2(104, 128)
@@ -365,7 +368,7 @@ static func _top(nb, npc: String, met: bool, t: int) -> Control:
 			top.draw_rect(Rect2(-30, -10, 60, 22), Color(0.96, 0.92, 0.76, 0.8))
 			top.draw_set_transform(Vector2.ZERO, 0, Vector2.ONE)
 		if met:
-			PA.draw_buttons(top, Vector2(232, 206), t, prog, 13.0, 40.0))
+			PA.draw_buttons(top, Vector2(232, 206 + float(drop.y)), t, prog, 13.0, 40.0))
 	var col := VBoxContainer.new()
 	col.position = Vector2(214, 2)
 	col.add_theme_constant_override("separation", 0)
@@ -388,6 +391,15 @@ static func _top(nb, npc: String, met: bool, t: int) -> Control:
 		var nl: Label = nb._hand(nt, 21, nb.PENCIL)
 		nl.position = Vector2(218, 230)
 		top.add_child(nl)
+		col.resized.connect(func():
+			var dy := maxf(0.0, col.position.y + col.size.y + 2.0 - tl.position.y + float(drop.y))
+			if absf(dy - float(drop.y)) < 0.5:
+				return
+			drop.y = dy
+			tl.position.y = 148.0 + dy
+			nl.position.y = 230.0 + dy
+			top.custom_minimum_size.y = 262.0 + dy
+			top.queue_redraw())
 	return top
 
 ## A bullet line in handwriting.

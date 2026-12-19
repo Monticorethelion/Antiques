@@ -1,5 +1,5 @@
-# Rent scenes (P8), played by the hub the morning after rent night. Labels: paid_first, missed, gameover,
-# loan (rw6: Dot's loan instead of a game over in weeks 1-5).
+# Rent scenes (P8), played by the hub the morning after rent night. Labels: paid_first, gameover.
+# rw22 (Monti's rule): a rent night the till can't cover ends the run. No grace days, late marks or Dot's loan.
 label paid_first
 bg mall_interior 0.8
 show dot smile center
@@ -8,73 +8,17 @@ dot[thinking]: Next week's a little more. And the week after. The roof, you unde
 dot[smile]: Rosalind used to buy a doughnut every rent day she made it. Thought you should know there's a tradition.
 end
 
-label missed
-bg office 0.8
-show dot worried center
-"Dot is sitting at Rosalind's desk with the rent book open in front of her and her reading glasses pushed up into her hair."
-dot: You came up short last night. I took what was in the till and wrote the rest in the book.
-dot[thinking]: I'm not angry. I'm a landlady. Landladies don't get angry, they get *specific*.
-show dot neutral center close
-dot: Here's specific. You've got three days to make up what you owe. I'll carry it that long.
-dot: Not one day more. If I carry you, I have to carry everybody.
-dot: And Hal in booth nine has been waiting fifteen years for me to go soft.
-dot[worried]: And if it happens again, kiddo... the lease goes. I won't have a choice. Neither will you.
-dot[thinking]: I'll pencil a late mark next to your name. Four weeks paid on time and I rub it out. Until then, it stays.
-# staged: keeps the face clear of the choice menu
-show dot farleft
-choice "She closes the rent book very gently."
-  "I'll make it up. I promise." -> promise  [rel dot+1]
-  "What do I do?" -> advice
-label promise
-# staged: keeps the face clear of the choice menu
-show dot center
-dot[smile]: I know you will. Rosalind missed one too, in '87.
-dot: She sold her own wristwatch. Don't do that. Sell something from the shelf.
-end
-label advice
-# staged: keeps the face clear of the choice menu
-show dot center
-dot: Sell. Mark a few things down, put out what's been sitting in the stockroom, list something on Swapline.
-dot: Money moves when stock moves.
-dot[thinking]: And don't buy anything you can't flip by Wednesday.
-end
-
-label loan
-bg office 0.8
-show dot thinking center
-"Dot is at Rosalind's desk again. The rent book is open, and this time there's a second page clipped to it."
-dot: Short again, kiddo. By rights, that's the lease.
-dot[worried]: But you've been here five minutes, and Rosalind would haunt me.
-show dot neutral center close
-dot: So here's what we'll do. I've paid the rest myself. It's a loan, it's in the book, and it's between us.
-dot: No interest. You pay me back on a rent night when the till covers both. Not before.
-dot[thinking]: The late mark stays, though. And once the first month or so is behind you, the old rule's back.
-# staged: keeps the face clear of the choice menu
-show dot farleft
-choice "She tears off the clipped page and hands it to you."
-  "Thank you, Dot. I won't forget it." -> thanks  [rel dot+1]
-  "What am I doing wrong?" -> advice
-label thanks
-show dot center
-dot[smile]: I know you won't. I've got it in writing.
-end
-label advice
-show dot center
-dot: Buy fewer things, better. Check what you're buying before you pay for it.
-dot: Put out what's been sitting in the stockroom, mark down what nobody's touched, and be at the booth when the crowd is.
-dot[smile]: And leave me in charge when you're out. I don't haggle, but I don't take lunch breaks either.
-end
-
 label gameover
 bg night_street 1.0
 show dot worried center
 "The lights in The Magpie's Nest are on late."
-"Dot is standing at booth fourteen with a roll of tape and a stack of flattened boxes."
-dot: I'm sorry, kiddo. Twice is twice. The other tenants know, and the bank knows, and Hal in booth nine definitely knows.
-dot[thinking]: The booth goes back on the market Monday. Vivian's already called. Of course she has.
-dot[worried]: Rosalind... Rosalind took eleven years to make it work.
-dot: You had twelve weeks. That's not a fair fight, and I know it isn't.
-dot: Keep the notebook. That's yours. Nobody gets to repossess what you learned.
+"Dot is at booth fourteen with the rent book under her arm and a stack of flattened boxes against her knee."
+dot: The till came up short tonight, kiddo. I counted it twice. Then I counted it again, which isn't like me.
+dot[thinking]: I told you the day I gave you the keys: the rent's the rent. The other tenants pay it, the bank wants it, and I can't carry one booth without carrying all of them.
+dot[worried]: So the lease ends tonight. The booth goes back on the market Monday. Vivian's already called. Of course she has.
+dot: Rosalind took eleven years to make this place work. Nobody does it in a few weeks without a bit of luck, and I know it isn't fair.
+dot[smile]: Keep the notebook. That's yours. Nobody gets to repossess what you learned.
+dot: And if you want another go, there's a booth. There's always a booth. Come and ask me.
 "You carry the last box out to the car. Behind you, the *N* in *Nest* tilts a little further, like it's watching you go."
 end
 

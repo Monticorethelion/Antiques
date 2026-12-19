@@ -116,6 +116,10 @@ static func continue_year() -> void:
 	f["free_play"] = true
 	if not f.has("free_play_from"):
 		f["free_play_from"] = GameState.day
+		# rw22: the free-play year's own figures start here (its card at the year's end: year_end.gd)
+		load("res://scenes/hub/year_end.gd").snapshot()
+		# rw22: the free-play year's perk points count sales from here (GameState.free_play_perk_points)
+		f["fp_sold0"] = int(GameState.stats.get("sold_total", 0))
 
 ## Start over: a brand-new season (the title's name entry signs the bequest again).
 static func start_over() -> void:
@@ -134,6 +138,14 @@ static func on_load() -> void:
 				waiting = true
 		if not waiting:
 			f["end_pieces"] = MS.pieces_held()
+	# rw22: a free-play save from before step 22: the year's figures and the free-play perk points count from now
+	if bool(f.get("free_play", false)):
+		if not f.has("ye_snap"):
+			load("res://scenes/hub/year_end.gd").snapshot()
+		if not f.has("fp_sold0"):
+			f["fp_sold0"] = int(GameState.stats.get("sold_total", 0))
+		if not f.has("free_play_from"):
+			f["free_play_from"] = maxi(GameState.SEASON_DAYS + 1, GameState.day - 1)
 	if bool(f.get("game_over", false)) or bool(f.get("free_play", false)):
 		return
 	var over := bool(f.get("season_over", false))

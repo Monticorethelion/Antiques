@@ -1013,7 +1013,7 @@ static func commit_visit(v: Dictionary) -> Dictionary:
 # --------------------------------------------------------------------------------------------
 ## Tonight's evening spots (friends met, not rivals, on their night, open by the story): [{npc, name, spot,
 ## place, short, label, lately, bg, points}]. An evening marked `rent` (Dot's sherry after the rent's
-## counted) is only on tonight when the till already covers the rent and any arrears, so the scene's
+## counted) is only on tonight when the till already covers the rent, so the scene's
 ## "the rent's done" is true when the night collects it.
 static func evening_options(d := -1) -> Array:
 	if d < 0:
@@ -1046,7 +1046,7 @@ static func evening_done() -> bool:
 static func rent_short() -> bool:
 	if GameState.days_until_rent() != 0:
 		return false
-	return GameState.money < GameState.next_rent() + maxi(0, GameState.rent_owed)
+	return GameState.rent_short_tonight() > 0
 
 ## Can you make an evening visit now? "" yes, else: done (one a day), early (before four: nobody's home
 ## yet), late (after six: supper's started without you), rent (the only evening tonight waits for the

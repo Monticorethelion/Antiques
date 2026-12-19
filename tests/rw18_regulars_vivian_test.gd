@@ -819,6 +819,9 @@ func asks() -> void:
 	check(bsrc.find("if RG.stage(cid) == 2:\n\t\treturn") < 0, "a regular whose personal request lapsed can ask for other things in between")
 	BL.cstate("walt")["request"] = {"id": "souvenir_mug", "deadline": GameState.day + 4, "reward": 20, "made_day": GameState.day}
 	GameState.day += RG.ASK_AGAIN_DAYS
+	# (rw22: off a festival day; day 62 is the Harvest Social, a story day when nobody's beats play)
+	while str(load("res://autoload/chapters.gd").story_day()) != "":
+		GameState.day += 1
 	eq(RG.ask_again_due("walt"), false, "...and their own ask waits while an ordinary one is open")
 	BL.cstate("walt")["request"] = null
 	eq(RG.ask_again_due("walt"), true, "...then comes round again")

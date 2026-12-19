@@ -60,13 +60,25 @@ func explain_traffic() -> void:
 func _on_time(_d: int, _m: int) -> void:
 	queue_redraw()
 
+## rw22: "Rent $350 due tonight · till $210, $140 short" while the till is short, from two days before rent
+## night ({} when it's covered or further off).
+static func rent_warning() -> Dictionary:
+	var dl := GameState.days_until_rent()
+	var rent := GameState.rent_for_week((GameState.day - 1) / 7 + 1)
+	if dl > 2 or GameState.money >= rent:
+		return {}
+	var when := "tonight" if dl == 0 else ("tomorrow night" if dl == 1 else "%s night" % Palette.weekday(GameState.day + dl))
+	return {"text": "Rent %s due %s · %s short" % [Palette.money_str(rent), when, Palette.money_str(rent - GameState.money)], "col": Palette.DANGER, "icon": "rent"}
+
 func rebuild() -> void:
 	notes = []
-	if GameState.rent_owed > 0:
-		notes.append({"text": "OWE %s rent! Pay by %s" % [Palette.money_str(GameState.rent_owed), Palette.weekday(GameState.rent_grace_until)], "col": Palette.DANGER, "icon": "rent"})
-	elif GameState.rent_strikes > 0:
-		var left := GameState.STRIKE_CLEAR_WEEKS - int(GameState.flags.get("clean_weeks", 0))
-		notes.append({"text": "Late mark: %d more on-time week%s clears it" % [left, "" if left == 1 else "s"], "col": Palette.DANGER, "icon": "rent"})
+	# rw22: Dot's list while you play on: a note while something on it is affordable (the books in the office open it)
+	var YEs = load("res://scenes/hub/year_end.gd")
+	if YEs.playing_on() and GameState.days_until_rent() > 2:
+		for id in YEs.list():
+			if YEs.can_fund(str(id)) == "":
+				notes.append({"text": "Dot's list: %d to do (the books in the office)" % YEs.open_count(), "col": Palette.PLUM, "icon": "note"})
+				break
 	for t in SD.teasers():
 		notes.append({"text": str(t.text), "col": Palette.PLUM, "icon": "sparkle"})
 	var c := GameState.todays_call()
@@ -306,12 +318,14 @@ static func _hr(m: int) -> String:
 
 ## ["At this pace: +$X by Sunday, rent covered", colour]
 func pace_text() -> Array:
+	# rw22: missing rent ends the run, so from two days out with the till short the line says so first, in red
+	var rw := rent_warning()
+	if not rw.is_empty():
+		var short := GameState.rent_for_week((GameState.day - 1) / 7 + 1) - GameState.money
+		var t := "Till %s: %s short right now. Missed rent ends the run." % [Palette.money_str(GameState.money), Palette.money_str(short)]
+		return [t, Palette.DANGER]
 	var p := GameState.pace()
 	var rent := int(p.rent)
-	if GameState.rent_owed > 0:
-		if GameState.money >= GameState.rent_owed:
-			return ["Cash covers the back rent: keep it till %s" % Palette.weekday_short(GameState.rent_grace_until), Palette.WOOD_DARK]
-		return ["Back rent first: %s short" % Palette.money_str(GameState.rent_owed - GameState.money), Palette.DANGER]
 	if not bool(p.known):
 		if GameState.money >= rent:
 			return ["Cash covers rent, %s to spare" % Palette.money_str(GameState.money - rent), Color("#4f7a56")]

@@ -98,8 +98,16 @@ func setup_day(mode: String, pieces: Array, money: int) -> void:
 		if not str(it.id).begins_with("larkspur_"):
 			keep.append(it)
 	GameState.inventory = keep
+	# rw22: a fresh registry (the midgame preset's has the sugar bowl sold on day 83, and since rw7 there's one
+	# of each in the world: a second one given here would be a later copy)
+	GameState.larkspur = {}
+	# the story's own flags for each piece held (rw7's registry vouches for a piece only by them)
+	var how := {"sugar_bowl": ["intro_done", true], "creamer": ["reyes_outcome", "bought_real"], "teapot": ["teapot_found", 1],
+		"cake_stand": ["player_has_stand", true]}
 	for p in pieces:
 		GameState.story_give("larkspur_" + p, "estate", 0)
+		if how.has(p):
+			GameState.flags[str(how[p][0])] = how[p][1]
 	GameState.money = money
 	GameState.refresh_story_flags()
 

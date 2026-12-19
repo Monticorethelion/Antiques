@@ -2035,7 +2035,7 @@
    }
   },
   "gus": {
-   "role_hand": "storage auctioneer at Pellerin's · bolo tie, rapid patter",
+   "role_hand": "auctioneer at Pellerin's · bolo tie, rapid patter",
    "follows": "auction",
    "follow_spot": "auction",
    "spots": {
@@ -2857,7 +2857,19 @@
       "t": "The Buick needs a wash. I refuse to learn how.",
       "if": "flag:beat_w9_vivian_truce"
      },
-     "Rosalind once outbid me on a hatbox out of spite. I still think about that hatbox."
+     "Rosalind once outbid me on a hatbox out of spite. I still think about that hatbox.",
+     {
+      "t": "Grandmother's charger is on my desk, by the lamp. I talk to it on bad days. Thank you, darling. I shan't say it twice.",
+      "if": "flag:cg_to=vivian"
+     },
+     {
+      "t": "You let me pay you properly for the charger. Good. I'd have thought less of you if you'd given it away. A little less.",
+      "if": "flag:cg_to=sold"
+     },
+     {
+      "t": "I stood at your case for a quarter of an hour on Sunday. Violets in threes, where everyone can see them. You were right, and I was a fool to want it in a drawer.",
+      "if": "flag:cg_to=case"
+     }
     ],
     "high": [
      "Stand with me, darling. We'll frighten the Panama hat.",
@@ -2874,7 +2886,19 @@
       "t": "If I ever take a booth at that mall of yours, it'll be the one by the window. I'm only saying.",
       "if": "!flag:vivian_booth"
      },
-     "You look tired, darling. Good. It means you're winning."
+     "You look tired, darling. Good. It means you're winning.",
+     {
+      "t": "Grandmother's charger is on my desk, by the lamp. I talk to it on bad days. Thank you, darling. I shan't say it twice.",
+      "if": "flag:cg_to=vivian"
+     },
+     {
+      "t": "You let me pay you properly for the charger. Good. I'd have thought less of you if you'd given it away. A little less.",
+      "if": "flag:cg_to=sold"
+     },
+     {
+      "t": "I stood at your case for a quarter of an hour on Sunday. Violets in threes, where everyone can see them. You were right, and I was a fool to want it in a drawer.",
+      "if": "flag:cg_to=case"
+     }
     ],
     "at_booth": [
      "Booth nineteen, darling. Do come in. Don't touch anything. Touch that, it's sturdy.",
@@ -2897,6 +2921,18 @@
      {
       "t": "Sunday at the Nest. Families. Children with ice cream. I've laid down a rule about ice cream. Nobody's following it.",
       "if": "wd:Sun"
+     },
+     {
+      "t": "Grandmother's charger lives by my till now. Customers ask the price. I tell them it's the one thing on this stall that isn't for sale.",
+      "if": "flag:cg_to=vivian"
+     },
+     {
+      "t": "You let me pay you properly for the charger. Good. I'd have thought less of you if you'd given it away. A little less.",
+      "if": "flag:cg_to=sold"
+     },
+     {
+      "t": "Your case is two booths down from mine. I don't look at the charger every time I pass. Every other time.",
+      "if": "flag:cg_to=case"
      }
     ]
    },

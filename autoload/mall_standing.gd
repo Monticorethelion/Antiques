@@ -288,7 +288,7 @@ static func night_news() -> Dictionary:
 	for k in PARTNERS:
 		var was := int(pa.get(k, 0)) if typeof(pa) == TYPE_DICTIONARY else (int(a.get("partner", 0)) if k == "vivian_booth" else 0)
 		if int(b.partners[k]) > was:
-			why.append(str(PARTNERS[k]) if k != "society" else "the Historical Society")
+			why.append(str(PARTNERS[k]) if not (k in ["society", "festivals", "projects"]) else str(PARTNERS[k]).substr(0, 1).to_lower() + str(PARTNERS[k]).substr(1))
 	var delta := int(b.pts) - int(a.get("pts", 0))
 	d["last"] = b
 	if delta == 0:
@@ -388,7 +388,11 @@ static func extra_points() -> int:
 ## at the works, the glass negatives; key "society", HS.SOCIETY_MAX at most). A partner row, never an exhibition.
 ## Rework step 21: Agnes Thorne's charger in the case by the front door (autoload/riverbank.gd charger("case"),
 ## key "charger", RB.CASE_PTS).
-const PARTNERS := {"vivian_booth": "Thorne at the Nest", "society": "The Historical Society", "charger": "Agnes Thorne's charger"}
+## Rework step 22: two rows more that aren't exhibitions: the town's festivals (scenes/hub/festivals.gd: the
+## Harvest Social's raffle, the Candle Boats table; added up, once per festival a year) and the Nest's own
+## improvements (scenes/hub/year_end.gd: the projects on Dot's list, a free-play year's sink).
+const PARTNERS := {"vivian_booth": "Thorne at the Nest", "society": "The Historical Society", "charger": "Agnes Thorne's charger",
+	"festivals": "The town's festivals", "projects": "The Nest's improvements"}
 
 static func partner_points() -> int:
 	var n := 0

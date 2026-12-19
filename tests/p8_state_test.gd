@@ -1,5 +1,5 @@
 extends "res://tools/test_base.gd"
-## P8: GameState rules — rent schedule, grace period and game over, venue days, perk points,
+## P8: GameState rules — rent schedule, missed rent = game over (rw22), venue days, perk points,
 ## decor buffs and a save/load round trip. Run: tools/test.sh tests/p8_state_test.gd
 
 func _sleep_to(d: int) -> void:
@@ -25,60 +25,79 @@ func run() -> void:
 	eq(GS.rent_log.size(), 1, "rent logged")
 	check(bool(GS.rent_log[0].paid), "marked paid")
 
-	# missed once -> grace, then pay arrears
-	GS.money = 10
+	# rw22 (Monti's rule): a rent night the till can't cover ends the run, in any week. No grace, no strikes, no loan.
+	GS.money = 199 + 7
+	_sleep_to(14)
+	GS.money = 274
 	_sleep_to(15)
-	eq(GS.rent_strikes, 1, "one strike")
-	check(GS.rent_owed > 0, "rent owed")
-	check(not bool(GS.flags.get("game_over", false)), "not game over after first miss")
-	GS.money = 2000
-	check(GS.pay_rent_arrears(), "arrears paid")
-	eq(GS.rent_owed, 0, "nothing owed")
-
-	# second miss in weeks 1-5 -> Dot's loan instead of game over (cozy rescue, RESCUE_WEEKS)
-	GS.money = 0
-	_sleep_to(22)
-	check(GS.flags.get("game_over") != true, "no game over on an early second miss")
-	check(int(GS.flags.get("dot_loans", 0)) == 1, "Dot lends the rent instead")
-	eq(GS.rent_owed, 0, "the loan covers what was owed")
-
-	# from week 6 on the old rule stands: second miss -> game over
+	check(GS.flags.get("game_over") == true, "week 2: $1 short of the rent: the run ends")
+	eq(str(GS.flags.get("game_over_reason", "")), "rent", "...over the rent")
+	eq(int(GS.flags.get("game_over_short", 0)), 1, "...$1 short")
+	eq(GS.rent_strikes, 0, "no strikes")
+	eq(GS.rent_owed, 0, "nothing carried as owed")
+	check(not GS.flags.has("dot_loan") or int(GS.flags.dot_loan) == 0, "no rescue loan")
+	var ev: Array = GS.pending_events.filter(func(e): return str(e.get("type", "")) == "game_over")
+	check(ev.size() == 1 and int(ev[0].owed) == 275 and int(ev[0].short) == 1 and int(ev[0].till) == 274, "the game-over event says the rent, the till and the gap (%s)" % str(ev))
+	check(not bool(GS.rent_log[-1].paid), "the rent log shows it unpaid")
+	# exactly enough is enough
 	GS.new_game()
-	GS.money = 100000
-	_sleep_to(6 * 7)
-	GS.money = 0
-	_sleep_to(6 * 7 + 1)
-	eq(GS.rent_strikes, 1, "week 6: first miss")
-	GS.money = 100000
-	check(GS.pay_rent_arrears(), "week 6 arrears paid")
-	GS.money = 0
-	_sleep_to(7 * 7 + 1)
-	check(GS.flags.get("game_over") == true, "game over on second miss (week 6+)")
-
-	# grace expiry: early -> Dot's loan; week 6+ -> game over
+	GS.money = 200
+	_sleep_to(8)
+	check(GS.flags.get("game_over") != true and GS.money == 0, "exactly the rent: paid, the till at $0, still trading")
+	eq(GS.rent_short_tonight(), 0, "not rent night: nothing short")
+	# week 1 too: no early rescue
 	GS.new_game()
 	GS.money = 0
 	_sleep_to(8)
-	eq(GS.rent_strikes, 1, "first miss")
-	_sleep_to(GS.rent_grace_until + 1)
-	check(GS.flags.get("game_over") != true, "early grace runs out: Dot's loan, no game over")
-	check(int(GS.flags.get("dot_loans", 0)) == 1, "early grace: loan taken")
+	check(GS.flags.get("game_over") == true, "week 1 short: the run ends (no rescue loan)")
+	eq(GS.day, 8, "...the night of day 7")
+	# rent_short_tonight on rent day
+	GS.new_game()
+	GS.day = 7
+	GS.money = 150
+	eq(GS.rent_short_tonight(), 50, "rent night: $50 short")
+	# Benny's teapot loan can wait; the rent can't
 	GS.new_game()
 	GS.money = 100000
-	_sleep_to(6 * 7)
-	GS.money = 0
-	_sleep_to(6 * 7 + 1)
-	eq(GS.rent_strikes, 1, "week 6: first miss")
-	_sleep_to(GS.rent_grace_until + 1)
-	check(GS.flags.get("game_over") == true, "game over when grace runs out unpaid (week 6+)")
-
-	# a short rent night is a partial payment: the till goes down to the float, the rest is owed
+	_sleep_to(9 * 7 + 1)
+	GS.flags["benny_debt"] = 300
+	GS.money = GS.rent_for_week(10) + 100
+	_sleep_to(10 * 7 + 1)
+	check(GS.flags.get("game_over") != true, "rent covered, Benny's loan not: no game over")
+	eq(int(GS.flags.get("benny_debt", 0)), 300, "...Benny waits")
+	check(bool(GS.flags.get("benny_debt_late", false)), "...and it's noted late")
+	eq(GS.money, 100, "...the rent came out")
+	GS.money = GS.rent_for_week(11) + 300
+	_sleep_to(11 * 7 + 1)
+	eq(int(GS.flags.get("benny_debt", 0)), 0, "paid Benny with a rent the till covers both")
+	eq(GS.money, 0, "...both came out")
+	# an old save with back rent, strikes and Dot's loan: migrated to a plain debt to Dot, never a game over by itself
+	GS.new_game()
+	GS.day = 30
+	GS.money = 50
+	GS.rent_owed = 120
+	GS.rent_strikes = 1
+	GS.rent_grace_until = 31
+	GS.flags["dot_loan"] = 200
+	var od := GS._to_dict()
+	var fl := FileAccess.open(GS.SAVE_PATH % 6, FileAccess.WRITE)
+	fl.store_string(JSON.stringify(od))
+	fl.close()
+	GS.new_game()
+	check(GS.load_game(6), "an old save with back rent loads")
+	eq(GS.rent_owed, 0, "back rent folded into Dot's loan")
+	eq(GS.rent_strikes, 0, "late marks forgotten")
+	eq(GS.rent_grace_until, 0, "no grace day")
+	eq(int(GS.flags.get("dot_loan", 0)), 320, "Dot's loan: $200 + the $120 back rent")
+	_sleep_to(34)
+	check(GS.flags.get("game_over") != true, "the loan alone never ends the run (day %d)" % GS.day)
+	GS.money = GS.rent_for_week(5) + 320
+	_sleep_to(36)
+	eq(int(GS.flags.get("dot_loan", 0)), 0, "repaid with a rent the till covers both")
+	eq(GS.money, 0, "...rent and loan out of the till")
 	GS.new_game()
 	GS.money = 150
-	_sleep_to(8)
-	eq(GS.money, GS.PARTIAL_RENT_FLOAT, "Dot leaves the float in the till")
-	eq(GS.rent_owed, 200 - (150 - GS.PARTIAL_RENT_FLOAT), "only the shortfall is owed")
-	eq(GS.rent_strikes, 1, "a short week is still a late mark")
+	_sleep_to(2)
 	# the pace line has something to say once a day has passed
 	check(bool(GS.pace().known), "pace known after a day")
 

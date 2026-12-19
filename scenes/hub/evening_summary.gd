@@ -161,11 +161,9 @@ func _build() -> void:
 	var rent := GameState.next_rent()
 	if dl == 0:
 		var ok := GameState.money >= rent
-		right.add_child(_hand("Rent is due TONIGHT: %s. %s" % [Palette.money_str(rent), "You're covered." if ok else "You're %s short!" % Palette.money_str(rent - GameState.money)], Palette.MONEY.darkened(0.2) if ok else Palette.DANGER))
+		right.add_child(_hand("Rent is due TONIGHT: %s. %s" % [Palette.money_str(rent), "You're covered." if ok else "You're %s short, and a rent the till can't cover ends the lease." % Palette.money_str(rent - GameState.money)], Palette.MONEY.darkened(0.2) if ok else Palette.DANGER))
 	else:
 		right.add_child(_hand("Rent %s due in %d day%s (you have %s)." % [Palette.money_str(rent), dl, "" if dl == 1 else "s", Palette.money_str(GameState.money)], Palette.INK))
-	if GameState.rent_owed > 0:
-		right.add_child(_hand("Back rent owed: %s by %s." % [Palette.money_str(GameState.rent_owed), Palette.weekday(GameState.rent_grace_until)], Palette.DANGER))
 	var jobs := 0
 	var tomorrow_abs := (GameState.day + 1) * 1440 + GameState.DAY_START
 	for j in GameState.workshop_jobs:

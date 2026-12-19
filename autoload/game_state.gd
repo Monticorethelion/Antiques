@@ -12,8 +12,9 @@ extends Node
 ##   signal reputation_changed(v)          also fires when another part writes `reputation` directly
 ##   add_reputation(d)                     clamped 0..100
 ##   week() ; weekday_index() (0 = Monday) ; rent_for_week(w) ; days_until_rent() ; rent_due_today()
-##   rent_owed / rent_strikes / rent_grace_until   (missed rent: 3-day grace, a 2nd miss = game over)
-##   pay_rent_arrears() -> bool
+##   rent_short_tonight()                 rw22: a rent night the till can't cover ends the run (no grace, no
+##                                        strikes, no rescue loan); rent_owed / rent_strikes / rent_grace_until
+##                                        stay only so old saves load (_migrate_rent: back rent -> flags.dot_loan)
 ##   venue_open(key) -> bool              thrift/antique/online/booth/workshop/... daily,
 ##                                        estate Fri+Sat, auction Wed+Sat, story can force_open(key, day)
 ##   venue_days(key) -> String            "Fri & Sat" etc. ; force_open(key, day)
@@ -33,8 +34,8 @@ extends Node
 ##   stats: Dictionary                    sold_count, sold_total, bought_count, spent_items, best_sale,
 ##                                        best_sale_name, best_rep, rent_paid, perk_bonus, days_played
 ##   day_summary(d := day) -> Dictionary  {income, expenses, net, entries:[...], acquired:[{id,paid}], sold:[{name,amount}]}
-##   pending_events: Array                queued by end_day() for the hub to present (rent paid/missed,
-##                                        grace expired, game over, season end)
+##   pending_events: Array                queued by end_day() for the hub to present (rent paid, game over,
+##                                        season end, ...)
 ##   autosave on day start (disabled under the screenshot/test harness)
 ##
 ## ---- Integration additions ------------------------------------------------------------------------
@@ -50,9 +51,7 @@ extends Node
 ##   give_starter_stock()                 Rosalind's six unpriced pieces (intro hook `starter_stock`)
 ##   market (rw4)                         weekly trends: seed, the weeks read so far, card_week (see
 ##                                        scenes/hub/market_trends.gd; prices via ItemDB.trend_factor)
-##   PARTIAL_RENT_FLOAT                   a short rent night takes the till down to $40, the rest is owed
-##   RESCUE_WEEKS (rw6)                   weeks 1-5: a closing rent night is Dot's loan instead (flags.dot_loan,
-##                                        event "dot_loan"; repaid with a later rent the till covers: "loan_repaid")
+##   flags.dot_loan                       only from a pre-rw22 save: repaid with a rent the till covers ("loan_repaid")
 
 signal money_changed(v: int)
 signal time_changed(day: int, minute: int)
@@ -71,15 +70,6 @@ const DAY_END := 1260    # 21:00
 const SAVE_PATH := "user://save_%d.json"
 const SAVE_VERSION := 2
 const SEASON_DAYS := 84  # 12 weeks
-const GRACE_DAYS := 3
-const PARTIAL_RENT_FLOAT := 40   # a short rent night: Dot takes the till down to this and books the rest
-const STRIKE_CLEAR_WEEKS := 4   # weeks of on-time rent that wipe a late mark
-## rw6: no game over in the first weeks. A rent night that would close the booth in weeks 1..RESCUE_WEEKS
-## (a second miss, or back rent still owed when the grace runs out) is Dot's loan instead: she covers
-## what the till can't, writes it in the book (flags.dot_loan) and keeps your one late mark. You pay her
-## back with a later rent when the till covers both; she never closes you over it. From week 6 on the
-## old rule stands (a second miss closes the booth).
-const RESCUE_WEEKS := 5
 
 ## Reputation milestones and sales milestones that each award one perk point.
 ## Perk points: 1 to start + 4 reputation + 5 sales milestones + 2 story beats = 12 at most over the
@@ -420,8 +410,6 @@ func end_day() -> void:
 	if bool(dot_minding.get("on", false)):
 		dot_minder().close_day()
 	_log_pace()
-	if rent_owed > 0 and ending_day >= rent_grace_until:
-		_grace_expired()
 	# rw17: Benny's page sells overnight (at the tag, no fee): in the till before the rent's counted
 	var fav_news: Array = FV.night()
 	if ending_day % 7 == 0 and not bool(flags.get("game_over", false)):
@@ -646,117 +634,67 @@ func next_rent() -> int:
 func debt_due(w: int) -> int:
 	return int(flags.get("benny_debt", 0)) if w >= 10 else 0
 
+## rw22 (Monti's rule): a rent night the till can't cover ends the run. No grace, no late marks, no rescue: the
+## rent comes out of the till at closing (after Dot's last sales and Benny's page) or the lease goes. Debts can
+## wait: Benny's teapot loan (and an old save's Dot loan) are taken with a rent the till covers both, never a
+## game over by themselves.
 func _collect_rent(w: int) -> void:
+	var amt := rent_for_week(w)
+	if money < amt:
+		rent_log.append({"week": w, "amount": amt, "day": day, "paid": false, "late": true})
+		_game_over("rent", amt, amt - money)
+		return
+	add_money(-amt, "Rent: week %d" % w)
+	stats["rent_paid"] = int(stats.get("rent_paid", 0)) + amt
+	rent_log.append({"week": w, "amount": amt, "day": day, "paid": true, "late": false})
+	pending_events.append({"type": "rent_paid", "amount": amt, "week": w})
 	var debt := debt_due(w)
-	if debt > 0 and money >= rent_for_week(w) + debt:
+	if debt > 0 and money >= debt:
 		add_money(-debt, "Paid Benny back: the teapot loan")
 		flags["benny_debt"] = 0
 		flags["benny_debt_repaid"] = true
 		pending_events.append({"type": "debt_paid", "amount": debt})
 	elif debt > 0:
-		# can't cover both: Benny waits, Dot doesn't
+		# can't cover both: Benny waits, the rent doesn't
 		flags["benny_debt_late"] = true
-	var amt := rent_for_week(w)
-	if money >= amt:
-		add_money(-amt, "Rent: week %d" % w)
-		stats["rent_paid"] = int(stats.get("rent_paid", 0)) + amt
-		rent_log.append({"week": w, "amount": amt, "day": day, "paid": true, "late": false})
-		pending_events.append({"type": "rent_paid", "amount": amt, "week": w})
-		_repay_dot_loan(w)
-		# a late mark is forgiven after four straight weeks paid on time
-		if rent_strikes > 0 and rent_owed <= 0:
-			flags["clean_weeks"] = int(flags.get("clean_weeks", 0)) + 1
-			if int(flags.clean_weeks) >= STRIKE_CLEAR_WEEKS:
-				rent_strikes = 0
-				flags["clean_weeks"] = 0
-				pending_events.append({"type": "strike_cleared"})
-		return
-	flags["clean_weeks"] = 0
-	rent_strikes += 1
-	rent_log.append({"week": w, "amount": amt, "day": day, "paid": false, "late": true})
-	if rent_strikes >= 2 or rent_owed > 0:
-		rent_owed += amt
-		if _dot_rescue(w):
-			return
-		_game_over("rent")
-		return
-	# Dot takes what's in the till toward it (leaving a little float for tomorrow's buying), so a
-	# near miss only leaves the shortfall owed.
-	var part := clampi(money - PARTIAL_RENT_FLOAT, 0, amt - 1)
-	if part > 0:
-		add_money(-part, "Rent: week %d (part)" % w)
-		stats["rent_paid"] = int(stats.get("rent_paid", 0)) + part
-	rent_owed = amt - part
-	rent_grace_until = day + GRACE_DAYS
-	flags["rent_missed_once"] = true
-	pending_events.append({"type": "rent_missed", "amount": amt, "paid": part, "owed": rent_owed, "week": w, "grace_until": rent_grace_until})
+	_repay_dot_loan(w)
 
-func pay_rent_arrears() -> bool:
-	if rent_owed <= 0:
-		return true
-	if money < rent_owed:
-		return false
-	add_money(-rent_owed, "Rent: arrears")
-	stats["rent_paid"] = int(stats.get("rent_paid", 0)) + rent_owed
-	for r in rent_log:
-		if not bool(r.get("paid", false)):
-			r["paid"] = true
+## A save from before rw22 (grace days, late marks, Dot's rescue loan): back rent still owed becomes a plain debt
+## to Dot (flags.dot_loan), repaid with a rent night the till covers both; late marks and grace are forgotten.
+func _migrate_rent() -> void:
+	if rent_owed > 0:
+		flags["dot_loan"] = int(flags.get("dot_loan", 0)) + rent_owed
+		for r in rent_log:
+			if not bool(r.get("paid", false)):
+				r["paid"] = true
+				r["loan"] = true
 	rent_owed = 0
+	rent_strikes = 0
 	rent_grace_until = 0
-	return true
+	flags.erase("clean_weeks")
 
-func _grace_expired() -> void:
-	if money >= rent_owed:
-		pay_rent_arrears()
-		pending_events.append({"type": "arrears_paid"})
-		return
-	if _dot_rescue((day - 1) / 7 + 1):
-		return
-	rent_strikes = maxi(rent_strikes, 2)
-	_game_over("rent")
-
-## rw6: Dot's loan. In weeks 1..RESCUE_WEEKS, instead of closing the booth over `rent_owed`, Dot takes
-## what's in the till (down to the float) and lends the rest. Your one late mark stays (it's still the
-## warning); the loan waits until a rent night the till covers both. Returns true if she stepped in.
-func _dot_rescue(w: int) -> bool:
-	if w > RESCUE_WEEKS or rent_owed <= 0:
-		return false
-	var owed := rent_owed
-	var part := clampi(money - PARTIAL_RENT_FLOAT, 0, owed)
-	if part > 0:
-		add_money(-part, "Rent: week %d (part)" % w)
-		stats["rent_paid"] = int(stats.get("rent_paid", 0)) + part
-	var lent := owed - part
-	flags["dot_loan"] = int(flags.get("dot_loan", 0)) + lent
-	flags["dot_loans"] = int(flags.get("dot_loans", 0)) + 1
-	stats["rent_paid"] = int(stats.get("rent_paid", 0)) + lent
-	for r in rent_log:
-		if not bool(r.get("paid", false)):
-			r["paid"] = true
-			r["loan"] = true
-	rent_owed = 0
-	rent_grace_until = 0
-	rent_strikes = 1
-	flags["clean_weeks"] = 0
-	pending_events.append({"type": "dot_loan", "amount": lent, "paid": part, "week": w, "loan": int(flags.dot_loan)})
-	return true
-
-## Dot's loan comes back with a rent the till covers both (keeping the float): all of it, no interest.
-func _repay_dot_loan(w: int) -> void:
+## An old save's Dot loan (see _migrate_rent) comes back with a rent the till covers both: all of it, no interest.
+func _repay_dot_loan(_w: int) -> void:
 	var loan := int(flags.get("dot_loan", 0))
-	if loan <= 0 or w <= RESCUE_WEEKS:
-		return
-	if money - loan < PARTIAL_RENT_FLOAT:
+	if loan <= 0 or money < loan:
 		return
 	add_money(-loan, "Paid Dot back: her loan")
 	flags["dot_loan"] = 0
 	flags["dot_loan_repaid"] = true
 	pending_events.append({"type": "loan_repaid", "amount": loan})
 
-func _game_over(why: String) -> void:
+## What the till is short of tonight's rent (0 when it covers it, or when tonight isn't rent night).
+func rent_short_tonight() -> int:
+	if not rent_due_today():
+		return 0
+	return maxi(0, rent_for_week((day - 1) / 7 + 1) - money)
+
+func _game_over(why: String, rent := 0, short := 0) -> void:
 	flags["game_over"] = true
 	flags["game_over_reason"] = why
-	pending_events.append({"type": "game_over", "reason": why, "owed": rent_owed})
+	flags["game_over_short"] = short
+	flags["game_over_day"] = day   # the rent night's day (the day counter moves on after the night)
+	pending_events.append({"type": "game_over", "reason": why, "owed": rent, "short": short, "till": money})
 
 # --- venues --------------------------------------------------------------
 const VENUE_SCHEDULE := {
@@ -1065,7 +1003,18 @@ func perk_points_earned() -> int:
 		if st >= m:
 			n += 1
 	n += int(stats.get("perk_bonus", 0))
+	n += free_play_perk_points()
 	return n
+
+## Rework step 22: the free-play year keeps the perk tree growing (the season's milestones run out at $22,000):
+## a point for every FREE_PLAY_PERK_SALES sold since you chose Continue (flags.fp_sold0, taken then), at most
+## FREE_PLAY_PERK_MAX. The season's own points don't change.
+const FREE_PLAY_PERK_SALES := 25000
+const FREE_PLAY_PERK_MAX := 8
+func free_play_perk_points() -> int:
+	if not bool(flags.get("free_play", false)) or not flags.has("fp_sold0"):
+		return 0
+	return clampi((int(stats.get("sold_total", 0)) - int(flags.fp_sold0)) / FREE_PLAY_PERK_SALES, 0, FREE_PLAY_PERK_MAX)
 
 func perk_points() -> int:
 	return maxi(0, perk_points_earned() - perk_points_spent)
@@ -1083,6 +1032,13 @@ func next_perk_milestones() -> Array:
 		if st < m:
 			out.append({"kind": "sales", "at": m, "now": st})
 			break
+	# rw22: playing on, the next free-play point (sold since Continue)
+	var sales_left := false
+	for o in out:
+		sales_left = sales_left or str(o.kind) == "sales"
+	if not sales_left and bool(flags.get("free_play", false)) and flags.has("fp_sold0") and free_play_perk_points() < FREE_PLAY_PERK_MAX:
+		var base := int(flags.fp_sold0)
+		out.append({"kind": "sales", "at": base + (free_play_perk_points() + 1) * FREE_PLAY_PERK_SALES, "now": st})
 	return out
 
 ## "" if buyable, otherwise a short reason ("Owned", "Needs Keen Eye", "Needs 2 points").
@@ -1948,6 +1904,7 @@ func load_game(slot: int = 0) -> bool:
 		stats[k] = st[k]
 	rent_log = d.get("rent_log", []); rent_owed = int(d.get("rent_owed", 0))
 	rent_strikes = int(d.get("rent_strikes", 0)); rent_grace_until = int(d.get("rent_grace_until", 0))
+	_migrate_rent()
 	perk_points_spent = int(d.get("perk_points_spent", 0))
 	acquired_log = d.get("acquired_log", [])
 	# events queued at the night rollover survive an app kill between the autosave and the hub showing them
