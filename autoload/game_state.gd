@@ -1065,7 +1065,18 @@ func perk_points_earned() -> int:
 		if st >= m:
 			n += 1
 	n += int(stats.get("perk_bonus", 0))
+	n += free_play_perk_points()
 	return n
+
+## Rework step 22: the free-play year keeps the perk tree growing (the season's milestones run out at $22,000):
+## a point for every FREE_PLAY_PERK_SALES sold since you chose Continue (flags.fp_sold0, taken then), at most
+## FREE_PLAY_PERK_MAX. The season's own points don't change.
+const FREE_PLAY_PERK_SALES := 25000
+const FREE_PLAY_PERK_MAX := 8
+func free_play_perk_points() -> int:
+	if not bool(flags.get("free_play", false)) or not flags.has("fp_sold0"):
+		return 0
+	return clampi((int(stats.get("sold_total", 0)) - int(flags.fp_sold0)) / FREE_PLAY_PERK_SALES, 0, FREE_PLAY_PERK_MAX)
 
 func perk_points() -> int:
 	return maxi(0, perk_points_earned() - perk_points_spent)
@@ -1083,6 +1094,13 @@ func next_perk_milestones() -> Array:
 		if st < m:
 			out.append({"kind": "sales", "at": m, "now": st})
 			break
+	# rw22: playing on, the next free-play point (sold since Continue)
+	var sales_left := false
+	for o in out:
+		sales_left = sales_left or str(o.kind) == "sales"
+	if not sales_left and bool(flags.get("free_play", false)) and flags.has("fp_sold0") and free_play_perk_points() < FREE_PLAY_PERK_MAX:
+		var base := int(flags.fp_sold0)
+		out.append({"kind": "sales", "at": base + (free_play_perk_points() + 1) * FREE_PLAY_PERK_SALES, "now": st})
 	return out
 
 ## "" if buyable, otherwise a short reason ("Owned", "Needs Keen Eye", "Needs 2 points").

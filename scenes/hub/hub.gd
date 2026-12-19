@@ -35,6 +35,9 @@ const Visits := preload("res://scenes/hub/visits.gd")
 const HS := preload("res://autoload/society.gd")
 const HW := preload("res://autoload/hartwells.gd")
 const RB := preload("res://autoload/riverbank.gd")
+const FS := preload("res://scenes/hub/festivals.gd")
+const FestivalFlyer := preload("res://scenes/hub/festival_flyer.gd")
+const YE := preload("res://scenes/hub/year_end.gd")
 
 const MAP_SIZE := Vector2(1280, 720) * HV.MAP_SCALE
 
@@ -60,6 +63,8 @@ var trend_chip
 var standing_chip
 ## rw13: who's around this morning / afternoon (and who's expecting you tonight); tap: the week card
 var around_chip
+## rw22: a festival's flyer pinned to the map's top-right corner (the day before and on the day)
+var fest_flyer
 var _t := 0.0
 var _clouds: Array = []
 
@@ -85,6 +90,11 @@ func _ready() -> void:
 	# edge, clear of the hint line)
 	around_chip.position = Vector2(HV.MAP_ORIGIN.x + 404, HV.MAP_ORIGIN.y + 442)
 	add_child(around_chip)
+	fest_flyer = FestivalFlyer.new()
+	# over the compass rose on the map's top right: clear of the title ribbon, Albright's pin and its badge
+	fest_flyer.position = Vector2(HV.MAP_ORIGIN.x + 818, HV.MAP_ORIGIN.y + 6)
+	fest_flyer.go.connect(_on_festival)
+	add_child(fest_flyer)
 	top = TopBar.new()
 	top.title = ""
 	add_child(top)
@@ -412,6 +422,8 @@ func _refresh_all() -> void:
 		standing_chip.refresh()
 	if around_chip:
 		around_chip.refresh()
+	if fest_flyer:
+		fest_flyer.refresh()
 	dock["office"].badge = GameState.perk_points()
 	dock["office"].queue_redraw()
 	_swap_new = 0
@@ -487,6 +499,10 @@ func _enter_flow() -> void:
 		_refresh_all()
 		await get_tree().create_timer(0.2).timeout
 	await _flush_quiet_toasts()
+	# rw22: a festival today or tomorrow: a word in the morning (the flyer on the map has the rest)
+	var fl := FS.morning_line()
+	if fl != "":
+		Toast.show_toast(fl, "story", "sparkle", 5.0, "festival_morning")
 	# rw10: the mall's standing rose overnight: the tier's scene, the card (and the Gazette's feature)
 	var tier_morning := false
 	if GameState.minutes_left_today() > 0 and await StandingScenes.present_if_due():
@@ -507,6 +523,12 @@ func _enter_flow() -> void:
 			return
 	# rw18: Vivian takes booth nineteen (the Nest a Destination, and she a close friend): one big moment a
 	# morning, so not on a morning the standing's scene or a town day played
+	# rw22: the free-play year's end (Dot's year at the Nest, her list for next year), and the first morning of
+	# the free-play year (her list): one big moment a morning
+	if not tier_morning and not _leaving and YE.due() != "":
+		await YE.present(YE.due())
+		tier_morning = true
+		_refresh_all()
 	if not tier_morning and not _leaving and VB.due():
 		await VB.present()
 		tier_morning = true
@@ -752,6 +774,17 @@ func _on_pin(key: String) -> void:
 			return
 		await SD.play(b)
 	Router.goto(str(HV.VENUES[key].route))
+
+## rw22: the festival flyer tapped (it only asks when you can go): festivals.gd go() plays it.
+func _on_festival() -> void:
+	if busy or VN.active:
+		return
+	busy = true
+	await FS.go()
+	busy = false
+	_refresh_all()
+	if GameState.minutes_left_today() <= 0 and not GameState.flag("game_over"):
+		Toast.show_toast("The day is over. Time to lock up.", "info", "clock", 3.0)
 
 ## Plays a story beat. Beats flagged "auction" are staged as a real storage auction (FinaleAuction);
 ## beats with an "encounter" run a Larkspur set piece (set_pieces.gd). `morning` = the window's last

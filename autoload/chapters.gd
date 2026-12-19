@@ -235,7 +235,9 @@ static func _big(b: Dictionary) -> bool:
 ## Walk, Founders' Day: "town"); a set piece still waiting in its window (the Reyes sale weekend, June's
 ## stand, the teapot listing: "beat"); a big beat played today (a chapter card, the end of a chapter:
 ## "beat"); the season's last two days, until you've chosen to play on ("finale").
-static func story_day(d := -1) -> String:
+## rw22: a festival (scenes/hub/festivals.gd: Porch Sale Sunday, the Harvest Social, Candle Boats) is a town day
+## too, when it's held: with_fest false asks without it (the festival's own guard: a beat day has no festival).
+static func story_day(d := -1, with_fest := true) -> String:
 	if d < 0:
 		d = GameState.day
 	if GameState.MS.event_on(d) != "":
@@ -252,6 +254,8 @@ static func story_day(d := -1) -> String:
 			return "beat"
 		if b.has("event") and not SD.seen(b) and d >= int(b.day) and d <= SD._until(b) and d == GameState.day and _cond_light(b):
 			return "beat"
+	if with_fest and load("res://scenes/hub/festivals.gd").on(d) != "" and load("res://scenes/hub/festivals.gd").held_on(d):
+		return "town"
 	return ""
 
 ## A beat's `if` without the story director's refresh (that reconciles the Larkspur registry: too heavy for a

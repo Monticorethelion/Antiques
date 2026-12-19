@@ -16,6 +16,7 @@ const Diary := preload("res://scenes/notebook/diary.gd")
 const Folks := preload("res://scenes/notebook/folks.gd")
 const MarketPage := preload("res://scenes/notebook/market_page.gd")
 const PeoplePage := preload("res://scenes/notebook/people_page.gd")
+const RiverbankRules := preload("res://autoload/riverbank.gd")
 
 const TABS := [
 	{"key": "prices", "label": "Prices", "color": Color("#c46a5a")},
@@ -801,6 +802,12 @@ func _right_sets(root: Control) -> void:
 		var hunt: String = LK_VH().hunt_line()
 		if hunt != "":
 			sc.add_row(_wrap_hand(hunt, 450, 21, Palette.PLUM))
+		# rw22: Agnes's charger, from the riverbank (autoload/riverbank.gd trail_line): the trail in a line once
+		# it's begun, the way the bank's card and the trip card tell it; nothing before the first shard
+		var cg_line: String = RiverbankRules.trail_line()
+		if cg_line != "":
+			sc.add_row(_section("Agnes's charger"))
+			sc.add_row(_wrap_hand(cg_line, 450, 22, BLUE_PEN if RiverbankRules.cg_stage() < 6 else PENCIL))
 		sc.add_row(_wrap_hand("Pencil: Rosalind's notes and hearsay.  Ink: what I've seen myself. One of each in the world.", 450, 21, PENCIL))
 		sc.add_spacer(10)
 	sc.add_row(_set_slip(sd, tally))

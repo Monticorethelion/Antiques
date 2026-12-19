@@ -133,6 +133,19 @@ const RB_WRECK_MARGIN := 0.7
 const FAIR_FRAC := 0.6
 var rbt := {"visits": 0, "sittings": 0, "squares": 0, "finds": 0, "found": 0, "trays": 0, "hours": 0.0, "mws": 0, "mat": 0,
 	"wreck": 0, "wreck_spent": 0, "cg": 0, "urn": 0, "mw_hours": 0.0, "mw_held": 0}
+## rw22: the "festival-goer" (fest_on): the town's festivals (scenes/hub/festivals.gd) as an average player goes to
+## them: Porch Sale Sunday first thing (buys what its eye reads at FEST_PORCH_MARGIN x the porch price or more), the
+## Harvest Social instead of the lunch rush (gives the cheapest piece that earns 2+ points as the raffle prize), Candle
+## Boats instead of the after-work rush (the best two pieces of the town's past on the table).
+## continue_on: chooses Continue on the season's end morning (day 85: SE.continue_year), so a run can go on into the
+## free-play year; proj_on: then pays for Dot's list (scenes/hub/year_end.gd) in order once the bank holds the
+## project's price plus PROJ_RESERVE.
+var fest_on := false
+var continue_on := false
+var proj_on := false
+const FEST_PORCH_MARGIN := 1.4
+const PROJ_RESERVE := 8000
+var fst := {"went": 0, "porch_n": 0, "porch_spent": 0, "porch_val": 0, "given": 0, "shown": 0, "pts": 0, "proj": 0, "proj_spent": 0}
 var rng := RandomNumberGenerator.new()
 ## rw10: called with the day number after the day's plan, before the night (story events in a sim)
 var day_hook: Callable
@@ -595,6 +608,9 @@ func haggle(neg: Dictionary) -> int:
 
 ## A shift at `at` (minutes) if the day still has it.
 func rush(at: int) -> void:
+	# rw22: a festival instead of the rush it falls on (the Harvest Social: lunch; Candle Boats: after work)
+	if fest_on and _festival_at(at):
+		return
 	wait_until(at)
 	if GameState.minute + 60 > GameState.DAY_END:
 		return
@@ -886,6 +902,8 @@ func play(r: String, days: int, seed_i: int = 99) -> Dictionary:
 		fdt[k] = 0
 	for k in rbt:
 		rbt[k] = 0
+	for k in fst:
+		fst[k] = 0
 	_week_mark = _mark()
 	for d in range(1, days + 1):
 		if GameState.flag("game_over"):
@@ -911,6 +929,17 @@ func play(r: String, days: int, seed_i: int = 99) -> Dictionary:
 			dig_morning()
 		if fd_on and GameState.day == 77:
 			founders()
+		if continue_on and GameState.day == GameState.SEASON_DAYS + 1 and not bool(GameState.flags.get("free_play", false)):
+			# the season's end morning: the ending, then Continue (the hub's _season_end / _end_run)
+			var SEf = load("res://scenes/hub/season_end.gd")
+			SEf.begin_end()
+			SEf.prepare()
+			SEf.continue_year()
+			GameState.pending_events = GameState.pending_events.filter(func(e): return str(e.get("type", "")) != "season_end")
+		if proj_on:
+			_projects()
+		if fest_on and FSf().today() == "porch":
+			_festival_at(GameState.minute)
 		day_plan()
 		if day_hook.is_valid():
 			day_hook.call(d)
@@ -950,7 +979,7 @@ func result() -> Dictionary:
 		"loan": int(GameState.flags.get("dot_loan", 0)), "loans": int(GameState.flags.get("dot_loans", 0)),
 		"dot_share": dot_share_of(int(GameState.stats.get("dot_sales", 0)), shift_sold),
 		"benny_n": int(GameState.stats.get("benny_sales", 0)), "benny": int(GameState.stats.get("benny_takings", 0)), "fav": fav.duplicate(),
-		"dot_saved": int(GameState.stats.get("dot_saved", 0)), "soc": soc.duplicate(), "hs_sunk": int(soc.sunk), "hs_docs": int(soc.docs), "hw": hwt.duplicate(), "fd": fdt.duplicate(), "rb": rbt.duplicate(), "fair": fair_worth()}
+		"dot_saved": int(GameState.stats.get("dot_saved", 0)), "soc": soc.duplicate(), "hs_sunk": int(soc.sunk), "hs_docs": int(soc.docs), "hw": hwt.duplicate(), "fd": fdt.duplicate(), "rb": rbt.duplicate(), "fair": fair_worth(), "fest": fst.duplicate()}
 
 ## r2: book worth with held stock valued fairly: each piece you hold (not a keepsake) at FAIR_FRAC of what it's
 ## worth on the street when that's more than what it cost you (a dug find cost nothing; a masterwork, its materials).
@@ -1212,6 +1241,68 @@ func _hw_consign(it: Dictionary) -> void:
 		hwt.cost = int(hwt.cost) + paid
 	elif bool(r2.get("copy", false)):
 		hwt.caught = int(hwt.caught) + 1
+
+static func FSf() -> GDScript:
+	return load("res://scenes/hub/festivals.gd")
+
+## rw22: today's festival, if it's the one that falls on this rush (or the morning's porch sale). True when it took
+## the slot.
+func _festival_at(at: int) -> bool:
+	var FS := FSf()
+	var k: String = FS.today()
+	if k == "" or FS.went(k, FS.year_of(GameState.day, k)):
+		return false
+	var want := {"porch": -1, "social": 12 * 60, "boats": 17 * 60}
+	if k != "porch" and int(want[k]) != at:
+		return false
+	if k == "social":
+		wait_until(13 * 60)
+	elif k == "boats":
+		wait_until(17 * 60)
+	if FS.enter_reason(k) != "":
+		return false
+	var pick: Array = []
+	match k:
+		"porch":
+			var cost := 0
+			for t in FS.porch_tables():
+				var v := value_of(t.inst)
+				if v >= float(t.price) * FEST_PORCH_MARGIN and can_pay(cost + int(t.price)):
+					pick.append(int(t.i))
+					cost += int(t.price)
+					fst.porch_val = int(fst.porch_val) + int(ItemDB.market_value(t.inst))
+		"social":
+			var c: Array = FS.prize_candidates(20)
+			c.sort_custom(func(a, b): return int(a.value) < int(b.value))
+			for x in c:
+				if int(x.pts) >= 2:
+					pick = [x]
+					fst.given = int(fst.given) + int(x.value)
+					break
+		"boats":
+			pick = FS.table_candidates().slice(0, FS.BOATS_MAX)
+			fst.shown = int(fst.shown) + pick.size()
+	var t0 := GameState.minute
+	var r: Dictionary = FS.attend(k, pick)
+	fst.went = int(fst.went) + 1
+	fst.pts = int(fst.pts) + int(r.get("pts", 0))
+	if k == "porch":
+		fst.porch_n = int(fst.porch_n) + int(r.get("n", 0))
+		fst.porch_spent = int(fst.porch_spent) + int(r.get("spent", 0))
+		bought += int(r.get("n", 0))
+		spent += int(r.get("spent", 0))
+		hours.source = float(hours.source) + float(GameState.minute - t0) / 60.0
+	return true
+
+## rw22: Dot's list in the free-play year, in order, once the bank can spare it.
+func _projects() -> void:
+	var YE = load("res://scenes/hub/year_end.gd")
+	if not YE.playing_on():
+		return
+	for id in YE.ORDER:
+		if not YE.funded(str(id)) and GameState.money >= int(YE.PROJECTS[id].cost) + PROJ_RESERVE and YE.fund(str(id)):
+			fst.proj = int(fst.proj) + 1
+			fst.proj_spent = int(fst.proj_spent) + int(YE.PROJECTS[id].cost)
 
 func founders() -> void:
 	var FD = load("res://scenes/hub/founders_day.gd")

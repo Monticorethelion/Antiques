@@ -414,9 +414,9 @@
    "requires": [
     "spec_furniture"
    ],
-   "name": "Walt's Workshop",
-   "desc": "Walt Brandvold restores barns and builds kitchens from them. He'll take good wood and honest iron off your hands, and he knows every picker on Route 9.",
-   "quote": "If it's got a maker's stamp and a bit of rust, call me. — Walt",
+   "name": "Hank's Workshop",
+   "desc": "Hank Brandvold restores barns and builds kitchens from them. He'll take good wood and honest iron off your hands, and he knows every picker on Route 9.",
+   "quote": "If it's got a maker's stamp and a bit of rust, call me. — Hank",
    "reads": [
     "tools_signs"
    ],
@@ -424,7 +424,7 @@
    "effects": [
     [
      "phone",
-     "Walt Brandvold phones to buy furniture, tools & signs at +30%"
+     "Hank Brandvold phones to buy furniture, tools & signs at +30%"
     ],
     [
      "van",
@@ -439,7 +439,7 @@
      "Tools & signs worth 10% more"
     ]
    ],
-   "short": "Walt will call"
+   "short": "Hank will call"
   },
   {
    "id": "spec_trinkets",
@@ -483,8 +483,8 @@
     "spec_trinkets"
    ],
    "name": "Front Street Jeweller",
-   "desc": "Priya Sandoval's family has sold rings on Front Street for three generations. Now she buys from you, and passes along what the estate lawyers bring her.",
-   "quote": "Bring me something with a story and a hallmark. In that order. — Priya",
+   "desc": "Lucia Sandoval's family has sold rings on Front Street for three generations. Now she buys from you, and passes along what the estate lawyers bring her.",
+   "quote": "Bring me something with a story and a hallmark. In that order. — Lucia",
    "reads": [
     "jewelry"
    ],
@@ -492,7 +492,7 @@
    "effects": [
     [
      "phone",
-     "Priya Sandoval phones to buy trinkets & jewelry at +30%"
+     "Lucia Sandoval phones to buy trinkets & jewelry at +30%"
     ],
     [
      "van",
@@ -503,7 +503,7 @@
      "Jewelry worth 10% more"
     ]
    ],
-   "short": "Priya will call"
+   "short": "Lucia will call"
   },
   {
    "id": "spec_clothing",
@@ -820,7 +820,7 @@
    "pick": "Cordelia here. A house on Elm is clearing out; I don't want the {item}, but you might. They'll take {price}."
   },
   "g_furniture": {
-   "name": "Walt Brandvold",
+   "name": "Hank Brandvold",
    "trade": "restoration carpenter",
    "cats": [
     "furniture",
@@ -828,13 +828,13 @@
    ],
    "color": "#8a5a3b",
    "buy": [
-    "Walt. That {item} of yours: {price}, and I'll pick it up myself.",
+    "Hank. That {item} of yours: {price}, and I'll pick it up myself.",
     "Got a kitchen job needs a {item}. Yours. {price}. Deal?"
    ],
-   "pick": "Walt. Cleared a barn on Route 9 and there's a {item} I can't use. {price} and it's yours."
+   "pick": "Hank. Cleared a barn on Route 9 and there's a {item} I can't use. {price} and it's yours."
   },
   "g_trinkets": {
-   "name": "Priya Sandoval",
+   "name": "Lucia Sandoval",
    "trade": "jeweller, Front Street",
    "cats": [
     "trinkets",
@@ -842,10 +842,10 @@
    ],
    "color": "#c9a24a",
    "buy": [
-    "Priya, from Front Street. A client wants a {item}. I can do {price}, if it's what I think it is.",
-    "It's Priya. The {item}: I'll pay {price}. Hallmarked and happy."
+    "Lucia, from Front Street. A client wants a {item}. I can do {price}, if it's what I think it is.",
+    "It's Lucia. The {item}: I'll pay {price}. Hallmarked and happy."
    ],
-   "pick": "Priya. A lawyer dropped off an estate box. The {item} isn't my line; {price} to you."
+   "pick": "Lucia. A lawyer dropped off an estate box. The {item} isn't my line; {price} to you."
   },
   "g_clothing": {
    "name": "Gil Fairweather",

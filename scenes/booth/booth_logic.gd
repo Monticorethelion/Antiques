@@ -1092,8 +1092,13 @@ static func expected_visitors(appeal_score: int, start: int, end: int, d: int = 
 ## rw18: x a friend regular's word on their days (RG.word_factor: +3% each, +6% at most).
 ## rw19 r2: x a piece of yours new to the Historical Society's case (HS.case_factor: +5% while it's in).
 ## rw20 r2: x a Hartwell's star lot on your shelves (HW.star_factor: people come to see it).
+## rw22: x what's been done off Dot's list in the free-play year (scenes/hub/year_end.gd factor: new glass, the sign,
+## the tea corner): every stall feels it.
+static var _ye_s: GDScript = null
 static func mall_factor(d: int = -1) -> float:
-	return float(MS.visitor_factor(d)) * float(MS.event_factor(d)) * float(RG.word_factor(d)) * float(_hs().case_factor(d)) * float(_hw().star_factor(d))
+	if _ye_s == null:
+		_ye_s = load("res://scenes/hub/year_end.gd")
+	return float(MS.visitor_factor(d)) * float(MS.event_factor(d)) * float(RG.word_factor(d)) * float(_hs().case_factor(d)) * float(_hw().star_factor(d)) * float(_ye_s.factor(d))
 
 static func _hs() -> GDScript:
 	return load("res://autoload/society.gd")

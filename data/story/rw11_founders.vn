@@ -22,6 +22,8 @@ label window
 bg mall_exterior 1.0
 "That evening the streetlights come on early, and Main Street fills with people walking slowly, the way they only do on the Window Walk."
 show dot smile left
+# rw22: a free-play year's Window Walk isn't the first one
+if flag:fw_year>=2 -> window_again
 if flag:fw_lark>=3 -> window_many
 if flag:fw_lark>=1 -> window_few
 "In the Nest's window: your best finds on a sheet of green velvet, and a hand-lettered card. LARKSPUR, STILL LOOKING."
@@ -43,6 +45,15 @@ ike: Folks are reading the little cards. Out loud, to each other. That's how you
 hide ike
 label window_end
 dot[smile]: Hardware store did lawnmowers again. We'll be fine.
+end
+label window_again
+"In the Nest's window: this year's pieces on Rosalind's old green velvet, and people stopping who stopped last year, bringing people who didn't."
+if flag:fw_lark>=1 -> window_again_lark
+jump window_again_end
+label window_again_lark
+"Somebody has put a child on their shoulders to see the Larkspur. The child is unimpressed. The father isn't."
+label window_again_end
+dot[laugh]: Hardware store did lawnmowers again. Two years running. That's not a window, kiddo, that's a habit.
 end
 
 
@@ -66,6 +77,8 @@ end
 
 label day
 bg mall_exterior 1.0
+# rw22: a free-play year's Founders' Day isn't the first one (nobody's surprised by the line now)
+if flag:fd_year>=2 -> day_again
 "Founders' Day. Bunting across Main Street, a brass band that knows four songs, and by ten o'clock, a line at the Nest's front door."
 show dot smile left
 show benny laugh right
@@ -155,4 +168,32 @@ vivian: I came. Obviously I came.
 vivian[thinking]: She'd have liked the light in here. Agnes, I mean. She always painted by a window.
 hide vivian
 dot[smile]: Word'll be round the county by Monday. You watch.
+end
+
+# rw22: Founders' Day in a free-play year
+label day_again
+"Founders' Day comes round again: the same bunting, a band that has learned a fifth song, and a line at the Nest's door before nine."
+show dot smile left
+show benny laugh right
+benny: A line two years running, Dot. Two's a tradition. I checked.
+dot[smile]: Doors, Benedict. Kiddo, the case.
+bg mall_interior 0.9
+hide benny
+if flag:fd_lark>=5 -> again_whole
+if flag:fd_lark>=1 -> again_some
+"The case has its STILL LOOKING card again, the corners soft from a year of being read."
+jump again_end
+label again_whole
+"All five Larkspur pieces in the case by the door. People who saw them last year bring people who didn't, and stand back to watch their faces."
+jump again_end
+label again_some
+"Your Larkspur in the case by the door, and people pointing out the empty places to each other as if they'd been told the story. Most of them have."
+label again_end
+if flag:vivian_booth>=1 -> again_viv
+dot[laugh]: Folks I've never met asking for you by name. I could get used to it.
+end
+label again_viv
+show vivian smile right
+vivian: From booth nineteen I can count them coming in, darling. I stopped at two hundred. It felt vulgar.
+dot[laugh]: She kept counting. I saw her lips moving.
 end

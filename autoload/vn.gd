@@ -593,6 +593,10 @@ func _interp(t: String) -> String:
 	# rw21: {cg_price} = what Vivian pays for Agnes Thorne's charger (flags.cg_price: RB.cg_price)
 	if t.contains("{cg_price}"):
 		t = t.replace("{cg_price}", Palette.money_str(int(GameState.flags.get("cg_price", 0))))
+	# rw22: {fs_prize} = the Harvest Social's raffle prize from the Nest, lower case after "the"
+	if t.contains("{fs_prize}"):
+		var pz := str(GameState.flags.get("fs_prize_name", "piece"))
+		t = t.replace("{fs_prize}", pz.trim_prefix("The ").trim_prefix("A ") if pz != "" else "piece")
 	if t.contains("{v_deal}"):
 		t = t.replace("{v_deal}", Palette.money_str(int(GameState.flags.get("v9_deal", 0))))
 	if t.contains("{v_stake}"):

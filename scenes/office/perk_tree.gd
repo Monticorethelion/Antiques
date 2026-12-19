@@ -305,7 +305,9 @@ func _refresh() -> void:
 			bits.append("reputation %d (now %d)" % [int(m.at), int(m.now)])
 		else:
 			bits.append("%s in sales (now %s)" % [Palette.money_str(int(m.at)), Palette.money_str(int(m.now))])
-	_points_l.text = "[b][color=#b84a3a]%d perk point%s[/color][/b] to spend.  Next point at %s." % [pts, "" if pts == 1 else "s", " or ".join(bits) if not bits.is_empty() else "the end of the season"]
+	# rw22: past the season's last milestone, the free-play year brings more (GameState.free_play_perk_points)
+	var nxt_t := ("Next point at %s." % " or ".join(bits)) if not bits.is_empty() else ("More points come if you play on after the season." if not bool(GameState.flags.get("free_play", false)) else "Every point there is, earned.")
+	_points_l.text = "[b][color=#b84a3a]%d perk point%s[/color][/b] to spend.  %s" % [pts, "" if pts == 1 else "s", nxt_t]
 	_board.queue_redraw()
 	for k in _nodes:
 		_nodes[k]._face.queue_redraw()

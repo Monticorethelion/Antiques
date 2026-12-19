@@ -35,6 +35,12 @@ func run() -> void:
 	await shot("intro_vivian")
 	await advance_dialogue(1, 0.9)
 	await wait(0.6)
+	# rw22: the intro grew a line or two since p5 (Gus's rules, Vivian's aside): tap on to the choice
+	for i in 8:
+		if find_button("Any tips"):
+			break
+		await advance_dialogue(1, 0.9)
+		await wait(0.4)
 	await shot("intro_choice")
 	await press_button("Any tips")
 	await wait(1.2)
@@ -279,6 +285,11 @@ func run() -> void:
 	await shot("gus_wrapup")
 	await advance_dialogue(1, 0.9)
 	await wait(1.2)
+	for i in 6:
+		if find_button("Back to town"):
+			break
+		await advance_dialogue(1, 0.9)
+		await wait(0.6)
 	await shot("summary")
 	await press_button("Back to town")
 	await wait(1.2)
