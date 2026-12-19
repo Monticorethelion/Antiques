@@ -11,6 +11,9 @@ const MAP_ORIGIN := Vector2(14, 100)
 const VENUES := {
 	"estate": {"name": "Estate Sale", "kind": "Pop-up estate sale", "owner": "marisol", "travel": 60, "route": "venue_estate",
 		"bg": "estate_house", "pin": Vector2(330, 128), "tag": Vector2(30, -14), "color": Color("#6f8a6a"),
+		# rw21 r2: once the riverbank's on the map its tag sits where this one did: this one drops below its pin,
+		# narrower (clear of the Nest's pin)
+		"tag_rb": Vector2(24, 47), "tag_w_rb": 196,
 		"blurb": "Whole houses, whole lives. Marisol runs the line, knows every story, and haggles like a friend."},
 	"thrift": {"name": "Second Chances", "kind": "Thrift store", "owner": "ike", "travel": 30, "route": "venue_thrift",
 		"bg": "thrift_store", "pin": Vector2(300, 428), "tag": Vector2(30, -8), "color": Color("#c9a24a"),
@@ -40,6 +43,13 @@ const VENUES := {
 	"hartwells": {"name": "Hartwell's", "kind": "City auction house", "owner": "pip", "travel": 90, "route": "venue_hartwells",
 		"bg": "hartwells_saleroom", "pin": Vector2(1238, 577), "tag": Vector2(-214, 40), "tag_exact": true, "painted": true, "color": Color("#2c3a5c"),
 		"blurb": "Pip Hartwell's saleroom in the city: a catalogue sale every Thursday. View the lots, bid in the room (the buyer's premium on top), or consign your best pieces. A trip to the city: the lunch rush and the afternoon."},
+	# rw21: the riverbank below the falls, where the pottery works stood (autoload/riverbank.gd). On the map once
+	# Hazel's card has come (RB.unlocked()); the pin stands at the foot of the painted falls (map_pin.gd `painted`
+	# draws a little spade by it). r2: its tag just right of and below the pin, under the map's title ribbon (the
+	# Estate Sale's tag moves down to make room: "tag_rb"); no teaser line, so it stays short.
+	"riverbank": {"name": "The Riverbank", "kind": "A dig below the falls", "owner": "", "travel": 25, "route": "venue_riverbank",
+		"bg": "riverbank", "pin": Vector2(500, 84), "tag": Vector2(30, 8), "tag_exact": true, "painted": true, "color": Color("#5f7d55"),
+		"blurb": "The bank below the falls, where the Larkspur Pottery Works stood: the works' broken seconds, the flood's leavings, and now and then something better. A trowel, a brush, a probe and the river's say-so. It takes hours you'd spend at the booth."},
 }
 
 const ORDER := ["estate", "thrift", "mall", "antique", "auction"]
@@ -51,6 +61,8 @@ static func order() -> Array:
 		o.append("society")
 	if load("res://autoload/hartwells.gd").unlocked():
 		o.append("hartwells")
+	if load("res://autoload/riverbank.gd").unlocked():
+		o.append("riverbank")
 	return o
 
 static func pin_screen(key: String) -> Vector2:
@@ -73,6 +85,9 @@ static func teaser(key: String, day: int = -1) -> String:
 	if not ev.is_empty():
 		return str(ev.teaser)
 	match key:
+		"riverbank":
+			# rw21 r2: no teaser (the tag stays two lines, clear of its neighbours: the trip card has the rest)
+			return ""
 		"hartwells":
 			# rw20: the next sale and its best lot
 			var HW = load("res://autoload/hartwells.gd")
@@ -253,6 +268,18 @@ static func status(key: String) -> Array:
 		if GameState.minute + int(HS.TRAVEL) < int(HS.OPEN):
 			return ["%d min · Opens 10 AM" % int(HS.TRAVEL), Palette.MONEY]
 		return ["%d min · Open till 3" % int(HS.TRAVEL), Palette.MONEY]
+	if key == "riverbank":
+		# rw21: the river decides
+		var RB = load("res://autoload/riverbank.gd")
+		match str(RB.enter_reason()):
+			"high":
+				return ["High water today", Palette.ROSE.darkened(0.15)]
+			"finale":
+				return ["Not this weekend", Palette.ROSE.darkened(0.15)]
+			"late":
+				return ["Too late: the light's going", Palette.ROSE.darkened(0.15)]
+		# r2: no oracle: the water's minute is never on the map (after noon: "due any time")
+		return ["%d min · %s" % [int(RB.TRAVEL), str(RB.rise_word()) if str(RB.river()) == "rising" else "Low water"], Palette.MONEY]
 	if key == "hartwells":
 		# rw20: every Thursday from day 67; the doors close when the first lot's called
 		var HW = load("res://autoload/hartwells.gd")

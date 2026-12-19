@@ -39,9 +39,9 @@ marisol: That's from the Christmas box. The boys put thirty-five on it so they w
 marisol[worried]: Oh.
 show marisol worried center close
 marisol: She'd never let anyone use it. Not at Christmas, not for the priest. She said it was "for when it's needed."
-marisol[thinking]: When she was fourteen, the week before the flood, one of the painters gave it to her.
+marisol[thinking]: When she was fourteen, the summer after the war, one of the painters at the works gave it to her.
 marisol: For washing his brushes all summer. Well. Her brushes, Abuela always said. I never knew what she meant.
-marisol: She kept it eighty-two years. In a box with the saints, where nobody would think to look.
+marisol: She kept it eighty years. In a box with the saints, where nobody would think to look.
 show marisol neutral center normal
 if !flag:has_sugar_bowl -> found_offer
 "You set the hatbox on the dining table and lift out Rosalind's sugar bowl."

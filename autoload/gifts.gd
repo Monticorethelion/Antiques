@@ -103,6 +103,9 @@ static func block_reason(inst: Dictionary) -> String:
 		return "Not this one. It belongs with the Lantern story."
 	if GameState.is_keepsake(inst):
 		return "A keepsake. It stays in the office."
+	# rw21 r2: a masterwork still in pieces (autoload/riverbank.gd in_pieces)
+	if load("res://autoload/riverbank.gd").in_pieces(inst):
+		return "Half restored: finish it at the workshop first."
 	# rw15: a friend's provenance object, held for their chapter (the Marguerite's clock goes back to Ike)
 	var chb: String = load("res://autoload/chapters.gd").block_reason(inst)
 	if chb != "":

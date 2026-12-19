@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512" stroke-linejoin="round" stroke-linecap="round">
+<defs><radialGradient id="sh" cx="0.5" cy="0.5" r="0.5"><stop offset="0" stop-color="#3b2a20" stop-opacity="0.32"/><stop offset="1" stop-color="#3b2a20" stop-opacity="0"/></radialGradient></defs>
+<!-- rw21: a works mixing bowl, cream inside, banded blue outside, a lopsided second. Hand-written SVG. -->
+<ellipse cx="256" cy="410" rx="190" ry="28" fill="url(#sh)"/>
+<g transform="rotate(-3 256 300)">
+<path d="M70 230 Q80 380 256 396 Q432 380 442 230 Z" fill="#e8d8b4" stroke="#3b2a20" stroke-width="4"/>
+<path d="M84 286 Q256 318 430 286 L424 306 Q256 338 90 306 Z" fill="#4f6f9a" stroke="#3b2a20" stroke-width="2.5"/>
+<path d="M94 326 Q256 356 418 326 L410 340 Q256 370 102 340 Z" fill="#4f6f9a" stroke="#3b2a20" stroke-width="2.5"/>
+<ellipse cx="256" cy="230" rx="186" ry="54" fill="#f6ecd2" stroke="#3b2a20" stroke-width="4"/>
+<ellipse cx="256" cy="238" rx="150" ry="38" fill="#eadcbc"/>
+<path d="M120 216 Q190 190 270 190" fill="none" stroke="#fffaf0" stroke-width="7" opacity="0.8"/>
+<path d="M210 396 Q256 404 300 396 L296 410 Q256 416 214 410 Z" fill="#cbb48a" stroke="#3b2a20" stroke-width="3"/>
+</g>
+</svg>

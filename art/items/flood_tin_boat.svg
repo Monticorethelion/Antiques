@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512" stroke-linejoin="round" stroke-linecap="round">
+<defs><radialGradient id="sh" cx="0.5" cy="0.5" r="0.5"><stop offset="0" stop-color="#3b2a20" stop-opacity="0.32"/><stop offset="1" stop-color="#3b2a20" stop-opacity="0"/></radialGradient></defs>
+<!-- rw21: a child's clockwork tin steamer, red funnel, rust along the waterline. Hand-written SVG. -->
+<ellipse cx="256" cy="410" rx="200" ry="24" fill="url(#sh)"/>
+<path d="M60 300 L452 300 L420 380 L110 380 Z" fill="#2f5f8a" stroke="#3b2a20" stroke-width="4"/>
+<path d="M76 330 L440 330" stroke="#f4ead2" stroke-width="6"/>
+<path d="M110 372 Q200 360 300 376 Q380 366 420 376" fill="none" stroke="#a5582e" stroke-width="10" opacity="0.8"/>
+<rect x="140" y="236" width="230" height="64" fill="#f4ead2" stroke="#3b2a20" stroke-width="4"/>
+<g fill="#2f5f8a" stroke="#3b2a20" stroke-width="2.5"><circle cx="176" cy="268" r="11"/><circle cx="216" cy="268" r="11"/><circle cx="256" cy="268" r="11"/><circle cx="296" cy="268" r="11"/><circle cx="336" cy="268" r="11"/></g>
+<path d="M226 236 L234 150 L282 150 L290 236 Z" fill="#c4452f" stroke="#3b2a20" stroke-width="4"/>
+<path d="M232 170 L284 170" stroke="#1f1a18" stroke-width="10"/>
+<path d="M380 300 L392 270 L404 300" fill="#8a8a7a" stroke="#3b2a20" stroke-width="3"/>
+<g fill="#a5582e" opacity="0.6"><circle cx="160" cy="360" r="8"/><circle cx="330" cy="356" r="10"/><circle cx="250" cy="352" r="6"/></g>
+</svg>

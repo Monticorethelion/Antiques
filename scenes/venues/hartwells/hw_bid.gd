@@ -137,7 +137,7 @@ func _build_card() -> void:
 	_card.add_child(_card_box)
 	var v := _card_box
 	var kind := str(lot.get("kind", ""))
-	var kick: String = {"star": "LOT %d  ·  A STAR LOT", "set": "LOT %d  ·  A WHOLE SET", "lark": "LOT %d  ·  LARKSPUR", "yours": "LOT %d  ·  YOURS"}.get(kind, "LOT %d") % int(lot.get("n", 0))
+	var kick: String = {"star": "LOT %d  ·  A STAR LOT", "set": "LOT %d  ·  A WHOLE SET", "lark": "LOT %d  ·  LARKSPUR", "yours": "LOT %d  ·  YOURS", "wreck": "LOT %d  ·  A RESTORER'S LOT"}.get(kind, "LOT %d") % int(lot.get("n", 0))
 	v.add_child(Palette.label(kick, Palette.font_ui_black, 14, Palette.ROSE.darkened(0.1)))
 	var nm := Palette.label(str(lot.get("name", "")), Palette.font_title_bold, 24, Palette.INK)
 	nm.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART

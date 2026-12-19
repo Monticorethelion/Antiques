@@ -64,6 +64,9 @@ static func prepare(late := false) -> void:
 	# rw12: each friend's friendship tier, for the friends' lines (ending.vn: if flag:end_friend_ike>=3)
 	for npc in load("res://autoload/friendship.gd").friends():
 		f["end_friend_" + str(npc)] = GameState.friend_tier(str(npc))
+	# rw21: Agnes Thorne's charger's home ("case" | "vivian" | "sold" | 0), and the masterworks restored
+	f["end_cg"] = str(f.get("cg_to", "")) if str(f.get("cg_to", "")) != "" else 0
+	f["end_mws"] = int(GameState.riverbank.get("mws", 0)) if typeof(GameState.riverbank) == TYPE_DICTIONARY else 0
 	f["end_viv_help"] = 1 if int(GameState.stats.get("lk_cashless", 0)) > 0 or int(GameState.stats.get("lk_buybacks", 0)) > 0 else 0
 
 ## The verdict's second line on the end card: the mall by its standing.

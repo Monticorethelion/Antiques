@@ -290,7 +290,7 @@ static func forget_log(uid: String) -> void:
 	GameState.flags["ws_bench_log"] = keep
 
 static func kind_label(kind: String) -> String:
-	return {"clean": "Drying", "repair": "Curing", "restore": "Restoring"}.get(kind, "On the bench")
+	return {"clean": "Drying", "repair": "Curing", "restore": "Restoring", "masterwork": "Restoring"}.get(kind, "On the bench")
 
 static func ready_label(job: Dictionary) -> String:
 	var rem := remaining(job)

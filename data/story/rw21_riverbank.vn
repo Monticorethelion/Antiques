@@ -1,0 +1,172 @@
+# Rework step 21: the riverbank below the falls, masterworks, and Agnes Thorne's lost charger (autoload/riverbank.gd
+# "RB"; the venue scenes/venues/riverbank/riverbank.gd; the kiln book is the Society's, rw19_society.vn file_kiln).
+# Labels: intro (at the Nest, a hub morning: RB.present_intro), first (the first time on the bank; flag rb_plaque =
+# the Society's plaque is up), urn (the works' exhibition urn, dug below the kiln shed), shard (the charger's rim
+# shard), pieces (the last of the charger's pieces), charger_vivian (Vivian at the Nest with Agnes's diary, after
+# the kiln book: RB.present_vivian; flags vivian_rival / vivian_ally, cg_sk = she has the sketchbook),
+# charger_home (the morning after it's restored: what becomes of it; flags cg_honest, cg_price).
+# Continuity: everything here comes after Vivian's truce (day 58: who Agnes was, Ashby's name on the catalogue) and
+# the charger's trail after the wage book (hs_agnes: the Society's first find with her name in it). The works ran on
+# after the flood of '27, smaller, until it closed in 1951 (Inés Reyes washed Agnes's brushes there after the war,
+# at fourteen); the painting room was the works' ground floor, six low windows on the river side, and the flood came
+# in through them. Agnes painted at the third bench, by the third window from the door (rw19_society.vn file_room:
+# the clerk paid the room from the door; the kiln book: her sill). "Mr. A." in her diary is Ashby. The charger is
+# NOT a Larkspur piece: not in the set, never in the registry. No friendship warmth or reputation here.
+# r2: the charger in the Nest's case branch stands on its own stand beside the set's place with a pencil card ("Card
+# to follow"): the lettered card is the set's moment (ending.vn). Vivian letters it only if she has booth nineteen
+# (Monti's rule: she shares in the mall's success only with a booth). bg riverbank_lit: the third window lit (from
+# the trail's third stage, cg_stage >= 3).
+
+label intro
+bg mall_interior 0.9
+show dot neutral left
+dot: Hazel Kowalczyk left this for you. She said you'd know what to do with it, which is more than I do.
+"A card in a cellophane sleeve: LARKSPUR FALLS HISTORICAL SOCIETY. VOLUNTEER, RIVERBANK SURVEY. Your name underneath, in Hazel's capitals."
+dot[thinking]: The river's down. Lowest anybody at the diner can remember, and they remember everything. You can see the works' old tip from the bridge, all down the bank below the falls.
+dot: The works threw its broken pots down there for years. Seconds, kiln rubbish. And the flood of '27 put a good deal of the town in the river after them.
+dot: The county lets the Society sift it. Hazel has more bank than volunteers.
+dot[smile]: It's a trowel and a bucket and cold knees, kiddo. Most of what comes up is shards. Now and then it isn't.
+dot[worried]: Mind the river. When it's up, the bank's under. And some afternoons the dam upstream lets water through, and you want to be up the steps before it does.
+dot: It's twenty-five minutes each way, and it eats the lunch rush. I'll mind the booth.
+call riverbank open
+end
+
+label first
+bg riverbank 0.8
+"Below the falls the river runs low and brown between banks of grey silt. Above you stands an old stone wall with two rows of empty windows: what's left of the Larkspur Pottery Works."
+"The low row, just above the bank, has a tide-mark across every sill. That was the painting room."
+if flag:rb_plaque>=1 -> first_plaque
+jump first_on
+label first_plaque
+"By the steps, new bronze: LARKSPUR POTTERY WORKS. Somebody has already left a jam jar of wildflowers under it."
+label first_on
+"The bank is covered in it: shards, thousands of them. Cream, brown, and a soft green you've seen before, in a notebook full of Rosalind's pencil."
+"The trowel's quick and the brush is gentle. Where the glaze winks out of the silt, something's usually under it. Usually."
+end
+
+label urn
+bg riverbank 0.6
+"The trowel rings on something that isn't a stone."
+"Out of the silt, a piece at a time: a big green-glazed body broken in a dozen places, two handles shaped like river reeds, and larkspurs painted round the belly."
+"Too grand for the works' shop. A showroom piece, by the look of it, that the flood took out of a window."
+"Far too far gone for the repair bench. Days of work at the workshop, if anyone has them."
+end
+
+label shard
+bg riverbank 0.6
+"Under the silt, something flat and curved, with paint on it."
+"You rinse it in the river. A piece of rim as wide as your palm: a gilt line, and three violets, tight together."
+"On the back, in brush, along the broken edge: ...orne."
+"Nothing else on the bank is painted like this. It's from something big: a great show plate. A charger."
+end
+
+label pieces
+bg riverbank_lit 0.6
+"The last piece comes up out of the silt under the third window: the middle of the well, with a spike of larkspur across it."
+"You lay all four on your coat on the bank. The river has had nearly a hundred years at the edges, but they fit."
+"On the back, across two of them, in brush: A. Thorne, 1927."
+end
+
+label charger_vivian
+bg mall_interior 0.9
+show vivian neutral center
+"Vivian Thorne is at your booth before you've got the lights on. She has a small leather book in both hands."
+vivian: Hazel rang me. At seven in the morning, which is a hanging offence, but I'll let it pass.
+if flag:vivian_rival -> rival
+jump diary
+label rival
+vivian[annoyed]: Don't look so pleased with yourself. This isn't a truce. It's my grandmother.
+label diary
+vivian[thinking]: Her diary, 1927. She wrote about the charger all summer: the shape, the violets, how the green kept running.
+"She opens it at a ribbon and reads, in a voice you haven't heard her use."
+vivian: "Set it on the sill of the third window to cool, where I paint. The light there is the best in the room. Mr. A. says it will go to the show with the works' name on the card. I have put mine on the back."
+vivian[worried]: That's the last entry for a month. The next one's about the mud.
+if flag:cg_sk>=1 -> sketch
+jump window
+label sketch
+vivian: It's in the sketchbook you brought me, too. A double page near the front, full size. I thought it was a design she never made.
+label window
+show vivian thinking center close
+if flag:hs_room -> window_room
+vivian: The third window. Third from the door: she always counted from the door. If it's anywhere, it's under there.
+jump window_look
+label window_room
+vivian: Hazel says you've seen her photograph. Third bench, by the window. The clerk paid the room from the door, and so did she: she always counted from the door.
+vivian: Her bench, her window, her sill. If it's anywhere, it's under there.
+label window_look
+vivian: I've walked past that bank all my life and never once looked down.
+show vivian neutral center normal
+if flag:vivian_ally -> ally
+vivian: Bring me what you find. Or don't. I find I can't tell you what to do with it, which is a very strange feeling.
+call riverbank window
+end
+label ally
+vivian[smile]: Partners, darling. You dig. I'll hold the umbrella and criticise.
+call riverbank window
+end
+
+label charger_home
+bg workshop 0.9
+"Agnes Thorne's charger stands on the bench in the morning light: larkspur in the well, violets in threes round the rim, the gilt line whole again."
+if flag:cg_honest>=1 -> honest
+"You can't see where it broke. You know exactly where it broke."
+jump who
+label honest
+"The mends show if you look for them: fine lines, like a map of the river. You left them honest."
+label who
+show dot thinking left
+dot: Well. That's not a thing you sell to a man from the city.
+dot[smile]: It's Agnes's, kiddo. What becomes of it is yours to say, though.
+hide dot
+show vivian surprised right
+"Vivian is in the doorway. Hazel must have rung her again."
+vivian: Oh.
+vivian[worried]: Oh, Grandmother.
+# staged: keeps the face clear of the choice menu
+show vivian farleft
+choice "Vivian doesn't come any closer. She's waiting to see what you'll do."
+  "Give it to Vivian. It's her grandmother's." -> give
+  "On a stand by the Nest's case, beside the set's place." -> case
+  "Vivian would buy it. Let her, at {cg_price}." -> sold
+label give
+show vivian worried center
+call riverbank charger vivian
+vivian: You can't just... Darling, it's worth...
+vivian[thinking]: No. I know exactly what it's worth. That's rather the point, isn't it.
+if flag:vivian_booth>=1 -> give_booth
+vivian: It's going in my window. Not for sale. With a card, and I'll let you check the spelling.
+jump give_end
+label give_booth
+if flag:vivian_c3_keep -> give_brushes
+vivian: It's going in booth nineteen, on the top shelf of Mother's cabinet, where she can complain about it. Not for sale. With a card.
+jump give_end
+label give_brushes
+vivian: It's going in booth nineteen, beside her brushes. Not for sale. With a card.
+label give_end
+vivian[smile]: Mr. Ashby put the works' name on the front of everything. She put hers on the back of this. I'll stand it so they can see the back.
+end
+label case
+show vivian thinking center
+call riverbank charger case
+vivian: By the front door. Beside the set's place.
+show dot smile left
+dot: On a stand of its own, kiddo, not in the case. The case is the set's, the day it's whole.
+"Dot props a card against the stand, in pencil: *A. Thorne, 1927. Card to follow.*"
+if flag:vivian_booth>=1 -> case_booth
+vivian[smile]: Pencil. Good. Nobody letters a card for Agnes Thorne until her teapot's in that case. Then it gets a proper one, the same day as the set's.
+jump case_end
+label case_booth
+vivian[smile]: Pencil. Good. When the set's in that case I'll letter this one myself, the same day. I'm four doors down. I'll know.
+label case_end
+vivian: Where the town buys its teacups. She'd have liked that. She never cared for anything that sat on a hill.
+end
+label sold
+show vivian neutral center
+call riverbank charger sold
+vivian: {cg_price}. I'm not going to haggle. It's the only thing I've bought without haggling, apart from her sketches.
+if flag:vivian_booth>=1 -> sold_booth
+vivian[smile]: And don't look guilty, darling. You dug it out of a river. All I ever did was look at it from the bridge.
+end
+label sold_booth
+vivian[smile]: Booth nineteen, top shelf, not for sale. And don't look guilty, darling. You dug it out of a river. All I ever did was look at it from the bridge.
+end

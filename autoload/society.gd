@@ -110,9 +110,11 @@ const MEMBER_SAVE := 30
 ## town" (w9_vivian_truce.vn, day 58): it opens only after the truce has said so. Dot's sketchbook beat
 ## (rw9_sketchbook_dot) names Agnes earlier, but the Society keeps its find for after Vivian's own words.
 const AGNES_GATE := ["beat_w9_vivian_truce"]
-const FILES := ["works", "wages", "where", "nest", "room"]
+## rw21: "kiln", the works' kiln book (box 14, with the wage book): read once you've dug the rim shard of Agnes
+## Thorne's charger at the riverbank (autoload/riverbank.gd: the charger's trail, stage 1 -> 2).
+const FILES := ["works", "wages", "where", "nest", "room", "kiln"]
 const FILE_TITLES := {"works": "The Works by the Falls", "wages": "The Wage Book", "where": "Where They Went",
-	"nest": "The Nest, 1952", "room": "The Painting Room"}
+	"nest": "The Nest, 1952", "room": "The Painting Room", "kiln": "The Kiln Book"}
 
 # =============================================================================================
 # State
@@ -290,6 +292,9 @@ static func block_reason(inst: Dictionary, kind := "research") -> String:
 	var uid := str(inst.get("uid", ""))
 	if GameState.is_on_bench(uid):
 		return "It's on the workshop bench."
+	# rw21: a masterwork half restored is in pieces still (autoload/riverbank.gd)
+	if load("res://autoload/riverbank.gd").in_pieces(inst):
+		return "Half restored: finish it at the workshop first."
 	var BL = load("res://scenes/booth/booth_logic.gd")
 	if BL.is_listed(uid):
 		return "It's listed on Swapline."
@@ -304,6 +309,9 @@ static func block_reason(inst: Dictionary, kind := "research") -> String:
 			return "You're keeping it for %s." % str(BL.cdef(str(cid)).get("name", "one of your regulars"))
 	match kind:
 		"research":
+			# rw21: an invisible restoration can't be read for its history (the mends are hidden)
+			if str(load("res://autoload/riverbank.gd").mw_of(inst).get("finish", "")) == "invisible":
+				return "Restored past reading: Hazel can't document what she can't see."
 			if inst.has("hs_doc"):
 				return "Already looked up." if not bool(inst.get("repro_known", false)) else "A known copy."
 			if local_kind(inst) == "":
@@ -405,6 +413,15 @@ const TOWN_NOTES := {
 	"signet_ring": "The bird on the crest is the Riverbend Photo-Card Co.'s wren. The founder's family had rings made for the sons.",
 	"dairy_enamel_sign": "Bluebell Dairy delivered in Larkspur Falls from 1931 to 1968. The Society has the milk round in a ledger.",
 	"agnes_sketchbook": "Initialled A.T., 1927: the painting room's own hand.",
+	# rw21: the riverbank's finds (autoload/riverbank.gd)
+	"lpw_test_tile": "The works' glaze book has the number scratched on the back: a trial for the green, 1924. Hazel has its brother from the 1911 kiln.",
+	"lpw_jug": "Pattern 14 in the works' catalogue, the plain stoneware jug: a second, thrown out for the kiln flaw on its shoulder.",
+	"lpw_bowl": "Pattern 31, the mixing bowl the town's kitchens all had. The tip held the ones that came out of the kiln lopsided.",
+	"lpw_inkwell": "Made for the schoolhouses in the county. The Society's own schoolhouse has two on its master's desk.",
+	"lpw_shard_tray": "Hazel matches the glazes to the works' trial book: the green of 1924, the cream of the war years, two violets from the painting room.",
+	"flood_bottle": "Brennan's Mineral Water, bottled on Front Street until the flood of '27 took the bottling shed.",
+	"flood_tin_boat": "The Gazette's lost-and-found column, the week after the flood: 'a child's tin steamer, red, gone from a sill on Ferry Street'.",
+	"works_urn": "The works' showroom urn: the catalogue's frontispiece, 1926. It stood in the office window until the flood took the window.",
 }
 const FAMILY_NOTES := [
 	"Hazel finds %s in the Gazette: a wedding notice, two christenings and a prize marrow. The piece is in a 1950s photograph of their front room.",
@@ -613,10 +630,15 @@ static func file_gate(id: String) -> bool:
 			return file_read("where") and MS.tier() >= 2
 		"room":
 			return file_read("works") and int(data().get("neg", 0)) > 0 and GameState.day >= int(data().neg) + NEG_DAYS
+		"kiln":
+			return file_read("wages") and load("res://autoload/riverbank.gd").kiln_ready()
 	return false
 
 ## The next file the boxes have for you ("" = nothing new: the Larkspur file only).
 static func file_due() -> String:
+	# rw21 r2: the kiln book first when you've come with the charger's rim shard (Hazel goes straight to box 14)
+	if not file_read("kiln") and file_gate("kiln"):
+		return "kiln"
 	for id in FILES:
 		if not file_read(id) and file_gate(id):
 			return str(id)
@@ -642,6 +664,8 @@ static func read_file(id: String, spend_time := true) -> void:
 		GameState.flags["hs_agnes"] = GameState.day
 	if id == "room":
 		GameState.flags["hs_room"] = GameState.day
+	if id == "kiln":
+		load("res://autoload/riverbank.gd").cg_kiln()
 	if spend_time:
 		GameState.advance_time(file_minutes())
 

@@ -386,7 +386,9 @@ static func extra_points() -> int:
 ## Vivian Thorne's booth nineteen (scenes/hub/vivian_booth.gd adds it, key "vivian_booth"). key -> label.
 ## Rework step 19: the Historical Society's share (autoload/society.gd: loans and gifts to its case, the plaque
 ## at the works, the glass negatives; key "society", HS.SOCIETY_MAX at most). A partner row, never an exhibition.
-const PARTNERS := {"vivian_booth": "Thorne at the Nest", "society": "The Historical Society"}
+## Rework step 21: Agnes Thorne's charger in the case by the front door (autoload/riverbank.gd charger("case"),
+## key "charger", RB.CASE_PTS).
+const PARTNERS := {"vivian_booth": "Thorne at the Nest", "society": "The Historical Society", "charger": "Agnes Thorne's charger"}
 
 static func partner_points() -> int:
 	var n := 0
