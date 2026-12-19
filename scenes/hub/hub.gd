@@ -35,6 +35,7 @@ const AroundChip := preload("res://scenes/hub/around_chip.gd")
 const Visits := preload("res://scenes/hub/visits.gd")
 const HS := preload("res://autoload/society.gd")
 const HW := preload("res://autoload/hartwells.gd")
+const FRh := preload("res://autoload/friendship.gd")
 const RB := preload("res://autoload/riverbank.gd")
 const FS := preload("res://scenes/hub/festivals.gd")
 const FestivalFlyer := preload("res://scenes/hub/festival_flyer.gd")
@@ -628,6 +629,15 @@ func _present_events() -> void:
 						_quiet_toasts.append(["Sold privately through Hartwell's: %s to you." % Palette.money_str(net), "good", "coin"])
 					elif not yes:
 						HW.decline_call()
+			"friend_buyer":
+				# a buyer a Close friend or Kindred spirit sent for one piece you hold: sell it, or keep it
+				var fb: Dictionary = FRh.buyer_open()
+				if not fb.is_empty():
+					var fyes: bool = await ConfirmDialog.ask("A buyer from a friend", FRh.buyer_line(fb), "Sell it · %s" % Palette.money_str(int(fb.price)), "Keep it", "teal")
+					if fyes and FRh.buyer_take():
+						_quiet_toasts.append(["Sold to the buyer %s sent: %s." % [FRh.name_of(str(fb.npc)), Palette.money_str(int(fb.price))], "good", "coin"])
+					elif not fyes:
+						FRh.buyer_decline()
 			"riverbank_news":
 				# rw21: a masterwork off the bench overnight
 				for l in e.get("lines", []):

@@ -427,6 +427,9 @@ func end_day() -> void:
 	var hw_news: Array = HW().night()
 	if not hw_news.is_empty():
 		pending_events.append({"type": "hartwells_news", "lines": hw_news})
+	# a Close friend or Kindred spirit sends a buyer for a piece you hold (the morning's card; Monti 2026-12-19)
+	if not FR.buyer_night().is_empty():
+		pending_events.append({"type": "friend_buyer"})
 	# rw21: a masterwork restored overnight
 	var rb_news: Array = RB().night()
 	if not rb_news.is_empty():

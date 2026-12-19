@@ -1074,3 +1074,160 @@ static func _rent_evening_tonight() -> bool:
 			if bool(ev.get("rent", false)) and (ev.get("days", []) as Array).has(wd) and gate_open(ev.get("flag", null)):
 				return true
 	return false
+
+# --- Friends send you buyers (Monti 2026-12-19: devotion pays a little) -----------------------------------
+## A Close friend or a Kindred spirit sends people to your booth: +SEND_CLOSE / +SEND_KINDRED browsers each
+## (BL.mall_factor), at most SEND_CAP in all. Depth counts more than breadth, so a player who goes deep with a
+## few friends earns a little more than one who keeps everyone at Friend, never enough to beat good trading.
+## A rival sends nobody. Now and then (SEND_REMARK_IN in 100, hash-based: the booth's dice are untouched) a
+## walk-in says who sent them (people.json `sends`).
+const SEND_CLOSE := 0.01
+const SEND_KINDRED := 0.03
+const SEND_CAP := 1.08
+const SEND_REMARK_IN := 20
+## Tests only: false turns the friends' word off (to measure what it adds).
+static var send_on := true
+
+## The friends sending people today: [[npc, tier], ...] (tier 3 Close friend, 4 Kindred spirit).
+static func senders() -> Array:
+	var out := []
+	for npc in friends():
+		var t := tier(str(npc))
+		if t >= 3:
+			out.append([str(npc), t])
+	return out
+
+static func send_factor(_d := -1) -> float:
+	if not send_on:
+		return 1.0
+	var f := 1.0
+	for s in senders():
+		f += SEND_KINDRED if int(s[1]) >= 4 else SEND_CLOSE
+	return minf(SEND_CAP, f)
+
+## What a walk-in says when a friend sent them, or "" (most of the time).
+static func send_remark(walkin_key: String, d := -1) -> String:
+	if d < 0:
+		d = GameState.day
+	var s := senders()
+	if s.is_empty():
+		return ""
+	var h := absi(hash("%s|%d|frsend" % [walkin_key, d]))
+	if h % 100 >= SEND_REMARK_IN:
+		return ""
+	return str(def(str(s[(h / 100) % s.size()][0])).get("sends", ""))
+
+## The People page's line for what a friend's word does now, or "".
+static func send_line(npc: String) -> String:
+	var t := tier(npc)
+	if t >= 4:
+		return "Sends people to your booth (+%d%% browsers), and now and then a buyer for something you hold" % int(round(SEND_KINDRED * 100.0))
+	if t == 3:
+		return "Sends people to your booth (+%d%% browsers), and now and then a buyer for something you hold" % int(round(SEND_CLOSE * 100.0))
+	return ""
+
+## A buyer a friend sends for one piece you hold (the hub's morning card: sell it, or keep it). At most one offer
+## open and one a week (BUYER_EVERY); each night the chance is BUYER_CHANCE_CLOSE per Close friend and
+## BUYER_CHANCE_KINDRED per Kindred spirit (at most BUYER_CHANCE_CAP). The offer is street value x BUYER_CLOSE or
+## BUYER_KINDRED (the warmest sender's), for a genuine piece worth BUYER_MIN+ that's free to sell (not Larkspur,
+## a keepsake, a gift, a story piece, on the bench, listed, in a showcase or put by for a request). They take
+## your friend's word for it, so they only come for a piece the house would vouch for: never a copy.
+## State: flags.fr_buyer (the open offer) and flags.fr_buyer_next (the first day another may come).
+const BUYER_EVERY := 7
+const BUYER_MIN := 40
+const BUYER_CHANCE_CLOSE := 0.12
+const BUYER_CHANCE_KINDRED := 0.3
+const BUYER_CHANCE_CAP := 0.6
+const BUYER_CLOSE := [1.15, 1.25]
+const BUYER_KINDRED := [1.25, 1.4]
+
+static func _buyer_rng(salt: String) -> RandomNumberGenerator:
+	var r := RandomNumberGenerator.new()
+	r.seed = hash("%s|%d|frbuyer|%s" % [str(GameState.stats.get("run_id", "")), GameState.day, salt])
+	return r
+
+## Can a sent buyer ask for this piece? "" = yes, else why not.
+static func buyer_block(inst: Dictionary) -> String:
+	if inst.is_empty():
+		return "gone"
+	if _hw().is_lark(inst) or GameState.is_keepsake(inst) or GameState.not_for_sale(inst):
+		return "not for sale"
+	if bool(inst.get("story", false)) or inst.has("hustle") or not bool(inst.get("authentic", true)) or bool(inst.get("repro_known", false)):
+		return "not this one"
+	var uid := str(inst.get("uid", ""))
+	var BLs = load("res://scenes/booth/booth_logic.gd")
+	if GameState.is_on_bench(uid) or BLs.is_listed(uid) or BLs.on_show(inst) or BLs.reserved_for_requests().has(uid):
+		return "busy"
+	var RGs = load("res://autoload/regulars.gd")
+	for cid in RGs.ids():
+		if RGs.withheld(str(cid)) != "" and RGs.withheld(str(cid)) == str(inst.get("id", "")):
+			return "kept for a regular"
+	if ItemDB.street_value(inst) < BUYER_MIN:
+		return "too small"
+	return ""
+
+## Tonight's offer ({} = none): called by GameState.end_day after the day has turned.
+static func buyer_night() -> Dictionary:
+	if bool(GameState.flags.get("game_over", false)) or not send_on:
+		return {}
+	if not buyer_open().is_empty() or GameState.day < int(GameState.flags.get("fr_buyer_next", 0)):
+		return {}
+	var snd := senders()
+	if snd.is_empty():
+		return {}
+	var chance := 0.0
+	var best: Array = snd[0]
+	for x in snd:
+		chance += BUYER_CHANCE_KINDRED if int(x[1]) >= 4 else BUYER_CHANCE_CLOSE
+		if int(x[1]) > int(best[1]):
+			best = x
+	var r := _buyer_rng("roll")
+	if r.randf() >= minf(BUYER_CHANCE_CAP, chance):
+		return {}
+	var cand: Array = []
+	for it in GameState.inventory:
+		if buyer_block(it) == "":
+			cand.append([ItemDB.street_value(it), it])
+	if cand.is_empty():
+		return {}
+	cand.sort_custom(func(a, b): return int(a[0]) > int(b[0]))
+	var pick: Array = cand[r.randi() % mini(3, cand.size())]
+	var rg: Array = BUYER_KINDRED if int(best[1]) >= 4 else BUYER_CLOSE
+	var price := int(_hw()._nice(float(pick[0]) * r.randf_range(float(rg[0]), float(rg[1]))))
+	var who := str(best[0])
+	var offer := {"npc": who, "uid": str(pick[1].uid), "id": str(pick[1].id), "price": price, "street": int(pick[0]), "d": GameState.day}
+	GameState.flags["fr_buyer"] = offer
+	return offer
+
+## The open offer ({} = none, or the piece is gone or no longer free to sell).
+static func buyer_open() -> Dictionary:
+	var o = GameState.flags.get("fr_buyer", {})
+	if typeof(o) != TYPE_DICTIONARY or (o as Dictionary).is_empty():
+		return {}
+	if buyer_block(GameState.get_item(str(o.get("uid", "")))) != "":
+		GameState.flags["fr_buyer"] = {}
+		return {}
+	return o
+
+static func buyer_line(o: Dictionary) -> String:
+	return "%s sent a buyer your way. They've heard about your %s and would pay %s for it (it would fetch about %s at the booth)." % [
+		name_of(str(o.npc)), str(ItemDB.get_def(str(o.id)).get("name", "piece")), Palette.money_str(int(o.price)), Palette.money_str(int(o.street))]
+
+## Sell to the sent buyer. False if the piece is gone.
+static func buyer_take() -> bool:
+	var o := buyer_open()
+	if o.is_empty():
+		return false
+	var it := GameState.get_item(str(o.uid))
+	GameState.remove_item(str(o.uid), "customer:friend_buyer", "sold to a buyer %s sent" % name_of(str(o.npc)))
+	GameState.add_money(int(o.price), "Sold %s to a buyer %s sent" % [str(ItemDB.get_def(str(o.id)).get("name", "a piece")), name_of(str(o.npc))])
+	ItemDB.record_price(str(o.id), int(o.price), "booth")
+	GameState.stats["fr_buyers"] = int(GameState.stats.get("fr_buyers", 0)) + 1
+	GameState.stats["fr_buyers_profit"] = int(GameState.stats.get("fr_buyers_profit", 0)) + int(o.price) - int(it.get("paid", 0))
+	GameState.flags["fr_buyer"] = {}
+	GameState.flags["fr_buyer_next"] = GameState.day + BUYER_EVERY
+	return true
+
+static func buyer_decline() -> void:
+	GameState.flags["fr_buyer"] = {}
+	GameState.flags["fr_buyer_next"] = GameState.day + BUYER_EVERY

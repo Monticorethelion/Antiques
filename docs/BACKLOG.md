@@ -4,8 +4,7 @@ Ideas, open questions and plans that are not built and not decided. Nothing here
 
 ## Open questions
 - **Is the late game too easy?** Noted 29 Nov ("income outgrows rent after week 1"). The rework retuned the economy, and the 19 Dec tests show a good player outgrowing the rent ramp by mid-season, with the Mall Standing as their stake. Not confirmed by a playtest.
-- **Should devotion to one friend pay in money again?** Offered to Monti on 19 Dec. Today devotion pays in friendship, not money (the step 22 test only checks it never costs).
-- **Bug #11 (needs more information):** "Items at thrift store are not all selectable, some are just set dressing." Question back to Monti: which items look selectable but aren't (for example the table of bears and teapots by the door)?
+- **Bug #11 (needs more information; Monti: leave as is for now):** "Items at thrift store are not all selectable, some are just set dressing." Question back to Monti: which items look selectable but aren't (for example the table of bears and teapots by the door)?
 
 ## Bugs not yet fixed
 - **Requests page shows only 8** (sheet row added 30 Nov, no status yet): "requests page can accept more than 8 requests, but only 8 are visible at a time. add option to scroll or go to new page". The requests board still has no scrolling.
