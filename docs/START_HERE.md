@@ -1,0 +1,24 @@
+# Start here: Patina
+
+**Patina: An Antique Mall Story** is Monti's original 2D visual-novel antique-dealing game for Android (landscape phones), built in Godot 4.3. You inherit a booth at The Magpie's Nest, an antique mall in Larkspur Falls, source stock around town, clean and repair it, sell it, make friends, and hunt down the five pieces of the Larkspur Set.
+
+## Current status (19 Dec 2026)
+- The game is playable start to finish: a 12-week season with endings, then a free-play year (Continue) or Start over.
+- The big rework (time, the Larkspur hunt, relationships and the late game: 22 steps) is finished and merged to `main` (PRs #5–#26).
+- The newest rule: a rent night the till can't cover ends the run (the mall itself always survives).
+- Every merge to `main` builds a debug APK (`.github/workflows/android.yml`); a task on Monti's PC copies it to OneDrive "Game Files" as `Patina-debug.apk`.
+- Test phones: Pixel 6 and Galaxy S24.
+
+## Next 3 steps (suggested, not yet decided)
+1. Play a full season on a phone to answer the open question "is the late game too easy?" ([BACKLOG](BACKLOG.md)).
+2. Fix the requests page that shows only 8 requests, and answer bug #11 ([BACKLOG](BACKLOG.md)).
+3. Decide whether visual work reopens (five on-hold art bugs, [BACKLOG](BACKLOG.md)).
+
+## Where everything is
+- [DESIGN.md](../DESIGN.md): how the game works now, plus the tech contract and art direction.
+- [DECISIONS.md](DECISIONS.md): what Monti decided, dated, with reasons.
+- [BACKLOG.md](BACKLOG.md): open questions, bugs not fixed, on-hold work and unbuilt ideas.
+- [README.md](../README.md): short pitch and dev tools (`tools/shot.sh`, `tools/test.sh`).
+- Technical notes: [ui/README.md](../ui/README.md), [art/characters/README.md](../art/characters/README.md), [art/backgrounds/README.md](../art/backgrounds/README.md), [tools/android/README.md](../tools/android/README.md).
+- Bug tracker: Google Sheet ["Antique game bug tracker"](https://docs.google.com/spreadsheets/d/1Svq0nGQFoDqkjZAdrPCDPybMS9wrcmyW9Gbhl16xFMo). Only the Status and Resolution notes columns may be edited.
+- Archive (kept, not current): [docs/archive/](archive/) holds the full DESIGN.md build history up to 19 Dec. The Claude Doc ["ARCHIVED: Patina design proposals"](https://claude.ai/artifact/JsSW8EQ9XapkTdzZBXwLSv) holds the December proposals and build plan. The project's shared files keep old tracker batches and pre-rework screenshots under `patina/archive/`.
