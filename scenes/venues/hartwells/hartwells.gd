@@ -76,6 +76,7 @@ func _ready() -> void:
 	if GameState.minute < HW.DOORS:
 		GameState.advance_time(HW.DOORS - GameState.minute)
 	HW.data()["visits"] = int(HW.data().visits) + 1
+	HW.fix_catalogue(GameState.day)
 	_refresh()
 	if not bool(p.get("skip_arrival", false)):
 		_arrive.call_deferred()
@@ -152,7 +153,10 @@ func card_info(k: String) -> Dictionary:
 					break
 			var line2 := "Up to %d pieces for %s's sale (day %d): %d in so far. The house keeps %d%%." % [HW.CONSIGN_MAX, Palette.weekday(nx), nx, pend, int(HW.COMMISSION * 100)]
 			var ok := any and pend < HW.CONSIGN_MAX and GameState.minute + HW.DESK_MIN <= HW.DESK_CLOSE and not _sale_running()
-			if pend >= HW.CONSIGN_MAX:
+			if not HW.in_season(nx):
+				line2 = "The next sale's day %d, after the season's end: nothing to consign for it." % nx
+				ok = false
+			elif pend >= HW.CONSIGN_MAX:
 				line2 = "The next catalogue has your %d lots: that's the most from any one consignor." % HW.CONSIGN_MAX
 			elif not any:
 				line2 = "Nothing in your stock the desk would take today. Tap for why."
@@ -427,7 +431,7 @@ func _sale() -> void:
 		if str(r.kind) == "yours":
 			if str(r.winner) != "":
 				sold += 1
-				net += int(round(int(r.hammer) * (1.0 - HW.COMMISSION)))
+				net += HW.net_for(int(r.hammer))
 		elif str(r.winner) == "you":
 			won += 1
 			spent += HW.total_for(int(r.hammer))

@@ -98,10 +98,10 @@ func _state(l: Dictionary, rows: Array) -> Array:
 		bits.append("Viewed: you'd say %s–%s" % [Palette.money_str(int(rd.lo)), Palette.money_str(int(rd.hi))])
 	elif kind != "lark":
 		bits.append("Not viewed")
-	if HW.marked(l):
-		bits.append("MARKED to bid")
 	if kind == "lark":
-		bits.push_front("Rosalind's set")
+		bits.append("Rosalind's set  ·  yours to bid on in the room")
+	elif HW.marked(l):
+		bits.append("MARKED to bid")
 	return ["  ·  ".join(bits), Color("#a3383a") if HW.marked(l) else Color("#34527a")]
 
 static func _fs(font: Font, t: String, w: float, fs: int, lo := 13) -> int:
@@ -215,8 +215,10 @@ func _show(n: int) -> void:
 		read = "You've had it in your hands. %s You'd say it's worth %s – %s." % [HW.condition_line(l), Palette.money_str(int(rd.lo)), Palette.money_str(int(rd.hi))]
 	else:
 		read = "You haven't viewed it. A look takes %d minutes: the condition report, and your own idea of what it's worth." % HW.VIEW_MIN
-	if kind in ["star", "set", "fine"] and int(l.hi) > 1500:
-		read += " More than anyone at the mall has to spend: a piece like this goes to a collector you know, or back under the hammer here a month on."
+	if kind == "star":
+		read += " Too dear for the booth's customers. On your shelves it brings people in to see it, Pip's collectors may ring to buy it, and Founders' Day shows it off. It can't come back under this hammer for %d days." % HW.FRESH_DAYS
+	elif kind in ["set", "fine"] and int(l.hi) > 1500:
+		read += " More than the booth's customers have to spend: Founders' Day's visitors, or this room again in %d days." % HW.FRESH_DAYS
 	var rl := Palette.label(read, Palette.font_hand, 21, Color("#34527a"))
 	rl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	rl.custom_minimum_size.x = 560
@@ -282,6 +284,8 @@ func _view_reason(l: Dictionary) -> String:
 func _mark_reason(l: Dictionary) -> String:
 	if str(l.kind) == "yours":
 		return "Your own lot: no bids from you. House rules."
+	if str(l.kind) == "lark":
+		return "Pip brings Rosalind's piece to you in the room, marked or not. Drop out there if you must."
 	if not _pre():
 		return "The sale's begun."
 	return ""

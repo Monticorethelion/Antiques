@@ -39,7 +39,7 @@ const VENUES := {
 	# above, even on a day with Pellerin's third line, and of the morning's card to the left).
 	"hartwells": {"name": "Hartwell's", "kind": "City auction house", "owner": "pip", "travel": 90, "route": "venue_hartwells",
 		"bg": "hartwells_saleroom", "pin": Vector2(1238, 577), "tag": Vector2(-214, 40), "tag_exact": true, "painted": true, "color": Color("#2c3a5c"),
-		"blurb": "Pip Hartwell's saleroom in the city: a catalogue sale every other Thursday. View the lots, bid in the room (the buyer's premium on top), or consign your best pieces. A trip to the city: the lunch rush and the afternoon."},
+		"blurb": "Pip Hartwell's saleroom in the city: a catalogue sale every Thursday. View the lots, bid in the room (the buyer's premium on top), or consign your best pieces. A trip to the city: the lunch rush and the afternoon."},
 }
 
 const ORDER := ["estate", "thrift", "mall", "antique", "auction"]
@@ -254,11 +254,11 @@ static func status(key: String) -> Array:
 			return ["%d min · Opens 10 AM" % int(HS.TRAVEL), Palette.MONEY]
 		return ["%d min · Open till 3" % int(HS.TRAVEL), Palette.MONEY]
 	if key == "hartwells":
-		# rw20: every other Thursday; the doors close when the first lot's called
+		# rw20: every Thursday from day 67; the doors close when the first lot's called
 		var HW = load("res://autoload/hartwells.gd")
 		match str(HW.enter_reason()):
 			"day":
-				return ["Next sale %s" % Palette.weekday_short(HW.next_sale()), Palette.ROSE.darkened(0.15)]
+				return ["Next sale %s" % HW.day_short(HW.next_sale()), Palette.ROSE.darkened(0.15)]
 			"done":
 				return ["Done today", Palette.INK_SOFT]
 			"late":

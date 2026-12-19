@@ -138,7 +138,11 @@ func _build() -> void:
 		var rl: String = HW.record_line()
 		if rl != "":
 			hl.append(rl)
-		hl.append("A day out: back about %s at the earliest." % Palette.time_str(maxi(arrive, int(HW.SALE_AT)) + int(HW.LOT_MIN) * 7 + int(HW.RETURN)))
+		var why: String = str(HW.enter_reason(arrive))
+		if why == "":
+			hl.append("A day out: back about %s at the earliest." % Palette.time_str(maxi(arrive, int(HW.SALE_AT)) + int(HW.LOT_MIN) * 7 + int(HW.RETURN)))
+		elif why == "day":
+			hl.append("No sale today: the next is %s." % HW.day_text(HW.next_sale()))
 		body.add_child(para("[color=#2c3a5c]%s[/color]" % " ".join(hl), 18, 600))
 	# rw5: the thrift's week at a glance (new racks Tue / Fri, your visits, today)
 	if key == "thrift":
@@ -157,6 +161,8 @@ func _build() -> void:
 		if key == "society" and open and arrive < int(HS.OPEN):
 			# rw19 r2: early, you wait on the step: the chip says what that costs
 			row.add_child(_chip("clock", "Wait till 10 (+%d min)" % (int(HS.OPEN) - arrive), Palette.DANGER))
+		elif key == "hartwells" and str(HW.enter_reason(arrive)) in ["day", "done", "night", "locked"]:
+			pass   # rw20 r2: no sale to drive to: no arrival time
 		elif key != "online":
 			row.add_child(_chip("clock", "Arrive %s" % Palette.time_str(arrive), Palette.DANGER if late else Palette.PLUM))
 	if key in ["thrift", "antique"]:

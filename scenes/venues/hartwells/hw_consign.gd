@@ -35,8 +35,11 @@ func _build() -> void:
 	body.add_child(_list)
 	_list.add_child(heading("What goes in the next sale?", 30))
 	var nx := HW.consign_sale()
-	var sub := Palette.label("For %s's sale (day %d). The specialists look first: a copy goes home with you and their fee (%d%% of its estimate as the real thing, %s at least). The real thing sells to the best bid at or over your reserve; the house keeps %d%%." % [
+	var sub := Palette.label("For %s's sale (day %d). The specialists look first: a copy goes home with you and their fee (%d%% of its low estimate as the real thing, %s at least). The real thing sells to the best bid at or over your reserve; the house keeps %d%%." % [
 		Palette.weekday(nx), nx, int(HW.COPY_FEE * 100), Palette.money_str(HW.COPY_FEE_MIN), int(HW.COMMISSION * 100)], Palette.font_body, 17, Palette.INK_SOFT)
+	if not HW.in_season(nx):
+		# r2: nothing goes in a sale after the season's end (unless you play on)
+		sub.text = "The next sale is %s (day %d), after the season's end. Pip won't take anything for a sale you'd never see: sell it at the Nest." % [Palette.weekday(nx), nx]
 	sub.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	sub.custom_minimum_size.x = 868
 	_list.add_child(sub)

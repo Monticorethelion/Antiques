@@ -1088,11 +1088,18 @@ static func expected_visitors(appeal_score: int, start: int, end: int, d: int = 
 ## rw11 round 2: and the town's days bring more again (Founders' Day, the Window Walk: MS.event_factor).
 ## rw18: x a friend regular's word on their days (RG.word_factor: +3% each, +6% at most).
 ## rw19 r2: x a piece of yours new to the Historical Society's case (HS.case_factor: +5% while it's in).
+## rw20 r2: x a Hartwell's star lot on your shelves (HW.star_factor: people come to see it).
 static func mall_factor(d: int = -1) -> float:
-	return float(MS.visitor_factor(d)) * float(MS.event_factor(d)) * float(RG.word_factor(d)) * float(_hs().case_factor(d))
+	return float(MS.visitor_factor(d)) * float(MS.event_factor(d)) * float(RG.word_factor(d)) * float(_hs().case_factor(d)) * float(_hw().star_factor(d))
 
 static func _hs() -> GDScript:
 	return load("res://autoload/society.gd")
+
+static var _hw_s: GDScript = null
+static func _hw() -> GDScript:
+	if _hw_s == null:
+		_hw_s = load("res://autoload/hartwells.gd")
+	return _hw_s
 
 ## rw11 round 2: a piece in the Founders' Day showcase (or the Window Walk's) is on show all that day:
 ## nobody can buy it off the shelf (founders_day.gd stamps `fd_show_day`).

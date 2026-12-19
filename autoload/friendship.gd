@@ -663,6 +663,9 @@ static func spot_key(npc: String, d := -1, b := "") -> String:
 		return str(df.away_spot)
 	if df.has("town_spot") and MSRef.event_on(d) != "":
 		return str(df.town_spot)
+	# rw20 r2: Vivian's Thursdays in the city at Hartwell's sale (HW.vivian_away): not at her shop
+	if df.has("hartwells_spot") and _hw().vivian_away(d):
+		return str(df.hartwells_spot)
 	var fo := str(df.get("follows", ""))
 	if fo != "" and _open_on(fo, d):
 		return str(df.get("follow_spot", ""))
@@ -673,6 +676,12 @@ static func spot_key(npc: String, d := -1, b := "") -> String:
 
 ## rw18: their week: people.json `week`, or `week_alt.week` once its `flag` gate opens (Vivian's booth at the
 ## Nest on some days after she takes a stall: flags.vivian_booth).
+static var _hw_s: GDScript = null
+static func _hw() -> GDScript:
+	if _hw_s == null:
+		_hw_s = load("res://autoload/hartwells.gd")
+	return _hw_s
+
 static func week_of(npc: String) -> Dictionary:
 	var df := def(npc)
 	var alt = df.get("week_alt", null)

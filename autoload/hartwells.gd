@@ -5,47 +5,56 @@ extends RefCounted
 ## data/story/rw20_hartwells.vn; the auctioneer is Philippa "Pip" Hartwell (data/cast.json "pip", 59: third
 ## generation at the rostrum of Hartwell & Sons, Auctioneers, est. 1931; she knew Rosalind from the previews).
 ##
-## Not Pellerin's: no padlocks and flashlights. A catalogue sale in a city saleroom, every other Thursday
-## (SALE_WD, even weeks: days 67, 81, 95...; a Thursday that's a town day or the finale moves to the Friday),
-## sale days only. The doors open for viewing at DOORS (12:30), the sale starts at SALE_AT (2 PM). TRAVEL there,
-## RETURN home: a Hartwell's Thursday costs the lunch rush and the afternoon (Dot can mind the booth). The
-## morning's buying and the after-work rush are still yours.
+## Not Pellerin's: no padlocks and flashlights. A catalogue sale in a city saleroom every Thursday from FIRST_SALE
+## (days 67, 74 and 81 in the season; 88, 95... in Continue mode), sale days only. The doors open for viewing at
+## DOORS (12:30), the sale starts at SALE_AT (2 PM). TRAVEL there, RETURN home: a Hartwell's Thursday costs the
+## lunch rush and the afternoon (Dot can mind the booth). The morning's buying and the after-work rush are still
+## yours.
 ##
 ## Opens: the morning Hartwell's catalogue comes to the Nest, still addressed to Rosalind (intro_due(): from
-## FIRST_DAY, the morning after Vivian's truce, the Nest at least Talked about; a quiet morning, CH.story_day();
-## continue mode any later morning; at once, whatever the day or tier, if a Larkspur piece is bound for the
-## room). Then a pin on the hub map, at the edge where the river road leaves for the city.
+## FIRST_DAY and once Vivian's truce has played (TRUCE), the Nest at least Talked about; a quiet morning,
+## CH.story_day(); continue mode any later morning; at once, whatever the day or tier, if a Larkspur piece is bound
+## for the room). Then a pin on the hub map, at the edge where the river road leaves for the city. Pip hasn't
+## heard Rosalind has died: you tell her on your first visit.
 ##
-## Buying (catalogue(), lots()): six lots a sale, seeded by the save and the sale day: two star lots
-## (rarity 5, STAR: pieces only Hartwell's has, $1,800-$3,600 as catalogued), three fine pieces (rarity 3-5 from
-## the town's own trade), one complete set (SET_LOTS), plus your consignments and a Larkspur piece when the chain
-## has brought one here (below). Every lot has the house's estimate (lo-hi). The house stands behind its
-## catalogue (its specialists vet every lot: never a copy), but an estimate is an opinion: a lot's `bias` makes
-## some conservative and some hopeful. Viewing a lot (VIEW_MIN, before the sale) gives your own read of it
-## (read()) and its condition report. Rival bidders (BIDDERS: the telephone, the book of commission bids, Mr.
-## Varga, Mrs. Kaur, Vivian on her city days, the man in the Panama hat after the finale) bid to what they make
-## of it (their basis leans on the estimate). You mark lots to bid on; the others sell without you. What you
-## win costs the hammer plus the buyer's premium (PREMIUM); it comes home "from Hartwell's" (hw_from) and the
-## house won't take it back to sell for FRESH_DAYS ("fresh to the market").
+## Buying (catalogue()): six lots a sale, seeded by the save and the sale day: two star lots (rarity 5, STAR:
+## pieces only Hartwell's has, $1,800-$3,600 as catalogued), three fine pieces (rarity 3-5 from the town's own
+## trade), one complete set (SET_LOTS, never one holding a regular's story piece), after a Larkspur piece when the
+## chain has brought one here (lot 1) and before your consignments. The house's lots are kept with the sale once
+## its catalogue is out (fix_catalogue). Every lot has the house's estimate (lo-hi). The house stands behind its
+## catalogue (its specialists vet every lot: never a copy), but an estimate is an opinion: a lot's hidden `bias`
+## makes some conservative and some hopeful. Viewing a lot (VIEW_MIN, before the sale) gives your own read of it
+## (read(): your eye, skill-narrowed, never exact) and its condition report (the pieces only: no word on the
+## estimate). Rival bidders (BIDDERS: the telephone, the book of commission bids, Mr. Varga, Mrs. Kaur, Vivian on
+## her city days, the man in the Panama hat after the finale) bid to what they make of it: their basis leans on
+## the estimate, and moves with the Gazette's week (trend(): the booth's hot / cold "sell" factor). Worth here is
+## the room's (value(): never your own spec_<category> perk). You mark lots to bid on; the others sell without you
+## (a Larkspur lot is always yours to bid on). What you win costs the hammer plus the buyer's premium (PREMIUM); it
+## comes home "from Hartwell's" (hw_from) and the house won't take it back to sell for FRESH_DAYS ("fresh to the
+## market"). Holding the bid under the reserve, you can meet the reserve (meet_reserve; the bid view's button).
+## Star lots pay at home (the draw, a collector's call, Founders' Day: see STAR_DRAW below).
 ##
-## Selling (consign()): at the desk on a sale day, up to CONSIGN_MAX pieces for the NEXT sale. The specialists
-## look first: a copy is found out there (a known copy, back to you, and the specialist's fee COPY_FEE of its
-## estimate as if real: the trip and the fee make it a dear way to learn). The house's estimate comes from what
-## the piece is really worth (documented pieces from the Historical Society carry their papers: the bidders
-## lean in, PAPERS). Your reserve is none, 80% of the low estimate or the low estimate (house rules: never
-## above it). At the sale the lot goes to the best bid at or over the reserve: you get the hammer less the
-## seller's commission (COMMISSION). Under the reserve it's bought in: back in your stockroom and the
-## bought-in fee (BOUGHT_IN of the reserve). You never bid on your own lots (no shill bids: the house rule and
-## the bid view's). Settled at the sale if you're in the room, else that night (night()).
+## Selling (consign()): at the desk on a sale day, up to CONSIGN_MAX pieces for the NEXT sale (next Thursday;
+## never a sale after the season's end unless you're playing on: in_season). The specialists look first: a copy is
+## found out there (a known copy, back to you, and the specialist's fee COPY_FEE of its low estimate as if real:
+## the trip and the fee make it a dear way to learn). The house's estimate comes from what the piece is really
+## worth (documented pieces from the Historical Society carry their papers: the bidders lean in, PAPERS). Your
+## reserve is none, 80% of the low estimate or the low estimate (house rules: never above it). At the sale the lot
+## goes to the best bid at or over the reserve: you get the hammer less the seller's commission (COMMISSION,
+## net_for). Under the reserve it's bought in: back in your stockroom and the bought-in fee (BOUGHT_IN of the
+## reserve). You never bid on your own lots (no shill bids: the house rule and the bid view's). Settled at the
+## sale if you're in the room, else that night (night()); anything still at the desk when the season ends without
+## Continue comes home, no fee.
 ##
 ## Larkspur (step 8's chains, lark_chains.gd KINDS "hartwells"): the city buyer, and the man in the Panama hat
 ## after the finale, consign a piece here (next_of; only once the room is open to you, so the hop never lands
-## before Vivian's truce). It's a lot at the first sale CATALOGUE_DAYS on (lark_sale()); Pip writes to the Nest
-## (she promised Rosalind). At the sale it's yours for the bidding: never more than the chain's price all in
-## (lark_terms(): rival or reserve set under it, premium included). Not won, it goes to Vivian (her table: the
-## chain's catch-all; she's in the room, or, partners after the truce, she stands aside and buys it from the
-## house after the sale) the morning after: never lost.
-## No reputation, no Mall Standing and no friendship warmth here: what you win is what you take home.
+## before Vivian's truce; and the city buyer's only when its lot would be at a sale the season can use, hop_ok:
+## else Vivian's table as before). It's lot 1 at the first sale CATALOGUE_DAYS on (lark_sale()); Pip writes to the
+## Nest (she promised Rosalind). At the sale it's yours for the bidding: never more than the chain's price all in
+## (lark_terms(): rival or reserve set under it, premium included; you can always meet the reserve). Not won, it
+## goes to Vivian (her table: the chain's catch-all; she's in the room, or, partners after the truce, she stands
+## aside and buys it from the house after the sale) the morning after: never lost.
+## No reputation and no friendship warmth here: what you win is what you take home.
 ## Old saves: no `hartwells` -> {} (nothing opened yet; the catalogue comes the next due morning).
 ##   HW.unlocked(); HW.intro_due(); HW.sale_on(d); HW.next_sale(); HW.enter_reason(); HW.catalogue(d);
 ##   HW.view(n); HW.mark(n); HW.resolve(lot); HW.win(lot, hammer); HW.consign(inst, k); HW.settle(d); HW.night()
@@ -61,10 +70,17 @@ const HOST := "pip"
 ## The morning after Vivian's truce (w9_vivian_truce, day 58): nothing in the room can get ahead of what she
 ## tells you there.
 const FIRST_DAY := 59
+## ...and only once the truce has played (the beat can come later than its day).
+const TRUCE := "beat_w9_vivian_truce"
 const MIN_TIER := 1
 const INTRO_BY := 660
-## Every other Thursday (GameState.weekday_index: 0 = Monday), even weeks.
+## Every Thursday (GameState.weekday_index: 0 = Monday) from FIRST_SALE (days 67, 74, 81 in the season; 88, 95...
+## in Continue mode).
 const SALE_WD := 3
+const FIRST_SALE := 67
+## The season's last ordinary day (the finale is days 83-84): an in-season sale is on or before it.
+const SEASON_LAST := 82
+const SEASON_END := 84
 const TRAVEL := 90
 const RETURN := 60
 const DOORS := 750
@@ -102,6 +118,25 @@ const EST_LEAN := 0.6
 const BID_LO := 0.62
 const BID_HI := 1.02
 
+## A star lot's payoff at home (none of it at Hartwell's itself):
+##   the draw: while one you bought here is on your booth's shelves, people come to the Nest to see it: browsers
+##   x STAR_DRAW (BL.mall_factor; as the Society's case draws, rw19);
+##   a collector calls: once one has been on your shelves STAR_CALL_AFTER days, Pip passes on a private offer
+##   from one of her collectors now and then (STAR_CALL_CHANCE a night, STAR_CALL_EVERY days apart, one at a
+##   time): STAR_CALL_LO..HI of what it's worth to the room this week, less Pip's introduction (STAR_CALL_FEE).
+##   The booth's customers can't afford a star lot (their budgets stop at $1,500): this is how it sells in the
+##   season. Take it or keep it (the morning's card);
+##   Founders' Day: a star lot in the showcase is a themed piece (founders_day.gd THEME "star") and draws a
+##   visitor's offer like any piece shown.
+const STAR_DRAW := 1.1
+const STAR_CALL_AFTER := 2
+const STAR_CALL_EVERY := 7
+const STAR_CALL_CHANCE := 0.6
+const STAR_CALL_LO := 1.25
+const STAR_CALL_HI := 1.45
+const STAR_CALL_FEE := 0.1
+const CALLERS := ["Mrs. Kaur", "a client of Pip's on the coast", "Mr. Varga", "a collector who saw it in Pip's catalogue"]
+
 ## Lots only Hartwell's has (loot: false in data/items.json): the star lots.
 const STAR := ["bellweather_regulator", "calloway_falls_oil", "dragonfly_lamp", "pemberton_sideboard", "vale_tea_service", "carousel_horse"]
 ## Fine lots: the better pieces of the town's own trade.
@@ -109,7 +144,9 @@ const FINE := ["mahogany_secretary", "bronze_heron", "rooster_weathervane", "sta
 	"cobbler_boot_sign", "marguerite_necklace", "oval_portrait", "parlor_violin", "piecrust_table", "club_armchair",
 	"duck_decoy", "crestline_oil_sign"]
 ## Complete sets, sold as one lot.
-const SET_LOTS := ["whirligig", "marguerite", "odette"]
+## (Never a set that holds a regular's story piece: the earrings, the carousel, the hand mirror, the Hollis teapot,
+## the first Merriweather stay the regulars' to find. regulars.json `story`; the test checks.)
+const SET_LOTS := ["meadowlark", "ridgeway", "riverbend_postcards"]
 
 ## The room. style/jump/bluff/tells as the storage auction's rivals (bid_view.gd reads them); budget is the most
 ## they'll go on one lot; likes: categories they lean in for.
@@ -170,6 +207,18 @@ static func on_load() -> void:
 	for c in data().cons:
 		if typeof(c) == TYPE_DICTIONARY and c.get("inst") is Dictionary:
 			GameState._fix_inst(c.inst)
+	for k in data().sales:
+		var s = data().sales[k]
+		if typeof(s) != TYPE_DICTIONARY or not (s.get("house") is Array):
+			continue
+		for l in s.house:
+			if typeof(l) != TYPE_DICTIONARY:
+				continue
+			for k2 in ["n", "lo", "hi", "worth", "reserve", "sale"]:
+				l[k2] = int(l.get(k2, 0))
+			for it in l.get("insts", []):
+				if typeof(it) == TYPE_DICTIONARY:
+					GameState._fix_inst(it)
 
 static func unlocked() -> bool:
 	return typeof(GameState.hartwells) == TYPE_DICTIONARY and int(GameState.hartwells.get("open", 0)) > 0
@@ -205,7 +254,7 @@ static func intro_due() -> bool:
 		return false
 	if lark_owed():
 		return true
-	return GameState.day >= FIRST_DAY and MS.tier() >= MIN_TIER
+	return GameState.day >= FIRST_DAY and bool(_f().get(TRUCE, false)) and MS.tier() >= MIN_TIER
 
 ## The hub's morning scene (hub.gd's morning flow; one big moment a morning): a title card, Dot at the Nest
 ## with the catalogue (rw20_hartwells.vn "intro"), the pin on the map, a toast.
@@ -216,7 +265,8 @@ static func present_intro() -> void:
 	await VN.play(SCRIPT, "intro")
 	open_now()
 	data()["intro"] = GameState.day
-	Toast.show_toast("Hartwell's is on your map: a sale every other Thursday, %s next." % day_text(next_sale()), "good", "home", 5.0, "hw_open")
+	# (no toast: Dot has just said when the next sale is, and the pin's tag says it; a toast here sat over the trip
+	# card if you tapped the pin straight away)
 	if GameState.autosave_enabled:
 		GameState.autosave("hartwells_open")
 
@@ -235,23 +285,18 @@ static func hook(args: Array) -> void:
 static func week_of(d: int) -> int:
 	return (d - 1) / 7 + 1
 
-## A Thursday the town has other plans for (a town day, the finale's two days): the sale moves to Friday.
-static func _blocked(d: int) -> bool:
-	if MS.event_on(d) != "":
-		return true
-	return not bool(_f().get("free_play", false)) and d >= 83 and d <= 84
-
 static func sale_on(d := -1) -> bool:
 	if d < 0:
 		d = GameState.day
-	if d < 1:
-		return false
-	var wd := GameState.weekday_index(d)
-	if wd == SALE_WD and week_of(d) % 2 == 0:
-		return not _blocked(d)
-	if wd == SALE_WD + 1 and week_of(d) % 2 == 0 and _blocked(d - 1):
-		return not _blocked(d)
-	return false
+	return d >= FIRST_SALE and GameState.weekday_index(d) == SALE_WD
+
+## True when a sale on day d is one the season can still use: on or before SEASON_LAST (the finale's weekend is
+## days 83-84), or any sale once you're playing on (Continue mode) or the season's over.
+static func in_season(d: int) -> bool:
+	var f := _f()
+	if bool(f.get("free_play", false)) or bool(f.get("season_over", false)):
+		return true
+	return d <= SEASON_LAST
 
 ## The first sale day on or after `from` (default today).
 static func next_sale(from := -1) -> int:
@@ -260,7 +305,7 @@ static func next_sale(from := -1) -> int:
 	for i in range(0, 30):
 		if sale_on(from + i):
 			return from + i
-	return from + 14
+	return from + 7
 
 ## The next sale you could still make today (today if it's a sale day and you'd be there by two).
 static func next_trip(arrive := -1) -> int:
@@ -280,17 +325,32 @@ static func consign_sale(d := -1) -> int:
 static func lark_sale(since: int) -> int:
 	return next_sale(since + CATALOGUE_DAYS)
 
+## Whether a Larkspur piece that would reach the room on day `at` goes there at all (lark_chains.gd plan()): only
+## if its lot is at a sale the season can still use (in_season: on or before SEASON_LAST, or playing on). A hop
+## that would land after the season's last sale goes to Vivian's table as before: the piece is never shut away
+## where the season can't reach it.
+static func hop_ok(at: int) -> bool:
+	return in_season(lark_sale(at))
+
 static func day_text(d: int) -> String:
 	if d == GameState.day:
 		return "today"
 	if d == GameState.day + 1:
 		return "tomorrow"
-	if d - GameState.day < 7:
+	if d - GameState.day < 7 and d > GameState.day:
 		return Palette.weekday(d)
 	return "%s (day %d)" % [Palette.weekday(d), d]
 
+## The same, short (the hub's pin tag): "Thu", or "Thu, day 67" a week or more off.
+static func day_short(d: int) -> String:
+	if d == GameState.day:
+		return "today"
+	if d - GameState.day < 7 and d > GameState.day:
+		return Palette.weekday_short(d)
+	return "%s, day %d" % [Palette.weekday_short(d), d]
+
 static func hours_text() -> String:
-	return "A sale every other Thursday: viewing from 12:30, the sale at 2"
+	return "A sale every Thursday: viewing from 12:30, the sale at 2"
 
 static func sale(d := -1) -> Dictionary:
 	if d < 0:
@@ -356,6 +416,23 @@ static func increment(bid: int) -> int:
 		return 200
 	return 250
 
+## What a piece is worth to the room: its market value without your own specialist's eye (a spec_<category>
+## perk is yours, not the city bidders'). The house's estimates, its lots' worth and the bidders' limits all read
+## this; your own read of a lot (read()) adds your perk back.
+static func value(inst: Dictionary) -> int:
+	var p := "spec_" + str(ItemDB.get_def(str(inst.get("id", ""))).get("category", ""))
+	var i := GameState.perks.find(p)
+	if i < 0:
+		return ItemDB.market_value(inst)
+	# (the perk out of the way for one look, exactly as ItemDB would value it without)
+	GameState.perks.remove_at(i)
+	var v := ItemDB.market_value(inst)
+	GameState.perks.insert(i, p)
+	return v
+
+static func _perk(cat: String) -> float:
+	return 1.1 if GameState.has_perk("spec_" + cat) else 1.0
+
 static func _name(id: String) -> String:
 	return str(ItemDB.get_def(id).get("name", id))
 
@@ -374,18 +451,23 @@ static func _lot_inst(id: String, r: RandomNumberGenerator, uid: String) -> Dict
 	inst["condition"] = clampi(maxi(int(inst.condition), 70 + r.randi_range(0, 22)), 0, 100)
 	return inst
 
-## The lots of the sale on day d (deterministic per save and sale; a Larkspur lot and your consignments added
-## from the live state, after the house's lots, so the house's numbers never move). Each: {n, kind: "star" |
-## "fine" | "set" | "lark" | "yours", id, insts:[...], name, cat, lo, hi, worth (what it's really worth), bias,
+## The lots of the sale on day d (deterministic per save and sale). A Larkspur lot the chain has brought here
+## goes first (Pip puts it on early: lot 1), then the house's lots, then your consignments (added from the live
+## state). Each: {n, key (the house lot's own number: its seed, whatever its place), kind: "star" | "fine" |
+## "set" | "lark" | "yours", id, insts:[...], name, cat, lo, hi, worth (what it's really worth to the room), bias,
 ## reserve, sale, bidders:[ids], note (the catalogue line)}.
 static func catalogue(d := -1) -> Array:
 	if d < 0:
 		d = GameState.day
 	if sale_done(d) and sale(d).get("lots") is Array and not (sale(d).lots as Array).is_empty():
 		return (sale(d).lots as Array).duplicate(true)
-	var out: Array = house_lots(d)
+	var out: Array = []
 	for id in lark_lots(d):
 		out.append(lark_lot(id, out.size() + 1, d))
+	var shift := out.size()
+	for l in house_lots(d):
+		l["n"] = int(l.n) + shift
+		out.append(l)
 	for c in data().cons:
 		if typeof(c) == TYPE_DICTIONARY and int(c.get("sale", 0)) == d:
 			out.append(_your_lot(c, out.size() + 1))
@@ -393,14 +475,25 @@ static func catalogue(d := -1) -> Array:
 
 static var _cache: Dictionary = {}
 
-## The house's own lots for day d (cached: the same every time you look).
+## The house's own lots for day d: kept with the sale once its catalogue is out (fix_catalogue: the news a week
+## ahead, or the day you walk in), so a save always shows the same lots; worked out the same way every time
+## before that (seeded by the save and the day; perk-free, so nothing you learn later moves them).
 static func house_lots(d: int) -> Array:
+	var kept = data().sales.get(str(d), {}).get("house", null) if typeof(data().sales.get(str(d), null)) == TYPE_DICTIONARY else null
+	if kept is Array and not (kept as Array).is_empty():
+		return (kept as Array).duplicate(true)
 	var key := "%s|%d|%s" % [str(GameState.stats.get("run_id", "")), d, str(panama_in(d))]
 	if not _cache.has(key):
 		if _cache.size() > 24:
 			_cache.clear()
 		_cache[key] = _make_house_lots(d)
 	return (_cache[key] as Array).duplicate(true)
+
+## Keeps the house's lots for day d with the sale (saved).
+static func fix_catalogue(d: int) -> void:
+	var s := sale(d)
+	if not (s.get("house") is Array) or (s.house as Array).is_empty():
+		s["house"] = house_lots(d)
 
 static func _make_house_lots(d: int) -> Array:
 	var r := _rng("cat|%d" % d)
@@ -417,7 +510,7 @@ static func _make_house_lots(d: int) -> Array:
 	for i in 3:
 		picks.insert(1 + i, ["fine", fine[i]])
 	var sets: Array = SET_LOTS.duplicate()
-	var set_id: String = sets[(week_of(d) / 2 + r.randi_range(0, 2)) % sets.size()]
+	var set_id: String = sets[(week_of(d) + r.randi_range(0, sets.size() - 1)) % sets.size()]
 	picks.insert(3, ["set", set_id])
 	for p in picks:
 		var lot := _house_lot(out.size() + 1, str(p[0]), str(p[1]), d, r)
@@ -446,7 +539,7 @@ static func _house_lot(n: int, kind: String, id: String, d: int, r: RandomNumber
 			if it.is_empty():
 				continue
 			insts.append(it)
-			sum += ItemDB.market_value(it)
+			sum += value(it)
 		if insts.is_empty():
 			return {}
 		worth = int(round(sum * float(sd.get("multiplier", 1.5))))
@@ -457,7 +550,7 @@ static func _house_lot(n: int, kind: String, id: String, d: int, r: RandomNumber
 		if it.is_empty():
 			return {}
 		insts.append(it)
-		worth = ItemDB.market_value(it)
+		worth = value(it)
 		name = _name(id)
 		cat = str(ItemDB.get_def(id).get("category", ""))
 	# the house's estimate: an opinion (bias), conservative on some lots, hopeful on others
@@ -466,7 +559,7 @@ static func _house_lot(n: int, kind: String, id: String, d: int, r: RandomNumber
 	var lo := _nice(mid * 0.85)
 	var hi := _nice(mid * 1.18)
 	var lot := {"n": n, "kind": kind, "id": id, "insts": insts, "name": name, "cat": cat, "lo": lo, "hi": hi, "worth": worth,
-		"bias": snappedf(bias, 0.01), "reserve": _nice(lo * 0.8), "sale": d, "note": _note(kind, id, insts)}
+		"bias": snappedf(bias, 0.01), "reserve": _nice(lo * 0.8), "sale": d, "note": _note(kind, id, insts), "key": "h%d" % n}
 	lot["bidders"] = _pick_bidders(lot, r)
 	return lot
 
@@ -484,9 +577,19 @@ static func _pick_bidders(lot: Dictionary, r: RandomNumberGenerator) -> Array:
 		out.append("panama")
 	return out
 
-## Vivian's city days ("twice a month to the city", rw16): every other sale.
+## Vivian's city days ("twice a month to the city", rw16): the sales of the even weeks (days 67, 81, 95...).
 static func vivian_in(d: int) -> bool:
-	return week_of(d) % 4 == 2
+	return sale_on(d) and week_of(d) % 2 == 0
+
+## Vivian is up in the city on day d: one of her days, or a sale with a Larkspur lot she's bidding on (not when
+## she's your partner: she rings instead). people.json / FR.spot_key read it: on those Thursdays she's not at
+## her shop.
+static func vivian_away(d: int) -> bool:
+	if not sale_on(d):
+		return false
+	if vivian_in(d):
+		return true
+	return not vivian_partner() and not lark_lots(d).is_empty()
 
 ## The man in the Panama hat comes after the finale (the city dealer who bid on Unit 31C).
 static func panama_in(_d := -1) -> bool:
@@ -505,16 +608,18 @@ static func _note(kind: String, id: String, insts: Array) -> String:
 static func worth(lot: Dictionary) -> int:
 	return int(lot.get("worth", 0))
 
-## Your read of a lot you've viewed: a range around what it's worth, narrower with a better eye.
+## Your read of a lot you've viewed: a range around what it's worth to you (your specialist's eye included),
+## narrower with a better eye, and off-centre by up to half the spread (seeded per lot): the house's estimate is
+## an opinion, and so is yours. The condition report says nothing about the estimate (no free answer).
 static func read(lot: Dictionary) -> Dictionary:
-	var w := float(worth(lot))
+	var w := float(worth(lot)) * _perk(str(lot.get("cat", "")))
 	var sk := clampf(GameState.appraisal_skill(), 0.0, 1.0)
 	var spread := 0.24 - 0.16 * sk
-	var r := _rng("read|%d|%d" % [int(lot.get("sale", 0)), int(lot.get("n", 0))])
+	var r := _rng("read|%d|%s" % [int(lot.get("sale", 0)), str(lot.get("key", lot.get("n", 0)))])
 	var c := w * (1.0 + r.randf_range(-spread, spread) * 0.5)
 	return {"lo": _nice(c * (1.0 - spread)), "hi": _nice(c * (1.0 + spread))}
 
-## The condition report you read at the viewing.
+## The condition report you read at the viewing (the pieces' state only).
 static func condition_line(lot: Dictionary) -> String:
 	var insts: Array = lot.get("insts", [])
 	if insts.is_empty():
@@ -522,13 +627,7 @@ static func condition_line(lot: Dictionary) -> String:
 	var worst := 100
 	for it in insts:
 		worst = mini(worst, int(it.get("condition", 100)))
-	var b := float(lot.get("bias", 1.0))
-	var t := "Sound and clean." if worst >= 88 else ("Light wear, honestly come by." if worst >= 78 else "Old repairs, well done; some wear.")
-	if b < 0.9:
-		t += " Catalogued cautiously: better than the photograph."
-	elif b > 1.1:
-		t += " The photograph flatters it."
-	return t
+	return "Sound and clean." if worst >= 88 else ("Light wear, honestly come by." if worst >= 78 else "Old repairs, well done; some wear.")
 
 static func view(lot: Dictionary, spend_time := true) -> void:
 	var s := sale(int(lot.get("sale", GameState.day)))
@@ -541,8 +640,10 @@ static func viewed(lot: Dictionary) -> bool:
 	return (sale(int(lot.get("sale", GameState.day))).viewed as Array).has(int(lot.n))
 
 static func mark(lot: Dictionary, on := true) -> void:
-	# no bids on your own lot (house rules: no shill bidding)
+	# no bids on your own lot (house rules: no shill bidding); a Larkspur lot is always yours to bid on
 	if on and str(lot.get("kind", "")) == "yours":
+		return
+	if str(lot.get("kind", "")) == "lark":
 		return
 	var s := sale(int(lot.get("sale", GameState.day)))
 	var m: Array = s.marks
@@ -551,7 +652,10 @@ static func mark(lot: Dictionary, on := true) -> void:
 	elif not on:
 		m.erase(int(lot.n))
 
+## Marked to bid. A Larkspur lot always is: Pip brings it to you in the room (drop out there if you must).
 static func marked(lot: Dictionary) -> bool:
+	if str(lot.get("kind", "")) == "lark":
+		return true
 	return (sale(int(lot.get("sale", GameState.day))).marks as Array).has(int(lot.n))
 
 ## What winning at `hammer` costs you all in (the buyer's premium on top).
@@ -577,8 +681,9 @@ static func limits(lot: Dictionary) -> Dictionary:
 		var t := lark_terms(str(lot.id))
 		out[str(t.rival)] = int(t.rival_max)
 		return out
-	# (your own lots by the piece, not the lot number: the number can change as lots join the catalogue)
-	var key := str(lot.get("uid", "")) if str(lot.get("kind", "")) == "yours" else str(int(lot.get("n", 0)))
+	# (your own lots by the piece; the house's by their own number: a lot's place can move when a Larkspur lot
+	# goes first)
+	var key := str(lot.get("uid", "")) if str(lot.get("kind", "")) == "yours" else str(lot.get("key", int(lot.get("n", 0))))
 	var r := _rng("lim|%d|%s|%s" % [int(lot.get("sale", 0)), key, str(lot.get("id", ""))])
 	var lo := float(lot.get("lo", 0))
 	var hi := float(lot.get("hi", 0))
@@ -588,9 +693,13 @@ static func limits(lot: Dictionary) -> Dictionary:
 		basis *= PAPERS
 	if bool(lot.get("fresh", false)):
 		basis *= FRESH_MARKET
+	# the Gazette's week: the city's buyers read the same market as the Nest's (hot up, cold down)
+	basis *= trend(lot)
+	# Vivian keeps off what you've marked when she's your partner (her word, rw20_hartwells.vn viv_partner)
+	var viv_off := vivian_partner() and marked(lot)
 	for id in lot.get("bidders", []):
 		var bd: Dictionary = BIDDERS.get(str(id), {})
-		if bd.is_empty():
+		if bd.is_empty() or (str(id) == "vivian" and viv_off):
 			continue
 		var m := basis * r.randf_range(BID_LO, BID_HI)
 		if (bd.get("likes", []) as Array).has(str(lot.get("cat", ""))):
@@ -599,6 +708,16 @@ static func limits(lot: Dictionary) -> Dictionary:
 			m = lo * r.randf_range(0.85, 1.05)
 		out[str(id)] = mini(_nice(m), int(bd.budget))
 	return out
+
+## This week's market on a lot (the booth's "sell" trend: ItemDB.trend_factor): 1.0 for Larkspur.
+static func trend(lot: Dictionary) -> float:
+	if str(lot.get("kind", "")) == "lark":
+		return 1.0
+	var insts: Array = lot.get("insts", [])
+	if not insts.is_empty() and insts[0] is Dictionary:
+		return float(ItemDB.trend_factor(insts[0], "sell"))
+	var c := str(lot.get("cat", ""))
+	return float(ItemDB.trend_factor(c, "sell")) if c != "" else 1.0
 
 ## How a lot sells without you: the top bidder, at one step over the next best (the reserve at least).
 ## Returns {winner ("" = bought in), hammer}.
@@ -775,6 +894,13 @@ static func lark_terms(id: String) -> Dictionary:
 		reserve = _nice_down(top * 0.8)
 	return {"price": price, "reserve": reserve, "rival": rival, "rival_max": rmax, "lo": _nice_down(top * 0.8), "hi": _nice(top * 1.2), "top": top}
 
+## The terms of a Larkspur lot in the room, for the bid view (hw_bid.gd): its top (never past the chain's price
+## all in) and its reserve. When you hold the bid under the reserve you can meet it: one bid, the reserve itself
+## ("meet the reserve"), so the lot is yours whoever stands aside.
+static func meet_reserve(lot: Dictionary, bid: int) -> int:
+	var res := int(lot.get("reserve", 0))
+	return res if res > bid else 0
+
 static func _nice_down(v: float) -> int:
 	return int(floor(v / 10.0)) * 10
 
@@ -782,7 +908,7 @@ static func lark_lot(id: String, n: int, d: int) -> Dictionary:
 	var t := lark_terms(id)
 	var df := ItemDB.get_def(id)
 	return {"n": n, "kind": "lark", "id": id, "insts": [], "name": "Larkspur Pottery Works %s" % str(LK.SHORT.get(id, "piece")).to_lower(),
-		"cat": "glass_ceramics", "lo": int(t.lo), "hi": int(t.hi), "worth": int(t.price), "bias": 1.0, "reserve": int(t.reserve), "sale": d,
+		"cat": "glass_ceramics", "lo": int(t.lo), "hi": int(t.hi), "worth": int(t.price), "bias": 1.0, "reserve": int(t.reserve), "sale": d, "top": int(t.top), "key": "lark_" + id,
 		"bidders": [str(t.rival)], "note": "%s, %s. Hand-painted larkspur. From a private collection; the house has the receipts." % [str(df.get("maker", "")), str(df.get("era", ""))]}
 
 ## A Larkspur lot that didn't come home with you: Vivian has it (in the room, or from the house after the
@@ -808,7 +934,7 @@ static func is_lark(inst: Dictionary) -> bool:
 static func worth_as_real(inst: Dictionary) -> int:
 	var g := inst.duplicate()
 	g["authentic"] = true
-	return ItemDB.market_value(g)
+	return value(g)
 
 static func pending(sale_d := -1) -> Array:
 	var out: Array = []
@@ -856,6 +982,8 @@ static func consign_reason(inst: Dictionary) -> String:
 		return "It sold in this room on day %d. Nobody bids on it again so soon: after day %d." % [hf, hf + FRESH_DAYS]
 	if worth_as_real(inst) < CONSIGN_FLOOR:
 		return "Too small for the city. The Nest will do better by it."
+	if not in_season(consign_sale()):
+		return "Day %d's sale is after the season." % consign_sale()
 	var n := pending(consign_sale()).size()
 	if n >= CONSIGN_MAX:
 		return "Three lots a sale from any one consignor: the next catalogue's full."
@@ -873,7 +1001,7 @@ static func candidates() -> Array:
 
 ## The house's estimate for a piece you bring in (the specialists see what it's really worth).
 static func estimate_for(inst: Dictionary) -> Dictionary:
-	var w := float(ItemDB.market_value(inst))
+	var w := float(value(inst))
 	return {"lo": _nice(w * 0.8), "hi": _nice(w * 1.15)}
 
 ## The reserve a choice k sets on an estimate (0 = none; never above the low estimate).
@@ -921,7 +1049,7 @@ static func _your_lot(c: Dictionary, n: int) -> Dictionary:
 	var inst: Dictionary = c.get("inst", {})
 	var id := str(inst.get("id", ""))
 	return {"n": n, "kind": "yours", "id": id, "insts": [inst], "name": _name(id), "cat": str(ItemDB.get_def(id).get("category", "")),
-		"lo": int(c.lo), "hi": int(c.hi), "worth": ItemDB.market_value(inst), "bias": 1.0, "reserve": int(c.reserve), "sale": int(c.sale),
+		"lo": int(c.lo), "hi": int(c.hi), "worth": value(inst), "bias": 1.0, "reserve": int(c.reserve), "sale": int(c.sale),
 		"papers": bool(c.get("papers", false)), "uid": str(inst.get("uid", "")), "fresh": int(inst.get("hw_from", 0)) <= 0,
 		"bidders": _cons_bidders(c), "note": "Consigned by you.%s" % (" With its papers from the Historical Society." if bool(c.get("papers", false)) else "")}
 
@@ -948,6 +1076,13 @@ static func settle(d: int) -> Array:
 			(s.results as Array).append(l)
 	return out
 
+## What a hammer of h brings you, the commission off (one rounding everywhere: the desk, the sale's summary).
+static func net_for(h: int) -> int:
+	return h - commission(h)
+
+static func commission(h: int) -> int:
+	return int(round(h * COMMISSION))
+
 static func _settle_one(c: Dictionary) -> Dictionary:
 	var lot := _your_lot(c, 0)
 	var res := resolve(lot)
@@ -955,8 +1090,7 @@ static func _settle_one(c: Dictionary) -> Dictionary:
 	var nm := _name(str(inst.get("id", "")))
 	if str(res.winner) != "":
 		var h := int(res.hammer)
-		var cut := int(round(h * COMMISSION))
-		var net := h - cut
+		var net := net_for(h)
 		GameState.add_money(net, "Sold %s at Hartwell's (hammer %s, less %d%% commission)" % [nm, Palette.money_str(h), int(COMMISSION * 100)])
 		ItemDB.record_price(str(inst.get("id", "")), h, "auction")
 		data()["sold"] = int(data().sold) + 1
@@ -989,10 +1123,24 @@ static func night() -> Array:
 	for d in days.keys():
 		for l in settle(int(d)):
 			out.append("Hartwell's: " + str(l.line))
+	# the season's over and you're not playing on: anything still consigned comes home, no fee (r2: nothing is
+	# ever stranded at the desk)
+	if bool(_f().get("season_over", false)) and not bool(_f().get("free_play", false)):
+		for c in data().cons.duplicate():
+			if typeof(c) == TYPE_DICTIONARY and c.get("inst") is Dictionary:
+				GameState.add_item(c.inst)
+				out.append("Hartwell's: your %s came home from the desk, with Pip's compliments." % _name(str((c.inst as Dictionary).get("id", ""))))
+		data()["cons"] = []
+	# a collector's call for a star lot on your shelves (the morning's card: take it or keep it)
+	var call := _star_call()
+	if not call.is_empty():
+		data()["call"] = call
+		GameState.pending_events.append({"type": "hartwells_call"})
 	if unlocked() and playing_on():
 		var nx := next_sale(GameState.day)
 		if nx - GameState.day <= 7 and nx > GameState.day and not bool(data().told.get(str(nx), false)):
 			data().told[str(nx)] = true
+			fix_catalogue(nx)
 			var cat := catalogue(nx)
 			var star := ""
 			for l in cat:
@@ -1006,6 +1154,86 @@ static func night() -> Array:
 						break
 			out.append("Hartwell's catalogue came for %s's sale: %d lots; %s." % [Palette.weekday(nx), cat.size(), star])
 	return out
+
+# =============================================================================================
+# Star lots at home
+# =============================================================================================
+static func is_star(inst: Dictionary) -> bool:
+	return STAR.has(str(inst.get("id", "")))
+
+## Your star lots on the booth's shelves now.
+static func stars_shown() -> Array:
+	var out: Array = []
+	for u in GameState.booth:
+		if u == null or str(u) == "":
+			continue
+		var it: Dictionary = GameState.get_item(str(u))
+		if not it.is_empty() and is_star(it) and not GameState.is_set_aside(it) and not GameState.is_chapter_held(it):
+			out.append(it)
+	return out
+
+## Browsers at your booth (BL.mall_factor): STAR_DRAW while a star lot is on your shelves (one draw, however many).
+static func star_factor(_d := -1) -> float:
+	if typeof(GameState.hartwells) != TYPE_DICTIONARY or GameState.hartwells.is_empty():
+		return 1.0
+	return STAR_DRAW if not stars_shown().is_empty() else 1.0
+
+## Tonight's call for a star lot on your shelves ({} = none): seeded by the save, the piece and the day.
+static func _star_call() -> Dictionary:
+	var d := data()
+	if typeof(d.get("call", null)) == TYPE_DICTIONARY and not (d.call as Dictionary).is_empty():
+		return {}
+	if GameState.day < int(d.get("call_next", 0)) or not playing_on():
+		return {}
+	for it in stars_shown():
+		# on the shelves STAR_CALL_AFTER days (stock_age.gd's stamp; the day it came home if there's none)
+		var since := maxi(int(it.get("hw_from", 0)), int(it.get("shelved_day", 0)))
+		if GameState.day < since + STAR_CALL_AFTER:
+			continue
+		var r := _rng("call|%s|%d" % [str(it.get("uid", "")), GameState.day])
+		if r.randf() >= STAR_CALL_CHANCE:
+			continue
+		var price := _nice(float(value(it)) * float(ItemDB.trend_factor(it, "sell")) * r.randf_range(STAR_CALL_LO, STAR_CALL_HI))
+		return {"uid": str(it.uid), "id": str(it.id), "price": price, "fee": int(round(price * STAR_CALL_FEE)), "who": str(CALLERS[r.randi() % CALLERS.size()]),
+			"d": GameState.day}
+	return {}
+
+## The open call ({} = none).
+static func call_open() -> Dictionary:
+	var c = data().get("call", {})
+	if typeof(c) != TYPE_DICTIONARY or c.is_empty():
+		return {}
+	if GameState.get_item(str(c.get("uid", ""))).is_empty():
+		data()["call"] = {}
+		return {}
+	return c
+
+static func call_line(c: Dictionary) -> String:
+	return "Pip Hartwell rang: %s saw your %s and would buy it privately for %s. Pip's introduction is %d%%: %s to you." % [
+		str(c.who), _name(str(c.id)), Palette.money_str(int(c.price)), int(STAR_CALL_FEE * 100), Palette.money_str(int(c.price) - int(c.fee))]
+
+## Take the call: the piece goes, the money comes in (less Pip's fee). False if it's gone.
+static func take_call() -> bool:
+	var c := call_open()
+	if c.is_empty():
+		return false
+	var it := GameState.get_item(str(c.uid))
+	var net := int(c.price) - int(c.fee)
+	GameState.remove_item(str(c.uid), "customer:hartwells_call", "sold privately through Hartwell's")
+	GameState.add_money(net, "Sold %s privately through Hartwell's (%s, less Pip's %d%%)" % [_name(str(c.id)), Palette.money_str(int(c.price)), int(STAR_CALL_FEE * 100)])
+	ItemDB.record_price(str(c.id), int(c.price), "auction")
+	GameState.stats["hw_calls_taken"] = int(GameState.stats.get("hw_calls_taken", 0)) + 1
+	data()["call"] = {}
+	data()["call_next"] = GameState.day + STAR_CALL_EVERY
+	data()["calls_net"] = int(data().get("calls_net", 0)) + net
+	if not it.is_empty():
+		GameState.stats["hw_calls_profit"] = int(GameState.stats.get("hw_calls_profit", 0)) + net - int(it.get("paid", 0))
+	return true
+
+## Keep it: the collector's offer lapses; another may come in a week.
+static func decline_call() -> void:
+	data()["call"] = {}
+	data()["call_next"] = GameState.day + STAR_CALL_EVERY
 
 ## The venue card's foot: what's on your account.
 static func record_line() -> String:

@@ -576,6 +576,16 @@ func _present_events() -> void:
 				# rw20: your lots sold (or came home) at a sale you weren't in the room for; the next catalogue
 				for l in e.get("lines", []):
 					_quiet_toasts.append([str(l), "good", "note"])
+			"hartwells_call":
+				# rw20 r2: a collector rings through Pip for a star lot on your shelves: sell it, or keep it
+				var hc: Dictionary = HW.call_open()
+				if not hc.is_empty():
+					var net := int(hc.price) - int(hc.fee)
+					var yes: bool = await ConfirmDialog.ask("A call from the city", HW.call_line(hc) + " Keep it, and it stays on your shelves drawing people in.", "Sell it · %s" % Palette.money_str(net), "Keep it", "teal")
+					if yes and HW.take_call():
+						_quiet_toasts.append(["Sold privately through Hartwell's: %s to you." % Palette.money_str(net), "good", "coin"])
+					elif not yes:
+						HW.decline_call()
 			"society_news":
 				# rw19: a loan home from the Historical Society's case; the plaque up at the works
 				for l in e.get("lines", []):

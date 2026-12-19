@@ -17,6 +17,9 @@ const DM := preload("res://scenes/booth/dot_minder.gd")
 const Sim := preload("res://tests/lib/econ_sim.gd")
 
 const LAST_DAY := 130
+## rw20 r2: the season's last ordinary day (the finale is 83-84); Hartwell's opens to you the morning after the
+## truce (open_room), so the city buyer's hop to the saleroom is in every simulated season.
+const SEASON_LAST := 82
 const RUN_ID := "rw8_fixed_run"
 
 var scenarios_run := 0
@@ -52,6 +55,13 @@ func fresh(d: int) -> void:
 	GameState.stats["run_id"] = RUN_ID
 	GameState.day = d
 	GameState.money = 100000
+
+## rw20: Hartwell's opens the morning after the truce (as it would for a player Talked about by then).
+func open_room(d: int) -> void:
+	if d >= 59:
+		var HW = load("res://autoload/hartwells.gd")
+		if not HW.unlocked():
+			HW.open_now()
 
 func genuine_count(id: String) -> int:
 	var n := 0
@@ -220,8 +230,10 @@ func guarantee() -> void:
 		var prev_price := int(LK.entry(id).get("price", 0))
 		var move_days: Array = []
 		var bad_days := 0
+		var dead_in_season := 0
 		for d in range(start, LAST_DAY + 1):
 			GameState.day = d
+			open_room(d)
 			LC.tick()
 			var e := LK.entry(id)
 			holders_seen[LC.kind_of(str(e.holder))] = true
@@ -231,6 +243,17 @@ func guarantee() -> void:
 				if bad_days < 3:
 					printerr("%s day %d: no way back (%s / %s)" % [l[0], d, LK.state(id), LK.holder(id)])
 				continue
+			# rw20 r2: in the season (to day 82, the finale is 83-84), a way back the season can use: never only a
+			# Hartwell's lot after the season's last sale
+			if d <= SEASON_LAST:
+				var usable := false
+				for r in rs:
+					if str(r.kind) != "lot" or int(r.get("sale", 999)) <= SEASON_LAST:
+						usable = true
+				if not usable:
+					dead_in_season += 1
+					if dead_in_season < 3:
+						printerr("%s day %d: only a lot after the season (%s)" % [l[0], d, str(rs)])
 			for r in rs:
 				var p := int(r.price)
 				# rw9: the cashless ways back (trade / wager / proof / partner) cost nothing by design
@@ -250,6 +273,7 @@ func guarantee() -> void:
 			prev_moves = mv
 			prev_price = int(e.price)
 		eq(bad_days, 0, "%s: a way back every day to day %d, at most the ceiling, rising with moves (or at the ceiling)" % [l[0], LAST_DAY])
+		eq(dead_in_season, 0, "%s: every in-season day has a way back the season can use (never only a lot after day %d)" % [l[0], SEASON_LAST])
 		eq(LK.holder(id), "vivian", "%s: the chain ends with Vivian (%s)" % [l[0], LK.holder(id)])
 		check(LC.next_of(id, "vivian") == "", "Vivian is the end of the line")
 		# recover on sample days: the first day, a move day, a day before the season's end, after it
@@ -263,9 +287,10 @@ func guarantee() -> void:
 			lose(l)
 			for d in range(start, int(sd) + 1):
 				GameState.day = d
+				open_room(d)
 				LC.tick()
 			recover_now(id, "%s, day %d (%s)" % [l[0], int(sd), LK.holder(id)])
-	for k in ["customer", "buyer", "june", "reyes_family", "reyes_cousin", "swapline", "city_buyer", "collector", "panama_dealer", "vivian"]:
+	for k in ["customer", "buyer", "june", "reyes_family", "reyes_cousin", "swapline", "city_buyer", "collector", "panama_dealer", "vivian", "hartwells"]:
 		check(holders_seen.has(k), "the sims passed through holder kind %s" % k)
 
 # =============================================================================================

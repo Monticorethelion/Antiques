@@ -110,7 +110,7 @@ const LETTER_DAY := 68
 const LETTER_UNTIL := 70
 
 const WHERE_LABEL := {"booth": "your booth", "antique": "Albright's", "estate": "an estate sale (Fri & Sat)",
-	"online": "Swapline", "auction": "Pellerin's (Wed & Sat)", "hartwells": "Hartwell's (every other Thursday)"}
+	"online": "Swapline", "auction": "Pellerin's (Wed & Sat)", "hartwells": "Hartwell's (Thursdays)"}
 
 # =============================================================================================
 # Holders and chains
@@ -149,7 +149,8 @@ static func next_of(id: String, who: String) -> String:
 		"swapline", "swapline_seller":
 			return "city_buyer"
 		"city_buyer":
-			# rw20: the city buyer consigns to Hartwell's, once the room's open to you (never before Vivian's truce)
+			# rw20: the city buyer consigns to Hartwell's, once the room's open to you (never before Vivian's truce;
+			# plan() sends it to Vivian instead when its lot would fall after the season's last sale: HW.hop_ok)
 			return "hartwells" if hw().unlocked() else "vivian"
 		"panama_dealer":
 			# rw20: the Panama hat leaves town: the only way back is Hartwell's (the room opens for it)
@@ -234,6 +235,12 @@ static func plan(id: String, prev_price := 0, prev_moves := -1) -> void:
 		e["v_beat"] = false
 		return
 	var at := int(e.get("since", GameState.day)) + hold_days(id, who, moves)
+	if nx == "hartwells" and not (kind_of(who) == "panama_dealer" and GameState.day >= 83) and not hw().hop_ok(at):
+		# rw20 r2: a hop that would put the piece in a sale after the season's last one goes to Vivian instead
+		# (her table's open to you every week); never a piece shut away where the season can't reach it. (The
+		# Panama hat's, from the finale on, is for Continue mode: Hartwell's is its only way back, as ever.)
+		nx = "vivian"
+		e["next"] = nx
 	if kind_of(who) == "hartwells":
 		# rw20: a lot at the first sale after the catalogue's printed; it goes the morning after
 		at = int(hw().lark_sale(int(e.get("since", GameState.day)))) + 1
@@ -391,6 +398,9 @@ static func told_line(id: String) -> String:
 				return "The Panama hat sends his country finds to Hartwell's in the city. Watch their catalogue, friend."
 			return "The Panama hat sells his country finds to Vivian before he drives home. Thought you'd want to know."
 		"hartwells":
+			if not bool(hw().data().get("toured", false)):
+				# (Pip hasn't heard about Rosalind yet: her card is still addressed to her)
+				return "Dear Rosalind, a piece of your Larkspur is lot %d, %s. You asked me to write. Do come up. P." % [lark_lot_n(id), hw().day_text(lark_day(id))]
 			return "Lot %d, %s. I promised Rosalind I'd tell her if a piece of that set ever came through my room. I'm telling you." % [lark_lot_n(id), hw().day_text(lark_day(id))]
 	return next_hint(id)
 

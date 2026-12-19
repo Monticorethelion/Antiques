@@ -8,7 +8,11 @@
 # flag hw_partner = Vivian your partner after the truce: she stands aside), lark_won, vivian (her first city day
 # in the room with you), panama (after the finale: the city dealer in the Panama hat), copy (the specialist
 # turns a copy away at the desk).
-# Continuity: the room only opens after Vivian's truce (day 58), so nothing here gets ahead of it; the scenes
+# Continuity: the room only opens after Vivian's truce (day 58), so nothing here gets ahead of it. Pip doesn't
+# know Rosalind has died until you tell her on your first visit (Dot: "not by post"). The Larkspur lot is lot 1
+# (HW.catalogue puts it first); it comes from the city buyer or the Panama hat (city people both). Vivian comes
+# up for the sales of the even weeks and for any Larkspur lot (people.json: her Thursday "hartwells" spot); the
+# scenes
 # say nothing of who made the set or why it scattered. No reputation, standing or friendship moves here.
 
 label intro
@@ -28,7 +32,7 @@ dot[surprised]: One of yours, kiddo. In a city catalogue.
 dot[worried]: Pip Hartwell. She'll not know Rosalind's gone. She kept her promise anyway.
 label how
 show dot neutral left
-dot: Every other Thursday. Viewing from half past twelve, the sale at two in the afternoon. It's an hour and a half up the river road, and an hour back if the bridge is kind.
+dot: Every Thursday. Viewing from half past twelve, the sale at two in the afternoon. It's an hour and a half up the river road, and an hour back if the bridge is kind.
 dot[thinking]: That's the lunch rush gone, and the afternoon. Do your buying in the morning and you'd be back for the after-work crowd.
 dot: And mind the buyer's premium. Rosalind called it the house's handshake: you bid a dollar, you pay a dollar twenty.
 dot[smile]: Next sale's {hw_sale}. Wear the good shoes.
@@ -38,31 +42,33 @@ end
 label first
 bg hartwells_saleroom 0.7
 show pip neutral right
-pip: You'll be from the Nest. The catalogue came back to me with a note in the margin, so I knew somebody had it.
-"Her voice drops."
-pip[worried]: I'm sorry about Rosalind. Forty years she came up for our viewings. She sat by that window with her catalogue on her knee and told me which of my estimates were wrong.
+pip: That's Rosalind's catalogue under your arm. Is she parking the car? She always takes an age over the parking.
+"You tell her. Properly, the way Dot said somebody should."
+pip[worried]: Oh. Oh, I am sorry. Forty years she came up for our viewings. She sat by that window with her catalogue on her knee and told me which of my estimates were wrong.
 pip[smile]: She was right more often than my specialists. Philippa Hartwell. Pip. My grandfather opened these rooms in 1931 and I've been on that rostrum for thirty years.
 pip: So. Here's how the room works. Every lot's in the catalogue with our estimate: the low and the high. An estimate's an opinion. Some of ours are careful and some are hopeful. Go and look before the sale and decide for yourself.
 pip[thinking]: Win a lot and you pay the hammer price and twenty percent on top. That's the buyer's premium. Everybody pays it, so everybody bids knowing it.
 pip: Bring me something to sell and my specialists look at it first. The real thing goes in the next catalogue. A copy doesn't, and the look still costs you their fee.
 pip: Set a reserve if you like, never above our low estimate. Sell and we keep fifteen percent. If it doesn't reach the reserve, it goes home with you and we charge a small fee for the trouble.
-pip[smile]: Three lots a sale from any one consignor. And never a bid on your own lot. My clerk knows every paddle in this room.
+pip[smile]: Whatever you bring goes in next Thursday's sale. Three lots a sale from any one consignor. And never a bid on your own lot. My clerk knows every paddle in this room.
 pip[thinking]: One more thing. The city's never seen what's in your town's attics, and fresh pieces draw the bidders. Whatever you buy here, they've all seen already.
+pip[smile]: And if you take one of our star lots home, put it where people can see it. My collectors hear about these things. Some of them ring me.
 end
 
 label lark
 bg hartwells_saleroom 0.7
 show pip neutral right
-pip: You saw the card. A dealer from out of town brought it in, quite properly, with the receipts.
-pip[thinking]: I'd have rung Rosalind the minute it came through the door. I'll do the next best thing. I've put it on early, and I'll take your bids as fairly as anyone's.
+pip: You'll have had my letter. It came in from someone here in the city, quite properly, with the receipts.
+pip[thinking]: I'd have rung Rosalind the minute it came through the door. I'll do the next best thing. I've put it on first, lot one, and I'll take your bids as fairly as anyone's.
 if flag:hw_partner>=1 -> lark_partner
 show vivian neutral left
 vivian: The Larkspur. Of course it found its way here.
 vivian[smile]: I'm bidding, darling. You'd think less of me if I didn't. Outbid me and it's yours.
-pip: And if nobody in the room wants it more than the reserve, it goes back to the book. Somebody will have it.
+pip: There's a reserve on it. If you hold the bid under it, I'll ask you to meet it. Whoever takes it, it'll be in my book by three o'clock.
 end
 label lark_partner
 pip[smile]: Vivian Thorne rang this morning, by the way. She's left word she won't bid against you on it. If you don't take it, she'll buy it from us after the sale.
+pip: There are commission bids on the book from out of town, and a reserve. Meet the reserve and it's yours.
 pip[thinking]: Whatever happened between you two, I'm glad of it. Nobody sells a set back together by fighting over it.
 end
 
@@ -82,7 +88,7 @@ if flag:hw_partner>=1 -> viv_partner
 vivian: Don't take it personally if I bid against you. I bid against everybody.
 end
 label viv_partner
-vivian[smile]: I'll keep off anything you mark. Mostly. If it's a good clock, all bets are off.
+vivian[smile]: I'll keep off anything you mark. You have my word, and Pip has my paddle number. Anything you don't mark is fair game.
 end
 
 label panama

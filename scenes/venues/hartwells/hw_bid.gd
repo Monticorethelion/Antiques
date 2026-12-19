@@ -148,6 +148,8 @@ func _build_card() -> void:
 	art.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	art.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	art.custom_minimum_size = Vector2(LEFT_W - 40, 150)
+	# the art takes what height the card has spare (no empty band under a small picture)
+	art.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	art.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	v.add_child(art)
 	v.add_child(Palette.label("THE HOUSE'S ESTIMATE", Palette.font_ui_black, 13, Palette.BRASS_DARK))
@@ -168,9 +170,6 @@ func _build_card() -> void:
 	cond.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	cond.custom_minimum_size.x = LEFT_W - 40
 	v.add_child(cond)
-	var sp := Control.new()
-	sp.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	v.add_child(sp)
 	var prem := Palette.label("Buyer's premium %d%%: you pay the hammer and %d%% on top." % [int(HW.PREMIUM * 100), int(HW.PREMIUM * 100)], Palette.font_ui_bold, 15, Palette.INK_SOFT)
 	prem.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	prem.custom_minimum_size.x = LEFT_W - 40
@@ -252,7 +251,17 @@ func _next_amount() -> int:
 
 func _jump_amount() -> int:
 	var b := maxi(bid, ask)
-	return b + HW.increment(b) * 3
+	var j := b + HW.increment(b) * 3
+	# a Larkspur lot: never a jump past its top (the chain's price all in)
+	if int(lot.get("top", 0)) > 0 and j > int(lot.top):
+		j = maxi(int(lot.top), _next_amount())
+	return j
+
+## The reserve, when you hold the bid under it (0 = nothing to meet): one bid of exactly the reserve buys it.
+func meet_amount() -> int:
+	if done or leader != "you":
+		return 0
+	return HW.meet_reserve(lot, bid)
 
 func _open_bidding() -> void:
 	ask = HW._nice(maxf(10.0, float(lot.get("lo", 100)) * 0.5))
@@ -386,6 +395,8 @@ func _place_bid(who: String, amt: int) -> void:
 	var line := "%s, %s. %s?" % [Palette.money_str(bid), where, Palette.money_str(_next_amount())]
 	if was < res and bid >= res and res > 0:
 		line = "%s, %s, and I'm selling. %s?" % [Palette.money_str(bid), where, Palette.money_str(_next_amount())]
+	elif who == "you" and bid < res:
+		line = "%s, with you at the front. I can't sell under %s. Will you meet it?" % [Palette.money_str(bid), Palette.money_str(res)]
 	_say(line, "smile" if rng.randf() < 0.7 else "laugh")
 	PSfx.play("blip", 1.0 + minf(0.6, bid / 6000.0), -6.0)
 	_schedule_all()
@@ -395,7 +406,17 @@ func can_pay(hammer: int) -> bool:
 	return HW.total_for(hammer) <= GameState.money
 
 func _on_bid() -> void:
-	if done or leader == "you" or _you_out:
+	if done or _you_out:
+		return
+	if leader == "you":
+		# you hold it under the reserve: meet it
+		var mr := meet_amount()
+		if mr <= 0:
+			return
+		if not can_pay(mr):
+			Toast.show_toast("Not enough cash: %s with the premium." % Palette.money_str(HW.total_for(mr)), "bad")
+			return
+		_place_bid("you", mr)
 		return
 	var nxt := _next_amount()
 	if not can_pay(nxt):
@@ -413,7 +434,7 @@ func _on_jump() -> void:
 	_place_bid("you", j)
 
 func _on_drop() -> void:
-	if done or leader == "you":
+	if done or (leader == "you" and meet_amount() <= 0):
 		return
 	_you_out = true
 	_refresh_buttons()
@@ -429,6 +450,12 @@ func _refresh_buttons() -> void:
 		_jump_btn.disabled = true
 		_drop_btn.disabled = true
 		_jump_btn.text = "Jump"
+	elif leader == "you" and meet_amount() > 0:
+		_bid_btn.text = "Meet the reserve %s" % Palette.money_str(meet_amount())
+		_bid_btn.disabled = not can_pay(meet_amount())
+		_jump_btn.text = "Jump"
+		_jump_btn.disabled = true
+		_drop_btn.disabled = false
 	elif leader == "you":
 		_bid_btn.text = "You hold it"
 		_bid_btn.disabled = true
@@ -467,12 +494,15 @@ func _process(delta: float) -> void:
 	var dt := delta * speed * (2.6 if _you_out else 1.0)
 	t += dt
 	# tests / shots: bid for the player up to auto_max
-	if auto_max > 0 and not _you_out and leader != "you" and t > 0.4:
-		var nxt := _next_amount()
-		if nxt <= auto_max and can_pay(nxt):
-			_place_bid("you", nxt)
-		else:
-			_on_drop()
+	if auto_max > 0 and not _you_out and t > 0.4:
+		if leader != "you":
+			var nxt := _next_amount()
+			if nxt <= auto_max and can_pay(nxt):
+				_place_bid("you", nxt)
+			else:
+				_on_drop()
+		elif meet_amount() > 0 and meet_amount() <= auto_max and can_pay(meet_amount()):
+			_place_bid("you", meet_amount())
 	var first := ""
 	var first_t := 999.0
 	for id in R:
@@ -648,6 +678,8 @@ func _draw_room() -> void:
 	var line := ""
 	if not done and not _you_out and leader != "you":
 		line = "Your next bid: %s, %s with the premium. Cash %s." % [Palette.money_str(nx), Palette.money_str(HW.total_for(nx)), Palette.money_str(GameState.money)]
+	elif leader == "you" and not done and meet_amount() > 0:
+		line = "Under the reserve: meet it at %s (%s all in), or it's passed." % [Palette.money_str(meet_amount()), Palette.money_str(HW.total_for(meet_amount()))]
 	elif leader == "you" and not done:
 		line = "You hold it at %s: %s all in if it falls to you." % [Palette.money_str(bid), Palette.money_str(HW.total_for(bid))]
 	var ly := _strip.position.y - 12.0

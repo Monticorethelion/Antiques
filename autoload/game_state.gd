@@ -749,7 +749,7 @@ const VENUE_SCHEDULE := {
 	"estate": [4, 5],        # Fri, Sat
 	"auction": [2, 5],       # Wed, Sat
 	"society": [1, 3, 5],    # rw19: the Historical Society, Tue, Thu, Sat (10 AM to 3 PM; once Hazel's asked you up)
-	"hartwells": [3],        # rw20: Hartwell's, every other Thursday (HW.sale_on: even weeks; a town day moves it to Friday)
+	"hartwells": [3],        # rw20: Hartwell's, every Thursday from day 67 (HW.sale_on)
 }
 
 func venue_open(key: String) -> bool:
@@ -827,7 +827,7 @@ func venue_days(key: String) -> String:
 		"estate": return "Fri & Sat"
 		"auction": return "Wed & Sat"
 		"society": return "Tue, Thu & Sat"
-		"hartwells": return "every other Thursday"
+		"hartwells": return "Thursdays"
 	return "Every day"
 
 ## Days from today until `key` is next open (0 = today).

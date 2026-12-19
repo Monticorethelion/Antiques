@@ -151,11 +151,14 @@ func _draw_painted() -> void:
 func _draw_city_sign() -> void:
 	var ink := Palette.INK
 	var base := Vector2(0, 18)
-	# the city, small and far off
-	var sky := Color("#8e9a9c")
-	for r in [Rect2(14, -10, 10, 22), Rect2(25, -18, 9, 30), Rect2(35, -6, 12, 18), Rect2(48, -14, 7, 26)]:
-		draw_rect(Rect2(base + r.position, r.size), sky)
-		draw_rect(Rect2(base + r.position, r.size), Color(ink, 0.45), false, 1.0)
+	# the city, small and far off up the river road: a faded pencil skyline on the paper behind the post (r2:
+	# inside the map, never past its edge)
+	var sky := Color("#8e9a9c", 0.38)
+	var hz := base + Vector2(-58, -30)
+	for r in [Rect2(0, -8, 7, 8), Rect2(8, -14, 6, 14), Rect2(15, -5, 8, 5), Rect2(24, -11, 5, 11), Rect2(30, -7, 7, 7)]:
+		draw_rect(Rect2(hz + r.position, r.size), sky)
+		draw_rect(Rect2(hz + r.position, r.size), Color(ink, 0.22), false, 1.0)
+	draw_line(hz + Vector2(-4, 0), hz + Vector2(42, 0), Color(ink, 0.22), 1.0)
 	# the post and its arrow board
 	draw_rect(Rect2(base + Vector2(-3, -30), Vector2(6, 34)), Color("#6a4229"))
 	draw_rect(Rect2(base + Vector2(-3, -30), Vector2(6, 34)), ink, false, 1.4)

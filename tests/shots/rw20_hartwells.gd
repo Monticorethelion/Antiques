@@ -203,7 +203,7 @@ func _venue() -> void:
 	HW.data().erase("toured")
 	await goto("venue_hartwells")
 	await wait(1.0)
-	await _at_line("You'll be from the Nest")
+	await _at_line("Rosalind's catalogue under your arm")
 	await shot("rw20_%d_first_pip" % W)
 	await _at_line("twenty percent on top")
 	await shot("rw20_%d_first_premium" % W)
@@ -322,7 +322,7 @@ func _larkspur() -> void:
 	GameState.flags["vivian_rival"] = true
 	await goto("venue_hartwells")
 	await wait(1.0)
-	await _at_line("brought it in, quite properly")
+	await _at_line("quite properly, with the receipts")
 	await shot("rw20_%d_lark_pip" % W)
 	await _at_line("I'm bidding, darling")
 	await shot("rw20_%d_lark_vivian" % W)
@@ -348,6 +348,96 @@ func _larkspur() -> void:
 	await wait(0.6)
 	check(LK.state("larkspur_creamer") == "yours", "the creamer came home from Hartwell's")
 
+## r2: the partner's Larkspur lot: you hold the bid under the reserve, and the Bid button meets it
+func _lark_partner() -> void:
+	await _setup(true, 60, 9)
+	LK.move("larkspur_teapot", "elsewhere", "hartwells", "test")
+	var sd := HW.lark_sale(int(LK.entry("larkspur_teapot").get("since", 60)))
+	GameState.day = sd
+	GameState.minute = 11 * 60
+	GameState.flags["vivian_ally"] = true
+	GameState.flags["vivian_rival"] = false
+	await goto("venue_hartwells")
+	await wait(1.0)
+	await _at_line("Meet the reserve and it's yours")
+	await shot("rw20_%d_lark_partner_pip" % W)
+	await _drain()
+	var room = scene()
+	room._do.call_deferred("seat")
+	await _pump(func(): return room.bid_view != null, 15.0)
+	await wait(1.6)
+	var bv = room.bid_view
+	if bv:
+		bv.speed = 0.0
+		var lot: Dictionary = bv.lot
+		bv.bid = int(lot.reserve) - HW.increment(int(lot.reserve))
+		bv.leader = "you"
+		bv.t = 0.0
+		bv.call_stage = 1
+		bv._schedule_all()
+		bv._refresh_buttons()
+		bv._say("%s, with you at the front. I can't sell under %s. Will you meet it?" % [Palette.money_str(bv.bid), Palette.money_str(int(lot.reserve))], "thinking")
+		await wait(0.6)
+		check(str(bv._bid_btn.text).begins_with("Meet the reserve") and not bv._bid_btn.disabled, "%d the Bid button meets the reserve (%s)" % [W, bv._bid_btn.text])
+		await shot("rw20_%d_lark_meet_reserve" % W)
+		bv._on_bid()
+		bv.speed = 3.0
+	await _at_line("Sold, to the Nest", 80.0)
+	await shot("rw20_%d_lark_partner_won" % W)
+	await _drain()
+	var c2 = _modal(HWCatalogue)
+	if c2:
+		c2.close({})
+	await wait(0.6)
+	check(LK.state("larkspur_teapot") == "yours", "the partner's teapot came home from Hartwell's")
+
+## r2: a star lot on your shelves, and a collector's call at the morning's hub
+func _star_call() -> void:
+	await _setup(true, 72, 8)
+	var it := _give("dragonfly_lamp", true, 2900)
+	it["hw_from"] = 67
+	var BL = load("res://scenes/booth/booth_logic.gd")
+	BL.ensure_booth()
+	var s := int(BL.best_free_slot(it))
+	if s >= 0:
+		GameState.booth[s] = str(it.uid)
+	it["shelved_day"] = 67
+	check(HW.star_factor() > 1.0, "%d the star lot on the shelves draws browsers" % W)
+	HW.data()["call"] = {"uid": str(it.uid), "id": "dragonfly_lamp", "price": 3600, "fee": 360, "who": "Mrs. Kaur", "d": 72}
+	GameState.pending_events = [{"type": "hartwells_call"}]
+	await goto("hub")
+	var cd: Node = null
+	for i in 40:
+		for n in tree.get_nodes_in_group("patina_modal"):
+			if n is ConfirmDialog:
+				cd = n
+		if cd:
+			break
+		await wait(0.25)
+	await wait(0.8)
+	check(cd != null, "%d the collector's call card shows" % W)
+	await shot("rw20_%d_star_call" % W)
+	if cd:
+		cd.close(false)
+	await wait(0.8)
+
+## r2: the desk on day 81: the next sale is after the season, so it says why and takes nothing
+func _desk_late() -> void:
+	await _setup(true, 81, 11)
+	await goto("venue_hartwells")
+	await wait(1.0)
+	await _drain()
+	var room = scene()
+	await shot("rw20_%d_room_day81" % W)
+	room._do.call_deferred("desk")
+	await _pump(func(): return _modal(HWConsign) != null, 10.0)
+	await wait(0.9)
+	await shot("rw20_%d_desk_after_season" % W)
+	var pk = _modal(HWConsign)
+	if pk:
+		pk.close({})
+	await _drain()
+
 func _closed() -> void:
 	await _setup(true, 68, 9)
 	await goto("venue_hartwells")
@@ -366,4 +456,7 @@ func run() -> void:
 		await _sale_day_hub()
 		await _venue()
 		await _larkspur()
+		await _lark_partner()
+		await _star_call()
+		await _desk_late()
 		await _closed()

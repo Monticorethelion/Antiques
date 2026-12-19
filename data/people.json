@@ -2480,6 +2480,7 @@
    "role_hand": "owns Thorne Fine Antiques · the polished rival",
    "follows": "auction",
    "follow_spot": "auction",
+   "hartwells_spot": "hartwells",
    "spots": {
     "auction": {
      "venue": "venue_auction",
@@ -2495,6 +2496,12 @@
      "place": "Thorne Fine Antiques, Market Street (by appointment, darling)",
      "short": "Her shop",
      "doing": "at her shop on Market Street"
+    },
+    "hartwells": {
+     "venue": "",
+     "place": "up in the city at Hartwell's Thursday sale, front row",
+     "short": "Hartwell's",
+     "doing": "at Hartwell's sale in the city"
     },
     "booth": {
      "venue": "booth",

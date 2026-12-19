@@ -86,7 +86,16 @@ var soc := {"visits": 0, "docs": 0, "copies": 0, "lift": 0, "lent": 0, "files": 
 ## (before the sale if there's time, else after; 80% reserve), and drives
 ## home for the after-work rush. Pieces it wins go to the booth like any other (the big ones sit in its
 ## stock at what it paid).
+## r2: weekly sales (67, 74, 81). A star lot: when it has none and the bank to spare (HW_STAR_AT after the lot),
+## it bids on the cheaper star lot up to its read's middle all in (HW_STAR_MARGIN) and puts it on its shelves
+## (the draw); a collector's call it takes when the offer nets more than it paid (else keeps it, as a player
+## who likes the draw would).
 var hartwells_on := false
+## r2: Founders' Day (day 77) held in the morning with the showcase that does most for the mall's name
+## (FD.best_picks), each visitor's offer taken when it beats what the piece cost. Off by default (the older
+## guardrails don't hold it); the rw20 econ test turns it on for both sides of every comparison.
+var fd_on := false
+var fdt := {"held": 0, "offers": 0, "taken": 0, "net": 0, "star": 0}
 ## "full" | "idle" (goes, sits the sale, does nothing: the trip's own cost) | "shop" (buys only) | "sell" (consigns only)
 var hw_mode := "full"
 const HW_CONSIGN_AT := 250
@@ -94,7 +103,12 @@ const HW_SHOP_AT := 6000
 const HW_MARGIN := 0.95
 ## ...and only what the mall's customers could pay for (the star lots are for collectors, not a booth)
 const HW_BOOTH_MAX := 1200
-var hwt := {"visits": 0, "cons": 0, "sold": 0, "net": 0, "cost": 0, "bought": 0, "spent": 0, "worth_in": 0, "caught": 0, "fees": 0, "hours": 0.0, "lots_viewed": 0}
+const HW_STAR_AT := 9000
+const HW_STAR_MARGIN := 1.05
+var hw_star_at := HW_STAR_AT
+var hw_star_margin := HW_STAR_MARGIN
+var hwt := {"visits": 0, "cons": 0, "sold": 0, "net": 0, "cost": 0, "bought": 0, "spent": 0, "worth_in": 0, "caught": 0, "fees": 0, "hours": 0.0, "lots_viewed": 0,
+	"stars": 0, "star_spent": 0, "calls": 0, "calls_net": 0, "calls_kept": 0}
 var rng := RandomNumberGenerator.new()
 ## rw10: called with the day number after the day's plan, before the night (story events in a sim)
 var day_hook: Callable
@@ -832,6 +846,8 @@ func play(r: String, days: int, seed_i: int = 99) -> Dictionary:
 		soc[k] = 0
 	for k in hwt:
 		hwt[k] = 0
+	for k in fdt:
+		fdt[k] = 0
 	_week_mark = _mark()
 	for d in range(1, days + 1):
 		if GameState.flag("game_over"):
@@ -845,9 +861,16 @@ func play(r: String, days: int, seed_i: int = 99) -> Dictionary:
 		if society_on and HS.intro_due():
 			HS.open_now()
 		# rw20: Hartwell's catalogue comes to the Nest: the room opens
+		if hartwells_on and GameState.day >= HW.FIRST_DAY - 1:
+			# (the sim plays no beats: Vivian's truce, day 58, as the story has it; the room opens the morning after)
+			GameState.flags[HW.TRUCE] = true
 		if hartwells_on and HW.intro_due():
 			HW.open_now()
 			HW.data()["intro"] = GameState.day
+		if hartwells_on:
+			hw_calls()
+		if fd_on and GameState.day == 77:
+			founders()
 		day_plan()
 		if day_hook.is_valid():
 			day_hook.call(d)
@@ -887,7 +910,7 @@ func result() -> Dictionary:
 		"loan": int(GameState.flags.get("dot_loan", 0)), "loans": int(GameState.flags.get("dot_loans", 0)),
 		"dot_share": dot_share_of(int(GameState.stats.get("dot_sales", 0)), shift_sold),
 		"benny_n": int(GameState.stats.get("benny_sales", 0)), "benny": int(GameState.stats.get("benny_takings", 0)), "fav": fav.duplicate(),
-		"dot_saved": int(GameState.stats.get("dot_saved", 0)), "soc": soc.duplicate(), "hs_sunk": int(soc.sunk), "hs_docs": int(soc.docs), "hw": hwt.duplicate()}
+		"dot_saved": int(GameState.stats.get("dot_saved", 0)), "soc": soc.duplicate(), "hs_sunk": int(soc.sunk), "hs_docs": int(soc.docs), "hw": hwt.duplicate(), "fd": fdt.duplicate()}
 
 ## Dot's share of the pieces sold (hers over hers + your shifts').
 static func dot_share_of(dot_n: int, sold: int) -> float:
@@ -1135,12 +1158,59 @@ func _hw_consign(it: Dictionary) -> void:
 	elif bool(r2.get("copy", false)):
 		hwt.caught = int(hwt.caught) + 1
 
+func founders() -> void:
+	var FD = load("res://scenes/hub/founders_day.gd")
+	var r: Dictionary = FD.hold(FD.best_picks())
+	fdt.held = int(fdt.held) + 1
+	for o in r.get("offers", []):
+		fdt.offers = int(fdt.offers) + 1
+		var cost := 0
+		var star := false
+		for u in o.get("uids", []):
+			var it := GameState.get_item(str(u))
+			cost += int(it.get("paid", 0))
+			star = star or HW.is_star(it)
+		if int(o.price) > cost and FD.accept_offer(o):
+			fdt.taken = int(fdt.taken) + 1
+			fdt.net = int(fdt.net) + int(o.price) - cost
+			if star:
+				fdt.star = int(fdt.star) + 1
+
+func _hw_star_held() -> bool:
+	for it in GameState.inventory:
+		if HW.is_star(it):
+			return true
+	return false
+
+## r2: a collector's call for a star lot on the shelves (the hub's morning card): sell when it nets more than
+## the lot cost, else keep it (the draw goes on).
+func hw_calls() -> void:
+	var c: Dictionary = HW.call_open()
+	if c.is_empty():
+		return
+	hwt.calls = int(hwt.calls) + 1
+	var it := GameState.get_item(str(c.uid))
+	var net := int(c.price) - int(c.fee)
+	if net > int(it.get("paid", 0)):
+		if HW.take_call():
+			hwt.calls_net = int(hwt.calls_net) + net
+	else:
+		hwt.calls_kept = int(hwt.calls_kept) + 1
+		HW.decline_call()
+
 func hartwells() -> bool:
 	var leave := maxi(GameState.minute, HW.DOORS - HW.TRAVEL)
 	if HW.enter_reason(leave + HW.TRAVEL) != "":
 		return false
 	var cons := _hw_cons_pick()
-	if cons.is_empty() and GameState.money < HW_SHOP_AT and hw_mode != "idle":
+	# r2: an engaged player reads the catalogue (it came a week ahead): it goes for a piece to consign, or a star
+	# lot it could afford with the bank to spare and none on its shelves yet; not to sit and watch
+	var want := false
+	if GameState.money >= HW_SHOP_AT and hw_mode in ["full", "shop"] and not _hw_star_held():
+		for l in HW.catalogue(GameState.day):
+			if str(l.kind) == "star" and GameState.money - HW.total_for(int(l.lo)) >= hw_star_at:
+				want = true
+	if cons.is_empty() and not want and hw_mode != "idle":
 		return false
 	wait_until(leave)
 	var t0 := GameState.minute
@@ -1166,9 +1236,14 @@ func hartwells() -> bool:
 			hwt.lots_viewed = int(hwt.lots_viewed) + 1
 			var rd := HW.read(l)
 			var mid := (int(rd.lo) + int(rd.hi)) * 0.5
-			if mid > HW_BOOTH_MAX:
+			var star := str(l.kind) == "star"
+			if star:
+				# r2: one star lot at a time, from a comfortable bank, for the shelves (the draw, a collector's call)
+				if _hw_star_held() or GameState.money - int(mid) < hw_star_at:
+					continue
+			elif mid > HW_BOOTH_MAX:
 				continue
-			var my_max := int(floor(mid * HW_MARGIN / (1.0 + HW.PREMIUM)))
+			var my_max := int(floor(mid * (hw_star_margin if star else HW_MARGIN) / (1.0 + HW.PREMIUM)))
 			# keeps half the next rent in hand, as with any buying
 			while my_max > 0 and not can_pay(HW.total_for(my_max)):
 				my_max -= HW.increment(my_max)
@@ -1181,6 +1256,9 @@ func hartwells() -> bool:
 					hwt.bought = int(hwt.bought) + 1
 					hwt.spent = int(hwt.spent) + HW.total_for(int(res.hammer))
 					hwt.worth_in = int(hwt.worth_in) + int(l.worth)
+					if star:
+						hwt.stars = int(hwt.stars) + 1
+						hwt.star_spent = int(hwt.star_spent) + HW.total_for(int(res.hammer))
 					bought += got.size()
 					spent += HW.total_for(int(res.hammer))
 					played[int(l.n)] = res

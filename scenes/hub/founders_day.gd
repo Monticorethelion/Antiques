@@ -68,10 +68,11 @@ const THEME_AGNES := ["agnes_sketchbook", "postcard_mill", "river_landscape"]
 const THEME_TOWN := ["souvenir_mug", "postcard_falls", "postcard_hotel", "postcard_riverboat", "postcard_mainstreet",
 	"steamer_trunk", "crestline_oil_sign", "railway_lantern", "patchwork_quilt", "parlor_violin", "merriweather_vol2",
 	"cloche_hat", "mahogany_secretary", "signet_ring", "dairy_enamel_sign"]
-const THEME_PTS := {"agnes": 5, "town": 4, "regular": 3}
-const THEME_NAMES := {"agnes": "Agnes Thorne & the pottery", "town": "Larkspur Falls history", "regular": "a regular's story"}
+## rw20 r2: "star": a star lot from Hartwell's (people come a long way to see one).
+const THEME_PTS := {"agnes": 5, "town": 4, "regular": 3, "star": 4}
+const THEME_NAMES := {"agnes": "Agnes Thorne & the pottery", "town": "Larkspur Falls history", "regular": "a regular's story", "star": "a star lot from the city"}
 ## The ribbon on the card's tile (short: a tile is 164 px wide).
-const THEME_SHORT := {"agnes": "AGNES THORNE", "town": "TOWN HISTORY", "regular": "FOR %s"}
+const THEME_SHORT := {"agnes": "AGNES THORNE", "town": "TOWN HISTORY", "regular": "FOR %s", "star": "STAR LOT"}
 ## A Founders' Day visitor's offer for a piece in the showcase: its value times OFFER_LO..OFFER_HI.
 const OFFER_LO := 1.15
 const OFFER_HI := 1.4
@@ -176,6 +177,8 @@ static func theme_of(id: String) -> Dictionary:
 		return {"kind": "agnes", "label": THEME_NAMES.agnes, "short": THEME_SHORT.agnes, "pts": int(THEME_PTS.agnes), "who": ""}
 	if THEME_TOWN.has(id):
 		return {"kind": "town", "label": THEME_NAMES.town, "short": THEME_SHORT.town, "pts": int(THEME_PTS.town), "who": ""}
+	if (load("res://autoload/hartwells.gd").STAR as Array).has(id):
+		return {"kind": "star", "label": THEME_NAMES.star, "short": THEME_SHORT.star, "pts": int(THEME_PTS.star), "who": ""}
 	var r := _regular_for(id)
 	if not r.is_empty():
 		return {"kind": "regular", "label": "%s's story" % str(r.name), "short": THEME_SHORT.regular % str(r.name).to_upper(), "pts": int(THEME_PTS.regular), "who": str(r.name)}
