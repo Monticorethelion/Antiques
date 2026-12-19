@@ -520,6 +520,44 @@
   "carousel_horse": [
    "childlike",
    "folk_art"
+  ],
+  "lpw_test_tile": [
+   "rustic",
+   "basic"
+  ],
+  "lpw_jug": [
+   "rustic",
+   "folk_art"
+  ],
+  "lpw_bowl": [
+   "rustic",
+   "basic"
+  ],
+  "lpw_inkwell": [
+   "rustic",
+   "basic"
+  ],
+  "lpw_shard_tray": [
+   "eclectic",
+   "rustic"
+  ],
+  "flood_bottle": [
+   "rustic",
+   "summer"
+  ],
+  "flood_tin_boat": [
+   "childlike",
+   "beachy"
+  ],
+  "works_urn": [
+   "floral",
+   "elegant",
+   "artisan"
+  ],
+  "agnes_charger": [
+   "floral",
+   "artisan",
+   "spring"
   ]
  },
  "customers": {

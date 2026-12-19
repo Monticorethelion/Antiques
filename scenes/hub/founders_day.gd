@@ -64,10 +64,13 @@ const CANDIDATES := 5
 const WHOLE_PTS := 16
 ## Themes: what makes a visitor stop. Pieces from the old pottery and Agnes Thorne's hand; pieces with
 ## the town's own past in them (the flavour text says where); a regular's story (theme_of).
-const THEME_AGNES := ["agnes_sketchbook", "postcard_mill", "river_landscape"]
+## rw21: the riverbank's masterworks (Agnes Thorne's charger, the works' urn) are the pottery's; its everyday finds
+## (the works' seconds, the shard trays, the flood's leavings) are the town's history (autoload/riverbank.gd).
+const THEME_AGNES := ["agnes_sketchbook", "postcard_mill", "river_landscape", "agnes_charger", "works_urn"]
 const THEME_TOWN := ["souvenir_mug", "postcard_falls", "postcard_hotel", "postcard_riverboat", "postcard_mainstreet",
 	"steamer_trunk", "crestline_oil_sign", "railway_lantern", "patchwork_quilt", "parlor_violin", "merriweather_vol2",
-	"cloche_hat", "mahogany_secretary", "signet_ring", "dairy_enamel_sign"]
+	"cloche_hat", "mahogany_secretary", "signet_ring", "dairy_enamel_sign",
+	"lpw_test_tile", "lpw_jug", "lpw_bowl", "lpw_inkwell", "lpw_shard_tray", "flood_bottle", "flood_tin_boat"]
 ## rw20 r2: "star": a star lot from Hartwell's (people come a long way to see one).
 const THEME_PTS := {"agnes": 5, "town": 4, "regular": 3, "star": 4}
 const THEME_NAMES := {"agnes": "Agnes Thorne & the pottery", "town": "Larkspur Falls history", "regular": "a regular's story", "star": "a star lot from the city"}

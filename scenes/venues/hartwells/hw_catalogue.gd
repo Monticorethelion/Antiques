@@ -117,7 +117,7 @@ func _cell(l: Dictionary, rows: Array) -> Control:
 	var aid := str((insts[0] as Dictionary).get("id", l.id)) if not insts.is_empty() else str(l.get("art", l.id))
 	var tex: Texture2D = ItemDB.thumb(aid, 128) if ItemDB.has_method("thumb") else ItemDB.art(aid)
 	var kind := str(l.kind)
-	var tag: String = {"star": "STAR LOT", "set": "WHOLE SET", "lark": "LARKSPUR", "yours": "YOURS", "fine": ""}.get(kind, "")
+	var tag: String = {"star": "STAR LOT", "set": "WHOLE SET", "lark": "LARKSPUR", "yours": "YOURS", "fine": "", "wreck": "RESTORER'S LOT"}.get(kind, "")
 	var st := _state(l, rows)
 	var marked := HW.marked(l)
 	c.draw.connect(func():
@@ -187,7 +187,7 @@ func _show(n: int) -> void:
 	v.add_theme_constant_override("separation", 8)
 	v.custom_minimum_size.x = 560
 	row.add_child(v)
-	v.add_child(Palette.label("LOT %d%s" % [n, {"star": "  ·  A STAR LOT", "set": "  ·  A WHOLE SET", "lark": "  ·  LARKSPUR", "yours": "  ·  YOUR CONSIGNMENT"}.get(kind, "")], Palette.font_ui_black, 15, Palette.ROSE.darkened(0.1)))
+	v.add_child(Palette.label("LOT %d%s" % [n, {"star": "  ·  A STAR LOT", "set": "  ·  A WHOLE SET", "lark": "  ·  LARKSPUR", "yours": "  ·  YOUR CONSIGNMENT", "wreck": "  ·  A RESTORER'S LOT"}.get(kind, "")], Palette.font_ui_black, 15, Palette.ROSE.darkened(0.1)))
 	var nm := Palette.label(str(l.name), Palette.font_title_bold, 28, Palette.INK)
 	nm.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	nm.custom_minimum_size.x = 560
@@ -217,6 +217,9 @@ func _show(n: int) -> void:
 		read = "You haven't viewed it. A look takes %d minutes: the condition report, and your own idea of what it's worth." % HW.VIEW_MIN
 	if kind == "star":
 		read += " Too dear for the booth's customers. On your shelves it brings people in to see it, Pip's collectors may ring to buy it, and Founders' Day shows it off. It can't come back under this hammer for %d days." % HW.FRESH_DAYS
+	elif kind == "wreck":
+		# rw21: a masterwork in the making (autoload/riverbank.gd)
+		read += " A masterwork for the workshop: three stages over about five days on the bench, and the materials. Restored, it's a star piece on your shelves."
 	elif kind in ["set", "fine"] and int(l.hi) > 1500:
 		read += " More than the booth's customers have to spend: Founders' Day's visitors, or this room again in %d days." % HW.FRESH_DAYS
 	var rl := Palette.label(read, Palette.font_hand, 21, Color("#34527a"))

@@ -131,6 +131,10 @@ func _draw_painted() -> void:
 		_draw_city_sign()
 		_draw_pin_head(Vector2(0, -14))
 		return
+	if key == "riverbank":
+		_draw_dig()
+		_draw_pin_head(Vector2(0, -10))
+		return
 	var ink := Palette.INK
 	var b := Vector2(0, 14)
 	draw_rect(Rect2(b + Vector2(-21, -6), Vector2(42, 20)), Color(0, 0, 0, 0.18))
@@ -145,6 +149,26 @@ func _draw_painted() -> void:
 	draw_polyline(PackedVector2Array([roof[0], roof[1], roof[2], roof[0]]), ink, 1.6, true)
 	draw_rect(Rect2(b + Vector2(-20, -10), Vector2(40, 20)), ink, false, 1.6)
 	_draw_pin_head(Vector2(0, -6))
+
+## rw21: the riverbank: a stub of the works' old wall, a heap of turned earth and a spade stuck in it.
+func _draw_dig() -> void:
+	var ink := Palette.INK
+	var b := Vector2(0, 16)
+	# the wall stub (brick, broken top)
+	var wall := PackedVector2Array([b + Vector2(-24, 2), b + Vector2(-24, -18), b + Vector2(-18, -22), b + Vector2(-13, -16), b + Vector2(-8, -20), b + Vector2(-8, 2)])
+	draw_colored_polygon(wall, Color("#a65a3e"))
+	draw_polyline(PackedVector2Array([wall[0], wall[1], wall[2], wall[3], wall[4], wall[5]]), ink, 1.4, true)
+	for k in 3:
+		draw_line(b + Vector2(-24, -4 - k * 5), b + Vector2(-8, -4 - k * 5), Color(ink, 0.3), 1.0)
+	# turned earth
+	draw_colored_polygon(PackedVector2Array([b + Vector2(-6, 4), b + Vector2(4, -6), b + Vector2(16, -7), b + Vector2(26, 4)]), Color("#7a5a3c"))
+	draw_line(b + Vector2(-8, 4), b + Vector2(28, 4), ink, 1.6, true)
+	# the spade
+	draw_line(b + Vector2(18, -6), b + Vector2(22, -26), Color("#6a4229"), 3.0, true)
+	draw_line(b + Vector2(18, -27), b + Vector2(26, -25), Color("#6a4229"), 3.0, true)
+	var blade := PackedVector2Array([b + Vector2(14, -8), b + Vector2(21, -7), b + Vector2(19, 1), b + Vector2(15, 0)])
+	draw_colored_polygon(blade, Color("#9aa4a8"))
+	draw_polyline(PackedVector2Array([blade[0], blade[1], blade[2], blade[3], blade[0]]), ink, 1.3, true)
 
 ## rw20: Hartwell's: a fingerpost where the river road leaves for the city (an arrow board pointing off the map's
 ## edge, a little grey skyline behind it).

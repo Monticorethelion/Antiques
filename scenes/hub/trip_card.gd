@@ -47,6 +47,10 @@ func _build() -> void:
 	var HW = load("res://autoload/hartwells.gd")
 	if key == "hartwells":
 		late = str(HW.enter_reason(arrive)) == "late"
+	# rw21: the riverbank: the light goes at six, or the water comes up after noon
+	var RB = load("res://autoload/riverbank.gd")
+	if key == "riverbank":
+		late = str(RB.enter_reason(arrive)) == "late"
 	# header picture
 	var head := Control.new()
 	head.custom_minimum_size = Vector2(608, 200)
@@ -144,6 +148,20 @@ func _build() -> void:
 		elif why == "day":
 			hl.append("No sale today: the next is %s." % HW.day_text(HW.next_sale()))
 		body.add_child(para("[color=#2c3a5c]%s[/color]" % " ".join(hl), 18, 600))
+	# rw21: the riverbank: the river today, what the bank's given, the charger's trail
+	if key == "riverbank":
+		var rl2: Array = ["[b]%s[/b]" % str(RB.river_line())]
+		if open and arrive < int(RB.OPEN):
+			rl2.append("You'd be there at %s and wait for the light till eight." % Palette.time_str(arrive))
+		var tl2: String = RB.trail_line()
+		if tl2 != "" and int(RB.cg_stage()) < 5:
+			rl2.append(tl2)
+		var rec: String = RB.record_line()
+		if rec != "":
+			rl2.append(rec.substr(0, 1).to_upper() + rec.substr(1) + ".")
+		if not open:
+			rl2.append("Next low water: %s." % Palette.weekday(int(RB.next_low(GameState.day + 1))))
+		body.add_child(para("[color=#3e5a3a]%s[/color]" % " ".join(rl2), 18, 600))
 	# rw5: the thrift's week at a glance (new racks Tue / Fri, your visits, today)
 	if key == "thrift":
 		body.add_child(_rack_week())

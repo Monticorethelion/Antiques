@@ -590,6 +590,9 @@ func _interp(t: String) -> String:
 	if t.contains("{hw_sale}"):
 		var hd := int(GameState.flags.get("hw_first_sale", 0))
 		t = t.replace("{hw_sale}", "%s, day %d" % [Palette.weekday(hd), hd] if hd > 0 else "a Thursday")
+	# rw21: {cg_price} = what Vivian pays for Agnes Thorne's charger (flags.cg_price: RB.cg_price)
+	if t.contains("{cg_price}"):
+		t = t.replace("{cg_price}", Palette.money_str(int(GameState.flags.get("cg_price", 0))))
 	if t.contains("{v_deal}"):
 		t = t.replace("{v_deal}", Palette.money_str(int(GameState.flags.get("v9_deal", 0))))
 	if t.contains("{v_stake}"):

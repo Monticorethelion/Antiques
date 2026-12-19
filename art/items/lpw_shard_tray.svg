@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512" stroke-linejoin="round" stroke-linecap="round">
+<defs><radialGradient id="sh" cx="0.5" cy="0.5" r="0.5"><stop offset="0" stop-color="#3b2a20" stop-opacity="0.32"/><stop offset="1" stop-color="#3b2a20" stop-opacity="0"/></radialGradient></defs>
+<!-- rw21: washed works shards sorted on a wooden tray: glazes cream to green, a kiln spur, two painted violets. Hand-written SVG. -->
+<ellipse cx="256" cy="400" rx="210" ry="28" fill="url(#sh)"/>
+<path d="M60 220 L452 220 L430 380 L82 380 Z" fill="#9a6a44" stroke="#3b2a20" stroke-width="4"/>
+<path d="M82 236 L430 236 L414 364 L98 364 Z" fill="#c8a47a" stroke="#3b2a20" stroke-width="3"/>
+<g stroke="#3b2a20" stroke-width="3">
+<path d="M110 260 L160 250 L170 286 L122 296 Z" fill="#efe2c4"/>
+<path d="M180 252 L232 258 L224 300 L176 292 Z" fill="#d9c79c"/>
+<path d="M244 254 L292 250 L298 294 L248 300 Z" fill="#9cba94"/>
+<path d="M118 312 L170 306 L176 346 L124 352 Z" fill="#6f9a72"/>
+<path d="M186 310 L236 314 L230 350 L182 346 Z" fill="#4f7a58"/>
+<path d="M300 300 L372 296 L386 350 L306 356 Z" fill="#f4ead2"/>
+<path d="M306 240 L370 236 L380 286 L312 290 Z" fill="#f4ead2"/>
+<path d="M256 318 l10 26 l20 -12 Z" fill="#8a7a6a"/>
+</g><circle cx="318.3" cy="246.3" r="5.5" fill="#7a5a9a"/><circle cx="324.5" cy="250.8" r="5.5" fill="#7a5a9a"/><circle cx="322.1" cy="258.1" r="5.5" fill="#7a5a9a"/><circle cx="314.5" cy="258.1" r="5.5" fill="#7a5a9a"/><circle cx="312.1" cy="250.8" r="5.5" fill="#7a5a9a"/><circle cx="318.3" cy="252.8" r="2.9" fill="#f1d36a"/><circle cx="341.7" cy="243.7" r="5.5" fill="#7a5a9a"/><circle cx="347.9" cy="248.2" r="5.5" fill="#7a5a9a"/><circle cx="345.5" cy="255.5" r="5.5" fill="#7a5a9a"/><circle cx="337.9" cy="255.5" r="5.5" fill="#7a5a9a"/><circle cx="335.5" cy="248.2" r="5.5" fill="#7a5a9a"/><circle cx="341.7" cy="250.2" r="2.9" fill="#f1d36a"/><circle cx="330.0" cy="263.2" r="5.5" fill="#7a5a9a"/><circle cx="336.2" cy="267.7" r="5.5" fill="#7a5a9a"/><circle cx="333.8" cy="275.0" r="5.5" fill="#7a5a9a"/><circle cx="326.2" cy="275.0" r="5.5" fill="#7a5a9a"/><circle cx="323.8" cy="267.7" r="5.5" fill="#7a5a9a"/><circle cx="330.0" cy="269.7" r="2.9" fill="#f1d36a"/><circle cx="332.1" cy="316.1" r="4.6" fill="#7a5a9a"/><circle cx="337.3" cy="319.9" r="4.6" fill="#7a5a9a"/><circle cx="335.3" cy="326.0" r="4.6" fill="#7a5a9a"/><circle cx="328.9" cy="326.0" r="4.6" fill="#7a5a9a"/><circle cx="326.9" cy="319.9" r="4.6" fill="#7a5a9a"/><circle cx="332.1" cy="321.6" r="2.4" fill="#f1d36a"/><circle cx="351.9" cy="313.9" r="4.6" fill="#7a5a9a"/><circle cx="357.1" cy="317.7" r="4.6" fill="#7a5a9a"/><circle cx="355.1" cy="323.8" r="4.6" fill="#7a5a9a"/><circle cx="348.7" cy="323.8" r="4.6" fill="#7a5a9a"/><circle cx="346.7" cy="317.7" r="4.6" fill="#7a5a9a"/><circle cx="351.9" cy="319.4" r="2.4" fill="#f1d36a"/><circle cx="342.0" cy="330.4" r="4.6" fill="#7a5a9a"/><circle cx="347.2" cy="334.2" r="4.6" fill="#7a5a9a"/><circle cx="345.2" cy="340.3" r="4.6" fill="#7a5a9a"/><circle cx="338.8" cy="340.3" r="4.6" fill="#7a5a9a"/><circle cx="336.8" cy="334.2" r="4.6" fill="#7a5a9a"/><circle cx="342.0" cy="335.9" r="2.4" fill="#f1d36a"/>
+</svg>

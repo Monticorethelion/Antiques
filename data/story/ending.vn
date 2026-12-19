@@ -526,7 +526,7 @@ jump vivian_f2
 # (autoload/regulars.gd: flags rg_<cid> = their stage, 3 a friend; rg_friends = how many). One line each.
 label regulars
 if flag:rg_friends>=1 -> regulars_in
-jump coda
+jump works_end
 label regulars_in
 hide all
 bg booth 1.0
@@ -581,6 +581,24 @@ jump rg_after_birdie
 label rg_birdie
 "Birdie Haines's portfolio went off to the art school in the city. The last painting has your booth in the mirror, over her shoulder."
 label rg_after_birdie
+# ================================================================== rw21: the riverbank, Agnes's charger
+# end_cg: where Agnes Thorne's charger went (case | vivian | sold, or 0); end_mws: masterworks restored
+label works_end
+if flag:end_cg=case -> works_case
+if flag:end_cg=vivian -> works_viv
+if flag:end_cg=sold -> works_viv
+jump works_mw
+label works_case
+"In the case by the front door, on a stand of its own: a charger painted with larkspur and violets in threes."
+"*Painted and signed by Agnes Thorne, 1927.* Vivian rewrote the card nine times. It's propped so you can see the back."
+jump works_mw
+label works_viv
+"In Vivian Thorne's window, not for sale: Agnes Thorne's charger, stood so you can see the name on the back."
+label works_mw
+if flag:end_mws>=1 -> works_bench
+jump coda
+label works_bench
+"Down below the falls the river's come up over the works' tip again. Your coat still smells of consolidant. Dot says it's an improvement."
 # ================================================================== coda
 label coda
 bg night_street 1.2
@@ -610,6 +628,12 @@ show vivian smile right
 vivian: Some of those came home by way of my shop, I'll have you remember. I want it on the card. Small type is fine.
 hide vivian
 label late_mall
+# rw21: Agnes Thorne's charger beside the set, if that's where it went
+if flag:cg_to=case -> late_cg
+jump late_tier_line
+label late_cg
+"On its own stand beside them, Agnes Thorne's charger: her name on the back, propped so you can see it."
+label late_tier_line
 if flag:late_tier>=3 -> late_plaque
 dot[thinking]: The card's being lettered now. *Gathered by Rosalind Hale, Dorothea Kessler, and {name}.* Took us a while. Took everybody a while.
 jump late_end

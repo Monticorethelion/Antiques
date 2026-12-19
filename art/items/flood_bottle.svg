@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512" stroke-linejoin="round" stroke-linecap="round">
+<defs><radialGradient id="sh" cx="0.5" cy="0.5" r="0.5"><stop offset="0" stop-color="#3b2a20" stop-opacity="0.32"/><stop offset="1" stop-color="#3b2a20" stop-opacity="0"/></radialGradient><linearGradient id="g" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#7fae9c"/><stop offset="0.5" stop-color="#bfe0d0"/><stop offset="1" stop-color="#6a9a88"/></linearGradient></defs>
+<!-- rw21: a 1920s codd-neck mineral water bottle from the mill race, river-frosted. Hand-written SVG. -->
+<ellipse cx="256" cy="440" rx="100" ry="20" fill="url(#sh)"/>
+<path d="M232 70 L280 70 L282 100 Q300 130 286 160 Q276 176 292 196 Q330 240 330 300 L330 410 Q256 436 182 410 L182 300 Q182 240 220 196 Q236 176 226 160 Q212 130 230 100 Z" fill="url(#g)" fill-opacity="0.92" stroke="#3b2a20" stroke-width="4"/>
+<circle cx="256" cy="138" r="16" fill="#cfe8f0" stroke="#3b2a20" stroke-width="3"/>
+<path d="M200 300 L312 300" stroke="#3b2a20" stroke-width="2.5" opacity="0.5"/>
+<rect x="200" y="330" width="112" height="44" rx="20" fill="none" stroke="#5a8a78" stroke-width="5" opacity="0.9"/>
+<path d="M214 352 h84" stroke="#5a8a78" stroke-width="6" stroke-dasharray="10 6" opacity="0.9"/>
+<path d="M204 250 Q198 330 204 396" fill="none" stroke="#f0fff8" stroke-width="9" opacity="0.6"/>
+<g fill="#f6f4ea" opacity="0.35"><circle cx="300" cy="280" r="10"/><circle cx="220" cy="410" r="12"/><circle cx="290" cy="400" r="8"/></g>
+</svg>

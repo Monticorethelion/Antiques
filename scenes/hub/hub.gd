@@ -34,6 +34,7 @@ const AroundChip := preload("res://scenes/hub/around_chip.gd")
 const Visits := preload("res://scenes/hub/visits.gd")
 const HS := preload("res://autoload/society.gd")
 const HW := preload("res://autoload/hartwells.gd")
+const RB := preload("res://autoload/riverbank.gd")
 
 const MAP_SIZE := Vector2(1280, 720) * HV.MAP_SCALE
 
@@ -231,6 +232,9 @@ func _pin_open(k: String) -> bool:
 	if k == "hartwells":
 		# rw20: a sale day, and you'd be there before the first lot
 		return HW.enter_reason() == ""
+	if k == "riverbank":
+		# rw21: the river's low enough, and there's light (or dry bank) left
+		return RB.enter_reason() == ""
 	return GameState.venue_open(k) and GameState.minutes_left_today() > 0 and not HV.done_today(k)
 
 func _draw_light() -> void:
@@ -510,6 +514,20 @@ func _enter_flow() -> void:
 		await HW.present_intro()
 		tier_morning = true
 		_refresh_all()
+	# rw21: Hazel's card for the riverbank (once; a quiet morning after the truce); Vivian with Agnes's diary (the
+	# charger's trail, after the kiln book); the charger restored: what becomes of it. One a morning.
+	if not tier_morning and not _leaving and RB.intro_due():
+		await RB.present_intro()
+		tier_morning = true
+		_refresh_all()
+	if not tier_morning and not _leaving and RB.vivian_due():
+		await RB.present_vivian()
+		tier_morning = true
+		_refresh_all()
+	if not tier_morning and not _leaving and RB.payoff_due():
+		await RB.present_payoff()
+		tier_morning = true
+		_refresh_all()
 	# rw4: Monday's Gazette: this week's hot and cold categories (once a week, from week 2), with the
 	# re-tag offer; from Thursday, word about next week's hot category (once a week). Round 2: not on a
 	# morning the standing's scene played (one big moment a morning): they wait for the next hub entry.
@@ -586,6 +604,10 @@ func _present_events() -> void:
 						_quiet_toasts.append(["Sold privately through Hartwell's: %s to you." % Palette.money_str(net), "good", "coin"])
 					elif not yes:
 						HW.decline_call()
+			"riverbank_news":
+				# rw21: a masterwork off the bench overnight
+				for l in e.get("lines", []):
+					_quiet_toasts.append([str(l), "good", "sparkle"])
 			"society_news":
 				# rw19: a loan home from the Historical Society's case; the plaque up at the works
 				for l in e.get("lines", []):

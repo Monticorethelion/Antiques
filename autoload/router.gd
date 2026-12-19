@@ -15,6 +15,8 @@ const SCENES := {
 	"venue_auction": "res://scenes/venues/auction/auction.tscn",
 	# rw19: the Historical Society (scenes/venues/society/society.gd; autoload/society.gd)
 	"venue_society": "res://scenes/venues/society/society.tscn",
+	# rw21: the riverbank below the falls (scenes/venues/riverbank/riverbank.gd; autoload/riverbank.gd)
+	"venue_riverbank": "res://scenes/venues/riverbank/riverbank.tscn",
 	# rw20: Hartwell's, the auction house in the city (scenes/venues/hartwells/hartwells.gd; autoload/hartwells.gd)
 	"venue_hartwells": "res://scenes/venues/hartwells/hartwells.tscn",
 }

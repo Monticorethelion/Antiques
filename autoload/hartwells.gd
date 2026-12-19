@@ -420,15 +420,17 @@ static func increment(bid: int) -> int:
 ## perk is yours, not the city bidders'). The house's estimates, its lots' worth and the bidders' limits all read
 ## this; your own read of a lot (read()) adds your perk back.
 static func value(inst: Dictionary) -> int:
+	# rw21: an invisible restoration is "extensively restored" in the city's catalogues (RB.hw_factor)
+	var rf: float = load("res://autoload/riverbank.gd").hw_factor(inst)
 	var p := "spec_" + str(ItemDB.get_def(str(inst.get("id", ""))).get("category", ""))
 	var i := GameState.perks.find(p)
 	if i < 0:
-		return ItemDB.market_value(inst)
+		return int(round(ItemDB.market_value(inst) * rf))
 	# (the perk out of the way for one look, exactly as ItemDB would value it without)
 	GameState.perks.remove_at(i)
 	var v := ItemDB.market_value(inst)
 	GameState.perks.insert(i, p)
-	return v
+	return int(round(v * rf))
 
 static func _perk(cat: String) -> float:
 	return 1.1 if GameState.has_perk("spec_" + cat) else 1.0
@@ -499,6 +501,10 @@ static func _make_house_lots(d: int) -> Array:
 	var r := _rng("cat|%d" % d)
 	var out: Array = []
 	var pool: Array = STAR.duplicate()
+	# rw21: a restorer's lot once a season-year (autoload/riverbank.gd wreck_sale): never the same piece twice
+	var RB = load("res://autoload/riverbank.gd")
+	var wreck := str(RB.wreck_id(d)) if RB.wreck_sale(d) else ""
+	pool.erase(wreck)
 	_shuffle(pool, r)
 	var picks: Array = [["star", pool[0]], ["star", pool[1]]]
 	var fine: Array = []
@@ -512,6 +518,10 @@ static func _make_house_lots(d: int) -> Array:
 	var sets: Array = SET_LOTS.duplicate()
 	var set_id: String = sets[(week_of(d) + r.randi_range(0, sets.size() - 1)) % sets.size()]
 	picks.insert(3, ["set", set_id])
+	if wreck != "":
+		# (in place of the last fine lot: still six lots)
+		picks.remove_at(4)
+		picks.append(["wreck", wreck])
 	for p in picks:
 		var lot := _house_lot(out.size() + 1, str(p[0]), str(p[1]), d, r)
 		if not lot.is_empty():
@@ -553,6 +563,13 @@ static func _house_lot(n: int, kind: String, id: String, d: int, r: RandomNumber
 		worth = value(it)
 		name = _name(id)
 		cat = str(ItemDB.get_def(id).get("category", ""))
+		if kind == "wreck":
+			# rw21: a restorer's lot: water-damaged, sold as seen; the room bids on what it'd be once restored,
+			# less the work (RB.WRECK_ROOM)
+			var RB = load("res://autoload/riverbank.gd")
+			RB.make_wreck(it, r)
+			worth = int(round(float(RB.restored_worth(it)) * float(RB.WRECK_ROOM)))
+			name = "%s, a restorer's lot" % _name(id)
 	# the house's estimate: an opinion (bias), conservative on some lots, hopeful on others
 	var bias := r.randf_range(0.72, 1.2)
 	var mid := worth * bias
@@ -602,6 +619,8 @@ static func _note(kind: String, id: String, insts: Array) -> String:
 			return "Sold as one lot: %d pieces, all present and correct." % insts.size()
 		"star":
 			return str(df.get("flavour", ""))
+		"wreck":
+			return "Water-damaged in a basement on the coast road; sold as seen, every fault with it. Days of work for whoever takes it on."
 	return "%s, %s. %s" % [str(df.get("maker", "Maker unknown")), str(df.get("era", "")), str(df.get("flavour", ""))]
 
 ## What the lot is really worth to you (the house's estimate is an opinion).
@@ -790,7 +809,7 @@ static func win(lot: Dictionary, hammer: int) -> Array:
 			it["appraised"] = true
 			it["est_low"] = _nice(ItemDB.market_value(it) * 0.9)
 			it["est_high"] = _nice(ItemDB.market_value(it) * 1.1)
-			it["provenance"] = "Hartwell's, lot %d, day %d. %s" % [int(lot.n), GameState.day, "Catalogued by the house; sold with its guarantee."]
+			it["provenance"] = "Hartwell's, lot %d, day %d. %s" % [int(lot.n), GameState.day, "Catalogued by the house; sold with its guarantee." if str(lot.kind) != "wreck" else "A restorer's lot: water-damaged in a basement on the coast road, sold as seen."]
 			it["hw_from"] = GameState.day
 			GameState.add_item(it)
 			ItemDB.record_price(str(it.id), int(it.paid), "auction")
@@ -1159,6 +1178,10 @@ static func night() -> Array:
 # Star lots at home
 # =============================================================================================
 static func is_star(inst: Dictionary) -> bool:
+	# rw21: a restorer's lot in the making isn't a star yet; a finished masterwork for sale is one (the draw, a call)
+	var RB = load("res://autoload/riverbank.gd")
+	if RB.is_mw(inst):
+		return RB.star_piece(inst)
 	return STAR.has(str(inst.get("id", "")))
 
 ## Your star lots on the booth's shelves now.

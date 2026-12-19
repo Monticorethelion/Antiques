@@ -163,6 +163,12 @@ static func HS() -> GDScript:
 var hartwells: Dictionary = {}
 static func HW() -> GDScript:
 	return load("res://autoload/hartwells.gd")
+## rw21: the riverbank dig below the falls, masterworks and Agnes Thorne's charger (autoload/riverbank.gd "RB"):
+## {open (the day Hazel's card came), plots (sittings, richness), the sitting in progress, shards and trays, finds,
+## the urn's day, cg (the charger's trail), masterworks finished, materials spent}. A save from before it: {}.
+var riverbank: Dictionary = {}
+static func RB() -> GDScript:
+	return load("res://autoload/riverbank.gd")
 ## rw10: Mall Standing (the mall's shared name: Sleepy -> Talked about -> Destination -> Landmark)
 const MS := preload("res://autoload/mall_standing.gd")
 ## True while you run a booth shift yourself (not saved): Dot has nothing to mind then.
@@ -233,6 +239,7 @@ func new_game() -> void:
 	favours = {}
 	society = {}
 	hartwells = {}
+	riverbank = {}
 	customers = {}
 	perks = []
 	decor = {}
@@ -432,6 +439,10 @@ func end_day() -> void:
 	var hw_news: Array = HW().night()
 	if not hw_news.is_empty():
 		pending_events.append({"type": "hartwells_news", "lines": hw_news})
+	# rw21: a masterwork restored overnight
+	var rb_news: Array = RB().night()
+	if not rb_news.is_empty():
+		pending_events.append({"type": "riverbank_news", "lines": rb_news})
 	if not fav_news.is_empty():
 		pending_events.append({"type": "favour_news", "lines": fav_news})
 	# rw8: Larkspur pieces held elsewhere move on along their chains (Vivian at the end), pricier each move;
@@ -600,6 +611,9 @@ func _check_jobs() -> void:
 	var still: Array = []
 	for j in workshop_jobs:
 		if j.get("done_at_abs_minute", 0) <= now:
+			# rw21: a masterwork's stage comes off the bench (the next stage opens, wherever you are)
+			if str(j.get("kind", "")) == "masterwork":
+				RB().job_done(j)
 			job_finished.emit(j)
 		else:
 			still.append(j)
@@ -762,6 +776,8 @@ func venue_open(key: String) -> bool:
 		return false
 	if key == "hartwells":
 		return HW().unlocked() and HW().sale_on(day)
+	if key == "riverbank":
+		return RB().unlocked() and RB().river(day) != "high"
 	if VENUE_SCHEDULE.has(key):
 		return weekday_index() in VENUE_SCHEDULE[key]
 	return true
@@ -828,6 +844,7 @@ func venue_days(key: String) -> String:
 		"auction": return "Wed & Sat"
 		"society": return "Tue, Thu & Sat"
 		"hartwells": return "Thursdays"
+		"riverbank": return "When the river's low"
 	return "Every day"
 
 ## Days from today until `key` is next open (0 = today).
@@ -1372,6 +1389,9 @@ func _buyer_pick(cats: Array) -> Dictionary:
 		var def := ItemDB.get_def(str(it.get("id", "")))
 		if not cats.has(str(def.get("category", ""))) or bool(it.get("story", false)) or str(it.get("id", "")).begins_with("larkspur_") or not_for_sale(it):
 			continue
+		# rw21: a masterwork half restored is in pieces still
+		if RB().is_mw(it) and not RB().mw_done(it):
+			continue
 		if not bool(it.get("authentic", true)) or it.has("hustle") or is_on_bench(str(it.get("uid", ""))):
 			continue
 		var v := ItemDB.market_value(it)
@@ -1619,6 +1639,9 @@ func _on_vn_hook(name: String, args: Array) -> void:
 		"hartwells":
 			# rw20: call hartwells open (the catalogue at the Nest: Hartwell's pin goes on the map)
 			HW().hook(args)
+		"riverbank":
+			# rw21: call riverbank open | window | charger <vivian|case|sold>
+			RB().hook(args)
 		"standing":
 			# rw10: call standing <kind> <points> [key]: an exhibition (or other mall event) for Mall Standing
 			if args.size() >= 2:
@@ -1821,7 +1844,7 @@ func _to_dict() -> Dictionary:
 		"decor": decor, "decor_owned": decor_owned, "notebook": notebook, "workshop_jobs": workshop_jobs,
 		"listings": listings, "ledger": ledger, "stats": stats, "rent_log": rent_log, "rent_owed": rent_owed,
 		"rent_strikes": rent_strikes, "rent_grace_until": rent_grace_until, "perk_points_spent": perk_points_spent,
-		"acquired_log": acquired_log, "pending_events": pending_events, "foot_traffic": foot_traffic, "dot_minding": dot_minding, "market": market, "venue_log": venue_log, "larkspur": larkspur, "standing": standing, "friendship": friendship, "favours": favours, "society": society, "hartwells": hartwells, "uid": _uid_counter, "seed": rng.seed, "rng_state": rng.state,
+		"acquired_log": acquired_log, "pending_events": pending_events, "foot_traffic": foot_traffic, "dot_minding": dot_minding, "market": market, "venue_log": venue_log, "larkspur": larkspur, "standing": standing, "friendship": friendship, "favours": favours, "society": society, "hartwells": hartwells, "riverbank": riverbank, "uid": _uid_counter, "seed": rng.seed, "rng_state": rng.state,
 		"saved_at": Time.get_datetime_string_from_system(),
 	}
 
@@ -1910,6 +1933,9 @@ func load_game(slot: int = 0) -> bool:
 	# rw20: Hartwell's (a save from before it: not opened yet; the catalogue comes the next due morning)
 	hartwells = d.get("hartwells", {}) if d.get("hartwells", {}) is Dictionary else {}
 	HW().on_load()
+	# rw21: the riverbank (a save from before it: not opened yet; Hazel's card comes the next due morning)
+	riverbank = d.get("riverbank", {}) if d.get("riverbank", {}) is Dictionary else {}
+	RB().on_load()
 	CH.heal()
 	pad_booth()
 	# rw9: a keepsake never sits on a shelf for sale (rw14: nor a piece set aside as a gift)

@@ -171,3 +171,24 @@ hazel[smile]: Third bench. By the window, where the light's best. A.T.
 label room_end
 hazel: I'll make a print for the case, and one for you. Three. You know me by now.
 end
+
+# rw21: the kiln book (HS file "kiln", box 14 with the wage book): once you've dug the rim shard of Agnes Thorne's
+# charger at the riverbank (autoload/riverbank.gd, the charger's trail 1 -> 2). Hazel rings Vivian: the window is
+# her family's to tell (rw21_riverbank.vn charger_vivian).
+label file_kiln
+bg society_room 0.6
+show hazel neutral center
+"You set the rim shard on the long table. Hazel looks at it for a long time without touching it."
+hazel: Violets in threes. And that's a brush on the back, not a stamp.
+hazel[thinking]: The works never made anything that size for the shop. Wait there.
+"She goes back to box 14 and comes out with a second narrow book, bound in the same split cloth as the wage book."
+hazel: The kiln book. What went in, what came out, and who it was for. The same clerk, the same Thursdays.
+"The last page before the tide mark: Firing, Friday. One charger, eighteen inches. Miss Thorne's own, for the county show. Out Saturday morning, to the painting-room sill to cool."
+"Under it, in the same hand, smaller: Saturday. The river."
+show hazel worried center
+hazel: The river came in through the painting room's windows that night. Whatever was on the sills went out with it.
+hazel: She made it for the show and nobody ever saw it. Her name on the back, where nobody looks.
+show hazel thinking center
+hazel: Which sill, the book doesn't say. There were six windows down that room.
+hazel: There's one person in this town who might know, and it's her family's to tell, not mine. I'll ring her.
+end

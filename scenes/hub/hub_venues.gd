@@ -40,6 +40,12 @@ const VENUES := {
 	"hartwells": {"name": "Hartwell's", "kind": "City auction house", "owner": "pip", "travel": 90, "route": "venue_hartwells",
 		"bg": "hartwells_saleroom", "pin": Vector2(1238, 577), "tag": Vector2(-214, 40), "tag_exact": true, "painted": true, "color": Color("#2c3a5c"),
 		"blurb": "Pip Hartwell's saleroom in the city: a catalogue sale every Thursday. View the lots, bid in the room (the buyer's premium on top), or consign your best pieces. A trip to the city: the lunch rush and the afternoon."},
+	# rw21: the riverbank below the falls, where the pottery works stood (autoload/riverbank.gd). On the map once
+	# Hazel's card has come (RB.unlocked()); the pin stands at the foot of the painted falls (map_pin.gd `painted`
+	# draws a little spade by it), its tag to the right, between the Estate Sale's tag and the map's title.
+	"riverbank": {"name": "The Riverbank", "kind": "A dig below the falls", "owner": "", "travel": 25, "route": "venue_riverbank",
+		"bg": "riverbank", "pin": Vector2(500, 84), "tag": Vector2(104, -6), "tag_exact": true, "painted": true, "color": Color("#5f7d55"),
+		"blurb": "The bank below the falls, where the Larkspur Pottery Works stood: the works' broken seconds, the flood's leavings, and now and then something better. A trowel, a brush and the river's say-so. It takes hours you'd spend at the booth."},
 }
 
 const ORDER := ["estate", "thrift", "mall", "antique", "auction"]
@@ -51,6 +57,8 @@ static func order() -> Array:
 		o.append("society")
 	if load("res://autoload/hartwells.gd").unlocked():
 		o.append("hartwells")
+	if load("res://autoload/riverbank.gd").unlocked():
+		o.append("riverbank")
 	return o
 
 static func pin_screen(key: String) -> Vector2:
@@ -73,6 +81,14 @@ static func teaser(key: String, day: int = -1) -> String:
 	if not ev.is_empty():
 		return str(ev.teaser)
 	match key:
+		"riverbank":
+			# rw21: the charger's trail, else the river
+			var RB = load("res://autoload/riverbank.gd")
+			if int(RB.cg_stage()) == 3:
+				return "Under the third window"
+			if str(RB.river(day)) == "rising":
+				return "Dig the morning"
+			return ""
 		"hartwells":
 			# rw20: the next sale and its best lot
 			var HW = load("res://autoload/hartwells.gd")
@@ -253,6 +269,17 @@ static func status(key: String) -> Array:
 		if GameState.minute + int(HS.TRAVEL) < int(HS.OPEN):
 			return ["%d min · Opens 10 AM" % int(HS.TRAVEL), Palette.MONEY]
 		return ["%d min · Open till 3" % int(HS.TRAVEL), Palette.MONEY]
+	if key == "riverbank":
+		# rw21: the river decides
+		var RB = load("res://autoload/riverbank.gd")
+		match str(RB.enter_reason()):
+			"high":
+				return ["High water today", Palette.ROSE.darkened(0.15)]
+			"finale":
+				return ["Not this weekend", Palette.ROSE.darkened(0.15)]
+			"late":
+				return ["Too late: the light's going" if str(RB.river()) != "rising" else "The water's up", Palette.ROSE.darkened(0.15)]
+		return ["%d min · %s" % [int(RB.TRAVEL), "Water after noon" if str(RB.river()) == "rising" else "Low water"], Palette.MONEY]
 	if key == "hartwells":
 		# rw20: every Thursday from day 67; the doors close when the first lot's called
 		var HW = load("res://autoload/hartwells.gd")
