@@ -1,0 +1,31 @@
+# Backlog
+
+Ideas, open questions and plans that are not built and not decided. Nothing here is approved until Monti says so; when it is, it moves to [DECISIONS.md](DECISIONS.md).
+
+## Open questions
+- **Is the late game too easy?** Noted 29 Nov ("income outgrows rent after week 1"). The rework retuned the economy, and the 19 Dec tests show a good player outgrowing the rent ramp by mid-season, with the Mall Standing as their stake. Not confirmed by a playtest.
+- **Should devotion to one friend pay in money again?** Offered to Monti on 19 Dec. Today devotion pays in friendship, not money (the step 22 test only checks it never costs).
+- **Bug #11 (needs more information):** "Items at thrift store are not all selectable, some are just set dressing." Question back to Monti: which items look selectable but aren't (for example the table of bears and teapots by the door)?
+
+## Bugs not yet fixed
+- **Requests page shows only 8** (sheet row added 30 Nov, no status yet): "requests page can accept more than 8 requests, but only 8 are visible at a time. add option to scroll or go to new page". The requests board still has no scrolling.
+
+## On hold (visual work paused by Monti)
+- #5 Character art should extend past the screen edge; hands and arms look odd.
+- #21 Left- and right-handed UI.
+- #23 Office decorations float or overlap the background.
+- #25 Sewing repairs don't line up with the item sprite.
+- #28 Isometric view for indoor places (office and booth), in the spirit of the app "Focus Friend".
+- #4 Replace with human art (skipped: a note for a human artist).
+
+## Unbuilt ideas from the rework proposals (Dec 2026)
+- **House-call appraisals:** reputation and leads, a small fee.
+- **Late-game money sinks:** a second booth, hiring Benny to run Swapline. (Dot's list in the free-play year covers part of this.)
+- **Thorne Fine Antiques' back room** as a place, reached only through the rival routes.
+- **Loyalties pull:** siding with one of a pair in tension (June and Vivian, Dot's ethics and Benny's hustle) cools the other slightly, never locking anything out.
+- **The mall shows friends' favours:** Ike's donated shelves, Benny's sign, Dot's coffee urn.
+- **People comment if you've been away two weeks** (no decay otherwise).
+- **More festivals:** a riverside flea and a town appraisal day where locals bring heirlooms. (Built instead: Porch Sale Saturday, the Harvest Social, Candle Boats.)
+- **A "past seasons" page** in the notebook as a keepsake after Start over.
+- **Romance,** later, on top of the friendship tiers (Monti: friendship only for now).
+- Proposed and not adopted: a Stardew-style energy bar (the proposal recommended skipping it, since the clock is already the scarce resource).

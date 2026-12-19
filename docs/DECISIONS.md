@@ -1,0 +1,43 @@
+# Decisions
+
+What Monti decided, newest first, with the reason where one was given. Only decisions Monti clearly made are here; proposals and ideas are in [BACKLOG.md](BACKLOG.md). How the game works today is in [DESIGN.md](../DESIGN.md).
+
+Sources: project notes kept across Claude threads, the archived [design proposals doc](https://claude.ai/artifact/JsSW8EQ9XapkTdzZBXwLSv) (17 Dec decision tables), and the [bug tracker sheet](https://docs.google.com/spreadsheets/d/1Svq0nGQFoDqkjZAdrPCDPybMS9wrcmyW9Gbhl16xFMo).
+
+## 2026-12-19
+- **Rent rule.** "Missing rent should end the game": one missed rent night ends the run. No grace days, no late marks, no rescue loan from Dot. Agreed wording: *the mall always survives, but your run ends the first night you can't pay rent.* Built in rework step 22.
+- **Documentation layout.** Project docs are START HERE, DESIGN (how it works now, no history), DECISIONS and BACKLOG. Old docs are archived, never deleted. "Is the late game too easy?" stays an open question in BACKLOG until a playtest answers it.
+
+## 2026-12-17
+- **Build the rework.** Approved all 22 steps of the design proposals' build plan, in order (done 19 Dec, PRs #5–#26).
+- **The quest can't fail so the mall closes.** The mall always survives.
+- **What's at stake is reputation.** Success lifts everyone at the mall (became the Mall Standing).
+- **After week 12 the player chooses** Continue or Start over.
+- **The set can still be finished after week 12** in Continue mode, with an updated ending scene.
+- **Dot minding the booth sells only at the tag price and never haggles,** even if customers walk.
+- **Dot takes a cut** (a commission) on each sale she makes.
+- **Vivian shares in the mall's success only if she has a booth at the Nest.** A high Mall Standing plus a close friendship with her can persuade her to take one.
+- **Friendship only, no romance,** for now.
+- **Sessions are about 30–60 minutes,** and an active in-game day is about 10 real minutes (it varies with what you do).
+
+## 2026-12-10 / 2026-12-11
+- **Merge new PRs yourself once their build passes;** don't wait for Monti.
+- **APK delivery.** All APKs from Monti's projects go to the OneDrive "Game Files" folder, each game with its own APK name (Patina: `Patina-debug.apk`), older builds into its "old" subfolder. A scheduled task on Monti's PC ("Game APK sync") copies the newest main build; after a merged change Claude triggers it once the Android build finishes. No 30-minute timer. (Replaced the 30 Nov location in OneDrive Documents\Antiques.)
+
+## 2026-11-30 (bug tracker round)
+- **Bug tracker rule.** Only ever change the Status and Resolution notes columns of the sheet. Nothing else, not even missing bug numbers.
+- **Visual changes on hold.** "Skip visuals for now": art-only fixes and restyling existing screens wait (bugs #5, #23, #25, #28).
+- **New art in the existing style is OK** for new items and characters (walk-in NPCs, new item kinds, the secret society).
+- Bug #4 (replace with human art) skipped: a note for a human artist.
+- Bug #21 (left- and right-handed UI) on hold.
+- Bug #28 (isometric view): scope is the office and the booth, still deferred as visual work.
+- Bug #33: style tags are things customers can prefer.
+- Bug #36: invent a fictional secret society in the spirit of the Freemasons or Illuminati (became the Order of the Quiet Lantern).
+- **Test phones:** Pixel 6 and Galaxy S24 (landscape game width ~1560–1600 px, so layouts are checked at those widths as well as 1280).
+
+## 2026-11-28 / 2026-11-29 (the first build)
+- **Design pillars** (kept word for word in DESIGN.md "Key design pillars"): the antique store is dearest but has the best quality odds; item sets worth a lot complete; customers with 1–3 favourite categories and traits (e.g. "knows their worth": ≤10% over market) who become regulars after 2–3 buys and make requests; clean and repair minigames with workshop timers (15 min to days); a notebook with historical prices; an online marketplace; decorating the office and workshop; category perks.
+- **The marketplace is the fictional "Swapline",** never Facebook branding.
+- **Benchmark:** a storage-unit flipping sim imagined as a 2D visual novel, for quality and scope only. Never copy any existing game's name, art or text.
+- **How work is done:** small, independently checkable parts; builder subagents; a separate blind, harsh critic per part, looping until genuinely impressed; then a final integration check.
+- **`main` branch** created as an empty base (29 Nov); the game came in through PR #1.
