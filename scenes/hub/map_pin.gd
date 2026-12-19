@@ -127,6 +127,10 @@ func _process(d: float) -> void:
 ## rw19: the Historical Society isn't on the painted map: a little white schoolhouse with a bell cupola on the
 ## hill road, and a map pin in the venue's colour standing on it.
 func _draw_painted() -> void:
+	if key == "hartwells":
+		_draw_city_sign()
+		_draw_pin_head(Vector2(0, -14))
+		return
 	var ink := Palette.INK
 	var b := Vector2(0, 14)
 	draw_rect(Rect2(b + Vector2(-21, -6), Vector2(42, 20)), Color(0, 0, 0, 0.18))
@@ -140,9 +144,34 @@ func _draw_painted() -> void:
 	draw_colored_polygon(roof, Color("#7a3a2c"))
 	draw_polyline(PackedVector2Array([roof[0], roof[1], roof[2], roof[0]]), ink, 1.6, true)
 	draw_rect(Rect2(b + Vector2(-20, -10), Vector2(40, 20)), ink, false, 1.6)
-	# the pin, in the venue's colour, its tip on the roof
+	_draw_pin_head(Vector2(0, -6))
+
+## rw20: Hartwell's: a fingerpost where the river road leaves for the city (an arrow board pointing off the map's
+## edge, a little grey skyline behind it).
+func _draw_city_sign() -> void:
+	var ink := Palette.INK
+	var base := Vector2(0, 18)
+	# the city, small and far off up the river road: a faded pencil skyline on the paper behind the post (r2:
+	# inside the map, never past its edge)
+	var sky := Color("#8e9a9c", 0.38)
+	var hz := base + Vector2(-58, -30)
+	for r in [Rect2(0, -8, 7, 8), Rect2(8, -14, 6, 14), Rect2(15, -5, 8, 5), Rect2(24, -11, 5, 11), Rect2(30, -7, 7, 7)]:
+		draw_rect(Rect2(hz + r.position, r.size), sky)
+		draw_rect(Rect2(hz + r.position, r.size), Color(ink, 0.22), false, 1.0)
+	draw_line(hz + Vector2(-4, 0), hz + Vector2(42, 0), Color(ink, 0.22), 1.0)
+	# the post and its arrow board
+	draw_rect(Rect2(base + Vector2(-3, -30), Vector2(6, 34)), Color("#6a4229"))
+	draw_rect(Rect2(base + Vector2(-3, -30), Vector2(6, 34)), ink, false, 1.4)
+	var bd := PackedVector2Array([base + Vector2(-16, -28), base + Vector2(14, -28), base + Vector2(22, -21), base + Vector2(14, -14), base + Vector2(-16, -14)])
+	draw_colored_polygon(bd, Color("#f4ecdc"))
+	draw_polyline(PackedVector2Array([bd[0], bd[1], bd[2], bd[3], bd[4], bd[0]]), ink, 1.6, true)
+	draw_line(base + Vector2(-11, -21), base + Vector2(10, -21), Color("#2c3a5c"), 2.0)
+	draw_line(base + Vector2(6, -24), base + Vector2(10, -21), Color("#2c3a5c"), 2.0)
+	draw_line(base + Vector2(6, -18), base + Vector2(10, -21), Color("#2c3a5c"), 2.0)
+
+func _draw_pin_head(tip: Vector2) -> void:
+	var ink := Palette.INK
 	var col: Color = HV.VENUES[key].color if HV.VENUES.has(key) else Palette.ROSE
-	var tip := Vector2(0, -6)
 	var cc := tip + Vector2(0, -26)
 	draw_circle(cc + Vector2(2, 3), 13, Color(0, 0, 0, 0.2))
 	draw_colored_polygon(PackedVector2Array([tip, cc + Vector2(-11, 6), cc + Vector2(11, 6)]), col)
@@ -169,10 +198,13 @@ func _draw() -> void:
 	if tag_exact:
 		if _tag:
 			var bx := clampf(0.0, _tag.position.x + 14.0, _tag.position.x + _tag.size.x - 14.0)
-			var by := _tag.position.y + _tag.size.y - 2.0
 			var head := Vector2(0, -44) if painted else Vector2(0, -30)
-			draw_colored_polygon(PackedVector2Array([Vector2(bx - 9, by), Vector2(bx + 9, by), Vector2(head.x, maxf(head.y, by + 6))]), Color("#f4ead7"))
-			draw_polyline(PackedVector2Array([Vector2(bx - 9, by), Vector2(head.x, maxf(head.y, by + 6)), Vector2(bx + 9, by)]), Color(Palette.INK, 0.6), 1.5, true)
+			# rw20: a tag below the pin (Hartwell's) points up from its top edge to the pin's foot
+			var below := _tag.position.y > head.y
+			var by := _tag.position.y + 2.0 if below else _tag.position.y + _tag.size.y - 2.0
+			var tip := Vector2(bx * 0.35, minf(0.0, by - 6)) if below else Vector2(head.x, maxf(head.y, by + 6))
+			draw_colored_polygon(PackedVector2Array([Vector2(bx - 9, by), Vector2(bx + 9, by), tip]), Color("#f4ead7"))
+			draw_polyline(PackedVector2Array([Vector2(bx - 9, by), tip, Vector2(bx + 9, by)]), Color(Palette.INK, 0.6), 1.5, true)
 		return
 	var tag_anchor := _tag.position + Vector2(0 if _tag.position.x > 0 else _tag.size.x, _tag.size.y * 0.5) if _tag else c
 	var a := c + (tag_anchor - c).normalized() * 12

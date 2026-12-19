@@ -586,6 +586,10 @@ func _interp(t: String) -> String:
 		t = t.replace("{v_piece}", str(GameState.lark().SHORT.get(vp, "piece")).to_lower())
 	# rw9: {v_deal} = what Vivian sells it at after a wager win / a public proof (what she paid, plus her
 	# trouble); {v_stake} = what you put up at her wager
+	# rw20: {hw_sale} = the next Hartwell's sale (flags.hw_first_sale), as the hub says it
+	if t.contains("{hw_sale}"):
+		var hd := int(GameState.flags.get("hw_first_sale", 0))
+		t = t.replace("{hw_sale}", "%s, day %d" % [Palette.weekday(hd), hd] if hd > 0 else "a Thursday")
 	if t.contains("{v_deal}"):
 		t = t.replace("{v_deal}", Palette.money_str(int(GameState.flags.get("v9_deal", 0))))
 	if t.contains("{v_stake}"):

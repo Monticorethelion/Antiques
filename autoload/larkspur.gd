@@ -54,6 +54,7 @@ const HOLDERS := {
 	"ines": "Marisol's cousin Lucía",   # round-1 id (step 8 before the critic fixes)
 	"unknown": "nobody knows who",
 	"buyer": "whoever bought it",
+	"hartwells": "Hartwell's, the auction house in the city",   # rw20
 }
 
 ## Rumours, by piece: where the talk says it is, and who says so.
@@ -557,6 +558,10 @@ static func note_line(id: String) -> String:
 				"vivian": t = "Vivian Thorne has it. Of course she does."
 				"city_buyer": t = "Gone to someone from the city. Paid cash."
 				"panama_dealer": t = "The man in the Panama hat. Left town?"
+				"hartwells":
+					# rw20: a lot at the city auction house's next sale
+					var lc: GDScript = chains()
+					t = "At Hartwell's in the city: lot %d, %s." % [int(lc.lark_lot_n(id)), Palette.weekday(int(lc.lark_day(id))) + " (day %d)" % int(lc.lark_day(id))]
 				"buyer": t = "Sold. Didn't catch who bought it."
 				"june": t = "Back with June."
 				_:

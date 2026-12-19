@@ -32,6 +32,8 @@ ITEM_MAT = {
     "pocket_knife": "chrome",
     "lantern_gavel": "wood", "lantern_apron": "fabric", "lantern_ring": "gold", "lantern_cipher": "brass",
     "lantern_lamp": "iron", "lantern_minutes": "leather",
+    "bellweather_regulator": "wood", "calloway_falls_oil": "canvas", "dragonfly_lamp": "glass",
+    "pemberton_sideboard": "wood", "vale_tea_service": "silver", "carousel_horse": "painted_wood",
 }
 
 # a few small pieces are drawn small in their canvas; nudge them up so grids read evenly
