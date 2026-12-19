@@ -161,8 +161,9 @@ func unlock() -> void:
 	check(not HW.intro_due(), "not after eleven")
 	# the story-day guard
 	var sd := -1
+	# (rw22: a story day of the story's own, not a festival: a festival's morning before it opens is quiet)
 	for d in range(59, 84):
-		if CH.story_day(d) != "":
+		if CH.story_day(d, false) != "":
 			sd = d
 			break
 	if sd > 0:
