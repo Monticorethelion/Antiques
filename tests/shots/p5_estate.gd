@@ -17,12 +17,22 @@ func run() -> void:
 	await advance_dialogue(1, 0.9)
 	await wait(0.8)
 	await shot("intro_family")
-	await advance_dialogue(3, 0.9)
+	# rw22: Marisol's intro grew a line or two since p5: tap on to the choice, then on into the house
+	for i in 10:
+		if find_button("Knock on the side door"):
+			break
+		await advance_dialogue(1, 0.9)
+		await wait(0.4)
 	await wait(0.8)
 	await shot("intro_early_bird_choice")
+	await _until("Knock on the side door")
 	await press_button("Knock on the side door")
 	await wait(1.2)
-	await advance_dialogue(1, 0.9)
+	for i in 10:
+		if not VN.active:
+			break
+		await advance_dialogue(1, 0.9)
+		await wait(0.4)
 	await wait(1.4)
 	var s = scene()
 	s.snatch_enabled = false
@@ -52,6 +62,7 @@ func run() -> void:
 		await advance_dialogue(1, 0.9)
 	await wait(1.0)
 	await shot("item_card_with_story")
+	await _until("Into basket")
 	await press_button("Into basket")
 	await wait(0.8)
 	# a shopper goes for something in this room: they walk over, "!" + ring on the tag, carry it out
@@ -118,34 +129,41 @@ func run() -> void:
 	await wait(0.5)
 	await shot("basket_full")
 	# --- haggle
+	await _until("Checkout")
 	await press_button("Checkout")
 	await wait(1.6)
 	await shot("haggle_open")
 	var hv = s.haggle
 	# lowball by voice: insult
+	await _until("Cheeky offer")
 	await press_button("Cheeky offer")
 	await wait(1.8)
 	await shot("haggle_insulted")
 	# a reasonable offer: counter, and her "leave the family piece" bundle counter
 	hv.set_offer(int(hv.floor_total * 0.97))
+	await _until("Offer")
 	await press_button("Offer")
 	await wait(2.0)
 	await shot("haggle_counter_leave_it")
+	await _until("Deal: leave it")
 	await press_button("Deal: leave it")
 	await wait(1.0)
 	await shot("haggle_deal")
 	await wait(2.4)
 	await shot("after_checkout")
 	# leave
+	await _until("Back")
 	await press_button("Back")
 	await wait(0.7)
 	await shot("confirm_leave")
+	await _until("Head home")
 	await press_button("Head home")
 	await wait(1.2)
 	await shot("marisol_goodbye")
 	await advance_dialogue(1, 0.9)
 	await wait(1.2)
 	await shot("summary")
+	await _until("Back to town")
 	await press_button("Back to town")
 	await wait(1.2)
 	await shot("back_at_hub")
@@ -155,6 +173,7 @@ func run() -> void:
 	await wait(1.4)
 	await advance_dialogue(3, 0.7)
 	await wait(0.6)
+	await _until("Stroll in")
 	await press_button("Stroll in")
 	await wait(1.0)
 	await advance_dialogue(1, 0.8)
@@ -165,10 +184,12 @@ func run() -> void:
 	var fe2: Array = s._free_entries()
 	if not fe2.is_empty():
 		s._put_in_basket(fe2[0])
+		await _until("Checkout")
 		await press_button("Checkout")
 		await wait(1.4)
 		hv = s.haggle
 		hv.set_offer(int(hv.ask * 0.9))
+		await _until("Offer")
 		await press_button("Offer")
 		await wait(1.0)
 		await shot("haggle_quick_deal")
@@ -177,3 +198,11 @@ func run() -> void:
 
 func _reach(rv) -> float:
 	return rv.reach_progress()
+
+## rw22: the VN lines before a button grew since p5: tap the dialogue on (if any is up) until the button shows.
+func _until(label: String) -> void:
+	for i in 14:
+		if find_button(label) or not VN.active:
+			return
+		await advance_dialogue(1, 0.8)
+		await wait(0.3)

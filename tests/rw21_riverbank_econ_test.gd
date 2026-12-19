@@ -20,44 +20,42 @@ const Sim := preload("res://tests/lib/econ_sim.gd")
 const RB := preload("res://autoload/riverbank.gd")
 const SEEDS := [7, 2024, 31337, 99, 4242, 1999, 11, 23]
 const EVERY_SEEDS := [7, 2024, 31337]
+## rw22: split in two for the harness's 300 s (it ran ~200 s alone, more beside other tests): part 1 (this file)
+## the base and the engaged digger; part 2 (tests/rw21_riverbank_econ2_test.gd) the cherry-picker and the farmer
+## against the engaged digger.
+var part := 1
 
 func run() -> void:
 	GameState.autosave_enabled = false
 	var rows := {"base": [], "dig": [], "glints": [], "every": []}
 	for sd in SEEDS:
-		rows.base.append(_play(sd, false, ""))
-		check(not RB.unlocked(), "base seed %d: the riverbank never opened" % sd)
+		if part == 1 or EVERY_SEEDS.has(sd):
+			rows.base.append(_play(sd, false, ""))
+			check(not RB.unlocked(), "base seed %d: the riverbank never opened" % sd)
 		rows.dig.append(_play(sd, true, "thorough"))
 		check(RB.unlocked(), "dig seed %d: Hazel's card came (day %d)" % [sd, int(RB.data().get("open", 0))])
 		check(int(RB.data().get("open", 0)) >= RB.FIRST_DAY, "...not before day %d" % RB.FIRST_DAY)
-		rows.glints.append(_play(sd, true, "glints"))
-		if EVERY_SEEDS.has(sd):
-			rows.every.append(_play(sd, true, "every"))
+		if part == 2:
+			rows.glints.append(_play(sd, true, "glints"))
+			if EVERY_SEEDS.has(sd):
+				rows.every.append(_play(sd, true, "every"))
+	if part == 2:
+		_part2(rows)
+		GameState.autosave_enabled = true
+		return
 	var bf := _mean(rows.base, "fair")
 	var df := _mean(rows.dig, "fair")
-	var gf := _mean(rows.glints, "fair")
 	var bw := _mean(rows.base, "worth")
 	var dw := _mean(rows.dig, "worth")
-	var gw := _mean(rows.glints, "worth")
-	var bfe := 0.0
-	var dfe := 0.0
-	for sd in EVERY_SEEDS:
-		bfe += float(rows.base[SEEDS.find(sd)].fair)
-		dfe += float(rows.dig[SEEDS.find(sd)].fair)
-	bfe /= float(EVERY_SEEDS.size())
-	dfe /= float(EVERY_SEEDS.size())
-	var ef := _mean(rows.every, "fair")
 	print("rw21 economy, the average player with the Society, Hartwell's and Founders' Day, 84 days (mean of %d seeds):" % SEEDS.size())
 	print("  base    money $%.0f  book $%.0f  fair $%.0f  hours %.0f" % [_mean(rows.base, "money"), bw, bf, _mean(rows.base, "hours")])
 	print("  dig     money $%.0f  book $%.0f (%+.1f%%)  fair $%.0f (%+.1f%% vs base)  hours %.0f" % [_mean(rows.dig, "money"), dw, (dw / bw - 1.0) * 100.0, df, (df / bf - 1.0) * 100.0, _mean(rows.dig, "hours")])
-	print("  glints  money $%.0f  book $%.0f (%+.1f%%)  fair $%.0f (%+.1f%% vs base, %+.1f%% vs dig)  hours %.0f" % [_mean(rows.glints, "money"), gw, (gw / bw - 1.0) * 100.0, gf, (gf / bf - 1.0) * 100.0, (gf / df - 1.0) * 100.0, _mean(rows.glints, "hours")])
-	print("  every   fair $%.0f  (%+.1f%% vs base on its %d seeds; dig on them %+.1f%%)" % [ef, (ef / bfe - 1.0) * 100.0, EVERY_SEEDS.size(), (dfe / bfe - 1.0) * 100.0])
 	var visits := 0
 	var finds := 0
 	var mws := 0
 	var cg_home := 0
 	var cg_past := 0
-	for p in ["dig", "glints", "every"]:
+	for p in ["dig"]:
 		for o in rows[p]:
 			var r: Dictionary = o.rb
 			if p == "dig":
@@ -80,9 +78,27 @@ func run() -> void:
 	check(df >= bf * 1.01, "the engaged digger is modestly positive (fair %+.1f%%, at least +1%%)" % ((df / bf - 1.0) * 100.0))
 	check(df <= bf * 1.05, "...and never dominant (fair %+.1f%%, at most +5%%)" % ((df / bf - 1.0) * 100.0))
 	check(dw >= bw * 0.98, "...and no worse than -2%% on the book (%+.1f%%)" % ((dw / bw - 1.0) * 100.0))
+	GameState.autosave_enabled = true
+
+## Part 2: the cherry-picker against the engaged digger on every seed, the farmer against both on its seeds.
+func _part2(rows: Dictionary) -> void:
+	var df := _mean(rows.dig, "fair")
+	var gf := _mean(rows.glints, "fair")
+	var bfe := _mean(rows.base, "fair")
+	var dfe := 0.0
+	for sd in EVERY_SEEDS:
+		dfe += float(rows.dig[SEEDS.find(sd)].fair)
+	dfe /= float(EVERY_SEEDS.size())
+	var ef := _mean(rows.every, "fair")
+	print("rw21 economy part 2, the average player with the Society, Hartwell's and Founders' Day, 84 days:")
+	print("  dig     fair $%.0f (mean of %d seeds)" % [df, SEEDS.size()])
+	print("  glints  fair $%.0f (%+.1f%% vs dig)  hours %.0f" % [gf, (gf / df - 1.0) * 100.0, _mean(rows.glints, "hours")])
+	print("  every   fair $%.0f  (%+.1f%% vs base on its %d seeds; dig on them %+.1f%%)" % [ef, (ef / bfe - 1.0) * 100.0, EVERY_SEEDS.size(), (dfe / bfe - 1.0) * 100.0])
+	for p in rows:
+		for o in rows[p]:
+			check(not bool(o.over), "%s: no game over" % p)
 	check(gf <= df * 1.01, "the cherry-picker is no more than 1%% ahead of the engaged digger (%+.1f%%)" % ((gf / df - 1.0) * 100.0))
 	check(ef <= dfe * 1.01, "farming the bank every day is no better than digging when it's worth it (%+.1f%% vs %+.1f%%)" % [(ef / bfe - 1.0) * 100.0, (dfe / bfe - 1.0) * 100.0])
-	GameState.autosave_enabled = true
 
 func _play(sd: int, dig: bool, mode: String) -> Dictionary:
 	var s = Sim.new()

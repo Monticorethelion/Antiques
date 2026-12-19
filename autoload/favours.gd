@@ -660,11 +660,12 @@ static func june_tick() -> Array:
 	return out
 
 ## June's price for a find: what it's worth on the street plus her finder's fee (JUNE_FEE), never under
-## her own ticket. A find is for finishing a set or a regular's ask, not for flipping.
+## her own ticket. A find is for finishing a set or a regular's ask, not for flipping. (rw22: rounded up to the
+## $5, so the fee is never rounded away: a $20 piece was $20)
 static func june_price(inst: Dictionary) -> int:
 	var AD = load("res://scenes/venues/antique_store/antique_data.gd")
 	var v := float(ItemDB.street_value(inst)) * JUNE_FEE
-	var p := maxi(int(AD.price_for(inst)), int(round(v / 5.0)) * 5 if v >= 20.0 else int(ceil(v)))
+	var p := maxi(int(AD.price_for(inst)), int(ceil(v / 5.0 - 0.001)) * 5 if v >= 20.0 else int(ceil(v)))
 	return maxi(5, p)
 
 static func june_found() -> Array:

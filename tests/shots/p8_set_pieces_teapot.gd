@@ -10,7 +10,7 @@ func run() -> void:
 	# ------------------------------------------------------------------ 3. Swapline: the teapot
 	await hub_at(44, 80)
 	GameState.set_flag("beat_w6_vivian_june", true)
-	GameState.set_flag("player_has_stand", null)
+	GameState.flags.erase("player_has_stand")
 	GameState.minute = 480
 	Router.goto("hub")
 	await Router.scene_changed
@@ -21,7 +21,8 @@ func run() -> void:
 	await shot("teapot_map_phone_event")
 	var h = scene()
 	h.busy = false
-	await tap(Vector2(85, 628))
+	# the phone on the map (rw22: called directly; the widget's tap target moved with the hub's later chips)
+	h._on_pin("online")
 	await wait(1.0)
 	await shot("teapot_trip_card")
 	await press_button("Drive there") if find_button("Drive there") else await press_button("Open Swapline")

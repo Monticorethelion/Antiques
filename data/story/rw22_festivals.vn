@@ -27,6 +27,7 @@ benny[laugh]: Five tables. Same rules. Look in the FREE box.
 end
 
 label porch_end
+bg estate_house 0.4
 show benny smile center
 if flag:fs_porch_n>=3 -> porch_lots
 if flag:fs_porch_n>=1 -> porch_some
@@ -61,6 +62,7 @@ gus[smile]: Top of the table so far: a ham, a quilt, and a haircut voucher from 
 end
 
 label social_end
+bg parish_hall_eve 0.4
 hide all
 show gus laugh center
 if flag:fs_prize>=3 -> social_fine
@@ -119,6 +121,7 @@ hazel[thinking]: Put something out, if you've brought it. I'll have my notebook 
 end
 
 label boats_end
+bg riverbank_eve 0.4
 hide all
 show ike smile left
 if flag:fs_shown>=1 -> boats_shown
@@ -131,7 +134,7 @@ if flag:fs_hazel>=1 -> boats_doc
 jump boats_bye
 label boats_doc
 show hazel smile right
-hazel: I've written yours up. Where it came from, and when. It's worth more with its papers, and you'll know what you're selling. The card's in your pocket.
+hazel: I've written yours up: where it came from, and when. It's worth more with its papers. The card's in your pocket.
 jump boats_bye
 label boats_copy
 show hazel thinking right

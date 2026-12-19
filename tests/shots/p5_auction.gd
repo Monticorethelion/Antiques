@@ -42,9 +42,14 @@ func run() -> void:
 		await advance_dialogue(1, 0.9)
 		await wait(0.4)
 	await shot("intro_choice")
+	await _until("Any tips")
 	await press_button("Any tips")
 	await wait(1.2)
-	await advance_dialogue(1, 0.9)
+	for i in 12:
+		if not VN.active:
+			break
+		await advance_dialogue(1, 0.9)
+		await wait(0.3)
 	await wait(1.2)
 	# unit 1: a big two-layer 10 x 10 with a treasure buried in a back-row container (so the shot run shows
 	# the layered dig, "Dig deeper" and the slow-motion reveal every time)
@@ -207,6 +212,7 @@ func run() -> void:
 		await wait(0.1)
 	await wait(0.8)
 	await shot("uncover_layer_cleared")
+	await _until("Dig deeper")
 	await press_button("Dig deeper")
 	await wait(1.4)
 	await shot("uncover_back_half")
@@ -233,8 +239,10 @@ func run() -> void:
 	uv._inspect(best, uv._tray_grid.get_child(bi))
 	await wait(0.8)
 	await shot("uncover_item_card")
+	await _until("Keep it")
 	await press_button("Keep it")
 	await wait(0.6)
+	await _until("Load the truck")
 	await press_button("Load the truck")
 	await wait(0.8)
 	await shot("load_truck")
@@ -248,6 +256,7 @@ func run() -> void:
 			lp.toggle(k)
 		await wait(0.3)
 		if lp.view.load_sum(lp.truck) > lp.cap():
+			await _until("Walt's trailer")
 			await press_button("Walt's trailer")
 			await wait(0.3)
 	else:
@@ -257,6 +266,7 @@ func run() -> void:
 			lp.toggle(k)
 		await wait(0.3)
 	await shot("load_truck_choices")
+	await _until("Drive off")
 	await press_button("Drive off")
 	await wait(1.6)
 	await shot("run_sheet_after_win")
@@ -266,6 +276,7 @@ func run() -> void:
 	s.peek_current()
 	bv = await _wait_bid()
 	await wait(1.8)
+	await _until("Drop out")
 	await press_button("Drop out")
 	await wait(0.6)
 	var g2 := 0
@@ -277,9 +288,11 @@ func run() -> void:
 	await wait(3.2)
 	await shot("run_sheet_after_loss")
 	# --- leave: Gus wraps up, summary card
+	await _until("Call it a day")
 	await press_button("Call it a day")
 	await wait(0.7)
 	await shot("confirm_leave")
+	await _until("Head home")
 	await press_button("Head home")
 	await wait(1.2)
 	await shot("gus_wrapup")
@@ -291,6 +304,15 @@ func run() -> void:
 		await advance_dialogue(1, 0.9)
 		await wait(0.6)
 	await shot("summary")
+	await _until("Back to town")
 	await press_button("Back to town")
 	await wait(1.2)
 	await shot("back_at_hub")
+
+## rw22: the VN lines before a button grew since p5: tap the dialogue on (if any is up) until the button shows.
+func _until(label: String) -> void:
+	for i in 14:
+		if find_button(label) or not VN.active:
+			return
+		await advance_dialogue(1, 0.8)
+		await wait(0.3)

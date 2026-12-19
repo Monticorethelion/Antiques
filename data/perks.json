@@ -414,9 +414,9 @@
    "requires": [
     "spec_furniture"
    ],
-   "name": "Hank's Workshop",
-   "desc": "Hank Brandvold restores barns and builds kitchens from them. He'll take good wood and honest iron off your hands, and he knows every picker on Route 9.",
-   "quote": "If it's got a maker's stamp and a bit of rust, call me. — Hank",
+   "name": "Arlo's Workshop",
+   "desc": "Arlo Brandvold restores barns and builds kitchens from them. He'll take good wood and honest iron off your hands, and he knows every picker on Route 9.",
+   "quote": "If it's got a maker's stamp and a bit of rust, call me. — Arlo",
    "reads": [
     "tools_signs"
    ],
@@ -424,7 +424,7 @@
    "effects": [
     [
      "phone",
-     "Hank Brandvold phones to buy furniture, tools & signs at +30%"
+     "Arlo Brandvold phones to buy furniture, tools & signs at +30%"
     ],
     [
      "van",
@@ -439,7 +439,7 @@
      "Tools & signs worth 10% more"
     ]
    ],
-   "short": "Hank will call"
+   "short": "Arlo will call"
   },
   {
    "id": "spec_trinkets",
@@ -820,7 +820,7 @@
    "pick": "Cordelia here. A house on Elm is clearing out; I don't want the {item}, but you might. They'll take {price}."
   },
   "g_furniture": {
-   "name": "Hank Brandvold",
+   "name": "Arlo Brandvold",
    "trade": "restoration carpenter",
    "cats": [
     "furniture",
@@ -828,10 +828,10 @@
    ],
    "color": "#8a5a3b",
    "buy": [
-    "Hank. That {item} of yours: {price}, and I'll pick it up myself.",
+    "Arlo. That {item} of yours: {price}, and I'll pick it up myself.",
     "Got a kitchen job needs a {item}. Yours. {price}. Deal?"
    ],
-   "pick": "Hank. Cleared a barn on Route 9 and there's a {item} I can't use. {price} and it's yours."
+   "pick": "Arlo. Cleared a barn on Route 9 and there's a {item} I can't use. {price} and it's yours."
   },
   "g_trinkets": {
    "name": "Lucia Sandoval",
