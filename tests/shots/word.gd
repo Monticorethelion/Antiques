@@ -19,7 +19,7 @@ func run() -> void:
 	Toast.clear_all(true)
 	var b = scene()
 	var e := {"day": GameState.day + 2, "slot": "walkin_f", "from": "Theo", "rel": "grandma", "cat": "glass_ceramics", "styles": ["floral"], "cid": "walkin_d"}
-	var slip = b._lookers_slip(["walkin_d", "walkin_c"], "Two folks just browsed", "Theo: \"I'm not much for glass and china, but my grandma is. Pretty booth.\"", "walkin_d")
+	var slip = b._lookers_slip(["walkin_d", "walkin_c"], "Two folks just browsed", "Theo: \"I'm not one for glass and china, but my grandma is. Pretty booth.\"", "walkin_d")
 	slip.z_index = 50
 	b.fx_layer.add_child(slip)
 	await wait(0.8)
@@ -28,7 +28,7 @@ func run() -> void:
 		slip.queue_free()
 	var m = load("res://scenes/booth/shift_report.gd").new()
 	m.report = {"start": 600, "end": 720, "sales": [], "visitors": ["walkin_d", "walkin_c"], "new_regulars": [], "requests": [], "fulfilled": [], "word": [e], "walkouts": 0, "money0": GameState.money, "appeal": 60, "day": GameState.day}
-	m.set_meta("r", m.report)
+	var rep: Dictionary = m.report
 	PModal.root_add(m)
 	await wait(1.6)
 	await shot("report")
@@ -39,7 +39,7 @@ func run() -> void:
 		tree.root.size = Vector2i(w, 720)
 		await wait(0.3)
 		var m2 = load("res://scenes/booth/shift_report.gd").new()
-		m2.report = m.get_meta("r").duplicate()
+		m2.report = rep.duplicate()
 		m2.report["word"] = [e, {"from": "Mabel", "rel": "granddaughter", "cat": "toys"}]
 		PModal.root_add(m2)
 		await wait(1.4)

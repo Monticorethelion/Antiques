@@ -23,7 +23,7 @@ const SAYS := [
 	"Not for me, but my {rel} would love this booth.",
 	"My {rel} loves {things}. I'll pass it on.",
 	"Oh, my {rel} has to see this.",
-	"I'm not much for {things}, but my {rel} is. Pretty booth.",
+	"I'm not one for {things}, but my {rel} is. Pretty booth.",
 	"This is so nice. I'm telling my {rel}.",
 ]
 const HELLO := [
