@@ -4,14 +4,13 @@ extends PModal
 
 const BL := preload("res://scenes/booth/booth_logic.gd")
 const AppealCard := preload("res://scenes/booth/appeal_card.gd")
-const Dress := preload("res://scenes/booth/booth_dressing.gd")
 
 const INFO := {
-	"stocked": ["Stocked", "How many display spots are filled."],
+	"stocked": ["Stocked", "How much is out for sale. Furniture counts for more."],
 	"clean": ["Clean", "Grimy pieces put people off. Clean them in the workshop."],
 	"condition": ["Condition", "Chips and cracks drag the whole display down."],
 	"variety": ["Variety", "Different kinds of things catch different eyes."],
-	"sets": ["Sets grouped", "Matching set pieces side by side on one shelf."],
+	"sets": ["Sets grouped", "Matching set pieces side by side, or on one table."],
 	"fairness": ["Fair prices", "Tags close to what things are really worth."],
 }
 
@@ -21,31 +20,6 @@ var allow_rotate := true
 func _init() -> void:
 	super()
 	panel_size = Vector2(1000, 0)
-
-## "On show": the set dressing the booth has earned (and how to earn the rest).
-func _dress_list(a: Dictionary) -> Control:
-	var d := Dress.compute(a)
-	var rows := [
-		["Lace edging", bool(d.lace), "Clean 75%+"],
-		["String lights", bool(d.lights), "Inviting & well stocked"],
-		["Set cards", not (d.sets as Array).is_empty(), "Group set pieces"],
-	]
-	var c := Control.new()
-	c.custom_minimum_size = Vector2(190, 176)
-	c.draw.connect(func():
-		Palette.draw_round_rect(c, Rect2(Vector2.ZERO, c.size), 8, Color("#fbf3dc"), Color(Palette.INK, 0.35), 1)
-		c.draw_string(Palette.font_ui_black, Vector2(12, 24), "ON SHOW", HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Palette.INK_SOFT)
-		var y := 52.0
-		for r in rows:
-			var on: bool = r[1]
-			var cc := Vector2(22, y - 6)
-			c.draw_circle(cc, 9, Palette.MONEY if on else Color(Palette.INK, 0.12))
-			if on:
-				PIcons.draw(c, "check", cc, 12, Palette.PAPER_LIGHT)
-			c.draw_string(Palette.font_ui_bold, Vector2(38, y), str(r[0]), HORIZONTAL_ALIGNMENT_LEFT, -1, 15, Palette.INK if on else Palette.INK_SOFT)
-			c.draw_string(Palette.font_hand, Vector2(38, y + 19), "showing" if on else str(r[2]), HORIZONTAL_ALIGNMENT_LEFT, 148, 17, Palette.MONEY.darkened(0.2) if on else Palette.INK_SOFT)
-			y += 44.0)
-	return c
 
 func _build() -> void:
 	var a := BL.appeal()
@@ -60,7 +34,6 @@ func _build() -> void:
 	var left := VBoxContainer.new()
 	left.add_theme_constant_override("separation", 10)
 	left.add_child(gauge)
-	left.add_child(_dress_list(a))
 	top.add_child(left)
 	var col := VBoxContainer.new()
 	col.add_theme_constant_override("separation", 6)

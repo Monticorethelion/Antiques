@@ -44,6 +44,8 @@ func _states(w: int) -> void:
 	var b = scene()
 	var sm := SA.summary()
 	check(int(sm.fresh) == 4 and int(sm.stale) == 3, "the booth has 4 new and 3 stale pieces (%d, %d)" % [int(sm.fresh), int(sm.stale)])
+	b.open_panel("stock")
+	await wait(0.6)
 	check(b.drawer.rotate_btn.visible and b.drawer.rotate_btn.size.y >= 64.0, "the stockroom offers a touch-sized 'Rest 3 stale' button")
 	var marks := 0
 	for k in b.items:
@@ -52,6 +54,8 @@ func _states(w: int) -> void:
 	check(marks == 7, "7 pieces on the shelves carry a NEW tag or a stale look (%d)" % marks)
 	await shot("rw3_%d_booth" % w)
 	# --- the appeal breakdown -----------------------------------------------------------------------
+	b.open_panel("")
+	await wait(0.6)
 	await tap(b.appeal_card.get_global_rect().get_center())
 	await wait(1.2)
 	check(find_button("Rest 3 stale in the stockroom") != null, "the appeal breakdown offers to rest the stale pieces")
@@ -74,6 +78,8 @@ func _states(w: int) -> void:
 	await wait(0.8)
 	# --- rest the stale stock -----------------------------------------------------------------------
 	Toast.clear_all(true)
+	b.open_panel("stock")
+	await wait(0.5)
 	await tap(b.drawer.rotate_btn.get_global_rect().get_center())
 	await wait(0.8)
 	check(int(SA.summary().stale) == 0 and BL.booth_uids().size() == uids.size() - 3, "'Rest 3 stale' takes the stale pieces down")

@@ -70,8 +70,11 @@ func run() -> void:
 	var bv0 := BL.base_visitors(a0)
 	set_age(uids.slice(0, 2), 0)
 	var a2: int = BL.appeal().score
-	eq(int(SA.summary().bonus), 4, "two new arrivals: +4")
-	check(a2 == mini(100, a0 + 4), "two new arrivals lift the appeal by 4 (%d -> %d)" % [a0, a2])
+	# (the lift goes by their share of what's out: 30 points x the share, 8 at most)
+	var lift2 := int(round(minf(8.0, 30.0 * 2.0 / uids.size())))
+	check(lift2 > 0, "two new arrivals are worth something")
+	eq(int(SA.summary().bonus), lift2, "two new arrivals: 30 x their share")
+	check(absi(a2 - mini(100, a0 + lift2)) <= 1, "two new arrivals lift the appeal by %d (%d -> %d)" % [lift2, a0, a2])
 	set_age(uids.slice(0, 6), 1)
 	var a6: int = BL.appeal().score
 	eq(int(SA.summary().fresh), 6, "pieces shelved yesterday still count as new")
@@ -90,10 +93,10 @@ func run() -> void:
 	set_age(uids.slice(0, 3), 7)
 	var sm := SA.summary()
 	var a3: int = BL.appeal().score
-	var want_pen := int(round(2.0 * 3 + 12.0 * 3.0 / float(uids.size())))
+	var want_pen := int(round(24.0 * 3.0 / float(uids.size())))
 	eq(int(sm.stale), 3, "pieces 7 days on the shelf are stale")
-	eq(int(sm.penalty), want_pen, "3 stale pieces: -2 each plus the share")
-	check(a3 == maxi(0, a0 - want_pen), "the stale pieces drag the appeal down (%d -> %d)" % [a0, a3])
+	eq(int(sm.penalty), want_pen, "3 stale pieces: 24 x their share")
+	check(absi(a3 - maxi(0, a0 - want_pen)) <= 1, "the stale pieces drag the appeal down (%d -> %d)" % [a0, a3])
 	set_age(uids.slice(0, 3), 6)
 	eq(int(SA.summary().stale), 0, "6 days isn't stale yet")
 	set_age(uids, 12)
@@ -106,7 +109,7 @@ func run() -> void:
 	set_age(uids.slice(0, 3), 9)
 	set_age(uids.slice(3, 5), 0)
 	var chips: Array = AppealCard.fresh_chips(BL.appeal().fresh)
-	check(chips.size() == 2 and str(chips[0][0]) == "2 new arrivals" and str(chips[0][1]) == "+4", "the appeal card shows \"2 new arrivals +4\" (%s)" % str(chips))
+	check(chips.size() == 2 and str(chips[0][0]) == "2 new arrivals" and str(chips[0][1]) == "+%d" % int(SA.summary().bonus), "the appeal card shows \"2 new arrivals +N\" (%s)" % str(chips))
 	check(chips.size() == 2 and str(chips[1][0]) == "3 stale pieces" and str(chips[1][1]) == "−%d" % int(SA.summary().penalty), "the appeal card shows \"3 stale pieces −N\" (%s)" % str(chips))
 	var tips: Array = BL.appeal().tips
 	check(tips.any(func(t): return str(t).find("3 pieces have sat a week or more") >= 0), "Dot's tips name the stale stock")

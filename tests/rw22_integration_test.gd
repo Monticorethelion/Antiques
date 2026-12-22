@@ -113,7 +113,8 @@ func run() -> void:
 	check(not bool(GameState.flags.get("game_over", false)), "the average trader never missed a rent")
 	check((log.pending_back as Array).is_empty(), "every piece bought back with the trader's own money (%s)" % str(log.pending_back))
 	# the booth's regulars ran
-	check(int(r.rg.asked) >= 5 and int(r.rg.filled) >= 2, "regulars asked and had requests filled (%s)" % str(r.rg))
+	# (2026-12-22, 13 seasons: 1-3 filled a season with the realistic booth, 1-4 before it: this one run only shows it works)
+	check(int(r.rg.asked) >= 5 and int(r.rg.filled) >= 1, "regulars asked and had requests filled (%s)" % str(r.rg))
 	# the set made whole in the free-play year: on show, the late epilogue once
 	eq(LK.count_yours(), 5, "all five home by the end")
 	check(int(log.whole) > GameState.SEASON_DAYS, "the whole set on show after the season (day %d)" % int(log.whole))
@@ -384,7 +385,7 @@ func _fingerprint() -> Dictionary:
 		if str(f).begins_with("fs_") or str(f).begins_with("proj_") or str(f).begins_with("ye_") or str(f) in ["free_play", "season_over", "end_variant", "late_ending_seen"]:
 			fs[str(f)] = JSON.stringify(GameState.flags[f], "", true)
 	return {"money": GameState.money, "day": GameState.day, "minute": GameState.minute, "uids": ",".join(uids), "lk": JSON.stringify(lk, "", true), "points": MS.points(),
-		"tier": MS.tier(), "flags_n": GameState.flags.size(), "flags": JSON.stringify(fs, "", true), "rep": GameState.reputation, "booth": str(GameState.booth),
+		"tier": MS.tier(), "flags_n": GameState.flags.size(), "flags": JSON.stringify(fs, "", true), "rep": GameState.reputation, "booth": str(GameState.booth.filter(func(u): return str(u) != "")),
 		"society": str(HS.data().get("loans", []).size()) + "/" + str(HS.data().get("docs", 0)), "hw": str(HW.data().get("cons", []).size()),
 		"rb": JSON.stringify(RB.data().get("plots", {}), "", true), "friends": str(GameState.friendship.keys().size()), "jobs": GameState.workshop_jobs.size(),
 		"factor": "%.3f" % BL.mall_factor(GameState.day), "standing": JSON.stringify(MS.breakdown(), "", true)}

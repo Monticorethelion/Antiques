@@ -349,6 +349,8 @@ func round2() -> void:
 	eq(int(a.ask_price), a_neutral, "...to where it was")
 
 	# --- Swapline: a listing at the suggestion follows; one priced by hand doesn't ------------------------
+	for id in ["mantel_clock", "tube_radio", "railway_lantern"]:
+		GameState.add_item(ItemDB.make_instance(id, "estate", RandomNumberGenerator.new()))
 	var stock: Array = []
 	for x in GameState.inventory:
 		if BL.slot_of(str(x.uid)) < 0 and MT.applies(x) and not BL.is_listed(str(x.uid)) and not BL.on_bench(str(x.uid)) \

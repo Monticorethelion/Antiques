@@ -10,20 +10,29 @@ const StackArt := preload("res://scenes/booth/stack_art.gd")
 const TILE := Vector2(118, 146)
 const GAP := 8.0
 const HEAD := 64.0
-const FOOT := 78.0
+const FOOT := 212.0
+const ROW := 66.0
 
 signal fill_pressed
 ## rw3: "Rest N stale" (shown over the cards while stale pieces are on show); right after resting
 ## them, the same spot offers "Fill N gaps with new stock" (booth.gd sets refill_n).
 signal rotate_pressed
 signal refill_pressed
+## The three rows under the cards: what you can do with the piece you've picked, and with the whole booth.
+signal undo_pressed
+signal done_pressed
+signal arrange_pressed
+signal turn_pressed
+signal tag_pressed
+signal only_pressed
+signal away_pressed
 const ROTATE_H := 64.0
 var rotate_btn: BrassButton
 var refill_btn: BrassButton
 var n_stale := 0
 var refill_n := 0
 
-## Tracker #24: "Fill the shelves" can skip pieces below a chosen condition. Cycles on tap.
+## Tracker #24: "Put out new stock" can skip pieces below a chosen condition. Cycles on tap.
 const FILL_LEVELS := [[0, "Any"], [65, "Good+"], [82, "Exc+"]]
 var qual_btn: BrassButton
 
@@ -36,6 +45,18 @@ var selected := ""
 var _vel := 0.0
 var count_on_display := 0
 var fill_btn: BrassButton
+var turn_btn: BrassButton
+var tag_btn: BrassButton
+var only_btn: BrassButton
+var away_btn: BrassButton
+var arrange_btn: BrassButton
+var undo_btn: BrassButton
+var done_btn: BrassButton
+var can_undo := false:
+	set(v):
+		can_undo = v
+		if undo_btn:
+			undo_btn.disabled = not v
 
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -49,18 +70,28 @@ func _ready() -> void:
 	content.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	clip.add_child(content)
 	var qw := 86.0
-	fill_btn = BrassButton.make("Fill shelves", "teal", size.x - 26 - qw, 64)
+	fill_btn = BrassButton.make("New stock", "teal", size.x - 26 - qw, 62)
 	fill_btn.icon_name = "sparkle"
 	fill_btn.font_size = 18
-	fill_btn.position = Vector2(10, size.y - FOOT + 8)
+	fill_btn.position = Vector2(10, size.y - FOOT + 10)
 	fill_btn.pressed.connect(func(): fill_pressed.emit())
 	add_child(fill_btn)
-	qual_btn = BrassButton.make(fill_level_label(), "paper", qw, 64)
+	qual_btn = BrassButton.make(fill_level_label(), "paper", qw, 62)
 	qual_btn.font_size = 16
-	qual_btn.position = Vector2(size.x - 10 - qw, size.y - FOOT + 8)
-	qual_btn.tooltip_text = "Lowest condition Fill the shelves will put out"
+	qual_btn.position = Vector2(size.x - 10 - qw, size.y - FOOT + 10)
+	qual_btn.tooltip_text = "Lowest condition Put out new stock will use"
 	qual_btn.pressed.connect(_cycle_fill_level)
 	add_child(qual_btn)
+	var y1 := size.y - FOOT + 10.0
+	var hw := (size.x - 26.0) * 0.5
+	turn_btn = _foot_btn("Turn", "paper", 10, y1, hw, turn_pressed)
+	tag_btn = _foot_btn("Price", "wood", 16 + hw, y1, hw, tag_pressed)
+	only_btn = _foot_btn("Display only", "paper", 10, y1 + ROW, hw, only_pressed)
+	away_btn = _foot_btn("Put away", "paper", 16 + hw, y1 + ROW, hw, away_pressed)
+	arrange_btn = _foot_btn("Rearrange everything", "paper", 10, y1 + ROW, size.x - 20, arrange_pressed)
+	undo_btn = _foot_btn("Undo", "paper", 10, y1 + ROW * 2, hw, undo_pressed)
+	undo_btn.disabled = true
+	done_btn = _foot_btn("Done", "money", 16 + hw, y1 + ROW * 2, hw, done_pressed)
 	rotate_btn = BrassButton.make("Rest stale", "paper", size.x - 20, ROTATE_H)
 	rotate_btn.icon_name = "stow"
 	rotate_btn.font_size = 18
@@ -76,6 +107,30 @@ func _ready() -> void:
 	refill_btn.pressed.connect(func(): refill_pressed.emit())
 	add_child(refill_btn)
 	refresh()
+
+func _foot_btn(txt: String, variant: String, x: float, y: float, w: float, sig: Signal) -> BrassButton:
+	var b := BrassButton.make(txt, variant, w, 62)
+	b.font_size = 17
+	b.position = Vector2(x, y)
+	b.pressed.connect(func(): sig.emit())
+	add_child(b)
+	return b
+
+## The rows change with what's picked: a piece on show can be turned, priced, kept for show or put away.
+func _refresh_foot() -> void:
+	var out := selected != "" and BL.slot_of(selected) >= 0
+	for b in [turn_btn, only_btn, away_btn]:
+		b.visible = out
+	tag_btn.visible = selected != ""
+	tag_btn.position.x = 16 + (size.x - 26.0) * 0.5 if out else 10.0
+	tag_btn.custom_minimum_size.x = (size.x - 26.0) * 0.5 if out else size.x - 20
+	tag_btn.size.x = tag_btn.custom_minimum_size.x
+	fill_btn.visible = selected == ""
+	qual_btn.visible = selected == ""
+	arrange_btn.visible = not out
+	if out:
+		var only := bool(GameState.get_item(selected).get("display_only", false))
+		only_btn.text = "For sale" if only else "Display only"
 
 static func fill_min_condition() -> int:
 	return int(GameState.flags.get("booth_fill_min", 0))
@@ -97,7 +152,7 @@ func _cycle_fill_level() -> void:
 	GameState.flags["booth_fill_min"] = int(nxt[0])
 	qual_btn.text = str(nxt[1])
 	PSfx.play("click", 1.0, -6.0)
-	BL.note("Fill the shelves: %s" % ("any condition" if int(nxt[0]) == 0 else "only %s or better" % ("Good" if int(nxt[0]) == 65 else "Excellent")), "info", "sparkle")
+	BL.note("Put out new stock: %s" % ("any condition" if int(nxt[0]) == 0 else "only %s or better" % ("Good" if int(nxt[0]) == 65 else "Excellent")), "info", "sparkle")
 	fill_pressed_filter_changed.emit()
 
 signal fill_pressed_filter_changed
@@ -152,6 +207,7 @@ func refresh() -> void:
 	max_scroll = maxf(0.0, rows * (TILE.y + GAP) + 8 - clip.size.y)
 	scroll = clampf(scroll, 0.0, max_scroll)
 	content.position.y = -scroll
+	_refresh_foot()
 	queue_redraw()
 
 func _make_tile(it: Dictionary) -> Control:
@@ -162,7 +218,7 @@ func _make_tile(it: Dictionary) -> Control:
 	var badge := ""
 	var badge_col := Palette.SAGE
 	if BL.slot_of(uid) >= 0:
-		badge = "ON SHELF"
+		badge = "ON SHOW"
 		badge_col = Palette.SAGE.darkened(0.25)
 		# rw3: how fresh it is on the shelf
 		match SA.state_of(it):
@@ -291,6 +347,7 @@ static func _cond_col(c: int) -> Color:
 
 func set_selected(uid: String) -> void:
 	selected = uid
+	_refresh_foot()
 	for t in tiles:
 		t.node.queue_redraw()
 
@@ -332,6 +389,10 @@ func tile_node(uid: String) -> Control:
 			return t.node
 	return null
 
+## Is this point over the cards (not the buttons)?
+func in_cards(p: Vector2) -> bool:
+	return Rect2(position + clip.position, clip.size).has_point(p)
+
 func contains(p: Vector2) -> bool:
 	return Rect2(position, size).has_point(p)
 
@@ -347,9 +408,9 @@ func _draw() -> void:
 	# stencilled header
 	draw_string(Palette.font_title_bold, Vector2(16, 38), "Stockroom", HORIZONTAL_ALIGNMENT_LEFT, -1, 26, Palette.PAPER)
 	var n := GameState.inventory.size()
-	var sub := "%d piece%s · %d on display" % [n, "" if n == 1 else "s", count_on_display]
+	var sub := "%d piece%s · %d on show" % [n, "" if n == 1 else "s", count_on_display]
 	if count_on_display == 0 and n > 0:
-		sub = "drag a card onto a shelf · tap to price"
+		sub = "tap a piece, then tap where it goes"
 	draw_string(Palette.font_ui_semibold, Vector2(17, 56), sub, HORIZONTAL_ALIGNMENT_LEFT, size.x - 24, 13, Color(Palette.PAPER, 0.75))
 	# scroll indicator
 	if max_scroll > 0:

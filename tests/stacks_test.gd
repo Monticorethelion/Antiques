@@ -6,10 +6,11 @@ extends "res://tools/test_base.gd"
 ##   complete set's worth its multiplier, counted as one purchase, the pieces' shares adding up to the price
 ## - collectors' set offers see buried pieces, and never break up a stack sold only as a set
 ## - Dot sells a whole set stacked as one, never a piece out of a set on show
-## - Fill the shelves stacks the spares; pieces that leave (gift, bench, sold) leave their stack
+## - "Put out new stock" stacks the spares; pieces that leave (gift, bench, sold) leave their stack
 ## - stacks survive a save; a save from before stacks loads without any; a muddled record is put right
 
 const BL := preload("res://scenes/booth/booth_logic.gd")
+const LY := preload("res://scenes/booth/layout.gd")
 const ST := preload("res://scenes/booth/stacks.gd")
 const DM := preload("res://scenes/booth/dot_minder.gd")
 const SA := preload("res://scenes/booth/stock_age.gd")
@@ -28,25 +29,20 @@ func give(id: String, cond := 90) -> String:
 	GameState.add_item(it)
 	return str(it.uid)
 
-## An empty booth of 20 spots and an empty stockroom; `s` a middle-shelf spot.
-var s := -1
-var s2 := -1
+## An empty booth 16 feet wide and an empty stockroom; `s` and `s2`: two displays.
+var s := 0
+var s2 := 1
 func clean() -> void:
 	GameState.load_preset("midgame")
 	GameState.inventory.clear()
 	GameState.listings.clear()
 	GameState.workshop_jobs.clear()
 	GameState.flags.erase(ST.KEY)
-	GameState.booth_size = BL.MAX_SLOTS
+	GameState.flags.erase(LY.KEY)
+	GameState.booth_size = 14
 	BL.ensure_booth()
 	for i in GameState.booth.size():
 		GameState.booth[i] = ""
-	var mids: Array = []
-	for i in GameState.booth.size():
-		if str(BL.SLOTS[i].kind) == "shelf_mid":
-			mids.append(i)
-	s = mids[0]
-	s2 = mids[1]
 
 ## A stack of these on spot `at`, bottom first.
 func pile(at: int, ids: Array) -> Array:
@@ -59,6 +55,12 @@ func pile(at: int, ids: Array) -> Array:
 		else:
 			check(ST.add(at, u), "%s goes on the stack" % id)
 	return out
+
+## A free place on a shelf or table for one more of these.
+func spot(id: String) -> Dictionary:
+	var p := LY.snap(LY.scene(), [id], "f2:0", 90.0)
+	check(not p.is_empty(), "room for %s on the table" % id)
+	return p
 
 func run() -> void:
 	r.seed = 11
@@ -90,8 +92,6 @@ func run() -> void:
 	ST.remove(a[1])
 	eq(str(GameState.booth[s]), a[0], "a buried piece leaves without moving the face")
 	check(ST.all().is_empty(), "one left is a piece again")
-	ST.swap(s, s2)
-	eq(BL.slot_of(a[0]), s2, "a piece moves")
 	# --- one at a time ------------------------------------------------------------------------------------------
 	clean()
 	var p := pile(s, [sc, sc, sc])
@@ -198,9 +198,6 @@ func run() -> void:
 	eq(BL.shown_uids(), [p[2]], "a save without stacks has none")
 	# --- the booth itself ----------------------------------------------------------------------------------
 	clean()
-	for i in GameState.booth.size():
-		if i != s and i != s2:
-			GameState.booth[i] = give("factory_stool" if str(BL.SLOTS[i].kind) == "table" else ("silk_scarf" if str(BL.SLOTS[i].kind) == "peg" else "tin_robot"))
 	p = pile(s, [sc])
 	var cup := give(tc)
 	var tea := give("hollis_bluebird_teapot")
@@ -208,25 +205,37 @@ func run() -> void:
 	await Router.scene_changed
 	await tree.create_timer(0.5).timeout
 	var booth = tree.current_scene
-	check(booth.place(cup, s), "the cup goes on the saucer")
+	booth.open_panel("stock")
+	check(booth.place(cup, {"join": s}), "the cup goes on the saucer")
 	eq(ST.uids_at(s), [p[0], cup], "cup on top")
-	check(booth.place(cup, s2), "the cup lifts off to a spot of its own")
-	eq([str(GameState.booth[s]), str(GameState.booth[s2])], [p[0], cup], "saucer stays, cup moves")
-	booth.place(cup, s)
-	check(not booth.place(cup, (s2 + 1) if str(GameState.booth[s2 + 1]) != "" else s2), "one piece off a stack doesn't push another display aside")
+	check(booth.place(cup, spot(tc)), "the cup lifts off to a spot of its own")
+	eq(str(GameState.booth[s]), p[0], "saucer stays")
+	check(BL.slot_of(cup) >= 0 and BL.slot_of(cup) != s, "cup moves")
+	booth.place(cup, {"join": s})
 	ST.set_whole(s, true)
-	check(booth.place(cup, s2), "a set-only pair moves together")
-	eq(ST.uids_at(s2).size(), 2, "both of them")
+	check(booth.place(cup, spot(sc)), "a set-only pair moves together")
+	eq(ST.uids_at(BL.slot_of(cup)).size(), 2, "both of them")
 	booth.take_down(cup, true)
-	eq(str(GameState.booth[s2]), "", "both come down")
-	# fill the shelves: open spots first, then spares stack
-	booth.place(cup, s)
-	booth.place(tea, s2)
+	eq([BL.slot_of(cup), BL.slot_of(p[0])], [-1, -1], "both come down")
+	booth.undo()
+	eq(BL.slot_of(cup), BL.slot_of(p[0]), "undo puts them back together")
+	booth.take_down(cup, true)
+	# putting out stock: room of their own first, then spares stack
+	booth.place(cup)
+	booth.place(tea)
+	for id in ["factory_stool", "tin_robot"]:
+		for k in 60:
+			var u := give(id)
+			var i := BL.best_free_slot(GameState.get_item(u))
+			if i < 0:
+				GameState.remove_item(u)
+				break
+			GameState.booth[i] = u
 	var extra: Array = [give("factory_stool"), give("tin_robot")]
 	var before := GameState.booth.duplicate()
 	var plan: Dictionary = booth._fill_plan()
 	eq(GameState.booth, before, "planning moves nothing")
 	check(ST.all().is_empty(), "...and stacks nothing")
-	check(plan.placed.any(func(x): return str(x[1]) == extra[0]) and not plan.placed.any(func(x): return str(x[1]) == extra[1]), "the spare stool stacks; the robot waits")
+	check(plan.placed.any(func(x): return str(x) == extra[0]) and not plan.placed.any(func(x): return str(x) == extra[1]), "the spare stool stacks; the robot waits")
 	booth.fill_shelves()
 	check(ST.of(extra[0]).size() > 0, "the stool's on a stool")

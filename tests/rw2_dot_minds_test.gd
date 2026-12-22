@@ -321,6 +321,10 @@ func run() -> void:
 	setup_booth()
 	DM.set_on(true)
 	var fresh := ""
+	# (everything that fits is out already: a small new piece, which a shelf or table still has room for)
+	var extra: Dictionary = ItemDB.make_instance("pocket_watch", "estate", RandomNumberGenerator.new())
+	extra["dirt"] = 0
+	GameState.add_item(extra)
 	for it in GameState.inventory:
 		if BL.slot_of(str(it.uid)) < 0 and not bool(it.get("story", false)) and not str(it.id).begins_with("larkspur") and not BL.is_listed(str(it.uid)):
 			var fs := BL.best_free_slot(it)
@@ -481,7 +485,8 @@ func thrift() -> void:
 
 ## Unsold pieces waiting in the stockroom: a sensible player stops buying when it backs up.
 func backlog() -> int:
-	return GameState.inventory.size() - BL.booth_uids().size()
+	# (a full table of small things isn't a reason to keep shopping: past this many out, the rest counts as waiting)
+	return GameState.inventory.size() - mini(BL.booth_uids().size(), GameState.booth_size + 7)
 
 func workshop() -> void:
 	var n := 0

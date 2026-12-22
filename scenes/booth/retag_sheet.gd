@@ -1,6 +1,6 @@
 extends PModal
 ## Rework step 4, round 2: "Re-tag for this week", opened from Monday's Gazette card (and the hub chip).
-##   Top:    the market tags (Fill the shelves, the Market button, Swapline's suggestion): how many move
+##   Top:    the market tags (Put out new stock, the Market button, Swapline's suggestion): how many move
 ##           up and down, a few named, and one button to move them all.
 ##   Middle: tags you set by hand that are now well over or under this week's market (on show or
 ##           listed, in a category that moved), one row each: the piece, its tag -> this week's market,
@@ -49,7 +49,7 @@ func _build() -> void:
 	box.add_child(al)
 	if auto.is_empty():
 		al.add_child(Palette.label("Market tags: all at this week's prices.", Palette.font_ui_bold, 20, Palette.INK))
-		al.add_child(_soft("Tags set by Fill the shelves, the Market button or Swapline's suggestion follow the paper."))
+		al.add_child(_soft("Tags set by Put out new stock, the Market button or Swapline's suggestion follow the paper."))
 	else:
 		var ups := auto.filter(func(r): return int(r.to) > int(r.from)).size()
 		var dns := auto.size() - ups

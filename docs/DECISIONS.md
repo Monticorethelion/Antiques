@@ -5,6 +5,10 @@ What Monti decided, newest first, with the reason where one was given. Only deci
 Sources: project notes kept across Claude threads, the archived [design proposals doc](https://claude.ai/artifact/JsSW8EQ9XapkTdzZBXwLSv) (17 Dec decision tables), and the [bug tracker sheet](https://docs.google.com/spreadsheets/d/1Svq0nGQFoDqkjZAdrPCDPybMS9wrcmyW9Gbhl16xFMo).
 
 ## 2026-12-22
+- **The booth is a realistic antique booth** ([design](https://claude.ai/artifact/GSgF1sSfUEdF6BonoTcmm9), approved and built). Real sizes always, space is the limit instead of a number of spots, furniture for sale holds other pieces, and the booth can be dressed (wall, floor, rug, lights, sign, cloths, layout).
+- **If furniture sells with things on it, the mall provides a filler table** that can't be sold, the same height and width, so nothing on it moves.
+- **A season earns about what it did before.** Checked on the same simulated seasons, old booth against new: an average player −2.1% (24 seasons), a skilled one −1.6% (12).
+- **Straight-on view, not isometric:** all the item art is drawn from the front.
 - **80 new items,** with a focus on sets and on fun one-offs, many kinds and not just dishes; the extra 20 (over the first idea of 60) went to the smallest categories. Monti approved the list ([doc](https://claude.ai/artifact/CE1Ny76Ev1uviengPzoYNi)).
 - **One item, one object in the art.** A teacup's picture must not include its saucer. 16 of the 129 older items broke the rule and were redrawn.
 - **What stacks in real life stacks in the booth:** plates, saucers, bowls, cups without handles; a teacup sits on its saucer.

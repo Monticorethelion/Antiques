@@ -14,7 +14,7 @@ extends RefCounted
 ## past it, and the booth's appeal drops with the number and share of stale pieces. Returning browsers
 ## remark on both ("Still got the lamp, I see"). The outs: mark it down (a cut of 10%+ on a stale tag,
 ## note_price_change, buys it another week), list it on Swapline, or rotate it to the stockroom for a
-## few days (the stock drawer's "Rotate stale" button; Fill shelves won't put a stale piece back up).
+## few days (the stock drawer's "Rotate stale" button; Put out new stock won't put a stale piece back up).
 ##   const SA := preload("res://scenes/booth/stock_age.gd")
 
 const BL := preload("res://scenes/booth/booth_logic.gd")
@@ -27,12 +27,12 @@ const STALE_DAYS := 7
 const REST_DAYS := 3
 ## A mark-down of at least this share on a stale piece buys it another STALE_DAYS.
 const MARKDOWN := 0.1
-## Appeal: + per new arrival on show, up to a cap.
-const FRESH_PER := 2.0
+## Appeal: + by the share of what's on show that's new, up to a cap (counted against at least MIN_SHOW displays, so
+## one new piece in a near-empty booth is no festival).
+const FRESH_SHARE := 30.0
 const FRESH_CAP := 8.0
-## Appeal: - per stale piece, plus - STALE_SHARE x the share of the booth that's stale, up to a cap.
-const STALE_PER := 2.0
-const STALE_SHARE := 12.0
+const MIN_SHOW := 10
+## Appeal: - by the share of the booth that's stale (all of it stale: this much).
 const STALE_CAP := 24.0
 ## How much a browser's eye is drawn to a piece (pick_item weight).
 const FRESH_EYE := 1.2
@@ -54,7 +54,7 @@ const MIGRATED_FLAG := "rw3_shelf_days"
 ## shelved piece counts from (yesterday for a loaded save or preset: what's on show was there already).
 static func stamp(d: int) -> void:
 	var on_show := {}
-	for u in BL.shown_uids():   # (a piece under a stack's top is out too: it ages with the rest)
+	for u in BL.out_uids():   # (a piece under a stack's top is out too, and one that's display only: they age with the rest)
 		on_show[u] = true
 	for it in GameState.inventory:
 		var u := str(it.get("uid", ""))
@@ -218,10 +218,10 @@ static func summary(d: int = -1) -> Dictionary:
 			"stale":
 				stale.append(u)
 	var n := uids.size()
-	var bonus := minf(FRESH_CAP, FRESH_PER * fresh.size())
+	var bonus := minf(FRESH_CAP, FRESH_SHARE * fresh.size() / float(maxi(MIN_SHOW, n)))
 	var pen := 0.0
 	if n > 0 and not stale.is_empty():
-		pen = minf(STALE_CAP, STALE_PER * stale.size() + STALE_SHARE * float(stale.size()) / float(n))
+		pen = STALE_CAP * float(stale.size()) / float(maxi(MIN_SHOW, n))
 	return {"n": n, "fresh": fresh.size(), "stale": stale.size(), "fresh_uids": fresh, "stale_uids": stale,
 		"bonus": int(round(bonus)), "penalty": int(round(pen))}
 

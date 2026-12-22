@@ -1,24 +1,8 @@
 extends RefCounted
-## Booth rules (P7): slots, booth appeal, customers & their traits, negotiation maths, requests,
+## Booth rules (P7): displays, booth appeal, customers & their traits, negotiation maths, requests,
 ## sales bookkeeping. Pure static helpers so they can be unit-tested headless (tests/p7_booth_test.gd).
 ##   const BL := preload("res://scenes/booth/booth_logic.gd")
 
-# =============================================================================================
-# Slots (art/backgrounds/README.md booth placement rects). Every slot is a FOOTPRINT, not a point:
-# x = centre, y = bottom of the footprint (the surface line items stand on; for pegs the lowest a
-# hanging piece may reach), w/h = footprint size. Footprints never overlap within a row, every row
-# keeps clear of the Stockroom drawer (x >= 1010) and of the set-card lanes under each shelf lip
-# (264..288, 420..444, 608..632). booth_item.gd scales each piece to FIT its footprint (contain) and
-# ties its price tag inside the same footprint ("tag": "r"/"l"; shelves and table keep one steady
-# rhythm, the hooks alternate).
-# Order = unlock order: the first `capacity()` slots are open. A starting booth (booth_size 8 -> 15
-# open spots) dresses every zone: the middle shelf, the table, three spots on the top shelf and two
-# of the five peg hooks. Each expansion opens the next one in this list.
-#   peg        hangs from the background's brass hooks (x 368/488/628/768/908, hook y 118)
-#   shelf_top  stands on the top board (surface 262), six even spots; the footprint stops at y 174
-#              so hanging pieces above can only graze a tall piece's top corner
-#   shelf_mid  stands on the middle board (surface 418), headroom up to the top lip's card lane
-#   table      the display table (surface 606), clear of the drawer
 # =============================================================================================
 ## rw10: Mall Standing (visitors, walk-ins)
 const MS := preload("res://autoload/mall_standing.gd")
@@ -26,40 +10,9 @@ const RG := preload("res://autoload/regulars.gd")
 const FRs := preload("res://autoload/friendship.gd")
 ## 2026-12-22: matching pieces stacked on one spot, sold one at a time or as a lot
 const ST := preload("res://scenes/booth/stacks.gd")
-const HOOK_Y := 118.0
-const SLOTS := [
-	{"kind": "shelf_mid", "x": 358, "y": 418, "w": 132, "h": 126, "tag": "r", "layer": 2},
-	{"kind": "shelf_mid", "x": 499, "y": 418, "w": 132, "h": 126, "tag": "r", "layer": 2},
-	{"kind": "shelf_mid", "x": 640, "y": 418, "w": 132, "h": 126, "tag": "r", "layer": 2},
-	{"kind": "shelf_mid", "x": 781, "y": 418, "w": 132, "h": 126, "tag": "r", "layer": 2},
-	{"kind": "shelf_mid", "x": 922, "y": 418, "w": 132, "h": 126, "tag": "r", "layer": 2},
-	{"kind": "table", "x": 305, "y": 606, "w": 146, "h": 158, "tag": "r", "layer": 3},
-	{"kind": "table", "x": 461, "y": 606, "w": 146, "h": 158, "tag": "r", "layer": 3},
-	{"kind": "table", "x": 617, "y": 606, "w": 146, "h": 158, "tag": "r", "layer": 3},
-	{"kind": "table", "x": 773, "y": 606, "w": 146, "h": 158, "tag": "r", "layer": 3},
-	{"kind": "table", "x": 929, "y": 606, "w": 146, "h": 158, "tag": "r", "layer": 3},
-	{"kind": "shelf_top", "x": 465, "y": 262, "w": 110, "h": 88, "tag": "r", "layer": 1},
-	{"kind": "shelf_top", "x": 701, "y": 262, "w": 110, "h": 88, "tag": "r", "layer": 1},
-	{"kind": "shelf_top", "x": 583, "y": 262, "w": 110, "h": 88, "tag": "r", "layer": 1},
-	{"kind": "peg", "x": 488, "y": 190, "w": 92, "h": 72, "tag": "r", "layer": 0},
-	{"kind": "peg", "x": 768, "y": 190, "w": 92, "h": 72, "tag": "r", "layer": 0},
-	# --- expansions ---
-	{"kind": "peg", "x": 628, "y": 190, "w": 92, "h": 72, "tag": "l", "layer": 0},
-	{"kind": "shelf_top", "x": 819, "y": 262, "w": 110, "h": 88, "tag": "r", "layer": 1},
-	{"kind": "peg", "x": 368, "y": 190, "w": 92, "h": 72, "tag": "l", "layer": 0},
-	{"kind": "shelf_top", "x": 347, "y": 262, "w": 110, "h": 88, "tag": "r", "layer": 1},
-	{"kind": "peg", "x": 908, "y": 190, "w": 92, "h": 72, "tag": "r", "layer": 0},
-	{"kind": "shelf_top", "x": 937, "y": 262, "w": 110, "h": 88, "tag": "r", "layer": 1},
-]
-const MAX_SLOTS := 21
-## Open display spots = GameState.booth_size (starts at 8, +1 per expansion) + this.
-const CAPACITY_BONUS := 7
-## Set-card lanes under each shelf lip (one card per set group, never over stock).
-const CARD_LANE_Y := {"shelf_top": 264.0, "shelf_mid": 420.0, "table": 608.0}
-const CARD_LANE_X := Vector2(292.0, 1002.0)
-## Left edge of the Stockroom drawer: nothing on display may reach past it.
-const DISPLAY_RIGHT := 1008.0
-const HANG_CATS := ["clothing", "jewelry", "art", "tools_signs", "books_paper"]
+## 2026-12-22: where everything stands, at its real size (layout.gd). A "slot" is an entry in GameState.booth: one
+## display, wherever it stands; layout.gd keeps the place that goes with it.
+const LY := preload("res://scenes/booth/layout.gd")
 const SHIFT_MINUTES := 120
 
 const TRAITS := {
@@ -341,124 +294,64 @@ static func traits_known(cid: String) -> bool:
 	return GameState.has_perk("people_person") or int(cstate(cid).visits) >= 2 or int(cstate(cid).purchases) >= 1
 
 # =============================================================================================
-# Slots
+# Displays (GameState.booth) and room for more (layout.gd)
 # =============================================================================================
+## How long the list of displays is: always a few spare entries past the last one used. (How much fits is a
+## matter of space, not of this number.)
 static func capacity() -> int:
-	return clampi(int(GameState.booth_size) + CAPACITY_BONUS, 1, MAX_SLOTS)
-
-static func row_of(i: int) -> String:
-	if i < 0 or i >= SLOTS.size():
-		return "?"
-	return str(SLOTS[i].kind)
-
-## A slot's footprint in booth (screen) coordinates.
-static func slot_rect(i: int) -> Rect2:
-	var s: Dictionary = SLOTS[i]
-	return Rect2(float(s.x) - float(s.w) * 0.5, float(s.y) - float(s.h), float(s.w), float(s.h))
+	var last := 0
+	for i in GameState.booth.size():
+		if GameState.booth[i] != null and str(GameState.booth[i]) != "":
+			last = i + 1
+	return mini(LY.MAX_DISPLAYS, maxi(LY.MIN_SPOTS, last + LY.SPARE))
 
 static func ensure_booth() -> void:
-	var n := capacity()
-	if GameState.booth.size() < n:
-		var old := GameState.booth.size()
-		GameState.booth.resize(n)
-		for i in range(old, n):
-			GameState.booth[i] = ""
-	# an older, longer slot list (saves from before the footprint layout): re-home the overflow
-	var spill: Array = []
-	if GameState.booth.size() > SLOTS.size():
-		for i in range(SLOTS.size(), GameState.booth.size()):
-			if GameState.booth[i] != null and str(GameState.booth[i]) != "":
-				spill.append(str(GameState.booth[i]))
-		GameState.booth.resize(SLOTS.size())
-	for u in spill:
-		var it: Dictionary = GameState.get_item(u)
-		if it.is_empty():
-			continue
-		var j := best_free_slot(it)
-		if j >= 0:
-			GameState.booth[j] = u
 	for i in GameState.booth.size():
 		if GameState.booth[i] == null:
 			GameState.booth[i] = ""
 		elif str(GameState.booth[i]) != "" and GameState.get_item(str(GameState.booth[i])).is_empty():
 			GameState.booth[i] = ""
+	var n := capacity()
+	while GameState.booth.size() < n:
+		GameState.booth.append("")
+	if GameState.booth.size() > n:
+		GameState.booth.resize(n)
 	ST.heal()
+	LY.settle()
 
-static func slot_accepts(i: int, inst: Dictionary) -> bool:
-	if i < 0 or i >= SLOTS.size() or inst.is_empty():
-		return false
-	var def: Dictionary = ItemDB.get_def(str(inst.get("id", "")))
-	var size := str(def.get("size", "m"))
-	match str(SLOTS[i].kind):
-		"table":
-			return true
-		"shelf_mid", "shelf_top":
-			return size != "l"
-		"peg":
-			return size != "l" and HANG_CATS.has(str(def.get("category", "")))
-	return false
-
-static func slot_reason(i: int, inst: Dictionary) -> String:
-	var def: Dictionary = ItemDB.get_def(str(inst.get("id", "")))
-	if str(def.get("size", "m")) == "l":
-		return "Too big for a shelf — put it on the display table."
-	if str(SLOTS[i].kind) == "peg":
-		return "Only things that hang go on the pegboard (clothing, jewelry, art, signs, paper)."
-	return ""
-
-## True if this piece can go on top of what's on the spot (stacks.gd): they belong together, and the spot
-## holds them. Nothing stacks on a peg hook.
+## True if this piece can go on top of what's on the spot (stacks.gd): they belong together, and there's the
+## height for one more.
 static func can_stack(i: int, inst: Dictionary) -> bool:
-	return i >= 0 and i < SLOTS.size() and str(SLOTS[i].kind) != "peg" and slot_accepts(i, inst) and ST.can_join(i, inst)
+	if i < 0 or i >= GameState.booth.size() or not ST.can_join(i, inst):
+		return false
+	var p := LY.pos_of(i)
+	if p.is_empty():
+		return true
+	if str(p.on) == "wall":
+		return false
+	var h := LY.holder(str(p.on))
+	if h.is_empty():
+		return true
+	var ids := ST.ids_of(ST.uids_at(i)) + [str(inst.id)]
+	var sz := LY.dims(ids)
+	if float(h.sf[4]) > 0.0 and sz.y > float(h.sf[4]) + 0.5:
+		return false
+	return sz.x <= float(p.w) + 0.5 or not LY.snap(LY.scene([i]), ids, str(p.on), LY.rect_of(p).get_center().x, 0.0, false).is_empty()
 
-## A spot already showing something this piece stacks with, for "Fill the shelves" once the open spots run
-## out: only stacks sold one at a time (a lot you've put together stays as you made it). -1 if there's none.
+## A spot already showing something this piece stacks with, for "Put out new stock" once there's no room of its
+## own: only stacks sold one at a time (a lot you've put together stays as you made it). -1 if there's none.
 static func stack_slot(inst: Dictionary) -> int:
 	if not ST.stackable(str(inst.get("id", ""))):
 		return -1
-	for i in mini(GameState.booth.size(), SLOTS.size()):
+	for i in GameState.booth.size():
 		if can_stack(i, inst) and not bool(ST.at(i).get("whole", false)):
 			return i
 	return -1
 
-## The free, open spot that suits a piece best: things that hang go on the peg hooks, big pieces on
-## the table's front row, set pieces next to their siblings on the same row. -1 if nothing fits.
+## Finds the place that suits a piece best and returns the entry to write its uid into (GameState.booth[s] = uid):
+## it stands there from then on. -1 if there's no room that fits it.
 static func best_free_slot(inst: Dictionary) -> int:
-	var def: Dictionary = ItemDB.get_def(str(inst.get("id", "")))
-	var size := str(def.get("size", "m"))
-	# (what stacks is better off on a shelf, where more can go on top of it)
-	var hang := HANG_CATS.has(str(def.get("category", ""))) and size != "l" and not ST.stackable(str(inst.get("id", "")))
-	var sid := str(def.get("set_id", ""))
-	var best := -1
-	var bs := -1e9
-	for i in mini(GameState.booth.size(), SLOTS.size()):
-		if str(GameState.booth[i]) != "" or not slot_accepts(i, inst):
-			continue
-		var k := str(SLOTS[i].kind)
-		var sc := -float(i) * 0.01
-		if hang and k == "peg":
-			sc += 5.0
-		if size == "l":
-			sc += 5.0 if k == "table" else 2.0
-		elif size == "m" and k == "shelf_mid":
-			sc += 1.0
-		elif size == "s" and (k == "shelf_top" or k == "shelf_mid"):
-			sc += 1.0
-		if sid != "" and sid != "null":
-			for j in mini(GameState.booth.size(), SLOTS.size()):
-				var u := str(GameState.booth[j])
-				if u == "" or row_of(j) != row_of(i):
-					continue
-				var o: Dictionary = GameState.get_item(u)
-				if o.is_empty() or str(ItemDB.get_def(str(o.id)).get("set_id", "")) != sid:
-					continue
-				sc += 2.0
-				if absf(float(SLOTS[j].x) - float(SLOTS[i].x)) < 180.0:
-					sc += 2.0
-		if sc > bs:
-			bs = sc
-			best = i
-	return best
+	return LY.reserve(inst)
 
 ## What shoppers see: one piece a spot (a stack counts as its face; see shown_uids for everything).
 static func booth_uids() -> Array:
@@ -476,6 +369,15 @@ static func shown_uids() -> Array:
 		l.append_array(on)
 	return _forsale(l)
 
+## Every piece out in the booth, for sale or not, stacks and all.
+static func out_uids() -> Array:
+	var l: Array = []
+	for i in GameState.booth.size():
+		for u in ST.uids_at(i):
+			if not GameState.get_item(str(u)).is_empty() and not GameState.not_for_sale(GameState.get_item(str(u))):
+				l.append(str(u))
+	return l
+
 static func _forsale(uids: Array) -> Array:
 	var out: Array = []
 	for u in uids:
@@ -484,7 +386,8 @@ static func _forsale(uids: Array) -> Array:
 		var it: Dictionary = GameState.get_item(str(u))
 		# rw14: a piece set aside as a gift is never on sale, even if a stale slot still names it (rw15: nor a
 		# friend's object held for their chapter)
-		if not it.is_empty() and not GameState.is_set_aside(it) and not GameState.is_chapter_held(it):
+		# (nor one the player marked "display only")
+		if not it.is_empty() and not GameState.is_set_aside(it) and not GameState.is_chapter_held(it) and not bool(it.get("display_only", false)):
 			out.append(str(u))
 	return out
 
@@ -653,7 +556,7 @@ static func _floor_for(paid: int) -> int:
 		return 0
 	return maxi(paid + 1, nice(float(paid) * COST_MARGIN))
 
-## The tag a piece gets when it's put out without one (Fill the shelves, drag from the stockroom):
+## The tag a piece gets when it's put out without one (Put out new stock, drag from the stockroom):
 ## what you think it's worth, moved with this week's market trend (rw4), but never less than cost plus
 ## a margin.
 static func default_ask(inst: Dictionary) -> int:
@@ -685,16 +588,18 @@ static func seen_hint(id: String) -> Dictionary:
 # =============================================================================================
 # Booth appeal
 # =============================================================================================
+## Displays toward "stocked" for a booth that looks full.
+const FULL_BOOTH := 12.0
 ## {score 0..100, parts:{stocked, clean, condition, variety, sets, fairness} each 0..1, tips:[String]}
 static func appeal() -> Dictionary:
 	var uids := booth_uids()
 	var n := uids.size()
 	var parts := {"stocked": 0.0, "clean": 0.0, "condition": 0.0, "variety": 0.0, "sets": 0.0, "fairness": 0.0}
 	var tips: Array = []
-	var slots := maxi(1, capacity())
-	parts.stocked = clampf(float(n) / float(slots), 0.0, 1.0)
+	# a dozen displays look like a booth worth a stop (a big piece of furniture fills as much of it as three)
+	parts.stocked = clampf(float(LY.weight_shown()) / FULL_BOOTH, 0.0, 1.0)
 	if n == 0:
-		return {"score": 0, "parts": parts, "tips": ["Your shelves are empty — drag pieces from the stockroom onto them."], "n": 0,
+		return {"score": 0, "parts": parts, "tips": ["Your booth is empty — put some stock out."], "n": 0,
 			"fresh": {"n": 0, "fresh": 0, "stale": 0, "fresh_uids": [], "stale_uids": [], "bonus": 0, "penalty": 0}}
 	var cats := {}
 	var clean := 0.0
@@ -726,7 +631,7 @@ static func appeal() -> Dictionary:
 	parts.condition = cond / n
 	parts.fairness = fair / n
 	parts.variety = clampf(float(cats.size()) / float(mini(n, 5)), 0.0, 1.0) if n > 1 else 0.5
-	# sets: pieces of the same set displayed side by side on the same shelf row
+	# sets: pieces of the same set together on one piece of furniture, or side by side on the wall or floor
 	var by_set := {}
 	for i in GameState.booth.size():
 		# (a stack brings each different piece in it, once)
@@ -749,7 +654,7 @@ static func appeal() -> Dictionary:
 		set_pieces += idx.size()
 		var rows := {}
 		for i in idx:
-			rows[row_of(i)] = int(rows.get(row_of(i), 0)) + 1
+			rows[LY.group_of(i)] = int(rows.get(LY.group_of(i), 0)) + 1
 		var best := 0
 		for k in rows:
 			best = maxi(best, int(rows[k]))
@@ -776,7 +681,7 @@ static func appeal() -> Dictionary:
 	if parts.variety < 0.6:
 		tips.append("Mix in a few different kinds of things.")
 	if set_pieces > 0 and parts.sets < 0.99:
-		tips.append("Put matching set pieces side by side on one shelf.")
+		tips.append("Put matching set pieces together on one table or shelf unit.")
 	if parts.condition < 0.6:
 		tips.append("Damaged pieces drag the display down — repair the worst.")
 	if int(fr.stale) > 0:
@@ -994,6 +899,10 @@ static func sated_line(cid: String, d: int = -1) -> String:
 		"Just saying hello. %s from %s is already the talk of my kitchen." % [str(words.get("The_item", what)), when]]
 	return opts[absi(("%s%d" % [cid, d]).hash()) % opts.size()]
 
+## How many displays a browser really looks at, and how much less the rest of a packed booth gets noticed.
+const TAKE_IN := 15
+const CROWDED_W := 0.3
+
 ## Which booth piece a customer picks up (uid) or "" if nothing appeals. Weighted by interest
 ## and by how the tag compares to what they'd pay.
 static func pick_item(cid: String, rng: RandomNumberGenerator, appeal_score: int, exclude: Array = []) -> String:
@@ -1031,10 +940,17 @@ static func pick_item(cid: String, rng: RandomNumberGenerator, appeal_score: int
 			w *= 0.05
 		if w <= 0.05:
 			continue
-		best.append([u, w])
+		best.append([u, w, ask])
 		total += w
 	if best.is_empty():
 		return ""
+	# nobody takes in a packed booth piece by piece: past TAKE_IN displays the dearer ones catch the eye first, so
+	# putting out more small things never buries your best
+	if best.size() > TAKE_IN:
+		best.sort_custom(func(a, b): return a[2] > b[2])
+		for i in range(TAKE_IN, best.size()):
+			total -= float(best[i][1]) * (1.0 - CROWDED_W)
+			best[i][1] = float(best[i][1]) * CROWDED_W
 	# a low-appeal booth sometimes loses people before they pick anything up
 	var keep := 0.55 + 0.45 * clampf(total / 2.0, 0.0, 1.0)
 	keep *= 0.75 + 0.25 * float(appeal_score) / 100.0
@@ -1218,7 +1134,7 @@ static func base_visitors(appeal_score: int) -> float:
 	# Offset so the overall level stays about where the old steps of 25 had it (appeal 10 + 25k gives
 	# what 25k used to; integration_weeks / rw2 economy checks unchanged).
 	var n := 3.0 + maxf(0.0, float(appeal_score) - 10.0) / 25.0 + float(GameState.reputation / 18)
-	if booth_uids().size() >= 14:
+	if LY.weight_shown() >= 14:
 		n += 1.0
 	if GameState.bonus("booth_appeal") >= 6.0:
 		n += 0.5
@@ -1744,6 +1660,7 @@ static func mood_word(m: float) -> String:
 static func record_sale(cid: String, inst: Dictionary, price: int, where: String = "booth", with_last := false) -> Dictionary:
 	var uid := str(inst.get("uid", ""))
 	var id := str(inst.get("id", ""))
+	LY.ticket(uid, price)
 	inst["sold_for"] = price   # rw8: a Larkspur piece's holder remembers what they paid
 	GameState.remove_item(uid, "customer:" + cid)
 	GameState.add_money(price, "Sold %s" % str(ItemDB.get_def(id).get("name", id)))
@@ -1929,7 +1846,7 @@ static func deadline_text(req: Dictionary) -> String:
 	return "by %s · %d days" % [Palette.weekday_short(int(req.deadline)), n]
 
 ## uids held back for regulars' requests (tracker #19): per open request, the best piece of the
-## wanted kind. "Fill the shelves" leaves these in the stockroom so a walk-in can't buy them first.
+## wanted kind. "Put out new stock" leaves these in the stockroom so a walk-in can't buy them first.
 static func reserved_for_requests() -> Dictionary:
 	var out := {}
 	for e in active_requests():
