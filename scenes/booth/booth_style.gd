@@ -1,7 +1,7 @@
 extends RefCounted
 ## How the booth looks (2026-12-22): the wall, floor, rug, lamps and sign the player picks, and the mall's own
 ## furniture. Everything is drawn in inches (x from the booth's left wall, up is minus y), so it sits at the same
-## scale as the pieces; booth_stage.gd owns the camera. None of it changes sales: it's yours to enjoy.
+## scale as the pieces; booth_stage.gd owns the camera. How well it suits the stock is part of the booth's look (beauty.gd).
 
 const LY := preload("res://scenes/booth/layout.gd")
 
@@ -51,6 +51,22 @@ const FLOOR_D := 30.0
 ## How far the side walls lean out toward you.
 const SIDE := 15.0
 const INKW := 0.42
+
+## The colors of a wall, rug or cloth that things on show can pick up (data/colors.json names); "" plain ones.
+const TINTS := {"wall": {"sage": ["green"], "stripe": ["blue"], "rose": ["pink"], "brick": ["red"], "teal": ["blue", "green"], "plum": ["purple"]},
+	"rug": {"braid": ["blue"], "persian": ["red"], "sage_rug": ["green"], "runner": ["red", "pink"]},
+	"cloth": {"blue": ["blue"], "rose": ["pink", "red"], "green": ["green"], "plum": ["purple"], "mustard": ["yellow"]}}
+
+static func colors_of(k: String, id: String) -> Array:
+	return (TINTS.get(k, {}) as Dictionary).get(id, [])
+
+## How much a choice does for the look, 0..1: nothing at all, as the mall left it, or picked by you.
+static func worth(k: String, id: String) -> float:
+	if id == "none" or id == "":
+		return 0.0
+	if id == str(DEFAULTS.get(k, "")) and k != "sign":
+		return 0.35
+	return 0.75
 
 static func get_style(k: String) -> String:
 	return str(LY.data().style.get(k, DEFAULTS.get(k, "")))

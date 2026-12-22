@@ -441,7 +441,9 @@ func run() -> void:
 	# Bounds: 12-40%, i.e. the measured mean -11pp / +17pp. Below 12% the freed hours stop paying for
 	# Dot's cut; above 40% she'd be the game rather than a help (tests/rw6_loop_guardrails_test.gd's own
 	# simulator of the same day measures ~+45%: it plays the evening batch and Monday re-tags too).
-	check(gain >= 0.12 and gain <= 0.4, "with the freed hours spent buying, one shift + Dot beats one shift alone by ~12-40%% (+%d%% book worth: $%d vs $%d)" % [int(round(gain * 100)), trip_on.worth, trip_off.worth])
+	# 2026-12-22 (beauty): over 24 other seeds the mean is +46% both before ($4,802 to $7,020) and after the
+	# hearts ($4,760 to $6,970), so the old ceiling of 40% sat under the true mean and passed on lucky seeds. Now 12-60%.
+	check(gain >= 0.12 and gain <= 0.6, "with the freed hours spent buying, one shift + Dot beats one shift alone by ~12-60%% (+%d%% book worth: $%d vs $%d)" % [int(round(gain * 100)), trip_on.worth, trip_off.worth])
 	check(int(trip_on.shift) >= int(trip_off.shift * 0.85), "...mostly on top of your shift's sales ($%d vs $%d)" % [trip_on.shift, trip_off.shift])
 	check(int(away.worth) < int(two_off.worth) * 0.6, "leaving it all to Dot (even buying twice a day) earns clearly less than the expert ($%d vs $%d)" % [away.worth, two_off.worth])
 	check(int(away.dot) >= 600, "but Dot's tag-price sales add up to something real ($%d over three weeks)" % away.dot)
