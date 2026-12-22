@@ -299,7 +299,7 @@ Tuning players live in `tests/lib/econ_sim.gd`; the main checks are `tests/integ
 - Season worth at week 12: the average player ~$21k; the planner with the guide eye ~$30k; the expert ~$43k (~2× average); the careless-but-trying player ~$2–5k. Rent pressure falls on players who don't read the map or Dot's card.
 - No single routine dominates: mixed plans stay within 25% of the planner per active hour; the old loop (thrift every morning, shifts till closing) earns about a third as much per hour; one shift + a second buying trip gains ~45% with Dot minding.
 - Rent survival with warnings heeded: average and careless players survive every seed; only the naive routine closes (week 4, always with Dot's warning the morning before).
-- Engaging with every system (friends, festivals, the Society) is a few percent over plain trading; devotion to a few friends pays a little more: friends' word adds ~+9% for the devoted player and ~+6% for the engaged one (±1.3; 32 seeds, 22 Dec; on the same seeds it was +6% and +3% before the beautiful booth, `tests/devotion_pays_test.gd`), never dominant (at most +18% over plain).
+- Engaging with every system (friends, festivals, the Society) is a few percent over plain trading; devotion to a few friends pays a little more: friends' word adds ~+6% for the devoted player and ~+4% for the engaged one (±1.2; 32 seeds, 22 Dec, `tests/devotion_pays_test.gd`; the same before the beautiful booth within the noise), never dominant (at most +18% over plain).
 - Free play: bank ~$15–19k at day 84 and ~$22–28k at day 168 after $16,500 of Dot's list.
 - Late-game sinks are priced for a ~$20–30k bank for a good human, ~$40k+ for the expert, with the careless player's ~$3k never enough for the big ones.
 

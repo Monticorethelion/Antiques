@@ -60,9 +60,8 @@ func run() -> void:
 	check(ef >= pf * 0.97 and ef <= pf * 1.14, "the engaged player, fair worth + what the Society was given, within a few percent of plain (%+.1f%%)" % ((ef / pf - 1.0) * 100.0))
 	check(df <= pf_l * 1.18, "the devoted player never dominant: at most +18%% (%+.1f%%)" % ((df / pf_l - 1.0) * 100.0))
 	# (Monti 2026-12-19: devotion pays a little: friends send buyers, FR.send_factor / buyer_night. On three seeds
-	# the sim's noise is several percent either way, so this only guards against a real loss; the paired
-	# 16-seed measure of what friends' word adds is tests/devotion_pays_test.gd.)
-	check(df >= ef_l * 0.98, "...and devotion never costs: within 2%% of engaged (%+.1f%% vs engaged %+.1f%%)" % [(df / pf_l - 1.0) * 100.0, (ef_l / pf_l - 1.0) * 100.0])
+	# the sim's noise is several percent either way, one seed can move the mean by four, so "devotion never costs:
+	# within 2% of engaged" is checked on 32 seeds in tests/devotion_pays_test.gd, since 2026-12-22.)
 	for o in rows.continue:
 		check(int(o.money) >= 15000 and int(o.money) <= 60000, "seed %d: the free-play year's bank sits in the $15-60k band ($%d)" % [int(o.seed), int(o.money)])
 		check(float(o.sold2) <= float(o.sold1) * 1.6, "seed %d: the year's trade stays the same order as the season's ($%d vs $%d)" % [int(o.seed), int(o.sold2), int(o.sold1)])

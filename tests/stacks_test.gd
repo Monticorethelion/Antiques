@@ -201,6 +201,9 @@ func run() -> void:
 	p = pile(s, [sc])
 	var cup := give(tc)
 	var tea := give("hollis_bluebird_teapot")
+	# (one of the pieces bought above had a decoration tucked in with it: its card would be up, and the buttons wait)
+	BL.DC.check()
+	BL.DC.data().news.clear()
 	Router.goto("booth")
 	await Router.scene_changed
 	await tree.create_timer(0.5).timeout

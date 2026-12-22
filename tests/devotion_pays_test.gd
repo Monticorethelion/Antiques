@@ -32,6 +32,7 @@ func run() -> void:
 	check(_buyers > 0, "friends send buyers (%d taken)" % _buyers)
 	check(dg > eg, "devotion gains more from friends' word than breadth does (%+.1f%% vs %+.1f%%)" % [dg * 100.0, eg * 100.0])
 	check(dg > 0.0 and dg <= 0.10, "...a modest gain for the devoted player, not a new best route (%+.1f%%)" % (dg * 100.0))
+	check(t.devoted_on >= t.engaged_on * 0.98, "devotion never costs: within 2%% of engaged (%+.1f%%)" % ((t.devoted_on / t.engaged_on - 1.0) * 100.0))
 	check(eg >= -0.03 and eg <= 0.06, "the engaged player's gain stays small (%+.1f%%)" % (eg * 100.0))
 	GameState.autosave_enabled = true
 
