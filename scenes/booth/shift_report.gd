@@ -71,7 +71,7 @@ func _build() -> void:
 		if s.get("request", false):
 			tag = "  · request"
 		elif str(s.get("set", "")) != "":
-			tag = "  · full set"
+			tag = "  · full set" if str(s.set) != "stack" else "  · sold as a stack"
 		var pr := int(s.price) - int(s.get("paid", 0))
 		var line := Control.new()
 		line.position = Vector2(0, y)

@@ -13,7 +13,8 @@ extends RefCounted
 ## Everything is deterministic per instance uid, so the same piece reads the same each time.
 
 const NO_MARK_MAKERS := ["Gift-shop stock", "Assorted", "Hobby kit", "Folk workshop", "Farmhouse made",
-	"Stitched by a schoolgirl", "Hollow Creek carvers"]
+	"Stitched by a schoolgirl", "Hollow Creek carvers", "A retired bosun", "Roadside stand", "Import shop stock",
+	"Larkspur Falls parade committee"]
 
 const CASUAL := {
 	"teacup": "teacup", "teapot": "teapot", "creamer": "little jug", "sugar bowl": "sugar bowl w/ lid", "saucer": "saucer",
@@ -30,6 +31,19 @@ const CASUAL := {
 	"workwear": "work jacket", "wall clock": "wall clock", "camera": "camera", "typewriter": "typewriter",
 	"folk carving": "wooden duck", "stained glass": "stained glass", "pendant": "pendant", "coffee pot": "coffee pot",
 	"mould": "copper mold", "trade sign": "shop sign", "lantern": "lantern", "enamel sign": "enamel sign",
+	# the December 2026 finds
+	"nesting table": "little table", "salesman's sample": "dollhouse furniture?", "telephone bench": "bench w/ shelf",
+	"barber's chair": "big swivel chair", "bookcase": "spinny bookshelf", "apothecary chest": "chest, lots of drawers",
+	"hairpin": "hairpin", "locket": "locket", "cufflinks": "cufflinks", "hatpin": "long pin", "woodblock print": "framed print",
+	"model ship": "ship in a bottle", "velvet painting": "velvet painting", "parade mask": "paper mask", "thimble": "thimble",
+	"snow globe": "snow globe", "kaleidoscope": "brass tube thing", "crystal ball": "glass ball on feet", "coin bank": "cat money box",
+	"sundial": "brass thing, folds", "hatbox": "round striped box", "tailcoat": "red costume coat", "shirt": "bowling shirt (earl)",
+	"flying helmet": "leather cap w/ goggles", "jacket": "shiny jacket", "pump globe": "round light?", "oil can": "oil can",
+	"thermometer": "wall thermometer", "neon sign": "light-up arrow", "diving helmet": "metal helmet, HEAVY", "fire bucket": "red bucket",
+	"tin train": "tin train car", "nesting dolls": "wooden doll", "puppet": "owl puppet (creepy)", "building block": "toy block",
+	"mixing bowl": "mixing bowl", "pie bird": "tiny black bird", "cookie jar": "owl jar", "pie tin": "pie tin",
+	"stereoscope": "viewer thing", "projector": "old projector", "stereo cards": "box of old photos", "pop-up book": "pop-up book",
+	"map": "kid's map", "tea bowl": "cup, no handle", "plate": "plate", "bottle": "bottle", "fishing float": "glass ball in net",
 }
 
 ## Where the mark lives, per category: [view kind, button text, short noun]

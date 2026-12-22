@@ -62,7 +62,8 @@ func run() -> void:
 		var r := RandomNumberGenerator.new()
 		r.seed = 99
 		var tot := 0.0; var junk := 0; var rare := 0; var fakes := 0; var q := 0.0; var cond := 0.0; var prov := 0; var setp := 0
-		var n := 1500
+		# (a big enough sample that a bound is never the dice: how widely two sources vary is set by a few big finds)
+		var n := 6000
 		var sq := 0.0
 		var tot_ns := 0.0
 		var n_ns := 0

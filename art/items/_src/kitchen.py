@@ -16,14 +16,17 @@ def meadowlark(dd, x, y, s=1.0):
     dd.fill(ell(x - 12 * s, y - 1 * s, 2.5 * s), INK)
 
 
-def canister(d, top, w, icon, band=RED, lid="flat"):
-    bd = dk(band, 0.3)
+def canister(d, top, w, icon, band=RED, lid="flat", foot=None):
+    """One of the nesting four: same red lid and black knob, big to small; the foot band and the label's
+    lettering colour tell them apart."""
+    bd = dk(foot or band, 0.3)
+    foot = foot or band
     bot = 446
     x0 = 256 - w / 2
     d.shadow(256, 452, w * 0.68, 22)
     def ex(dd):
         dd.fill(rrect(x0, top + 40, w, 16), band)
-        dd.fill(rrect(x0, bot - 26, w, 12), band)
+        dd.fill(rrect(x0, bot - 26, w, 12), foot)
         lw, lh = w * 0.62, min(150, (bot - top) * 0.46)
         ly = top + 70 + ((bot - top - 110) - lh) * 0.5
         dd.fill(rrect(256 - lw / 2, ly, lw, lh, 14), YEL)
@@ -31,11 +34,11 @@ def canister(d, top, w, icon, band=RED, lid="flat"):
         meadowlark(dd, 256, ly + lh * 0.36, lw / 110)
         icon(dd, 256, ly + lh * 0.74, lw / 120, bd)
         # chip in enamel
-        dd.fill(ell(x0 + w * 0.82, top + 110, 10, 7), "#3b3b44")
-        dd.fill(ell(x0 + w * 0.82, top + 110, 5, 3.5), "#6a6a74")
+        dd.fill(ell(x0 + w * 0.9, bot - 60, 10, 7), "#3b3b44")
+        dd.fill(ell(x0 + w * 0.9, bot - 60, 5, 3.5), "#6a6a74")
     d.part(rrect(x0, top + 30, w, bot - top - 30, 12), EN, extra=ex, shade=[rrect(256 + w * 0.26, top, w, 500)], light=[rrect(x0 + 14, top + 66, 12, bot - top - 120, 6)], shade_col=EN_D)
     if lid == "flat":
-        d.part(rrect(x0 - 8, top + 12, w + 16, 32, 10), band, auto=(0, 6), shade_col=bd)
+        d.part(rrect(x0 - 8, top + 12, w + 16, 32, 10), band, auto=(0, 6), shade_col=dk(band, 0.3))
         d.part(smooth([(236, top + 14, 'c'), (240, top - 10), (272, top - 10), (276, top + 14, 'c')]), "#2d2d33")
     elif lid == "knob":
         d.part(rrect(x0 - 8, top + 12, w + 16, 32, 10), band, auto=(0, 6), shade_col=bd)
@@ -71,22 +74,22 @@ def leaf(dd, x, y, s, C=RED_D):
 
 @item("meadowlark_flour")
 def m_flour(d):
-    canister(d, 80, 236, wheat)
+    canister(d, 80, 236, wheat, foot="#a8642e")
 
 
 @item("meadowlark_sugar")
 def m_sugar(d):
-    canister(d, 130, 216, cubes, "#2f6f73", "knob")
+    canister(d, 136, 212, cubes, foot="#2f6f73")
 
 
 @item("meadowlark_coffee")
 def m_coffee(d):
-    canister(d, 170, 210, bean, "#6b4a2a", "dome")
+    canister(d, 188, 188, bean, foot="#6b4a2a")
 
 
 @item("meadowlark_tea")
 def m_tea(d):
-    canister(d, 236, 170, leaf, "#4f7a4a", "dome")
+    canister(d, 236, 164, leaf, foot="#4f7a4a")
 
 
 @item("cast_iron_skillet")

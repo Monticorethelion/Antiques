@@ -89,7 +89,7 @@ static func apply(row: Dictionary) -> bool:
 		SW.reprice(l, to, true)
 		SA.note_retag(it, was, to)
 	else:
-		var was2 := BL.ask_of(it)
+		var was2 := BL.piece_ask(it)
 		it["ask_price"] = to
 		it["tag_auto"] = true
 		SA.note_retag(it, was2, to)

@@ -30,7 +30,7 @@ func _init() -> void:
 	dismiss_result = {"action": "done", "price": -1}
 
 func _build() -> void:
-	price = BL.ask_of(inst)
+	price = BL.piece_ask(inst)
 	_auto = bool(inst.get("tag_auto", false)) or int(inst.get("ask_price", 0)) <= 0
 	var def: Dictionary = ItemDB.get_def(str(inst.id))
 	var kv: Dictionary = BL.known_value(inst)
@@ -359,7 +359,7 @@ static func shelf_note(it: Dictionary, shown: bool) -> String:
 				# rw4: in a hot week the market comes to you: re-tag at market before cutting
 				var MT = load("res://scenes/hub/market_trends.gd")
 				if str(MT.heat(it)) == "up":
-					if BL.ask_of(it) < BL.default_ask(it):
+					if BL.piece_ask(it) < BL.default_ask(it):
 						return "[color=#7a5c48][b]Stale[/b] · on the shelf %d days. [color=#3f7a45][b]Hot this week:[/b] re-tag at market (the Market button) before you cut.[/color][/color]" % a
 					return "[color=#7a5c48][b]Stale[/b] · on the shelf %d days, though it's hot this week and tagged at market: give it a day or two before you cut.[/color]" % a
 				return "[color=#7a5c48][b]Stale[/b] · on the shelf %d days. Cut the tag 10%%+, list it, or rest it.[/color]" % a

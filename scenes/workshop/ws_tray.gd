@@ -223,7 +223,7 @@ func _draw_over() -> void:
 			var j := WS.job_for(str(it.uid))
 			_over.draw_arc(c, 18, -PI * 0.5, -PI * 0.5 + TAU * WS.progress(j), 32, Palette.GLOW, 4, true)
 			PIcons.draw(_over, "clock", c, 20, Palette.PAPER)
-		elif GameState.booth.has(str(it.uid)):
+		elif load("res://scenes/booth/booth_logic.gd").slot_of(str(it.uid)) >= 0:
 			_badge(Rect2(cr.position.x + 4, cr.position.y + 4, 48, 18), "BOOTH", Palette.TEAL)
 		elif GameState.is_chapter_held(it):
 			# rw15 round 2: a friend's object, held for their chapter ("FOR IKE")

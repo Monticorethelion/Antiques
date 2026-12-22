@@ -18,6 +18,8 @@
    "collects": [
     "hollis_bluebird",
     "meadowlark",
+    "harvest_bowls",
+    "kiln_street",
     "larkspur"
    ],
    "budget": 2,
@@ -657,6 +659,8 @@
     "whirligig",
     "merriweather",
     "riverbend_postcards",
+    "river_valley_line",
+    "four_seasons",
     "larkspur"
    ],
    "budget": 3,
@@ -880,7 +884,8 @@
     "label": "fine movements and jewellery in near-perfect order"
    },
    "collects": [
-    "marguerite"
+    "marguerite",
+    "nightjar_suite"
    ],
    "budget": 3,
    "budget_max": 1200,

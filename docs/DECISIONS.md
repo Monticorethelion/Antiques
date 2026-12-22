@@ -4,6 +4,12 @@ What Monti decided, newest first, with the reason where one was given. Only deci
 
 Sources: project notes kept across Claude threads, the archived [design proposals doc](https://claude.ai/artifact/JsSW8EQ9XapkTdzZBXwLSv) (17 Dec decision tables), and the [bug tracker sheet](https://docs.google.com/spreadsheets/d/1Svq0nGQFoDqkjZAdrPCDPybMS9wrcmyW9Gbhl16xFMo).
 
+## 2026-12-22
+- **80 new items,** with a focus on sets and on fun one-offs, many kinds and not just dishes; the extra 20 (over the first idea of 60) went to the smallest categories. Monti approved the list ([doc](https://claude.ai/artifact/CE1Ny76Ev1uviengPzoYNi)).
+- **One item, one object in the art.** A teacup's picture must not include its saucer. 16 of the 129 older items broke the rule and were redrawn.
+- **What stacks in real life stacks in the booth:** plates, saucers, bowls, cups without handles; a teacup sits on its saucer.
+- **Each stack sells the way the player picks:** only as a set, or piece by piece.
+
 ## 2026-12-19
 - **Devotion pays a little.** Spending time on friends should earn a modest bonus, never become the best way to make money. Built as: Close friends and Kindred spirits send people to your booth (+1% / +3% browsers each, +8% at most) and, about once a week at most, a buyer offering over street for one piece you hold. In the economy sim this adds about +5% for a player devoted to a few friends and about +1% for one with average friendships.
 - **The DESIGN intro keeps the new line** ("one season to keep up the weekly rent"), because back rent no longer exists in the game.

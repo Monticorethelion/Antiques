@@ -132,6 +132,144 @@
    "story": true,
    "blurb": "The regalia of a small, very secretive lodge that met above the Larkspur Falls bank from 1886 until it quietly went dark in 1961.",
    "hint": "Lodge members' estates, mostly. The Order prefers its things come home quietly, and pays well when they do."
+  },
+  "harrowgate_tables": {
+   "name": "Harrowgate Nesting Tables",
+   "maker": "Harrowgate Joinery",
+   "multiplier": 1.7,
+   "pieces": [
+    "harrowgate_table_large",
+    "harrowgate_table_middle",
+    "harrowgate_table_small"
+   ],
+   "blurb": "Three inlaid tables that tuck away under one another.",
+   "hint": "Estate parlours. Look inside the back rail for the number."
+  },
+  "ridley_samples": {
+   "name": "Ridley Salesman's Samples",
+   "maker": "Ridley & Daughters, Cabinetmakers",
+   "multiplier": 1.8,
+   "pieces": [
+    "ridley_wardrobe",
+    "ridley_rolltop",
+    "ridley_ladderback"
+   ],
+   "blurb": "Real furniture at doll size, carried door to door in a trunk.",
+   "hint": "Often mislabelled as dollhouse furniture. Check the joints."
+  },
+  "nightjar_suite": {
+   "name": "Nightjar Evening Suite",
+   "maker": "Selwyn & Daughter",
+   "multiplier": 2.0,
+   "pieces": [
+    "nightjar_moon_brooch",
+    "nightjar_star_hairpin",
+    "nightjar_comet_earrings",
+    "nightjar_sun_locket"
+   ],
+   "blurb": "Moon, star, comet and sun: a night sky you can wear.",
+   "hint": "Estate jewelry boxes, and Albright's now and then. Every piece carries a tiny nightjar."
+  },
+  "four_seasons": {
+   "name": "Four Seasons on Main Street",
+   "maker": "Tobias Wrenfield",
+   "multiplier": 2.0,
+   "pieces": [
+    "main_street_spring",
+    "main_street_summer",
+    "main_street_fall",
+    "main_street_winter"
+   ],
+   "blurb": "The same street corner in four woodblock prints.",
+   "hint": "Framed in hallways and stacked in attics. Winter is the hard one."
+  },
+  "valley_thimbles": {
+   "name": "Valley Thimbles",
+   "maker": "Bellwether Thimble Co.",
+   "multiplier": 2.2,
+   "pieces": [
+    "thimble_wren",
+    "thimble_acorn",
+    "thimble_river",
+    "thimble_bell"
+   ],
+   "blurb": "Four stamped thimbles from the valley's sewing circle.",
+   "hint": "The bottom of every sewing tin in the county. Cheap, so be choosy."
+  },
+  "dovecote_hatboxes": {
+   "name": "Dovecote Hatboxes",
+   "maker": "Dovecote Millinery",
+   "multiplier": 1.7,
+   "pieces": [
+    "dovecote_hatbox_large",
+    "dovecote_hatbox_medium",
+    "dovecote_hatbox_small"
+   ],
+   "blurb": "Three striped boxes that build a tower.",
+   "hint": "Closet shelves at estate sales, usually with something else inside."
+  },
+  "crestline_station": {
+   "name": "Crestline Service Station",
+   "maker": "Crestline Oil Co.",
+   "multiplier": 1.6,
+   "pieces": [
+    "crestline_oil_sign",
+    "crestline_pump_globe",
+    "crestline_oil_can",
+    "crestline_thermometer"
+   ],
+   "blurb": "Everything the old filling station by the bridge had on show.",
+   "hint": "Storage units and barn clear-outs. The globe is the prize, and the most copied."
+  },
+  "river_valley_line": {
+   "name": "River Valley Line",
+   "maker": "River Valley Toy Works",
+   "multiplier": 2.0,
+   "pieces": [
+    "river_valley_locomotive",
+    "river_valley_tender",
+    "river_valley_coach",
+    "river_valley_caboose"
+   ],
+   "blurb": "A tin clockwork train: locomotive, tender, passenger car and caboose.",
+   "hint": "Attic toy boxes. The caboose is always somewhere else."
+  },
+  "harvest_bowls": {
+   "name": "Harvest Mixing Bowls",
+   "maker": "Homestead Ovenware",
+   "multiplier": 1.8,
+   "pieces": [
+    "harvest_bowl_yellow",
+    "harvest_bowl_green",
+    "harvest_bowl_red",
+    "harvest_bowl_blue"
+   ],
+   "blurb": "Four bright bowls, one inside the next.",
+   "hint": "Every kitchen had them, and every kitchen broke the blue one."
+  },
+  "parlour_show": {
+   "name": "Parlour Picture Show",
+   "maker": "Pellham Optical",
+   "multiplier": 1.7,
+   "pieces": [
+    "parlour_stereoscope",
+    "magic_lantern",
+    "stereo_cards"
+   ],
+   "blurb": "Home entertainment from before the movies.",
+   "hint": "Estate parlours. The cards turn up in book boxes, away from the viewer."
+  },
+  "kiln_street": {
+   "name": "Kiln Street Stoneware",
+   "maker": "Kiln Street Pottery",
+   "multiplier": 1.7,
+   "pieces": [
+    "kiln_street_tea_bowl",
+    "kiln_street_plate",
+    "kiln_street_bottle"
+   ],
+   "blurb": "Quiet, heavy tableware from a small studio kiln.",
+   "hint": "Thrift shelves have bowls and plates; the bottle takes patience. Spares stack nicely."
   }
  }
 }

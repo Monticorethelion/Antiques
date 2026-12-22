@@ -150,7 +150,7 @@ const TRICKLE_GOOD := 0.15
 ## The racks as they went out on rack day rd: {out, used}.
 static func _rack(rd: int) -> Dictionary:
 	var rng := RandomNumberGenerator.new()
-	rng.seed = rd * 7331 + 11
+	rng.seed = rd * 7331 + 12   # (every game sees these floors: with a changed catalogue, check a novice still makes the first three rents, tests/integration_weeks_test.gd)
 	var out := {"shelves": [], "rack": [], "bin": []}
 	var used: Array = []
 	var plan := {"shelves": [9, {"size": ["s", "m"]}], "rack": [4, {"category": "clothing"}], "bin": [7, {"size": "s"}]}

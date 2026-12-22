@@ -390,7 +390,7 @@ func _walk_head(balked: Array, shown: int = WALK_ROWS) -> Control:
 ## The price a "Lower" button sets: what they'd have paid, but never below cost plus the margin.
 static func lower_to(e: Dictionary) -> int:
 	var it: Dictionary = GameState.get_item(str(e.get("uid", "")))
-	return maxi(int(e.get("offer", 0)), BL.cost_floor(it))
+	return maxi(int(e.get("offer", 0)), BL.floor_of(it))
 
 ## One piece somebody balked at: art, name, who and what they'd pay, the tag with a BALKED stamp,
 ## and a button to lower the tag to their offer (or a note if it's gone since).
@@ -438,8 +438,9 @@ func _walk_row(e: Dictionary) -> Control:
 			if i2.is_empty():
 				return
 			var was := BL.ask_of(i2)
-			i2["ask_price"] = to
-			i2.erase("tag_auto")   # rw4: a tag you chose: Monday's re-tag leaves it alone
+			BL.set_ask(i2, to)
+			if BL.bundle(i2).is_empty():
+				i2.erase("tag_auto")   # rw4: a tag you chose: Monday's re-tag leaves it alone
 			i2.erase("balk_offer")
 			i2.erase("balk_n")
 			# rw3: a real cut on a stale tag buys it another week, the same as on the price sheet

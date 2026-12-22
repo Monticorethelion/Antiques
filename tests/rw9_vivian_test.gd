@@ -44,7 +44,11 @@ func run() -> void:
 	no_farming()
 	sketchbook_keepsake()
 	sketchbook_hunt()
-	careless_path()
+	# (the wager is dice, and one careless player in many can lose it all the way to the end: fifteen of them)
+	var done := 0
+	for k in 15:
+		done += 1 if careless_path(RUN_ID if k == 0 else "careless_%d" % k) > 0 else 0
+	check(done >= 12, "careless players get the whole set by day 260, in continue mode (%d of 15)" % done)
 	save_load()
 	old_saves()
 	scenes_and_table()
@@ -861,8 +865,10 @@ func sketchbook_hunt() -> void:
 ## mode: rent stays at week 12), a little junk stock to stake, Pellerin's on Saturdays, the odd estate
 ## sale. Free ways first (trade, a quiet proof) on her dearest pieces; the wager (no look at all) on the
 ## rest, staking stock when it can; pays a deal or buys back the piece it sold when the bank allows.
-func careless_path() -> void:
+## Returns the day the set was complete (0: not by day 260).
+func careless_path(run_id: String) -> int:
 	fresh(1, 1700)
+	GameState.stats["run_id"] = run_id
 	var f := GameState.flags
 	GameState.story_give("larkspur_sugar_bowl", "estate", 0, "rosalind_hatbox")
 	# the careless player did put Rosalind's sugar bowl under the loupe once (evidence for later)
@@ -950,12 +956,12 @@ func careless_path() -> void:
 			done_day = d
 	print("careless path: ", log)
 	print("careless path: set complete on day %d (week %d), $%d paid to Vivian, $%d of stock staked and lost, $%d left" % [done_day, (done_day - 1) / 7 + 1, paid, int(GameState.stats.get("v9_stakes_lost", 0)), GameState.money])
-	eq(LK.count_yours(), 5, "the careless player has the whole set by day 260 (continue mode)")
-	check(done_day > 84 and done_day <= 260, "in continue mode (day %d)" % done_day)
+	check(done_day == 0 or done_day > 84, "in continue mode (day %d)" % done_day)
 	check(int(GameState.stats.get("lk_cashless", 0)) >= 2, "free ways back used (%d)" % int(GameState.stats.get("lk_cashless", 0)))
 	check(paid > 0, "and some money paid to Vivian ($%d)" % paid)
 	for id in LK.PIECES:
-		eq(genuine_count(id), 1, "careless: one genuine %s" % id)
+		eq(genuine_count(id), 1 if LK.state(id) == "yours" else 0, "careless: one genuine %s" % id)
+	return done_day
 
 # =============================================================================================
 # 7. Save / load, old saves

@@ -222,12 +222,15 @@ def stained_glass_panel(d):
 @item("cameo_pendant")
 def cameo_pendant(d):
     d.shadow(256, 450, 110, 16)
-    d.line(smooth([(110, 40), (170, 140), (256, 170), (342, 140), (402, 40)], closed=False), 8, GOLD_D)
-    for k in range(13):
-        t = k / 12.0
-        x = 110 + 292 * t
-        y = 40 + 130 * math.sin(math.pi * t) * (0.9 if 0.1 < t < 0.9 else 0.7)
-        d.part(ell(x, y, 7, 5), GOLD, sw=3)
+    # a fine bead chain: every bead threaded on the line
+    chain = [(110 + 292 * k / 40.0, 168 - 128 * ((k - 20) / 20.0) ** 2) for k in range(41)]
+    d.line(smooth(chain[::4], closed=False), 7, INK)
+    d.line(smooth(chain[::4], closed=False), 3.5, GOLD_D)
+    last = None
+    for px, py in chain:
+        if last is None or math.hypot(px - last[0], py - last[1]) >= 17:
+            d.part(ell(px, py, 7, 6.5), GOLD, sw=3)
+            last = (px, py)
     d.part(ell(256, 190, 20), GOLD, sw=6)
     # gilt frame with beading
     d.part(ell(256, 320, 116, 138), GOLD, auto=(-6, -6), shade_col=GOLD_D)
@@ -235,12 +238,28 @@ def cameo_pendant(d):
         a = math.radians(k * 360 / 32)
         d.fill(ell(256 + 106 * math.cos(a), 320 + 128 * math.sin(a), 5), "#f0d680")
     def ex(dd):
-        # carved profile in shell
-        prof = smooth([(220, 420), (214, 370), (226, 330), (218, 300), (206, 290), (222, 270), (214, 250), (230, 220),
-                       (270, 214), (306, 236), (316, 280), (300, 320), (316, 360), (330, 420)])
-        dd.fill(prof, "#fbf3e6")
-        dd.fill(smooth([(250, 216), (300, 210), (330, 250), (322, 300), (296, 290), (284, 250)]), "#f1e6d4")
-        dd.fill(ell(268, 236, 16, 10), "#ffffff", 0.6)
+        # carved profile in shell, looking left: brow, nose, lips, chin, throat, shoulder
+        SH, SHD = "#fbf3e6", "#e0cdb4"
+        dd.fill(smooth([(300, 330), (306, 372), (334, 404), (352, 440, 'c'), (190, 440, 'c'), (206, 414), (244, 396), (250, 372)]), SH)
+        prof = smooth([(232, 246), (217, 268), (214, 286), (210, 296), (196, 318), (199, 323), (209, 325), (205, 333), (210, 338), (206, 345),
+                       (212, 352), (210, 364), (222, 374), (246, 370), (262, 380), (296, 366), (300, 300), (280, 250)])
+        dd.fill(prof, SH)
+        # jaw and throat shadow, eye, nostril, mouth
+        dd.fill(smooth([(222, 374), (246, 368), (268, 352), (262, 382), (252, 396), (248, 380)]), SHD)
+        dd.line(smooth([(216, 295), (225, 292), (234, 296)], closed=False), 2.8, "#a87860")
+        dd.line(smooth([(219, 301), (226, 303), (231, 300)], closed=False), 2.2, "#a87860")
+        dd.line(smooth([(207, 338), (215, 337)], closed=False), 2, "#a87860")
+        # swept-up hair, a coiled bun and a ribbon
+        hair = smooth([(220, 262), (226, 238), (258, 222), (296, 232), (318, 262), (314, 300), (300, 334), (284, 330), (276, 300), (258, 276)])
+        dd.fill(hair, "#f1e2cb")
+        dd.fill(ell(316, 290, 24, 27), "#f1e2cb")
+        for pts in ([(226, 254), (258, 246), (290, 268), (300, 312)], [(232, 244), (268, 234), (300, 256), (308, 288)],
+                    [(244, 266), (268, 278), (284, 310)], [(300, 280), (318, 270), (332, 288), (320, 306), (308, 296)]):
+            dd.line(smooth(pts, closed=False), 2.4, "#c9aa8c")
+        dd.line(smooth([(224, 262), (262, 258), (298, 296)], closed=False), 4.5, "#c87a62")
+        # drapery at the shoulder
+        for k in range(3):
+            dd.line(smooth([(216 + k * 18, 432), (262 + k * 14, 410), (318 + k * 6, 414)], closed=False), 2.2, "#c9aa8c")
     d.part(ell(256, 320, 92, 112), "#c87a62", extra=ex, sw=7)
 
 

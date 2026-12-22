@@ -358,15 +358,17 @@ func run() -> void:
 	# Dot's dice alone). Measured: +$1,182 a week after rent (seeds from +$621 to +$2,105). Bound: +$500,
 	# under the lowest seed and well under the mean: the name's slower growth and the rent ramp may take a
 	# share, but the bank must still grow clearly in week 4.
+	# 2026-12-22 (80 new items): 24 seeds, since six could swing the mean by $250 either way. Over the same 24 the
+	# old catalogue measured +$388 and the new one +$543 (seeds from -$788 to +$1,801). Bound: +$250.
 	var growth := [int(weekly_money[3]) - int(weekly_money[2]) if weekly_money.size() >= 4 else 0]
-	for sd in EXTRA_SEEDS:
+	for sd in range(101, 124):
 		var wm := season(sd, [])
 		growth.append(int(wm[3]) - int(wm[2]) if wm.size() >= 4 else -9999)
 	var g_mean := 0.0
 	for g in growth:
 		g_mean += float(g) / float(growth.size())
 	print("week 4 growth by seed: %s (mean %+.0f)" % [str(growth), g_mean])
-	check(g_mean > 500.0, "week 4 still grows the bank (mean of %d seeds %+.0f, bound +$500)" % [growth.size(), g_mean])
+	check(g_mean > 250.0, "week 4 still grows the bank (mean of %d seeds %+.0f, bound +$250)" % [growth.size(), g_mean])
 	# --- rw5 round 2: a mixed, active routine vs a thrift-every-day habit ---------------------------------
 	routines()
 
