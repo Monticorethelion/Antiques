@@ -28,6 +28,8 @@ const HaggleView := preload("res://scenes/booth/haggle_view.gd")
 const RequestsBoard := preload("res://scenes/booth/requests_board.gd")
 const SwaplinePhone := preload("res://scenes/booth/swapline_phone.gd")
 const ShiftReport := preload("res://scenes/booth/shift_report.gd")
+const DecoNews := preload("res://scenes/booth/deco_news.gd")
+const BE := preload("res://scenes/booth/beauty.gd")
 const LooksCard := preload("res://scenes/booth/looks_card.gd")
 const LooksSheet := preload("res://scenes/booth/looks_sheet.gd")
 const AppealTips := preload("res://scenes/booth/appeal_tips.gd")
@@ -122,6 +124,9 @@ func _ready() -> void:
 	_update_badges()
 	await get_tree().process_frame
 	await _moving_in()
+	if not is_inside_tree():
+		return
+	await _something_new()
 	if not is_inside_tree():
 		return
 	for e in gone:
@@ -340,6 +345,8 @@ func _step_back() -> void:
 func open_panel(which: String) -> void:
 	if mode != "curate":
 		return
+	if dress_panel.put_back():
+		_on_dressed()
 	panel = which
 	set_selected("")
 	stage.highlight = -1
@@ -375,7 +382,7 @@ func _refresh_hint() -> void:
 				t = "Tap any green place for %s, then slide it along" % _the(it)
 		elif panel == "stock":
 			t = "Tap a piece in the stockroom, or one on show to move it"
-		elif panel == "dress":
+		elif panel == "dress" and dress_panel.tab == "things":
 			t = "Tap one of the mall's pieces to move it or change its cloth"
 		elif stage.view >= 0:
 			t = view_words(stage.view)
@@ -455,6 +462,21 @@ func open_sold() -> void:
 		open_panel("stock")
 
 ## The first look at the realistic booth on an older save: Dot says what's happened, and what went to the back.
+## Decorations that came to you since you were last here, and what people have started saying (deco_news.gd).
+func _something_new() -> void:
+	BL.DC.check()
+	var said: Array = BL.KF.data().news
+	if (BL.DC.data().news as Array).is_empty() and said.is_empty() or VN.active:
+		return
+	var m := DecoNews.new()
+	m.said = said.duplicate()
+	m.keys = (BL.DC.data().news as Array).duplicate()
+	said.clear()
+	(BL.DC.data().news as Array).clear()
+	PModal.root_add(m)
+	if await m.closed == "dress" and is_inside_tree():
+		open_panel("dress")
+
 func _moving_in() -> void:
 	var spill: Array = LY.data().get("spill", [])
 	if spill.is_empty():
@@ -1540,7 +1562,7 @@ func start_shift(visitors: Array = []) -> void:
 	var about := "About %d browser%s expected." % [maxi(1, roundi(expect)), "" if roundi(expect) == 1 else "s"]
 	BL.note(about if cn == "" else cn + " " + about, str(crowd[1]) if cn != "" else "info", "clock", 3.4)
 	report = {"start": _shift_start, "end": _shift_end, "sales": [], "visitors": [], "new_regulars": [],
-		"requests": [], "fulfilled": [], "money0": GameState.money, "appeal": ap, "walkouts": 0, "day": GameState.day}
+		"requests": [], "fulfilled": [], "word": [], "money0": GameState.money, "appeal": ap, "walkouts": 0, "day": GameState.day}
 	_update_badges()
 	# the buttons go, the OPEN strip comes up, and you see the whole booth
 	panel = ""
@@ -1823,14 +1845,23 @@ func _lookers_beat(cids: Array) -> void:
 	var who: String = str(names[0]) if names.size() == 1 else (", ".join(names.slice(0, names.size() - 1)) + " and " + names[-1])
 	who = who.substr(0, 1).to_upper() + who.substr(1)
 	var head := "Somebody just browsed" if cids.size() == 1 else ("%s folks just browsed" % ["Two", "Three", "Four"][mini(cids.size(), 4) - 2])
-	var slip := _lookers_slip(cids, head, "%s had a look round. Nothing caught their eye." % who)
+	# one of them may have liked it enough to tell somebody
+	var said := "%s had a look round. Nothing caught their eye." % who
+	var told := {}
+	for c in cids:
+		if told.is_empty():
+			told = BL.WD.tell(str(c))
+	if not told.is_empty():
+		(report.word as Array).append(told)
+		said = "%s: \"%s\"" % [str(told.from), str(told.text)]
+	var slip := _lookers_slip(cids, head, said, str(told.get("cid", "")))
 	slip.modulate.a = 0.0
 	fx_layer.add_child(slip)
 	PSfx.play("door_bell", 1.1, -8.0)
 	var tw := create_tween()
 	tw.tween_property(slip, "modulate:a", 1.0, 0.25)
 	await _browse("")
-	await get_tree().create_timer(0.9).timeout
+	await get_tree().create_timer(0.9 if told.is_empty() else 2.6).timeout
 	if not is_instance_valid(slip):
 		return
 	var tw2 := create_tween()
@@ -1838,11 +1869,11 @@ func _lookers_beat(cids: Array) -> void:
 	await tw2.finished
 	slip.queue_free()
 
-func _lookers_slip(cids: Array, head: String, sub: String) -> Control:
+func _lookers_slip(cids: Array, head: String, sub: String, teller := "") -> Control:
 	var c := Control.new()
 	c.name = "LookersSlip"
 	c.position = Vector2(get_viewport_rect().size.x - 314.0, 250)
-	c.size = Vector2(300, 196)
+	c.size = Vector2(300, 196 if teller == "" else 216)
 	c.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var faces: Array = []
 	for k in mini(cids.size(), LOOKERS_MAX):
@@ -1852,7 +1883,7 @@ func _lookers_slip(cids: Array, head: String, sub: String) -> Control:
 		f.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
 		f.size = Vector2(58, 58)
 		f.position = Vector2(18 + k * 66, 50)
-		f.modulate = Color(0.85, 0.82, 0.8)
+		f.modulate = Color(0.85, 0.82, 0.8) if str(cids[k]) != teller else Color.WHITE
 		f.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		c.add_child(f)
 		faces.append(f)
@@ -1863,6 +1894,11 @@ func _lookers_slip(cids: Array, head: String, sub: String) -> Control:
 		c.draw_string(Palette.font_title_bold, Vector2(50, 35), head, HORIZONTAL_ALIGNMENT_LEFT, c.size.x - 58, 20, Palette.INK)
 		for f in faces:
 			c.draw_rect(Rect2(f.position - Vector2(1, 1), f.size + Vector2(2, 2)), Color(Palette.INK, 0.4), false, 1.5)
+			if teller != "" and str(cids[faces.find(f)]) == teller:
+				BE.draw_heart(c, f.position + Vector2(56, 6), 22.0)
+		if teller != "":
+			c.draw_multiline_string(Palette.font_hand, Vector2(16, 136), sub, HORIZONTAL_ALIGNMENT_LEFT, c.size.x - 26, 21, 3, Color("#2b4a7a"))
+			return
 		var lines: Array = StockDrawer.wrap2(Palette.font_hand, sub, 19, c.size.x - 30)
 		var y := 136.0
 		for ln in lines.slice(0, 2):
@@ -1877,12 +1913,16 @@ func _visit(cid: String, pre: Dictionary = {}) -> void:
 	await get_tree().create_timer(0.3).timeout
 	VN.begin()
 	await _vn(cid, str(pre.greet) if pre.has("greet") else BL.line(cid, "greet", rng), "smile")
+	# somebody sent them (word.gd)
+	var hello := BL.WD.hello(cid)
+	if hello != "":
+		await _vn(cid, hello, "laugh")
 	# rw10 round 2: now and then they remark on the mall's growing name (no dice: rng order unchanged)
 	var wi := BL.is_walkin(cid)
 	var mr := MS.mall_remark(cid, str(BL.walkin_def(cid).get("who", "")) if wi else "", wi)
-	if mr != "":
+	if mr != "" and hello == "":
 		await _vn(cid, mr, "smile")
-	elif wi:
+	elif wi and hello == "":
 		# rw18: on a friend regular's word day, now and then a walk-in says who sent them (hash: no dice)
 		var wr := RG.word_remark("%s@%d" % [cid, GameState.minute], GameState.day)
 		if wr != "":
@@ -2002,7 +2042,12 @@ func _visit(cid: String, pre: Dictionary = {}) -> void:
 		VN.begin()
 		# rw6: someone who bought from you in the last few days says so, instead of a shrug
 		var sl := BL.sated_line(cid)
-		await _vn(cid, sl if sl != "" else BL.line(cid, "nothing", rng), "smile" if sl != "" else "neutral")
+		var nothing := BL.line(cid, "nothing", rng)
+		var w: Dictionary = BL.WD.tell(cid) if sl == "" else {}
+		if not w.is_empty():
+			(report.word as Array).append(w)
+			nothing = str(w.text)
+		await _vn(cid, sl if sl != "" else nothing, "smile" if sl != "" or not w.is_empty() else "neutral")
 		await _maybe_request(cid)
 		await VN.finish()
 		await _leave()
@@ -2258,6 +2303,7 @@ func _sell_set(cid: String, so: Dictionary) -> void:
 		if r.new_regular and not (report.new_regulars as Array).has(cid):
 			(report.new_regulars as Array).append(cid)
 	# rw10: a complete set sold whole counts toward the mall's standing (good trading)
+	BL.DC.sold((report.sales as Array).slice(-uids.size()).map(func(x): return str(x.id)), price)
 	if not bool(so.get("partial", false)):
 		GameState.stats["sets_sold"] = int(GameState.stats.get("sets_sold", 0)) + 1
 	_refresh_shift_bar()

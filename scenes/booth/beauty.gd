@@ -159,6 +159,18 @@ static func hearts() -> int:
 static func crowd() -> float:
 	return 1.0 + float(DRAW[hearts()])
 
+## What a lovely booth adds to what people are happy to pay in it: 1.0 to 1.06. Asked for every piece and every browser,
+## so it's worked out once for each arrangement of the booth.
+const FOND := [0.0, 0.0, 0.0, 0.02, 0.04, 0.06]
+static var _fond_key := 0
+static var _fond := 1.0
+static func fondness() -> float:
+	var key := hash([GameState.booth, LY.data(), GameState.flags.get("stacks"), GameState.day])
+	if key != _fond_key:
+		_fond_key = key
+		_fond = 1.0 + float(FOND[hearts()])
+	return _fond
+
 static func word(h: int) -> String:
 	return WORDS[clampi(h, 0, 5)]
 
@@ -329,41 +341,58 @@ static func _arrange(ds: Array) -> Dictionary:
 	return {"v": v, "note": note, "idea": idea}
 
 # ---- dressing
-const DRESS := {"wall": 0.22, "floor": 0.08, "rug": 0.18, "lamps": 0.22, "sign": 0.1, "cloth": 0.2}
+const DRESS := {"wall": 0.2, "floor": 0.08, "rug": 0.14, "lamps": 0.17, "garland": 0.08, "sign": 0.07, "cloth": 0.1, "edge": 0.03, "tags": 0.07, "prop": 0.06}
 
-static func _dress(ds: Array, th: Dictionary) -> Dictionary:
+static func _dress(_ds: Array, th: Dictionary) -> Dictionary:
 	var v := 0.0
 	var plain: Array = []
 	var bits: Array = []
+	var suits := 0
 	for k in DRESS:
 		var x := 0.0
-		if k == "cloth":
+		var ids: Array = []
+		if k == "cloth" or k == "prop":
 			var n := 0
-			var on := 0
 			for f in LY.data().fix:
-				if ["table", "stand", "plinth", "crate"].has(str(LY.data().fix[f].kind)):
+				var fx: Dictionary = LY.data().fix[f]
+				if k == "prop" and str(fx.kind).begins_with("prop_"):
+					x += 0.6
+					ids.append(str(fx.kind).substr(5))
+				elif k == "cloth" and ["table", "stand", "plinth", "crate"].has(str(fx.kind)):
 					n += 1
-					on += int(str(LY.data().fix[f].get("cloth", "")) != "")
-			x = float(on) / maxi(1, n)
+					x += 0.0 if str(fx.get("cloth", "")) == "" else (0.8 if STY.DC.entry("cloth", str(fx.cloth)).is_empty() else 1.0)
+					ids.append(str(fx.get("cloth", "")))
+			x = minf(1.0, x / maxi(1, n))
 		else:
+			ids = [STY.get_style(k)]
 			x = STY.worth(k, STY.get_style(k))
+		for i in ids:
+			for f in STY.DC.entry(k, str(i)).get("fits", []):
+				if str(f) == str(th.cat) and float(th.cat_n) >= 0.3 * int(th.n) or str(f) == str(th.style) and float(th.style_n) >= 0.35 * int(th.n):
+					suits += 1
+					break
 		v += float(DRESS[k]) * x
 		if x < 0.5:
 			plain.append(k)
-		elif k in ["wall", "rug", "lamps"]:
+		elif k in ["wall", "rug", "lamps", "garland"]:
 			bits.append(k)
+	# things that suit what you sell
+	v += 0.05 * mini(3, suits)
 	var note := "Just as the mall left it."
 	if v >= 0.8:
 		note = "You could spend an hour in here."
+	elif suits >= 2:
+		note = "The room suits what you sell."
 	elif bits.size() >= 2:
-		note = "%s set the mood." % _cap(" and ".join(bits.slice(0, 2).map(func(k): return {"wall": "the wallpaper", "rug": "the rug", "lamps": "the lights"}[k])))
+		note = "%s set the mood." % _cap(" and ".join(bits.slice(0, 2).map(func(k): return {"wall": "the walls", "rug": "the rug", "lamps": "the lights", "garland": "the garland"}[k])))
 	elif bits.size() == 1:
-		note = "%s helps." % _cap(str({"wall": "the wallpaper", "rug": "the rug", "lamps": "the glow of the lights"}[bits[0]]))
+		note = "%s helps." % _cap(str({"wall": "the wall", "rug": "the rug", "lamps": "the glow of the lights", "garland": "the garland"}[bits[0]]))
 	var idea := ["", ""]
-	for k in ["lamps", "rug", "wall", "cloth", "sign", "floor"]:
+	for k in ["lamps", "rug", "wall", "cloth", "sign", "garland", "tags", "prop", "floor"]:
 		if plain.has(k):
 			idea = [{"lamps": "Some lights would warm it up in here.", "rug": "A rug would make it feel like a room.", "wall": "The wall could use some color.",
 				"cloth": "A cloth on the mall's table would hide the scratches.", "sign": "Hang your sign, so they know whose booth it is.",
+				"garland": "Something strung across the top would be cheerful.", "tags": "Nicer price tags would be a small, good touch.", "prop": "A fern or a mirror would fill a bare corner.",
 				"floor": "A different floor would set it off."}[k], ""]
 			break
 	return {"v": clampf(v, 0.0, 1.0), "note": note, "idea": idea}

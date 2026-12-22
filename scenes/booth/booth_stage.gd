@@ -33,6 +33,7 @@ var focus_fade := false
 var world: Node2D
 var _room: Node2D
 var _stuff: Node2D
+var _back: Node2D
 var _lamps: Node2D
 var _tags: Control
 var _scale := 5.0
@@ -50,6 +51,9 @@ func _ready() -> void:
 	_room = Node2D.new()
 	_room.draw.connect(func(): STY.draw_room(_room, LY.width()))
 	world.add_child(_room)
+	_back = Node2D.new()
+	_back.draw.connect(func(): STY.draw_back(_back, LY.width(), _t))
+	world.add_child(_back)
 	_stuff = Node2D.new()
 	world.add_child(_stuff)
 	_lamps = Node2D.new()
@@ -65,6 +69,7 @@ func _process(delta: float) -> void:
 	_t += delta
 	if STY.get_style("lamps") != "none" and Engine.get_process_frames() % 3 == 0:
 		_lamps.queue_redraw()
+		_back.queue_redraw()
 	if not zones.is_empty() or highlight >= 0 or highlight_fix != "" or (_tw != null and _tw.is_running()):
 		_tags.queue_redraw()
 
@@ -114,6 +119,7 @@ func rebuild() -> void:
 	_make_views()
 	_room.queue_redraw()
 	_lamps.queue_redraw()
+	_back.queue_redraw()
 	_tags.queue_redraw()
 
 static func _order(on: String, _p: bool) -> float:
@@ -501,6 +507,10 @@ func _draw_tags() -> void:
 			_small_tag(c, s, taken)
 
 func _tag_paper(c: Control, r: Rect2, col: Color) -> void:
+	var own := STY.DC.entry("tags", STY.get_style("tags"))
+	if not own.is_empty():
+		STY.DA.tag(c, str(own.how), own.colors, r, col == STALE_PAPER)
+		return
 	var cut := minf(10.0, r.size.y * 0.3)
 	var pts := PackedVector2Array([r.position + Vector2(cut, 0), Vector2(r.end.x - cut, r.position.y), Vector2(r.end.x, r.position.y + cut), r.end, Vector2(r.position.x, r.end.y), r.position + Vector2(0, cut)])
 	var sh := PackedVector2Array()
@@ -511,8 +521,17 @@ func _tag_paper(c: Control, r: Rect2, col: Color) -> void:
 	pts.append(pts[0])
 	c.draw_polyline(pts, Palette.INK, 2.0, true)
 
+const STALE_PAPER := Color("#d8cdb8")
+
+## The ink for a price on the tags you use: light on dark ones.
+func _tag_ink(sold: bool) -> Color:
+	var own := STY.DC.entry("tags", STY.get_style("tags"))
+	if not own.is_empty() and str(own.how) in ["slate", "star", "moon"]:
+		return Color("#ffb9a8") if sold and str(own.how) != "star" else Color(str(own.colors[1]))
+	return Palette.DANGER if sold else Palette.INK
+
 func _price_col(s: int) -> Color:
-	return Color("#d8cdb8") if items[s].age_state == "stale" else Palette.PAPER_LIGHT
+	return STALE_PAPER if items[s].age_state == "stale" else Palette.PAPER_LIGHT
 
 func _is_display_only(s: int) -> bool:
 	return bool(items[s].inst.get("display_only", false))
@@ -531,7 +550,7 @@ func _big_tag(c: Control, s: int, taken: Array) -> void:
 			tr.position.y = (q as Rect2).end.y + 4.0
 	c.draw_line(Vector2(tr.get_center().x, tr.position.y - 14.0), tr.position + Vector2(w * 0.5, 4), Color("#7a5a44"), 2.0, true)
 	_tag_paper(c, tr, _price_col(s))
-	c.draw_string(f, tr.position + Vector2(0, 28), t, HORIZONTAL_ALIGNMENT_CENTER, w, 27, Palette.DANGER if items[s].sold else Palette.INK)
+	c.draw_string(f, tr.position + Vector2(0, 28), t, HORIZONTAL_ALIGNMENT_CENTER, w, 27, _tag_ink(items[s].sold))
 	taken.append(tr)
 	_tag_rects[s] = tr
 
@@ -557,7 +576,7 @@ func _small_tag(c: Control, s: int, taken: Array) -> void:
 			if tr.intersects(q):
 				tr.position.y = (q as Rect2).end.y + 2.0
 	_tag_paper(c, tr, _price_col(s) if not only else Color("#dfe5e0"))
-	c.draw_string(f, tr.position + Vector2(0, 26), t, HORIZONTAL_ALIGNMENT_CENTER, w, 26, Palette.DANGER if it.sold else Palette.INK)
+	c.draw_string(f, tr.position + Vector2(0, 26), t, HORIZONTAL_ALIGNMENT_CENTER, w, 26, _tag_ink(it.sold))
 	taken.append(tr)
 	_tag_rects[s] = tr
 	var uf: Font = Palette.font_ui_black

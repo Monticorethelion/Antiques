@@ -4,6 +4,8 @@ extends RefCounted
 ## scale as the pieces; booth_stage.gd owns the camera. How well it suits the stock is part of the booth's look (beauty.gd).
 
 const LY := preload("res://scenes/booth/layout.gd")
+const DC := preload("res://scenes/booth/deco.gd")
+const DA := preload("res://scenes/booth/deco_art.gd")
 
 ## [id, name, main colour, second colour, how it's drawn]
 const WALLS := [
@@ -20,7 +22,7 @@ const FLOORS := [
 	["oak", "Oak boards", "#c39a6b", "#9d7648", "boards"],
 	["walnut", "Dark boards", "#7d553b", "#5e3d29", "boards"],
 	["grey", "Grey boards", "#b7b3a6", "#918d80", "boards"],
-	["check", "Checkerboard", "#e9dfc8", "#5b5a58", "check"],
+	["check", "Checkered", "#e9dfc8", "#5b5a58", "check"],
 	["terracotta", "Terracotta", "#c4775a", "#9c5842", "tile"],
 ]
 const RUGS := [
@@ -43,8 +45,14 @@ const CLOTHS := [
 	["", "Bare wood", "#a8754f"], ["linen", "Linen", "#efe6d2"], ["blue", "Dusty blue", "#7d9aa6"], ["rose", "Rose", "#c9786a"],
 	["green", "Moss green", "#6f8a5f"], ["plum", "Plum", "#6b4a6e"], ["mustard", "Mustard", "#d0a24a"],
 ]
-const DEFAULTS := {"wall": "pegboard", "floor": "oak", "rug": "none", "lamps": "none", "sign": "teal", "cloth": "linen"}
-const LISTS := {"wall": WALLS, "floor": FLOORS, "rug": RUGS, "lamps": LAMPS, "sign": SIGNS, "cloth": CLOTHS}
+const GARLANDS := [["none", "None", ""]]
+const EDGES := [["none", "Bare", ""]]
+const TAGS := [["plain", "Plain", "#f8f1e0"]]
+const DEFAULTS := {"wall": "pegboard", "floor": "oak", "rug": "none", "lamps": "none", "garland": "none", "sign": "teal", "cloth": "linen", "edge": "none", "tags": "plain"}
+## The free choices. What the player unlocks comes after them (deco.gd): see list().
+const LISTS := {"wall": WALLS, "floor": FLOORS, "rug": RUGS, "lamps": LAMPS, "garland": GARLANDS, "sign": SIGNS, "cloth": CLOTHS, "edge": EDGES, "tags": TAGS}
+const SIGN_NAME := "Rosalind's  ·  No. 12"
+const SIGN_MAX := 24
 ## Height of the back wall, and how far the floor comes toward you.
 const WALL_H := 94.0
 const FLOOR_D := 30.0
@@ -57,7 +65,25 @@ const TINTS := {"wall": {"sage": ["green"], "stripe": ["blue"], "rose": ["pink"]
 	"rug": {"braid": ["blue"], "persian": ["red"], "sage_rug": ["green"], "runner": ["red", "pink"]},
 	"cloth": {"blue": ["blue"], "rose": ["pink", "red"], "green": ["green"], "plum": ["purple"], "mustard": ["yellow"]}}
 
+## Trying one on before it's yours (dress_panel.gd): {kind: id}. Never saved.
+static var preview := {}
+static var _lists := {}
+
+## Every choice of a kind, free ones first, all as [id, name, main colour, second colour, how it's drawn].
+static func list(k: String) -> Array:
+	if not _lists.has(k):
+		_lists[k] = (LISTS[k] as Array) + DC.of_kind(k).map(func(e):
+			return [e.id, e.name, e.colors[0], e.colors[1] if (e.colors as Array).size() > 1 else e.colors[0], e.how])
+	return _lists[k]
+
+static func sign_name() -> String:
+	var n := str(LY.data().style.get("name", ""))
+	return n if n != "" else SIGN_NAME
+
 static func colors_of(k: String, id: String) -> Array:
+	var e := DC.entry(k, id)
+	if not e.is_empty():
+		return e.tint
 	return (TINTS.get(k, {}) as Dictionary).get(id, [])
 
 ## How much a choice does for the look, 0..1: nothing at all, as the mall left it, or picked by you.
@@ -66,16 +92,18 @@ static func worth(k: String, id: String) -> float:
 		return 0.0
 	if id == str(DEFAULTS.get(k, "")) and k != "sign":
 		return 0.35
-	return 0.75
+	return 0.75 if DC.entry(k, id).is_empty() else 1.0
 
 static func get_style(k: String) -> String:
+	if preview.has(k):
+		return str(preview[k])
 	return str(LY.data().style.get(k, DEFAULTS.get(k, "")))
 
 static func set_style(k: String, v: String) -> void:
 	LY.data().style[k] = v
 
 static func pick(k: String, id: String) -> Array:
-	for e in LISTS[k]:
+	for e in list(k):
 		if str(e[0]) == id:
 			return e
 	return LISTS[k][0]
@@ -145,6 +173,10 @@ static func draw_room(ci: CanvasItem, W: float) -> void:
 	_draw_rug(ci, W)
 
 static func _draw_wall(ci: CanvasItem, W: float, a: Color, b: Color, how: String) -> void:
+	var own := DC.entry("wall", get_style("wall"))
+	if not own.is_empty():
+		DA.wall(ci, how, own.colors, W, WALL_H)
+		return
 	match how:
 		"pegs":
 			var y := 9.0
@@ -242,6 +274,8 @@ static func _draw_floor(ci: CanvasItem, W: float, a: Color, b: Color, how: Strin
 				ci.draw_line(_fx(x, j, W), _fx(minf(W, x + 7.0), j, W), Color(b.darkened(0.2), 0.7), 0.35, true)
 				x += 7.0
 				i += 1
+		"hex", "herring":
+			DA.floor(ci, how, a, b, W, func(x, d): return _fx(x, d, W))
 		"check", "tile":
 			var cell := 12.0 if how == "check" else 10.0
 			var rows := [0.0, 0.2, 0.46, 0.8, 1.4]
@@ -268,6 +302,9 @@ static func _draw_rug(ci: CanvasItem, W: float) -> void:
 	var b := Color(str(rg[3]))
 	var half := minf(W * 0.38, 62.0)
 	var c := W * 0.5
+	if str(rg[4]) in ["blooms", "star", "tiger"]:
+		DA.rug(ci, str(rg[4]), a, b, c, half)
+		return
 	if str(rg[4]) == "oval":
 		var ctr := Vector2(c, 12.5)
 		for k in 5:
@@ -307,9 +344,14 @@ static func _draw_sign(ci: CanvasItem, W: float) -> void:
 	var w := 34.0
 	for x in [-w * 0.38, w * 0.38]:
 		ci.draw_line(Vector2(c + x, -WALL_H - 6.0), Vector2(c + x, -WALL_H + 2.0), Palette.BRASS_DARK, 0.5)
+	var own := DC.entry("sign", str(s[0]))
+	if not own.is_empty():
+		var ink := DA.sign_board(ci, str(own.how), own.colors, Vector2(c, -WALL_H + 2.8), w * 0.5)
+		_text(ci, Palette.font_hand if str(own.how) in ["slate", "neon"] else Palette.font_title_bold, sign_name(), Vector2(c, -WALL_H + 4.0), w - (8.0 if str(own.how) in ["arrow", "oval"] else 5.0), 3.4, ink)
+		return
 	_r(ci, c - w * 0.5, WALL_H - 6.0, c + w * 0.5, WALL_H + 0.4, col, 0.55)
 	ci.draw_rect(Rect2(c - w * 0.5 + 0.9, -WALL_H + 0.4, w - 1.8, 4.8), Color(Palette.BRASS_LIGHT, 0.8), false, 0.35)
-	_text(ci, Palette.font_title_bold, "Rosalind's  ·  No. 12", Vector2(c, -WALL_H + 4.0), w - 4.0, 3.4, Palette.PAPER)
+	_text(ci, Palette.font_title_bold, sign_name(), Vector2(c, -WALL_H + 4.0), w - 4.0, 3.4, Palette.PAPER)
 
 ## Text in inches: drawn big and scaled down, so it stays crisp at every distance.
 static func _text(ci: CanvasItem, f: Font, t: String, at: Vector2, w: float, h: float, col: Color) -> void:
@@ -320,9 +362,22 @@ static func _text(ci: CanvasItem, f: Font, t: String, at: Vector2, w: float, h: 
 	ci.draw_string(f, Vector2(-tw * 0.5, 0), t, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, col)
 	ci.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
+## Lights that hang down the wall, behind the stock.
+static func draw_back(ci: CanvasItem, W: float, t: float) -> void:
+	var lm := DC.entry("lamps", get_style("lamps"))
+	if str(lm.get("how", "")) == "curtain":
+		DA.lamps(ci, "curtain", lm.colors, W, -WALL_H, t)
+
 ## Lamps hang in front of the wall and over the stock; `t` in seconds (they breathe a little).
 static func draw_lamps(ci: CanvasItem, W: float, t: float) -> void:
-	_draw_lights(ci, W, t)
+	var gr := DC.entry("garland", get_style("garland"))
+	if not gr.is_empty():
+		DA.garland(ci, str(gr.how), gr.colors, W, -WALL_H)
+	var lm := DC.entry("lamps", get_style("lamps"))
+	if lm.is_empty():
+		_draw_lights(ci, W, t)
+	elif str(lm.how) != "curtain":
+		DA.lamps(ci, str(lm.how), lm.colors, W, -WALL_H, t)
 	_draw_sign(ci, W)   # (in front of a string of bulbs, so the name can be read)
 
 static func _draw_lights(ci: CanvasItem, W: float, t: float) -> void:
@@ -366,7 +421,7 @@ static func _draw_lights(ci: CanvasItem, W: float, t: float) -> void:
 
 # ============================================================================================ the mall's furniture
 ## A cloth over the front of a surface: from y0 (the drape's foot) up to the top's front edge y1.
-static func _drape(ci: CanvasItem, x0: float, x1: float, y0: float, y1: float, col: Color) -> void:
+static func _drape(ci: CanvasItem, x0: float, x1: float, y0: float, y1: float, col: Color, id := "") -> void:
 	var w := x1 - x0
 	var n := maxi(3, roundi(w / 4.2))
 	var step := w / n
@@ -377,6 +432,9 @@ static func _drape(ci: CanvasItem, x0: float, x1: float, y0: float, y1: float, c
 			var u := k / 6.0
 			pts.append(Vector2(xr - step * u, -y0 + sin(u * PI) * step * 0.3))
 	_poly(ci, pts, col)
+	var own := DC.entry("cloth", id)
+	if not own.is_empty():
+		DA.cloth(ci, str(own.how), own.colors, x0 + 0.2, x1 - 0.2, y0, y1 - 0.2)
 	for i in range(1, n):
 		var x := x0 + i * step
 		ci.draw_line(Vector2(x, -y0), Vector2(x + (0.4 if i % 2 else -0.4), -lerpf(y0, y1, 0.8)), Color(Palette.INK, 0.22), 0.3, true)
@@ -401,6 +459,10 @@ static func draw_fixture(ci: CanvasItem, f: Dictionary) -> void:
 	var grey := Color("#9a9488")
 	if str(f.on) != "wall":
 		ci.draw_colored_polygon(_oval(Vector2(0.6, 0.2), Vector2(w * 1.03, 1.3)), Color(0.16, 0.09, 0.05, 0.25))
+	var eg := DC.entry("edge", get_style("edge"))
+	if str(f.kind).begins_with("prop_"):
+		DA.prop(ci, str(DC.entry("prop", str(f.kind).substr(5)).get("how", "")))
+		return
 	match str(f.kind):
 		"table":
 			var top: Array = surf[0]
@@ -411,7 +473,7 @@ static func draw_fixture(ci: CanvasItem, f: Dictionary) -> void:
 			var tc := cloth_col(cl) if cl != "" else wood
 			_slab(ci, float(top[2]) - 1.0, float(top[3]) + 1.0, float(top[0]) + 0.3, float(top[1]) - 0.1, tc)
 			if cl != "":
-				_drape(ci, float(top[2]) - 1.0, float(top[3]) + 1.0, maxf(4.0, float(top[1]) - 8.0), float(top[1]) - 0.1, tc)
+				_drape(ci, float(top[2]) - 1.0, float(top[3]) + 1.0, maxf(4.0, float(top[1]) - 8.0), float(top[1]) - 0.1, tc, cl)
 		"shelves":
 			_r(ci, -w, 0.0, w, h, Color("#7d5a3c"), 0.45)
 			_r(ci, -w + 1.4, 1.4, w - 1.4, h - 1.0, Color("#8f6a49"), 0.3)
@@ -420,7 +482,9 @@ static func draw_fixture(ci: CanvasItem, f: Dictionary) -> void:
 			for sf in surf:
 				_poly(ci, [Vector2(float(sf[2]) - 0.2, -float(sf[0]) - 0.2), Vector2(float(sf[3]) + 0.2, -float(sf[0]) - 0.2), Vector2(float(sf[3]) + 0.8, -float(sf[1])), Vector2(float(sf[2]) - 0.8, -float(sf[1]))], wood.lightened(0.12), 0.25)
 				_r(ci, float(sf[2]) - 0.8, float(sf[1]) - 1.5, float(sf[3]) + 0.8, float(sf[1]), wood, 0.35)
-				if cl != "":
+				if not eg.is_empty():
+					DA.edge(ci, str(eg.how), eg.colors, float(sf[2]) - 0.6, float(sf[3]) + 0.6, float(sf[1]) - 0.4)
+				elif cl != "":
 					_edging(ci, float(sf[2]) - 0.6, float(sf[3]) + 0.6, float(sf[1]) - 0.4, cloth_col(cl))
 				ci.draw_rect(Rect2(float(sf[2]), -float(sf[1]) + 1.6, float(sf[3]) - float(sf[2]), 1.6), Color(0.15, 0.08, 0.05, 0.18))
 			for x in [-w, w - 1.4]:
@@ -430,7 +494,9 @@ static func draw_fixture(ci: CanvasItem, f: Dictionary) -> void:
 				_poly(ci, [Vector2(x - 0.7, -0.6), Vector2(x + 0.7, -0.6), Vector2(x + 0.5, 4.2), Vector2(x - 0.5, 4.2)], Palette.BRASS_DARK, 0.3)
 			ci.draw_rect(Rect2(-w + 0.6, 0.0, w * 2.0 - 1.2, 1.8), Color(0.15, 0.08, 0.05, 0.2))
 			_slab(ci, -w, w, 2.0, 1.4, wood, 1.4)
-			if cl != "":
+			if not eg.is_empty():
+				DA.edge(ci, str(eg.how), eg.colors, -w + 0.2, w - 0.2, 1.0)
+			elif cl != "":
 				_edging(ci, -w + 0.2, w - 0.2, 1.0, cloth_col(cl))
 		"case":
 			_r(ci, -w, 0.0, w, 4.5, Palette.WOOD, 0.45)
@@ -466,7 +532,7 @@ static func draw_fixture(ci: CanvasItem, f: Dictionary) -> void:
 				_r(ci, x0 + 1.0, 0.0, x1 - 1.0, float(sf[1]) - 1.0, wood.darkened(0.15), 0.4)
 				_slab(ci, x0, x1, float(sf[0]), float(sf[1]), c2)
 				if cl != "":
-					_drape(ci, x0, x1, maxf(2.0, float(sf[1]) - 9.0), float(sf[1]), c2)
+					_drape(ci, x0, x1, maxf(2.0, float(sf[1]) - 9.0), float(sf[1]), c2, cl)
 
 static func _edging(ci: CanvasItem, x0: float, x1: float, y: float, col: Color) -> void:
 	var n := maxi(4, roundi((x1 - x0) / 2.0))

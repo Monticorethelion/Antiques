@@ -2,6 +2,7 @@ extends PModal
 ## End-of-shift report: a ledger page of the shift's sales (piece, buyer, price, profit), the totals,
 ## who came in, new regulars and new requests. closed("booth"|"hub")
 
+const BE := preload("res://scenes/booth/beauty.gd")
 const BL := preload("res://scenes/booth/booth_logic.gd")
 const RB := preload("res://scenes/booth/requests_board.gd")
 
@@ -163,6 +164,9 @@ func _build() -> void:
 	brow.alignment = BoxContainer.ALIGNMENT_CENTER
 	brow.add_theme_constant_override("separation", 16)
 	body.add_child(brow)
+	var told: Array = report.get("word", [])
+	if not told.is_empty():
+		brow.add_child(_word_note(told))
 	if GameState.minutes_left_today() > 0:
 		var b1 := BrassButton.make("Back to the booth", "teal", 270, 68)
 		b1.icon_name = "home"
@@ -177,6 +181,21 @@ func _build() -> void:
 		b3.icon_name = "home"
 		b3.pressed.connect(func(): close("hub"))
 		brow.add_child(b3)
+
+## "Word gets round": who's been told about the booth by somebody who only looked (word.gd).
+func _word_note(told: Array) -> Control:
+	var c := Control.new()
+	c.custom_minimum_size = Vector2(400, 68)
+	var t: String = BL.WD.promise(told[0])
+	if told.size() > 1:
+		t = "%s and %s may stop by this week." % [BL.WD.who(told[0]), BL.WD.who(told[1])]
+	c.draw.connect(func():
+		c.draw_rect(Rect2(3, 4, 396, 68), Color(0, 0, 0, 0.16))
+		c.draw_rect(Rect2(0, 0, 396, 68), Color("#fbf3dc"))
+		c.draw_rect(Rect2(0, 0, 396, 68), Color(Palette.INK, 0.35), false, 1.2)
+		BE.draw_heart(c, Vector2(30, 34), 30.0)
+		c.draw_multiline_string(Palette.font_hand, Vector2(58, 28), t, HORIZONTAL_ALIGNMENT_LEFT, 330, 22, 2, Color("#2b4a7a")))
+	return c
 
 func _fit_t(t: String, fs: int, w: float) -> String:
 	var f: Font = Palette.font_ui_bold

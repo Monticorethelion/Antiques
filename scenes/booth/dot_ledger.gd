@@ -350,6 +350,10 @@ static func pearl_sale(s: Dictionary) -> bool:
 
 func _asked_text() -> String:
 	var asked: Array = lg.get("asked", [])
+	# (and who's been told about the booth by someone who only looked: word.gd)
+	var word: Array = lg.get("word", [])
+	if not word.is_empty() and asked.is_empty():
+		return BL.WD.promise(word[-1])
 	if asked.is_empty():
 		return ""
 	var names: Array = []

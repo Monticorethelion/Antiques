@@ -20,7 +20,7 @@ Ideas, open questions and plans that are not built and not decided. Nothing here
 
 ## Unbuilt ideas from the rework proposals (Dec 2026)
 - **House-call appraisals:** reputation and leads, a small fee.
-- **Booth dressing extras:** purely decorative props (a fern, an umbrella stand), and lamps for sale that light up.
+- **Lamps for sale that light up** in the booth. (Decorative props and the rest were built on 22 Dec.)
 - **Late-game money sinks:** a second booth, hiring Benny to run Swapline. (Dot's list in the free-play year covers part of this.)
 - **Thorne Fine Antiques' back room** as a place, reached only through the rival routes.
 - **Loyalties pull:** siding with one of a pair in tension (June and Vivian, Dot's ethics and Benny's hustle) cools the other slightly, never locking anything out.

@@ -566,6 +566,7 @@ func shift() -> void:
 			continue
 		var u := BL.pick_item(str(cid), rng, ap)
 		if u == "":
+			BL.WD.tell(str(cid))   # a looker who liked the booth passes it on (word.gd)
 			if requests_on:
 				_maybe_ask(str(cid))
 			continue
