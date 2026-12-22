@@ -210,12 +210,31 @@ def carousel_horse(d):
         d.line("M248 %d L264 %d" % (yy, yy + 12), 2.2, GILT_D, 0.7)
     WH = "#f2eadb"
     WH_D = "#c9b99c"
-    # back legs
-    d.part(smooth([(330, 290), (360, 330), (386, 382), (380, 400), (366, 394), (350, 350), (316, 316)]), WH, shade_col=WH_D, auto=(-4, -4))
-    d.part(smooth([(300, 300), (316, 360), (304, 410), (290, 408), (290, 356), (280, 312)]), WH, shade_col=WH_D, auto=(-4, -4))
-    # front legs tucked (a jumper)
-    d.part(smooth([(176, 290), (140, 300), (116, 274), (126, 264), (150, 280), (178, 270)]), WH, shade_col=WH_D, auto=(-4, -4))
-    d.part(smooth([(196, 296), (190, 340), (162, 352), (156, 340), (176, 326), (176, 292)]), WH, shade_col=WH_D, auto=(-4, -4))
+    # legs: a jumper mid-leap, forelegs folded under, hind legs driving back; far pair in shade
+    def leg(pts, w, far=False):
+        base = dk(WH, 0.16) if far else WH
+        L, R = [], []
+        for i, (x, y) in enumerate(pts):
+            a0, a1 = pts[max(0, i - 1)], pts[min(len(pts) - 1, i + 1)]
+            ln = max(1.0, math.hypot(a1[0] - a0[0], a1[1] - a0[1]))
+            nx, ny = -(a1[1] - a0[1]) / ln, (a1[0] - a0[0]) / ln
+            L.append((x + nx * w[i], y + ny * w[i]))
+            R.append((x - nx * w[i], y - ny * w[i]))
+        # hoof: a dark flared block along the last bone, with a gilt shoe
+        (px, py), (qx, qy) = pts[-2], pts[-1]
+        ln = math.hypot(qx - px, qy - py)
+        ux, uy = (qx - px) / ln, (qy - py) / ln
+        nx, ny = -uy, ux
+        r = w[-1]
+        hoof = poly([(qx + nx * r, qy + ny * r), (qx - nx * r, qy - ny * r), (qx - nx * r * 1.5 + ux * 18, qy - ny * r * 1.5 + uy * 18),
+                     (qx + nx * r * 1.5 + ux * 18, qy + ny * r * 1.5 + uy * 18)])
+        d.part(hoof, "#4a3626", sw=6, mat=None)
+        d.part(smooth(L + R[::-1]), base, shade_col=WH_D, auto=(-3, -4), sw=7, mat=None)
+        d.line("M%s L%s" % (P(qx - nx * r * 1.4 + ux * 17, qy - ny * r * 1.4 + uy * 17), P(qx + nx * r * 1.4 + ux * 17, qy + ny * r * 1.4 + uy * 17)), 3, GILT)
+    leg([(214, 286), (196, 326), (168, 350), (182, 378), (196, 394)], [20, 15, 10, 7, 8], True)
+    leg([(322, 280), (336, 326), (350, 350), (376, 378), (384, 420)], [28, 20, 13, 9, 9], True)
+    leg([(176, 276), (150, 312), (112, 318), (116, 350), (132, 368)], [22, 16, 11, 7, 8])
+    leg([(350, 268), (376, 312), (390, 334), (426, 354), (442, 394)], [32, 22, 14, 9, 9])
     # tail (real horsehair)
     d.part(smooth([(372, 210), (420, 230), (436, 290), (426, 340), (408, 300), (396, 250), (370, 232)]), "#5a3c28", shade_col="#3a2618", sw=5)
     # body

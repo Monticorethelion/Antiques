@@ -416,6 +416,8 @@ static func cross_block(inst: Dictionary) -> String:
 	var uid := str(inst.get("uid", ""))
 	if BL.slot_of(uid) < 0:
 		return "Only pieces on your shelf."
+	if bool(BL.ST.of(uid).get("whole", false)):
+		return "It's in a stack you sell only as a set."
 	if LK_is(inst) or bool(inst.get("story", false)):
 		return "Not that one: it's part of the story."
 	if GameState.not_for_sale(inst):

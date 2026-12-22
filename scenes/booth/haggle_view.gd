@@ -11,6 +11,7 @@ extends CanvasLayer
 signal finished(result: Dictionary)
 
 const BL := preload("res://scenes/booth/booth_logic.gd")
+const StackArt := preload("res://scenes/booth/stack_art.gd")
 
 var cid := ""
 var inst: Dictionary = {}
@@ -135,18 +136,20 @@ func _build_card() -> void:
 	# item row
 	var irow := HBoxContainer.new()
 	irow.add_theme_constant_override("separation", 12)
-	var art := BL.art(inst, 92)
+	# (a stack sold only as a set: the whole of it is on the table)
+	var lot := BL.bundle(inst)
+	var art: Control = BL.art(inst, 92) if lot.is_empty() else StackArt.fit(lot, 92)
 	art.custom_minimum_size = Vector2(92, 92)
 	irow.add_child(art)
 	var ic := VBoxContainer.new()
 	ic.add_theme_constant_override("separation", 0)
-	var nm := Palette.label(ItemDB.display_name(inst), Palette.font_title_bold, 22, Palette.INK)
+	var nm := Palette.label(ItemDB.display_name(inst) if lot.is_empty() else BL.ST.title(lot.map(func(i): return str(i.uid))), Palette.font_title_bold, 22, Palette.INK)
 	nm.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	nm.custom_minimum_size.x = 330
 	ic.add_child(nm)
-	var kv: Dictionary = BL.known_value(inst)
+	var kv: Dictionary = BL.known_value(inst) if lot.is_empty() else BL.bundle_known(lot)
 	ic.add_child(Palette.label("Your tag %s   ·   %s ≈ %s" % [Palette.money_str(int(neg.ask)), "Appraised" if str(kv.src) == "appraised" else "Guide", Palette.money_str(int(kv.value))], Palette.font_ui_semibold, 15, Palette.INK_SOFT))
-	var paid := int(inst.get("paid", 0))
+	var paid := BL.paid_of(inst)
 	if paid > 0:
 		_paid_l = Palette.label("You paid %s" % Palette.money_str(paid), Palette.font_ui_bold, 17, Palette.INK_SOFT)
 		ic.add_child(_paid_l)
@@ -361,7 +364,7 @@ func _draw_pips() -> void:
 func _refresh_paid() -> void:
 	if _paid_l == null:
 		return
-	var paid := int(inst.get("paid", 0))
+	var paid := BL.paid_of(inst)
 	var on_table := int(neg.ask) if str(neg.state) == "instant" else int(neg.offer)
 	var d := on_table - paid
 	if d < 0:
@@ -427,7 +430,7 @@ func _say(who: String, text: String, expr: String = "") -> void:
 		await get_tree().process_frame
 
 func _subs(p: int) -> Dictionary:
-	var s := BL.item_words(str(inst.id))
+	var s := BL.words_of(inst)
 	s["price"] = Palette.money_str(p)
 	return s
 

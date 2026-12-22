@@ -5,8 +5,10 @@
 <path d="M330 200 Q410 200 404 280 Q398 350 326 352" fill="none" stroke="#3b2a20" stroke-width="22"/>
 <path d="M330 200 Q410 200 404 280 Q398 350 326 352" fill="none" stroke="#b5814f" stroke-width="13"/>
 <path d="M206 110 L306 110 Q300 140 320 170 Q372 230 360 330 Q350 420 256 428 Q162 420 152 330 Q140 230 192 170 Q212 140 206 110 Z" fill="url(#j)" stroke="#3b2a20" stroke-width="4"/>
-<path d="M196 110 Q256 96 316 110 L310 126 Q256 116 202 126 Z" fill="#e6c896" stroke="#3b2a20" stroke-width="3"/>
-<path d="M188 104 Q176 96 168 106 Q178 114 196 112" fill="#cf9a62" stroke="#3b2a20" stroke-width="3"/>
+<!-- a flared rim seen from just above, drawn out on the left into a pouring lip -->
+<path d="M206 128 Q186 118 160 92 Q190 88 214 94 Q262 84 306 96 Q318 104 308 122 Q260 138 206 128 Z" fill="#e6c896" stroke="#3b2a20" stroke-width="4"/>
+<path d="M176 96 Q200 96 216 101 Q262 92 298 102 Q304 108 294 114 Q250 124 212 116 Q194 110 176 96 Z" fill="#6e4628" stroke="#3b2a20" stroke-width="2.5"/>
+<path d="M176 100 Q192 114 210 121 Q250 130 296 119" fill="none" stroke="#fff1d0" stroke-width="2.5" opacity="0.7"/>
 <path d="M200 200 Q256 186 312 200" fill="none" stroke="#3b2a20" stroke-width="2.5" opacity="0.6"/>
 <path d="M230 196 L242 228 L236 252 L248 276" fill="none" stroke="#3b2a20" stroke-width="3"/>
 <g fill="#7a4e2a" opacity="0.35"><circle cx="210" cy="300" r="4"/><circle cx="230" cy="330" r="3"/><circle cx="280" cy="310" r="4"/><circle cx="300" cy="350" r="3"/><circle cx="250" cy="370" r="4"/><circle cx="196" cy="350" r="3"/></g>

@@ -32,9 +32,11 @@ ITEM_MAT = {
     "pocket_knife": "chrome",
     "lantern_gavel": "wood", "lantern_apron": "fabric", "lantern_ring": "gold", "lantern_cipher": "brass",
     "lantern_lamp": "iron", "lantern_minutes": "leather",
+    "harrowgate_table_large": "wood", "harrowgate_table_middle": "wood", "harrowgate_table_small": "wood",
+    "factory_stool": "iron", "gossip_bench": "wood", "barbers_chair": "leather", "revolving_bookcase": "wood",
     "bellweather_regulator": "wood", "calloway_falls_oil": "canvas", "dragonfly_lamp": "glass",
     "pemberton_sideboard": "wood", "vale_tea_service": "silver", "carousel_horse": "painted_wood",
 }
 
 # a few small pieces are drawn small in their canvas; nudge them up so grids read evenly
-ITEM_SCALE = {"meadowlark_tea": 1.3, "meadowlark_sugar": 1.15, "meadowlark_coffee": 1.08}
+ITEM_SCALE = {}

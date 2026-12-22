@@ -235,7 +235,7 @@ func _refresh_info() -> void:
 	if bool(inst.get("repaired", false)) and not GameState.is_keepsake(inst):
 		# rw16 round 2: a keepsake comes as it was given (nothing was mended), so no "Repaired"
 		bits.append("Repaired")
-	if GameState.booth.has(sel_uid):
+	if load("res://scenes/booth/booth_logic.gd").slot_of(sel_uid) >= 0:
 		bits.append("On a booth shelf (comes down while it's on the bench)")
 	elif load("res://scenes/booth/booth_logic.gd").is_listed(sel_uid):
 		bits.append("Listed on Swapline (comes off while it's on the bench)")
@@ -255,7 +255,7 @@ func _refresh_info() -> void:
 	var tf: Array = inst.get("tells_found", [])
 	if not tf.is_empty():
 		var lines := PackedStringArray()
-		for i in mini(tf.size(), 2 if GameState.booth.has(sel_uid) else 3):
+		for i in mini(tf.size(), 2 if load("res://scenes/booth/booth_logic.gd").slot_of(sel_uid) >= 0 else 3):
 			lines.append("• " + str(tf[i]))
 		var tl := _hand("\n".join(lines), 17)
 		tl.add_theme_color_override("default_color", Palette.INK_SOFT)
@@ -669,11 +669,7 @@ func _finish_repair(inst: Dictionary, r: Dictionary) -> void:
 
 ## A piece can't sit on a booth shelf and on the bench at once: working on it takes it off the shelf.
 func _pull_from_booth(uid: String) -> bool:
-	var hit := false
-	for i in GameState.booth.size():
-		if str(GameState.booth[i]) == uid:
-			GameState.booth[i] = ""
-			hit = true
+	var hit: bool = GameState.stacks().remove(uid) >= 0
 	# ...and off Swapline: a listing can't sell a piece that's curing on the bench
 	for l in GameState.listings:
 		if str(l.get("uid", "")) == uid and not bool(l.get("sold", false)) and not bool(l.get("closed", false)):

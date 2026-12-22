@@ -205,92 +205,49 @@ def merriweather_1(d):
 
 @item("merriweather_vol2")
 def merriweather_2(d):
-    """Lying open at the frontispiece: the clocktower plate on the right, text on the left."""
-    d.shadow(256, 430, 214, 26)
-    C = "#a84f42"
-    # cover boards peeking out under the pages
-    d.part(smooth([(52, 196, 'c'), (150, 176), (256, 196, 'c'), (362, 176), (460, 196, 'c'), (466, 396, 'c'),
-                   (362, 380), (256, 404, 'c'), (150, 380), (46, 396, 'c')]), C, sw=7, mat=None)
-    # page block edges (thickness) along the bottom
-    for i, off in enumerate((18, 12, 6)):
-        col = "#e6d5b5" if i % 2 == 0 else "#efe2c4"
-        d.fill(smooth([(64, 380 - off, 'c'), (150, 364 - off), (256, 392 - off, 'c'), (362, 364 - off), (448, 380 - off, 'c'),
-                       (448, 386 - off, 'c'), (362, 370 - off), (256, 398 - off, 'c'), (150, 370 - off), (64, 386 - off, 'c')]), col)
-    left = smooth([(70, 172, 'c'), (160, 150), (256, 178, 'c'), (256, 376, 'c'), (160, 352), (70, 366, 'c')])
-    right = smooth([(256, 178, 'c'), (352, 150), (442, 172, 'c'), (442, 366, 'c'), (352, 352), (256, 376, 'c')])
-    def lpage(dd):
-        dd.fill(smooth([(210, 160), (256, 178, 'c'), (256, 376, 'c'), (214, 360)]), "#e3d2b0")
-        for i in range(9):
-            y = 196 + i * 18
-            w = 118 if i not in (3, 8) else 70
-            dd.fill(rrect(98, y + (6 if i > 4 else 0) - (i * 0.6), w, 5, 2), "#8a7a6a", 0.7)
-        dd.fill(ell(118, 196, 9), "#a84f42", 0.8)
-    d.part(left, "#f4ead7", extra=lpage, sw=6, mat="paper")
-    def rpage(dd):
-        dd.fill(smooth([(256, 178, 'c'), (300, 160), (298, 362), (256, 376, 'c')]), "#e3d2b0")
-        # the frontispiece plate: night sky, clocktower, moon
-        dd.fill(rrect(296, 190, 116, 150, 3), "#6b4a6e")
-        dd.fill(rrect(296, 300, 116, 40), "#4a3450")
-        dd.fill(rrect(338, 232, 32, 108), "#24303f")
-        dd.fill(poly([(332, 234), (354, 204), (376, 234)]), "#24303f")
-        dd.fill(ell(354, 258, 11), "#f0d880")
-        dd.line("M354 258 L354 251 M354 258 L360 260", 2.5, "#24303f")
-        dd.fill(ell(390, 212, 8), "#f0d880")
-        dd.fill(ell(386, 209, 7), "#6b4a6e")
-        for x, y in ((310, 208), (322, 270), (398, 250), (306, 240)):
-            dd.fill(ell(x, y, 2.2), "#f0d880")
-        dd.line(rrect(296, 190, 116, 150, 3), 3, "#3b2a20", 0.8)
-        dd.fill(rrect(318, 350, 72, 5, 2), "#8a7a6a", 0.7)
-    d.part(right, "#f4ead7", extra=rpage, sw=6, mat="paper")
-    # ribbon bookmark down the gutter
-    d.part(poly([(250, 300), (262, 300), (270, 430), (256, 418), (244, 434)]), "#c46a5a", sw=4, mat=None)
-    d.line("M256 178 L256 376", 3, "#3b2a20", 0.6)
+    """Book Two: the plum jacket, browned on the spine, with the clocktower on the front."""
+    d.shadow(272, 438, 160, 22)
+    C = "#6b4a6e"
+    def deco(dd):
+        dd.fill(rrect(186, 110, 150, 290, 4), "#e9d6a8")
+        dd.fill(rrect(196, 186, 130, 150), "#24303f")
+        dd.fill(rrect(196, 306, 130, 30), "#4a3450")
+        # clocktower against the moon
+        dd.fill(ell(296, 216, 18), "#f0d880")
+        dd.fill(ell(288, 212, 16), "#24303f")
+        dd.fill(rrect(228, 230, 40, 106), "#8a6a86")
+        dd.fill(poly([(220, 232), (248, 192), (276, 232)]), "#a88aa4")
+        dd.fill(ell(248, 254, 13), "#f0d880")
+        dd.line("M248 254 L248 246 M248 254 L254 257", 2.6, "#24303f")
+        dd.fill(rrect(241, 308, 14, 28, 6), "#24303f")
+        for x, y in ((210, 206), (214, 262), (306, 262), (290, 286)):
+            dd.fill(ell(x, y, 2.4), "#f0d880")
+        title_lines(dd, 206, 130, 110, C)
+        title_lines(dd, 226, 352, 70, "#7a5a3a", 1)
+        dd.fill(ell(260, 376, 10), "#c46a5a")
+    book(d, C, "#6a4a34", deco)
 
 
 @item("merriweather_vol3")
 def merriweather_3(d):
-    """Lying flat on its back, a little teacup set on the cover (the title's poisoned cuppa)."""
-    d.shadow(262, 412, 196, 30)
-    C = "#6b4a6e"
-    A, B, Cc, D = (82, 300), (306, 238), (432, 308), (208, 376)
-    T = 34
-    # page block (right-front face) and spine (left-front face)
-    def pages(dd):
-        for i in range(1, 6):
-            y = i * T / 6.0
-            dd.line("M%s %s L%s %s" % (f(D[0] + 4), f(D[1] + y), f(Cc[0] - 4), f(Cc[1] + y)), 1.6, "#c9b48a")
-    d.part(poly([D, Cc, (Cc[0], Cc[1] + T), (D[0], D[1] + T)]), "#efe2c4", extra=pages, sw=6, mat=None)
-    def spine(dd):
-        for t in (0.18, 0.82):
-            x0 = A[0] + (D[0] - A[0]) * t
-            y0 = A[1] + (D[1] - A[1]) * t
-            dd.line("M%s %s L%s %s" % (f(x0), f(y0 + 3), f(x0), f(y0 + T - 3)), 4, "#c9a24a")
-    d.part(poly([A, D, (D[0], D[1] + T), (A[0], A[1] + T)]), dk(C, 0.3), extra=spine, sw=6, mat=None)
-    def cover(dd):
-        # inset title panel
-        q = lambda u, v: (A[0] + (B[0] - A[0]) * u + (D[0] - A[0]) * v, A[1] + (B[1] - A[1]) * u + (D[1] - A[1]) * v)
-        dd.fill(poly([q(0.16, 0.14), q(0.9, 0.14), q(0.9, 0.86), q(0.16, 0.86)]), "#e9d6a8")
-        dd.fill(poly([q(0.22, 0.22), q(0.84, 0.22), q(0.84, 0.78), q(0.22, 0.78)]), "#2f5f5a")
-        dd.line("M%s %s L%s %s" % (f(q(0.06, 0.5)[0]), f(q(0.06, 0.5)[1]), f(q(0.06, 0.5)[0] + 2), f(q(0.06, 0.5)[1] + 1)), 1, C)
-    d.part(poly([A, B, Cc, D]), C, extra=cover, sw=7, mat="leather")
-    # gilt corner tips
-    for p0 in (A, B, Cc, D):
-        d.fill(ell(p0[0], p0[1], 7, 5), "#c9a24a")
-    # saucer + teacup with a wisp of green steam
-    d.part(ell(262, 312, 74, 22), "#f3efe6", sw=5, mat=None)
-    d.fill(ell(262, 312, 40, 10), "#d9d2c2")
-    cup = smooth([(210, 250, 'c'), (314, 250, 'c'), (306, 290), (282, 312), (242, 312), (218, 290)])
-    def cupx(dd):
-        dd.fill(smooth([(286, 252), (314, 252, 'c'), (306, 290), (284, 312), (272, 312), (292, 286)]), "#ddd6c8")
-        dd.fill(ell(252, 282, 10), "#6b4a6e")
-        dd.fill(ell(252, 282, 5), "#c9e05a")
-    d.part(cup, "#f8f4ea", extra=cupx, sw=6, mat=None)
-    d.line(smooth([(314, 262), (338, 258), (340, 282), (310, 292)], closed=False), 9, "#3b2a20")
-    d.line(smooth([(314, 262), (336, 260), (337, 281), (310, 290)], closed=False), 4, "#f8f4ea")
-    d.part(ell(262, 250, 52, 11), "#e8e0d0", sw=5, mat=None)
-    d.fill(ell(262, 251, 44, 7), "#9bb84a")
-    d.fill(ell(250, 249, 14, 3), "#c9e05a")
-    d.line("M248 234 Q236 212 254 194 Q270 176 258 156 M276 232 Q288 210 272 194", 5, "#9bb84a", 0.85)
+    """Book Three: the poisoned cuppa is printed on the jacket, not standing on the book."""
+    d.shadow(272, 438, 160, 22)
+    C = "#a84f42"
+    def deco(dd):
+        dd.fill(rrect(186, 110, 150, 290, 4), "#e9d6a8")
+        dd.fill(rrect(196, 186, 130, 150), "#24303f")
+        # flat printed teacup with a curl of green steam
+        dd.fill(rrect(196, 302, 130, 34), "#5a2f34")
+        dd.fill(ell(256, 304, 46, 8), "#d8c7a0")
+        dd.line(smooth([(284, 266), (304, 266), (302, 286), (280, 290)], closed=False), 6, "#e9d6a8")
+        dd.fill(smooth([(222, 258, 'c'), (290, 258, 'c'), (284, 284), (268, 302, 'c'), (244, 302, 'c'), (228, 284)]), "#e9d6a8")
+        dd.fill(ell(256, 259, 33, 5), "#7fae4a")
+        dd.line(smooth([(250, 248), (240, 234), (256, 222), (246, 204)], closed=False), 4.5, "#9ac85a")
+        dd.line(smooth([(268, 246), (276, 232), (264, 222)], closed=False), 3.5, "#9ac85a", 0.8)
+        title_lines(dd, 206, 130, 110, C)
+        title_lines(dd, 226, 352, 70, "#7a5a3a", 1)
+        dd.fill(ell(260, 376, 10), "#c46a5a")
+    book(d, C, dk(C, 0.3), deco)
 
 
 @item("paperback_bundle")

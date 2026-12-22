@@ -54,7 +54,7 @@ const MIGRATED_FLAG := "rw3_shelf_days"
 ## shelved piece counts from (yesterday for a loaded save or preset: what's on show was there already).
 static func stamp(d: int) -> void:
 	var on_show := {}
-	for u in BL.booth_uids():
+	for u in BL.shown_uids():   # (a piece under a stack's top is out too: it ages with the rest)
 		on_show[u] = true
 	for it in GameState.inventory:
 		var u := str(it.get("uid", ""))
@@ -281,10 +281,15 @@ static func stale_uids() -> Array:
 static func rotate_stale() -> int:
 	var n := 0
 	for u in stale_uids():
+		# a stack rests whole if it only sells as a set; otherwise just its stale pieces come down
 		var s := BL.slot_of(str(u))
-		if s >= 0:
-			GameState.booth[s] = ""
-			n += 1
+		if s >= 0 and bool(BL.ST.at(s).get("whole", false)):
+			n += BL.ST.clear(s).size()
+		elif s >= 0:
+			for x in BL.ST.uids_at(s):
+				if is_stale(GameState.get_item(str(x))):
+					BL.ST.remove(str(x))
+					n += 1
 	if n > 0:
 		stamp(GameState.day)
 	return n

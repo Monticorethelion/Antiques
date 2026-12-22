@@ -871,10 +871,17 @@ func remove_item(uid: String, to: String = "", note: String = "") -> void:
 			inventory.remove_at(i)
 			LK.on_removed(gone, to, note)
 			break
-	for s in booth.size():
-		if booth[s] == uid:
-			booth[s] = ""
+	stacks().remove(uid)
 	inventory_changed.emit()
+
+## Stacks on the booth's shelves (scenes/booth/stacks.gd): anything that takes a piece off a shelf goes through
+## its remove(), so the next piece down comes to the top.
+func stacks() -> GDScript:
+	if _stacks == null:
+		_stacks = load("res://scenes/booth/stacks.gd")
+	return _stacks
+
+var _stacks: GDScript = null
 
 func _find_by_id(id: String) -> Dictionary:
 	for it in inventory:
@@ -1732,33 +1739,26 @@ func _hustle_check() -> void:
 
 ## Rosalind's unpriced odds and ends (ch1 intro, `call starter_stock`): six modest, genuine pieces
 ## worth ~$15-60 each, free stock so the first week has something to sell while you learn to buy.
+## (A fixed list, [id, quality, condition, dirt]: the opening weeks are balanced on it, so it doesn't change
+## when the catalogue grows.)
+const STARTER_STOCK := [["meadowlark_coffee", 1.0, 85, 31], ["postcard_mill", 0.646, 82, 41], ["odette_powder_jar", 0.649, 82, 44],
+	["tin_mouse", 0.356, 55, 21], ["transistor_radio", 0.651, 77, 52], ["ridgeway_spirit_level", 0.646, 55, 56]]
+
 func give_starter_stock() -> Array:
 	if bool(flags.get("starter_stock", false)):
 		return []
 	flags["starter_stock"] = true
 	var r := RandomNumberGenerator.new()
 	r.seed = 4417
-	var used: Array = []
 	var out: Array = []
-	var cats := ["glass_ceramics", "kitchenware", "books_paper", "trinkets", "art", "toys", "clocks_tech", "tools_signs"]
-	var tries := 0
-	while out.size() < 6 and tries < 40:
-		tries += 1
-		var inst := ItemDB.roll_item("estate", r, {"min_value": 22, "max_value": 75, "no_story": true,
-			"exclude": used, "category": cats[tries % cats.size()], "size": ["s", "m"]})
+	for st in STARTER_STOCK:
+		var inst: Dictionary = ItemDB.make_instance(str(st[0]), "estate", r)
 		if inst.is_empty():
 			continue
-		# roll_item falls back to the whole catalogue when a filter combination is empty: never hand
-		# out a story piece (the Larkspur Set) or something outside the modest range
-		var bv := int(ItemDB.get_def(str(inst.id)).get("base_value", 0))
-		if str(inst.id).begins_with("larkspur_") or bv < 22 or bv > 75 or used.has(str(inst.id)):
-			continue
-		used.append(str(inst.id))
+		inst["quality"] = float(st[1])
+		inst["condition"] = int(st[2])
+		inst["dirt"] = int(st[3])
 		inst["authentic"] = true
-		inst["condition"] = clampi(int(inst.condition), 55, 92)
-		inst["dirt"] = clampi(int(inst.dirt), 20, 60)
-		inst["paid"] = 0
-		inst["source"] = "estate"
 		inst["provenance"] = "From Rosalind's stockroom: one of the boxes under her bench, never priced."
 		add_item(inst)
 		out.append(inst)
@@ -1898,9 +1898,10 @@ func load_game(slot: int = 0) -> bool:
 	# rw9: a keepsake never sits on a shelf for sale (rw14: nor a piece set aside as a gift)
 	for i in booth.size():
 		if str(booth[i]) != "" and not_for_sale(get_item(str(booth[i]))):
-			booth[i] = ""
+			stacks().remove(str(booth[i]))
 	notebook = d.get("notebook", {})
 	workshop_jobs = d.get("workshop_jobs", []); listings = d.get("listings", []); ledger = d.get("ledger", [])
+	stacks().heal()
 	stats = _fresh_stats()
 	var st: Dictionary = d.get("stats", {})
 	for k in st:

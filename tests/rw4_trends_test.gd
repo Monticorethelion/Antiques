@@ -420,15 +420,19 @@ func round2() -> void:
 	GameState.market = {"seed": 99}
 	GameState.perks.append("clock_network")
 	var found := {}
-	for dd in range(15, 21):
+	for dd in range(15, 40):
 		GameState.day = dd
+		var small := false
 		for mode in ["neutral", "hot"]:
 			GameState.flags.erase("call")
 			GameState.market["weeks"] = {}
-			GameState.flags["trend_force"] = {"3": {"up": "clocks_tech" if mode == "hot" else "furniture", "down": "toys"}}
+			var wk := {"up": "clocks_tech" if mode == "hot" else "furniture", "down": "toys"}
+			GameState.flags["trend_force"] = {"3": wk, "4": wk, "5": wk, "6": wk}
 			var c := GameState.todays_call()
 			var k := str(c.get("kind", ""))
-			if k != "":
+			# (a picker's price on a $30 piece rounds to the same tag either way: a dearer one shows the trend)
+			small = small or (k == "picker" and int(c.price) < 60)
+			if k != "" and not small:
 				found["%s_%s" % [k, mode]] = int(c.price)
 	print("calls (clocks): ", found)
 	if found.has("buyer_neutral") and found.has("buyer_hot"):

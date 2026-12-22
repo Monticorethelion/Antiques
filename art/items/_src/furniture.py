@@ -146,9 +146,11 @@ def secretary(d):
         for x in (150, 262):
             dd.fill(rrect(x, 74, 100, 134, 4), "#b9d1cf")
             dd.fill(rrect(x + 6, 86, 88, 10), MAH_D)
-            # books seen through the glass
-            for k, c in enumerate(["#2f6f73", "#c46a5a", "#6b4a6e", "#c9a24a", "#4f8a4b", "#8a5a3b"]):
-                dd.fill(rrect(x + 8 + k * 14, 150 - (k % 3) * 8, 12, 56 + (k % 3) * 8), c)
+            # empty shelves behind the glass: back boards, the shelf's lit edge and its shadow
+            dd.fill(rrect(x + 6, 96, 88, 108), dk("#b9d1cf", 0.3), 0.55)
+            dd.fill(rrect(x + 6, 144, 88, 12), "#2a1810", 0.25)
+            dd.line("M%d 104 V136 M%d 104 V136 M%d 160 V200 M%d 160 V200" % (x + 28, x + 72, x + 28, x + 72), 1.8, MAH_D, 0.35)
+            dd.fill(rrect(x + 6, 196, 88, 8), MAH_L, 0.6)
             dd.line("M%d 74 L%d 208 M%d 140 L%d 140" % (x + 50, x + 50, x, x + 100), 5, MAH_D)
             dd.line(rrect(x, 74, 100, 134, 4), 6, MAH_D)
             dd.fill(poly([(x + 10, 200), (x + 40, 80), (x + 54, 80), (x + 24, 200)]), "#ffffff", 0.25)

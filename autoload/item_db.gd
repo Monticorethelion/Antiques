@@ -74,21 +74,23 @@ const CATEGORY_LABELS := {
 const RARITY_LABELS := ["", "Common", "Uncommon", "Scarce", "Rare", "Legendary"]
 
 ## Loot-table tuning per source. rarity: relative weight per rarity 1..5. cond/dirt: [min,max].
+## (The weights are per ITEM: when the catalogue grows, retune them so each rarity keeps its share of a source's
+## finds. Last done 2026-12-22, when 80 mostly common pieces came in.)
 ## story_w: weight of the story set's pieces (rw7: always later copies when rolled: 0.08 at June's /
 ## 0.3 at estates so the copies stay a rare trap, not a common one).
 ## qbias: added to the hidden quality roll. repro: multiplier on the item's repro_chance.
 ## set_w: weight multiplier for set pieces. junk_cap: base_value at/below which an item counts as junk.
 const PROFILES := {
-	"thrift": {"rarity": [10.0, 3.5, 0.9, 0.22, 0.05], "cond": [25, 92], "dirt": [35, 95], "qbias": -0.12,
+	"thrift": {"rarity": [10.0, 4.7, 0.97, 0.28, 0.05], "cond": [25, 92], "dirt": [35, 95], "qbias": -0.12,
 		"repro": 1.0, "set_w": 0.35, "sleeper": 0.05, "markup": 0.18, "provenance": 0.05, "story_w": 0.15},
-	"antique": {"rarity": [0.2, 1.3, 3.2, 3.6, 1.6], "cond": [62, 100], "dirt": [0, 30], "qbias": 0.22,
+	"antique": {"rarity": [0.2, 1.5, 3.2, 4.4, 1.7], "cond": [62, 100], "dirt": [0, 30], "qbias": 0.22,
 		"repro": 0.16, "set_w": 1.1, "sleeper": 0.0, "markup": 1.15, "provenance": 0.35, "story_w": 0.08},
-	"estate": {"rarity": [0.3, 1.8, 3.8, 3.2, 1.0], "cond": [42, 97], "dirt": [15, 75], "qbias": 0.17,
+	"estate": {"rarity": [0.3, 2.05, 4.0, 4.3, 1.5], "cond": [42, 97], "dirt": [15, 75], "qbias": 0.17,
 		"repro": 0.5, "set_w": 2.3, "sleeper": 0.0, "markup": 0.6, "provenance": 1.0, "story_w": 0.3},
-	"online": {"rarity": [4.0, 2.0, 1.9, 2.3, 1.5], "cond": [12, 100], "dirt": [0, 90], "qbias": 0.0,
+	"online": {"rarity": [4.0, 2.45, 2.0, 3.0, 1.8], "cond": [12, 100], "dirt": [0, 90], "qbias": 0.0,
 		"repro": 2.2, "set_w": 1.0, "sleeper": 0.07, "markup": 0.75, "provenance": 0.15, "story_w": 0.25,
 		"misdescribed": 0.14},
-	"auction": {"rarity": [6.0, 3.6, 1.8, 0.75, 0.22], "cond": [8, 100], "dirt": [20, 100], "qbias": 0.0,
+	"auction": {"rarity": [6.0, 4.4, 1.9, 0.95, 0.18], "cond": [8, 100], "dirt": [20, 100], "qbias": 0.0,
 		"repro": 1.0, "set_w": 1.0, "sleeper": 0.03, "markup": 0.45, "provenance": 0.2, "story_w": 0.3},
 }
 
@@ -495,7 +497,7 @@ func _candidates(source: String, filters: Dictionary) -> Array:
 		if source == "antique" and bv < 20:
 			w *= 0.15
 		if source == "thrift" and bv <= 15:
-			w *= 2.4
+			w *= 2.75
 		if w > 0.0:
 			out.append([id, w])
 	return out

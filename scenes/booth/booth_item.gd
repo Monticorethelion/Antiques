@@ -6,11 +6,15 @@ extends Control
 
 const BL := preload("res://scenes/booth/booth_logic.gd")
 const SA := preload("res://scenes/booth/stock_age.gd")
+const StackArt := preload("res://scenes/booth/stack_art.gd")
 
 var slot := -1
 var uid := ""
 var inst: Dictionary = {}
-var art: TextureRect
+## Everything on the spot, bottom to top: more than one for a stack (stacks.gd), whose face is `inst`
+var uids: Array = []
+var whole := false          # the stack sells only as a set
+var art: Control
 var tag: PriceTag
 var art_size := 100.0
 var hanging := false
@@ -86,13 +90,19 @@ func setup(slot_i: int, it: Dictionary) -> void:
 	pivot_offset = Vector2(size.x * 0.5, size.y)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var def: Dictionary = ItemDB.get_def(str(it.get("id", "")))
-	frac = content_frac(str(it.get("id", "")))
+	uids = BL.ST.uids_at(slot_i)
+	var insts: Array = uids.map(func(u): return GameState.get_item(str(u)))
+	var stacked := insts.size() > 1
+	whole = stacked and bool(BL.ST.at(slot_i).get("whole", false))
+	frac = StackArt.box(insts) if stacked else content_frac(str(it.get("id", "")))
 	# CONTAIN: the visible piece fits inside its footprint, leaving the tag's lane on one side
 	var top_pad := 8.0 if hanging else 2.0
 	# a hanging piece stops a little short of its footprint's foot: the peg footprints dip into the top
 	# shelf's headroom, and a tall piece up there (a robot, a lamp) must not end up behind it
 	var avail := Vector2(size.x - TAG_INSET - 4.0, size.y - top_pad - (12.0 if hanging else 0.0))
 	var cap: float = SIZE_CAP.get(str(def.get("size", "m")), 140.0)
+	for si in (insts if stacked else []):
+		cap = maxf(cap, float(SIZE_CAP.get(str(ItemDB.get_def(str(si.id)).get("size", "m")), 140.0)))
 	art_size = minf(cap, minf(avail.x / frac.size.x, avail.y / frac.size.y))
 	var cs := frac.size * art_size
 	var lane_l := 2.0 if tag_side == "r" else TAG_INSET + 2.0
@@ -101,9 +111,13 @@ func setup(slot_i: int, it: Dictionary) -> void:
 	content = Rect2(Vector2(cx - cs.x * 0.5, cy), cs)
 	back_row = false
 	riser = 0.0
-	art = BL.art(it, art_size, 256)
+	if stacked:
+		art = StackArt.new()
+		art.setup(insts, art_size)
+	else:
+		art = BL.art(it, art_size, 256)
 	art.position = _art_pos()
-	art.pivot_offset = Vector2(art_size * 0.5, art_size * (frac.end.y))
+	art.pivot_offset = Vector2(frac.get_center().x if stacked else 0.5, frac.end.y) * art_size
 	add_child(art)
 	tag = PriceTag.make(BL.ask_of(it))
 	tag.scale = Vector2(TAG_SCALE, TAG_SCALE)
@@ -122,6 +136,7 @@ func setup(slot_i: int, it: Dictionary) -> void:
 	_pill = Control.new()
 	_pill.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_pill.draw.connect(_draw_margin)
+	_pill.draw.connect(_draw_count)
 	add_child(_pill)
 	# rw3: fresh / stale look, drawn over the piece (under nothing else)
 	_mark = Control.new()
@@ -136,10 +151,11 @@ func set_age_state(st: String) -> void:
 	age_state = st
 	if art:
 		# a stale piece looks tired: a touch faded and dusty
-		art.self_modulate = Color(0.8, 0.74, 0.66) if st == "stale" else Color.WHITE
-		# ...and greyed (the condition shader's `stale` wash)
-		if art.material is ShaderMaterial:
-			(art.material as ShaderMaterial).set_shader_parameter("stale", 1.0 if st == "stale" else 0.0)
+		for a in (art.parts if uids.size() > 1 else [art]):
+			a.self_modulate = Color(0.8, 0.74, 0.66) if st == "stale" else Color.WHITE
+			# ...and greyed (the condition shader's `stale` wash)
+			if a.material is ShaderMaterial:
+				(a.material as ShaderMaterial).set_shader_parameter("stale", 1.0 if st == "stale" else 0.0)
 	if _mark:
 		_mark.queue_redraw()
 
@@ -224,7 +240,7 @@ var _pill: Control
 func _draw_margin() -> void:
 	if not show_margin or sold or tag == null:
 		return
-	var paid := int(inst.get("paid", 0))
+	var paid := BL.paid_of(inst)
 	if paid <= 0:
 		return
 	var d := BL.ask_of(inst) - paid
@@ -241,6 +257,22 @@ func _draw_margin() -> void:
 	_pill.draw_rect(r, Color(col, 0.95))
 	_pill.draw_rect(r, Color(Palette.PAPER_LIGHT, 0.85), false, 1.5)
 	_pill.draw_string(f, Vector2(r.position.x + 6, r.position.y + 15.5), txt, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Palette.PAPER_LIGHT)
+
+## How many are stacked here, at the foot on the side away from the tag: "×4", or "SET ×4" on a stack that
+## sells only as a set.
+func _draw_count() -> void:
+	if uids.size() < 2 or sold:
+		return
+	var f: Font = Palette.font_ui_black
+	var txt := ("SET ×%d" if whole else "×%d") % uids.size()
+	var w := f.get_string_size(txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x + 14.0
+	var left := tag_side == "r"
+	var x := clampf(content.position.x - 4.0 if left else content.end.x + 4.0 - w, 0.0, maxf(0.0, size.x - w))
+	var r := Rect2(x, size.y - COUNT_H - 1.0 - 26.0 * lifted, w, COUNT_H)
+	Palette.draw_round_rect(_pill, r, 11, Palette.PLUM if whole else Palette.WOOD_DARK, Palette.PAPER_LIGHT, 1.5)
+	_pill.draw_string(f, Vector2(r.position.x + 7.0, r.position.y + 16.5), txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Palette.PAPER_LIGHT)
+
+const COUNT_H := 22.0
 
 ## rw3: a NEW ribbon by a fresh piece's top corner; a stale one is washed out (set_age_state), dusty,
 ## with a filled cobweb in its top corner and a small "9d" dust chip at its foot. All on the side away
@@ -325,7 +357,8 @@ func _draw_age() -> void:
 	var h2 := 20.0
 	var cx := c.position.x + 2.0 if left else c.end.x - w2 - 2.0
 	cx = clampf(cx, 0.0, maxf(0.0, size.x - w2))
-	var cy := clampf(c.end.y - h2 - 4.0, 0.0, maxf(0.0, size.y - h2))
+	# (above a stack's count)
+	var cy := clampf(c.end.y - h2 - 4.0 - (COUNT_H if uids.size() > 1 else 0.0), 0.0, maxf(0.0, size.y - h2))
 	var cr := Rect2(cx, cy, w2, h2)
 	_mark.draw_rect(Rect2(cr.position + Vector2(1, 2), cr.size), Color(Palette.INK, 0.3))
 	_mark.draw_rect(cr, Color("#8a7d6c"))

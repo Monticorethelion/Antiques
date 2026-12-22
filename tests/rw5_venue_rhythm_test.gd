@@ -120,7 +120,7 @@ func run() -> void:
 	var tue_sleepers := 0
 	var kept_plain := 0
 	var tue_plain := 0
-	for d0 in [2, 5, 9, 12, 16, 19, 23, 26, 30, 33]:
+	for d0 in [2, 5, 9, 12, 16, 19, 23, 26, 30, 33, 37, 40, 44, 47, 51, 54, 58, 61, 65, 68, 72, 75, 79, 82]:
 		GameState.day = d0
 		var s0 := TData.stock(d0)
 		GameState.day = d0 + 2

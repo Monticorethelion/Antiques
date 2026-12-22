@@ -1,12 +1,18 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512" stroke-linejoin="round" stroke-linecap="round">
 <defs><radialGradient id="sh" cx="0.5" cy="0.5" r="0.5"><stop offset="0" stop-color="#3b2a20" stop-opacity="0.32"/><stop offset="1" stop-color="#3b2a20" stop-opacity="0"/></radialGradient><linearGradient id="k" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#6e4628"/><stop offset="0.45" stop-color="#9a6a3e"/><stop offset="1" stop-color="#5a3820"/></linearGradient></defs>
 <!-- rw21: a works schoolroom inkwell, brown salt glaze. Hand-written SVG. -->
-<ellipse cx="256" cy="400" rx="140" ry="24" fill="url(#sh)"/>
-<path d="M150 260 Q150 390 256 392 Q362 390 362 260 Z" fill="url(#k)" stroke="#3b2a20" stroke-width="4"/>
-<ellipse cx="256" cy="260" rx="106" ry="38" fill="#a8774a" stroke="#3b2a20" stroke-width="4"/>
-<path d="M226 250 Q226 200 256 200 Q286 200 286 250" fill="#9a6a3e" stroke="#3b2a20" stroke-width="4"/>
-<ellipse cx="256" cy="204" rx="30" ry="11" fill="#2a2440" stroke="#3b2a20" stroke-width="3"/>
-<path d="M300 268 Q306 300 296 318" fill="none" stroke="#c99a62" stroke-width="7" opacity="0.8"/>
-<path d="M178 290 Q176 340 196 370" fill="none" stroke="#c99a62" stroke-width="8" opacity="0.5"/>
-<path d="M232 224 Q236 214 246 212" fill="none" stroke="#e3c08e" stroke-width="5" opacity="0.8"/>
+<ellipse cx="256" cy="424" rx="150" ry="24" fill="url(#sh)"/>
+<!-- the flange that sits in the desk hole, a tapering well under it -->
+<path d="M168 246 L186 400 Q190 420 256 422 Q322 420 326 400 L344 246 Z" fill="url(#k)" stroke="#3b2a20" stroke-width="5"/>
+<path d="M190 280 Q196 350 206 396" fill="none" stroke="#e0b47c" stroke-width="10" opacity="0.55"/>
+<path d="M302 270 Q312 304 304 344 Q298 360 292 344 Q286 308 290 270 Z" fill="#c99a62" stroke="#6e4628" stroke-width="2.5" opacity="0.95"/>
+<path d="M112 222 Q112 268 256 272 Q400 268 400 222 Z" fill="#6e4628" stroke="#3b2a20" stroke-width="5"/>
+<ellipse cx="256" cy="218" rx="144" ry="46" fill="#a8774a" stroke="#3b2a20" stroke-width="5"/>
+<path d="M130 214 Q150 184 230 178" fill="none" stroke="#f0cf9c" stroke-width="7" opacity="0.7"/>
+<!-- the ink hole, wet black inside, and a splash or two on the glaze -->
+<ellipse cx="256" cy="216" rx="58" ry="20" fill="#7a4e2c" stroke="#3b2a20" stroke-width="4"/>
+<ellipse cx="256" cy="219" rx="46" ry="14" fill="#1c1a30"/>
+<ellipse cx="242" cy="216" rx="14" ry="3.5" fill="#6f74a8" opacity="0.8"/>
+<g fill="#1c1a30"><path d="M306 226 q16 2 22 12 q-14 4 -24 -4 Z"/><circle cx="342" cy="238" r="4.5"/><circle cx="188" cy="236" r="3.5"/></g>
+<path d="M244 384 l4 -14 M256 386 v-16 M268 384 l-4 -14" fill="none" stroke="#3b2a20" stroke-width="3" opacity="0.6"/>
 </svg>

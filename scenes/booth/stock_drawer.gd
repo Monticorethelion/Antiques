@@ -6,6 +6,7 @@ extends Control
 const BL := preload("res://scenes/booth/booth_logic.gd")
 const CHP := preload("res://autoload/chapters.gd")
 const SA := preload("res://scenes/booth/stock_age.gd")
+const StackArt := preload("res://scenes/booth/stack_art.gd")
 const TILE := Vector2(118, 146)
 const GAP := 8.0
 const HEAD := 64.0
@@ -104,10 +105,14 @@ signal fill_pressed_filter_changed
 func _sorted() -> Array:
 	var free: Array = []
 	var shown: Array = []
+	var n_shown := 0
 	for it in GameState.inventory:
 		var u := str(it.get("uid", ""))
-		if BL.slot_of(u) >= 0:
-			shown.append(it)
+		var s := BL.slot_of(u)
+		if s >= 0:
+			n_shown += 1
+			if str(GameState.booth[s]) == u:   # a stack is one card, its face's
+				shown.append(it)
 		else:
 			free.append(it)
 	free.sort_custom(func(a, b):
@@ -116,7 +121,7 @@ func _sorted() -> Array:
 		if la != lb:
 			return la < lb
 		return ItemDB.market_value(a) > ItemDB.market_value(b))
-	count_on_display = shown.size()
+	count_on_display = n_shown
 	return free + shown
 
 func refresh() -> void:
@@ -189,15 +194,29 @@ func _make_tile(it: Dictionary) -> Control:
 		# rw3: taken down stale, resting until it can go back up as new
 		badge = "REST %dd" % SA.rest_left(it)
 		badge_col = Color("#8a7d6c")
-	var art := BL.art(it, 76)
+	var on: Array = BL.ST.uids_at(BL.slot_of(uid)) if BL.slot_of(uid) >= 0 else []
+	var stacked := on.size() > 1
+	var art: Control = StackArt.fit(on.map(func(u): return GameState.get_item(str(u))), 76) if stacked else BL.art(it, 76)
 	art.position = Vector2((TILE.x - 76) * 0.5, 14)
 	if faded:
 		# rw14: a gift set aside stays clearly visible (it's the piece you chose); the rest fade back
 		art.modulate = Color(1, 1, 1, 0.85 if aside != "" or held else 0.55)
 	c.add_child(art)
+	if stacked:
+		var cnt := Control.new()
+		cnt.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		cnt.draw.connect(func():
+			var ct := "×%d" % on.size()
+			var cw := Palette.font_ui_black.get_string_size(ct, HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x + 12.0
+			Palette.draw_round_rect(cnt, Rect2(6, 66, cw, 20), 10, Palette.WOOD_DARK, Palette.PAPER_LIGHT, 1.5)
+			cnt.draw_string(Palette.font_ui_black, Vector2(12, 81), ct, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Palette.PAPER_LIGHT))
+		c.add_child(cnt)
 	var def: Dictionary = ItemDB.get_def(str(it.id))
 	var kv: Dictionary = BL.known_value(it)
 	var ask := int(it.get("ask_price", 0))
+	var whole := stacked and bool(BL.ST.of(uid).get("whole", false))
+	if whole:
+		ask = BL.ask_of(it)
 	c.draw.connect(func():
 		var r := Rect2(Vector2.ZERO, TILE)
 		var sel := selected == uid
@@ -213,7 +232,7 @@ func _make_tile(it: Dictionary) -> Control:
 			var dcol := Color("#7a5a3a") if int(it.get("dirt", 0)) > 45 else (Color("#b8a070") if int(it.get("dirt", 0)) > 15 else Color("#e8f0ec"))
 			c.draw_circle(Vector2(30, 14), 6, dcol)
 			c.draw_arc(Vector2(30, 14), 6, 0, TAU, 14, Palette.INK, 1.4, true)
-		var nm := str(def.get("name", "?"))
+		var nm := str(def.get("name", "?")) if not stacked else BL.ST.title(on)
 		var f: Font = Palette.font_ui_bold
 		# the full name on up to two lines (phone-readable 15 px), only the second line ever trimmed
 		var nl := wrap2(f, nm, 15, TILE.x - 14)
@@ -222,7 +241,7 @@ func _make_tile(it: Dictionary) -> Control:
 			c.draw_string(f, Vector2(8, ny), ln, HORIZONTAL_ALIGNMENT_LEFT, -1, 15, Palette.INK)
 			ny += 16.0
 		# price line
-		var pt := ("Tag %s" % Palette.money_str(ask)) if ask > 0 else ("≈ %s" % Palette.money_str(int(kv.value)))
+		var pt := ("%s %s" % ["Set tag" if whole else ("Top tag" if stacked else "Tag"), Palette.money_str(ask)]) if ask > 0 else ("≈ %s" % Palette.money_str(int(kv.value)))
 		if held:
 			pt = "not for sale"
 		c.draw_string(Palette.font_hand, Vector2(8, 138), pt, HORIZONTAL_ALIGNMENT_LEFT, TILE.x - 14, 19, Palette.MONEY.darkened(0.2) if ask > 0 else Palette.INK_SOFT)

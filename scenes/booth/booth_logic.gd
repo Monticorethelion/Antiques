@@ -24,6 +24,8 @@ extends RefCounted
 const MS := preload("res://autoload/mall_standing.gd")
 const RG := preload("res://autoload/regulars.gd")
 const FRs := preload("res://autoload/friendship.gd")
+## 2026-12-22: matching pieces stacked on one spot, sold one at a time or as a lot
+const ST := preload("res://scenes/booth/stacks.gd")
 const HOOK_Y := 118.0
 const SLOTS := [
 	{"kind": "shelf_mid", "x": 358, "y": 418, "w": 132, "h": 126, "tag": "r", "layer": 2},
@@ -234,6 +236,11 @@ static func emph(t: String) -> String:
 ## How a customer *says* an item's name, ready for any sentence position:
 ## {item} bare noun phrase, {the_item} / {The_item} with the article, {an_item} with a/an.
 ## Book titles become italic titles (no extra article); "Postcard: The Falls" becomes "the Falls postcard".
+## item_words for what a shopper would be buying: "the set of 4 Harvest bowls" when it's a lot.
+static func words_of(inst: Dictionary) -> Dictionary:
+	var lot := ST.lot(str(inst.get("uid", "")))
+	return item_words(str(inst.get("id", ""))) if lot.is_empty() else ST.words(lot)
+
 static func item_words(id: String) -> Dictionary:
 	var def: Dictionary = ItemDB.get_def(id)
 	var name := str(def.get("name", "piece"))
@@ -375,6 +382,7 @@ static func ensure_booth() -> void:
 			GameState.booth[i] = ""
 		elif str(GameState.booth[i]) != "" and GameState.get_item(str(GameState.booth[i])).is_empty():
 			GameState.booth[i] = ""
+	ST.heal()
 
 static func slot_accepts(i: int, inst: Dictionary) -> bool:
 	if i < 0 or i >= SLOTS.size() or inst.is_empty():
@@ -398,12 +406,28 @@ static func slot_reason(i: int, inst: Dictionary) -> String:
 		return "Only things that hang go on the pegboard (clothing, jewelry, art, signs, paper)."
 	return ""
 
+## True if this piece can go on top of what's on the spot (stacks.gd): they belong together, and the spot
+## holds them. Nothing stacks on a peg hook.
+static func can_stack(i: int, inst: Dictionary) -> bool:
+	return i >= 0 and i < SLOTS.size() and str(SLOTS[i].kind) != "peg" and slot_accepts(i, inst) and ST.can_join(i, inst)
+
+## A spot already showing something this piece stacks with, for "Fill the shelves" once the open spots run
+## out: only stacks sold one at a time (a lot you've put together stays as you made it). -1 if there's none.
+static func stack_slot(inst: Dictionary) -> int:
+	if not ST.stackable(str(inst.get("id", ""))):
+		return -1
+	for i in mini(GameState.booth.size(), SLOTS.size()):
+		if can_stack(i, inst) and not bool(ST.at(i).get("whole", false)):
+			return i
+	return -1
+
 ## The free, open spot that suits a piece best: things that hang go on the peg hooks, big pieces on
 ## the table's front row, set pieces next to their siblings on the same row. -1 if nothing fits.
 static func best_free_slot(inst: Dictionary) -> int:
 	var def: Dictionary = ItemDB.get_def(str(inst.get("id", "")))
 	var size := str(def.get("size", "m"))
-	var hang := HANG_CATS.has(str(def.get("category", ""))) and size != "l"
+	# (what stacks is better off on a shelf, where more can go on top of it)
+	var hang := HANG_CATS.has(str(def.get("category", ""))) and size != "l" and not ST.stackable(str(inst.get("id", "")))
 	var sid := str(def.get("set_id", ""))
 	var best := -1
 	var bs := -1e9
@@ -436,9 +460,25 @@ static func best_free_slot(inst: Dictionary) -> int:
 			best = i
 	return best
 
+## What shoppers see: one piece a spot (a stack counts as its face; see shown_uids for everything).
 static func booth_uids() -> Array:
+	return _forsale(GameState.booth)
+
+## Every piece on the shelves, the ones under a stack's face too: for what's out (sets, shelf days, what Dot
+## may touch), not for what a shopper picks up.
+static func shown_uids() -> Array:
+	if ST.all().is_empty():
+		return booth_uids()
+	var l: Array = []
+	for i in GameState.booth.size():
+		var on := ST.uids_at(i)
+		on.reverse()
+		l.append_array(on)
+	return _forsale(l)
+
+static func _forsale(uids: Array) -> Array:
 	var out: Array = []
-	for u in GameState.booth:
+	for u in uids:
 		if u == null or str(u) == "":
 			continue
 		var it: Dictionary = GameState.get_item(str(u))
@@ -452,7 +492,7 @@ static func slot_of(uid: String) -> int:
 	for i in GameState.booth.size():
 		if str(GameState.booth[i]) == uid:
 			return i
-	return -1
+	return int(ST.of(uid).get("slot", -1)) if uid != "" else -1
 
 static func is_listed(uid: String) -> bool:
 	for l in GameState.listings:
@@ -497,18 +537,118 @@ static func step_for(v: int) -> int:
 		return 10
 	return 25
 
+## The tag on what a shopper would be buying: the piece's own, or the lot's for the face of a stack sold only
+## as a set.
 static func ask_of(inst: Dictionary) -> int:
+	var b := bundle(inst)
+	return bundle_ask(b) if not b.is_empty() else piece_ask(inst)
+
+static func piece_ask(inst: Dictionary) -> int:
 	var a := int(inst.get("ask_price", 0))
 	if a <= 0:
 		a = default_ask(inst)
 	return a
+
+# ---- stacks sold as a lot (stacks.gd `whole`): everything a shopper, Dot or the haggle asks of one piece,
+# ---- asked of the whole stack instead when the piece is that stack's face
+## The pieces that go together when this one sells, bottom to top; [] for a piece that sells on its own.
+static func bundle(inst: Dictionary) -> Array:
+	var uids := ST.lot(str(inst.get("uid", "")))
+	return uids.map(func(u): return GameState.get_item(str(u)))
+
+## What being together adds: a complete set's multiplier, a part of one's smaller premium (the same as a
+## customer's part-set offer), nothing for several of the same thing.
+static func bundle_factor(insts: Array) -> float:
+	var ids := {}
+	var sid := str(ItemDB.get_def(str(insts[0].get("id", ""))).get("set_id", ""))
+	for it in insts:
+		if bool(it.get("repro_known", false)) or str(ItemDB.get_def(str(it.id)).get("set_id", "")) != sid:
+			return 1.0
+		ids[str(it.id)] = true
+	var sd: Dictionary = ItemDB.get_set(sid)
+	var of := (sd.get("pieces", []) as Array).size()
+	if sid == "" or ids.size() < 2 or of < 2:
+		return 1.0
+	var m := float(sd.get("multiplier", 1.5))
+	return m if ids.size() >= of else 1.0 + (m - 1.0) * PART_SET * float(ids.size() - 1) / float(of - 1)
+
+const PART_SET := 0.35
+
+## The lot's tag: the one you set, or what the pieces' tags come to with what being together adds.
+static func bundle_ask(insts: Array) -> int:
+	var st := ST.of(str(insts[0].uid))
+	return int(st.ask) if int(st.get("ask", 0)) > 0 else bundle_auto_ask(insts)
+
+static func bundle_auto_ask(insts: Array) -> int:
+	var t := 0
+	for it in insts:
+		t += piece_ask(it)
+	return maxi(1, nice(float(t) * bundle_factor(insts)))
+
+## Sets the tag shoppers see for a piece: its own, or its lot's.
+static func set_ask(inst: Dictionary, price: int) -> void:
+	if bundle(inst).is_empty():
+		inst["ask_price"] = price
+	else:
+		ST.of(str(inst.uid))["ask"] = price
+
+## What buyers will pay this week for what a shopper would be buying.
+static func street_of(inst: Dictionary) -> int:
+	var b := bundle(inst)
+	if b.is_empty():
+		return ItemDB.street_value(inst)
+	var t := 0
+	for it in b:
+		t += ItemDB.street_value(it)
+	return maxi(1, nice(float(t) * bundle_factor(b)))
+
+static func paid_of(inst: Dictionary) -> int:
+	var b := bundle(inst)
+	if b.is_empty():
+		return int(inst.get("paid", 0))
+	var t := 0
+	for it in b:
+		t += int(it.get("paid", 0))
+	return t
+
+## known_value for a whole lot: the sum of what you know, with what being together adds.
+static func bundle_known(insts: Array) -> Dictionary:
+	var t := {"value": 0.0, "low": 0.0, "high": 0.0}
+	var src := "appraised"
+	for it in insts:
+		var kv := known_value(it)
+		for k in t:
+			t[k] += float(kv[k])
+		if str(kv.src) != "appraised":
+			src = "guide"
+	var f := bundle_factor(insts)
+	return {"value": nice(t.value * f), "low": nice(t.low * f), "high": nice(t.high * f), "src": src}
+
+## Shares a price out over the pieces it was paid for, by what each is worth (they always add up).
+static func split_price(insts: Array, price: int) -> Array:
+	var tot := 0.0
+	for it in insts:
+		tot += float(ItemDB.market_value(it))
+	var out: Array = []
+	var left := price
+	for k in insts.size():
+		var share := left if k == insts.size() - 1 else mini(left, int(round(float(ItemDB.market_value(insts[k])) / maxf(1.0, tot) * price)))
+		out.append(share)
+		left -= share
+	return out
 
 ## Never tag a piece below cost by default: what you paid plus this margin. (You can still tag lower by hand.)
 const COST_MARGIN := 1.3
 
 ## The lowest tag that still makes money on a piece (0 if you paid nothing for it).
 static func cost_floor(inst: Dictionary) -> int:
-	var paid := int(inst.get("paid", 0))
+	return _floor_for(int(inst.get("paid", 0)))
+
+## The same for what a shopper would be buying (a lot's floor is on everything you paid for it).
+static func floor_of(inst: Dictionary) -> int:
+	return _floor_for(paid_of(inst))
+
+static func _floor_for(paid: int) -> int:
 	if paid <= 0:
 		return 0
 	return maxi(paid + 1, nice(float(paid) * COST_MARGIN))
@@ -575,7 +715,7 @@ static func appeal() -> Dictionary:
 			wd = dv
 			worst_dirty = str(def.get("name", ""))
 		# rw4: a fair tag is fair by this week's market (a hot piece can carry a higher tag)
-		var mv := float(maxi(1, ItemDB.street_value(it)))
+		var mv := float(maxi(1, street_of(it)))
 		var r := float(ask_of(it)) / mv
 		var f := 1.0 if r <= 1.12 else clampf(1.0 - (r - 1.12) / 0.9, 0.0, 1.0)
 		fair += f
@@ -589,18 +729,17 @@ static func appeal() -> Dictionary:
 	# sets: pieces of the same set displayed side by side on the same shelf row
 	var by_set := {}
 	for i in GameState.booth.size():
-		var u := str(GameState.booth[i])
-		if u == "":
-			continue
-		var it: Dictionary = GameState.get_item(u)
-		if it.is_empty():
-			continue
-		var sid := str(ItemDB.get_def(str(it.id)).get("set_id", ""))
-		if sid == "" or sid == "null":
-			continue
-		if not by_set.has(sid):
-			by_set[sid] = []
-		by_set[sid].append(i)
+		# (a stack brings each different piece in it, once)
+		var kinds := {}
+		for u in ST.uids_at(i):
+			kinds[str(GameState.get_item(str(u)).get("id", ""))] = true
+		for id in kinds:
+			var sid := str(ItemDB.get_def(str(id)).get("set_id", ""))
+			if sid == "" or sid == "null":
+				continue
+			if not by_set.has(sid):
+				by_set[sid] = []
+			by_set[sid].append(i)
 	var set_pieces := 0
 	var grouped := 0
 	for sid in by_set:
@@ -714,7 +853,10 @@ static func valuation(cid: String, inst: Dictionary, appeal_score: int) -> Dicti
 	var d := cdef(cid)
 	var def: Dictionary = ItemDB.get_def(str(inst.get("id", "")))
 	# rw4: what people pay follows this week's market (the Gazette's hot and cold categories)
-	var mv := float(maxi(1, ItemDB.street_value(inst)))
+	# (the face of a stack sold as a lot stands for the lot)
+	var lot := bundle(inst)
+	var together := bundle_factor(lot) if not lot.is_empty() else 1.0
+	var mv := float(maxi(1, street_of(inst)))
 	var v := mv
 	var interest := 0.35
 	var notes: Array = []
@@ -749,7 +891,8 @@ static func valuation(cid: String, inst: Dictionary, appeal_score: int) -> Dicti
 			v *= 0.75
 			interest *= 0.5
 	if traits.has("collector") and collects_piece(cid, inst):
-		v *= 1.5
+		# (a lot that's a set, or part of one, already carries that premium in its worth)
+		v *= 1.5 / clampf(together, 1.0, 1.5)
 		interest += 1.4
 		notes.append("set_piece")
 	if traits.has("nostalgic"):
@@ -790,6 +933,9 @@ static func valuation(cid: String, inst: Dictionary, appeal_score: int) -> Dicti
 	# grime & damage put people off a little beyond the value maths
 	interest *= 1.0 - 0.3 * float(inst.get("dirt", 0)) / 100.0
 	var budget := float(d.get("budget_max", 200))
+	# people stretch for a whole set (collector_set_offer stretches further: they came for it)
+	if together >= 1.5:
+		budget *= 2.0
 	v = minf(v, budget)
 	return {"max": maxi(1, int(round(v))), "interest": interest, "notes": notes, "market": int(mv)}
 
@@ -820,7 +966,7 @@ static func recent_buys(cid: String, d: int = -1) -> int:
 		return 0
 	var n := 0
 	for b in cstate(cid).get("bought", []):
-		if b is Dictionary and int(b.get("day", -99)) > d - SATED_DAYS and int(b.get("day", -99)) <= d:
+		if b is Dictionary and int(b.get("day", -99)) > d - SATED_DAYS and int(b.get("day", -99)) <= d and not bool(b.get("with", false)):
 			n += 1
 	return n
 
@@ -864,6 +1010,9 @@ static func pick_item(cid: String, rng: RandomNumberGenerator, appeal_score: int
 			continue
 		# rw21 r2: a masterwork still in pieces is nobody's to pick (autoload/riverbank.gd in_pieces)
 		if GameState.not_for_sale(it):
+			continue
+		# a lot with something in it that's spoken for waits too
+		if bundle(it).any(func(p): return on_show(p) or exclude.has(str(p.uid)) or (wh != "" and str(p.id) == wh)):
 			continue
 		var val := valuation(cid, it, appeal_score)
 		var ask := float(ask_of(it))
@@ -1426,7 +1575,7 @@ static func neg_tactic(neg: Dictionary, t: String, inst: Dictionary, rng: Random
 	var mx := int(neg.max)
 	var res := {"ok": true, "expr": "neutral", "reply": "", "player": "", "moved": false, "first": ""}
 	var def: Dictionary = ItemDB.get_def(str(inst.get("id", "")))
-	var subs := item_words(str(inst.get("id", "")))
+	var subs := words_of(inst)
 	match t:
 		"story":
 			res.player = story_pitch(inst)
@@ -1542,7 +1691,7 @@ static func neg_read(neg: Dictionary, inst: Dictionary, rng: RandomNumberGenerat
 	var arr: Array = tl.get(kind, [])
 	if arr.is_empty():
 		arr = GENERIC_TELLS[kind]
-	var subs := item_words(str(inst.get("id", "")))
+	var subs := words_of(inst)
 	subs["name"] = cname(cid)
 	var res := {"tell": fill(str(arr[rng.randi() % arr.size()]), subs), "lo": lo, "hi": hi, "kind": kind}
 	neg["read"] = res
@@ -1560,17 +1709,19 @@ static func visit_summary(report: Dictionary) -> String:
 	var ns := 0
 	var sets_seen := {}
 	var set_n := 0
+	var piles := true
 	for sl in report.get("sales", []):
 		var sk := str(sl.get("set", ""))
 		if sk != "":
 			set_n += 1
+			piles = piles and sk == "stack"
 			if sets_seen.has(sk + str(sl.get("cid", ""))):
 				continue
 			sets_seen[sk + str(sl.get("cid", ""))] = true
 		ns += 1
 	var txt := "%d visitor%s · %d sale%s" % [nv, "" if nv == 1 else "s", ns, "" if ns == 1 else "s"]
 	if set_n > 0:
-		txt += (" (set of %d)" % set_n) if sets_seen.size() == 1 else (" (%d sets)" % sets_seen.size())
+		txt += (" (%s of %d)" % ["stack" if piles else "set", set_n]) if sets_seen.size() == 1 else (" (%d %s)" % [sets_seen.size(), "stacks" if piles else "sets"])
 	return txt
 
 static func mood_word(m: float) -> String:
@@ -1588,7 +1739,9 @@ static func mood_word(m: float) -> String:
 # Sales bookkeeping
 # =============================================================================================
 ## Sells `inst` to customer `cid` for `price` at the booth. Returns {new_regular:bool}
-static func record_sale(cid: String, inst: Dictionary, price: int, where: String = "booth") -> Dictionary:
+## `with_last`: a further piece of the same lot (sell_bundle): one purchase, so it doesn't count again
+## toward becoming a regular, how much they've bought lately, or word of mouth.
+static func record_sale(cid: String, inst: Dictionary, price: int, where: String = "booth", with_last := false) -> Dictionary:
 	var uid := str(inst.get("uid", ""))
 	var id := str(inst.get("id", ""))
 	inst["sold_for"] = price   # rw8: a Larkspur piece's holder remembers what they paid
@@ -1596,6 +1749,9 @@ static func record_sale(cid: String, inst: Dictionary, price: int, where: String
 	GameState.add_money(price, "Sold %s" % str(ItemDB.get_def(id).get("name", id)))
 	ItemDB.record_price(id, price, where)
 	var st := cstate(cid)
+	if with_last:
+		(st.bought as Array).append({"id": id, "price": price, "day": GameState.day, "with": true})
+		return {"new_regular": false, "profit": price - int(inst.get("paid", 0))}
 	st.purchases = int(st.purchases) + 1
 	(st.bought as Array).append({"id": id, "price": price, "day": GameState.day})
 	if not is_walkin(cid):
@@ -1617,6 +1773,22 @@ static func record_sale(cid: String, inst: Dictionary, price: int, where: String
 			GameState.add_reputation(1)
 		GameState.stats["rep_word"] = word
 	return {"new_regular": newreg, "profit": price - paid}
+
+## Sells a stack as a lot: every piece goes, the price shared out by worth. Returns record_sale's answer plus
+## {pieces: [{id, price, paid}]}.
+static func sell_bundle(cid: String, insts: Array, price: int) -> Dictionary:
+	var shares := split_price(insts, price)
+	var whole := bundle_factor(insts) >= 1.5
+	var out := {"new_regular": false, "profit": 0, "pieces": []}
+	for k in insts.size():
+		var it: Dictionary = insts[k]
+		(out.pieces as Array).append({"id": str(it.id), "price": int(shares[k]), "paid": int(it.get("paid", 0))})
+		var r := record_sale(cid, it, int(shares[k]), "booth", k > 0)
+		out.new_regular = bool(out.new_regular) or bool(r.new_regular)
+		out.profit += int(r.profit)
+	if whole:
+		GameState.stats["sets_sold"] = int(GameState.stats.get("sets_sold", 0)) + 1
+	return out
 
 ## rw6: happy booth sales per reputation point from word of mouth, at the booth's current name:
 ## REP_WORD_BASE at 0, one more per REP_WORD_STEP points (2 at 0, 4 at 50, 6 at 100).
@@ -1817,7 +1989,7 @@ static func fulfil_request(cid: String, uid: String) -> Dictionary:
 static func whole_sets_shown() -> Array:
 	var out: Array = []
 	var ids := {}
-	for u in booth_uids():
+	for u in shown_uids():
 		var it: Dictionary = GameState.get_item(u)
 		if not bool(it.get("repro_known", false)):
 			ids[str(it.get("id", ""))] = true
@@ -1836,7 +2008,7 @@ static func whole_sets_shown() -> Array:
 ## Collectors bid on the sets they collect; anyone whose favourite category a complete set belongs to
 ## will make a (slightly lower) whole-set offer too, so finishing any set is a payday.
 static func collector_set_offer(cid: String, rng: RandomNumberGenerator) -> Dictionary:
-	var shown := booth_uids()
+	var shown := _set_stock()
 	var sids: Array = []
 	if has_trait(cid, "collector"):
 		sids.append_array(cdef(cid).get("collects", []))
@@ -1863,7 +2035,7 @@ static func collector_set_offer(cid: String, rng: RandomNumberGenerator) -> Dict
 				if str(it.id) == str(p) and not bool(it.get("repro_known", false)) and not uids.has(u):
 					uids.append(u)
 					break
-		if uids.size() == (sd.pieces as Array).size():
+		if uids.size() == (sd.pieces as Array).size() and not _splits_lot(uids):
 			var v := ItemDB.set_value(str(sid), uids)
 			var price := round_offer(v * (rng.randf_range(0.95, 1.08) if collector else rng.randf_range(0.82, 0.92)))
 			# a whole set is the purchase people save up for: budgets stretch a long way for one
@@ -1877,7 +2049,7 @@ static func collector_set_offer(cid: String, rng: RandomNumberGenerator) -> Dict
 ## much of the set is there (a full set still pays best). Collectors of that set always ask; anyone
 ## who likes its category asks about half the time.
 static func partial_set_offer(cid: String, rng: RandomNumberGenerator) -> Dictionary:
-	var shown := booth_uids()
+	var shown := _set_stock()
 	var collects: Array = cdef(cid).get("collects", []) if has_trait(cid, "collector") else []
 	var favs: Array = cdef(cid).get("favourites", [])
 	var wh := RG.withheld(cid)
@@ -1902,7 +2074,7 @@ static func partial_set_offer(cid: String, rng: RandomNumberGenerator) -> Dictio
 					uids.append(u)
 					break
 		var n := uids.size()
-		if n < 2 or n >= pieces.size():
+		if n < 2 or n >= pieces.size() or _splits_lot(uids):
 			continue
 		var single := _sum_market(uids)
 		var bonus := (float(sd.get("multiplier", 1.5)) - 1.0) * 0.35 * float(n - 1) / float(pieces.size() - 1)
@@ -1912,6 +2084,25 @@ static func partial_set_offer(cid: String, rng: RandomNumberGenerator) -> Dictio
 			continue
 		return {"set_id": str(sid), "uids": uids, "price": price, "single": single, "partial": true}
 	return {}
+
+## The pieces a set offer is made up from: everything on show, loose ones and stacks sold one at a time first.
+static func _set_stock() -> Array:
+	var loose: Array = []
+	var lots: Array = []
+	for u in shown_uids():
+		if bool(ST.of(u).get("whole", false)):
+			lots.append(u)
+		else:
+			loose.append(u)
+	return loose + lots
+
+## Would selling these break up a stack you've said sells only as a set?
+static func _splits_lot(uids: Array) -> bool:
+	for u in uids:
+		var st := ST.of(str(u))
+		if bool(st.get("whole", false)) and not (st.uids as Array).all(func(x): return uids.has(x)):
+			return true
+	return false
 
 static func _sum_market(uids: Array) -> int:
 	var t := 0

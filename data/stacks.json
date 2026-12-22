@@ -1,0 +1,30 @@
+{
+ "_note": "Which pieces stack in one display spot, and how (scenes/booth/stacks.gd rules, stack_art.gd drawing). 'same': several of one item, up to max. 'any': any mix of the listed items, up to max. 'set': one of each, always in the listed order (bottom / outermost first). look: pile (drawn bottom to top), nest (one inside the next; rim = the mouth's ellipse, cx cy rx ry, and tilt in degrees), tuck (tables under tables), row (coupled cars, two to a tier). rise: how far the next piece sits above this one, as a share of the art's height (one number, or one per item). noun: what a customer calls the lot.",
+ "groups": {
+  "saucers": {"kind": "same", "items": ["hollis_bluebird_saucer"], "max": 6, "look": "pile", "rise": 0.075, "noun": "Bluebird saucers"},
+  "kiln_plates": {"kind": "same", "items": ["kiln_street_plate"], "max": 6, "look": "pile", "rise": 0.075, "noun": "Kiln Street plates"},
+  "rose_plates": {"kind": "same", "items": ["rose_glass_plate"], "max": 6, "look": "pile", "rise": 0.065, "noun": "rose-glass plates"},
+  "pie_tins": {"kind": "same", "items": ["enamel_pie_tin"], "max": 6, "look": "pile", "rise": 0.075, "noun": "pie tins"},
+  "bangles": {"kind": "same", "items": ["enamel_bangle"], "max": 6, "look": "pile", "rise": 0.115, "noun": "enamel bangles"},
+  "skillets": {"kind": "same", "items": ["cast_iron_skillet"], "max": 3, "look": "pile", "rise": 0.09, "noun": "cast-iron skillets"},
+  "paperbacks": {"kind": "same", "items": ["paperback_bundle"], "max": 3, "look": "pile", "rise": 0.335, "noun": "paperback bundles"},
+  "fedoras": {"kind": "same", "items": ["felt_fedora"], "max": 3, "look": "pile", "rise": 0.13, "noun": "fedoras"},
+  "quilts": {"kind": "same", "items": ["patchwork_quilt"], "max": 3, "look": "pile", "rise": 0.29, "noun": "patchwork quilts"},
+  "tablecloths": {"kind": "same", "items": ["lace_tablecloth"], "max": 3, "look": "pile", "rise": 0.165, "noun": "lace tablecloths"},
+  "blocks": {"kind": "same", "items": ["alphabet_block"], "max": 3, "look": "pile", "rise": 0.365, "noun": "alphabet blocks"},
+  "stools": {"kind": "same", "items": ["factory_stool"], "max": 4, "look": "pile", "rise": 0.12, "noun": "factory stools"},
+  "thimbles": {"kind": "any", "items": ["thimble_wren", "thimble_acorn", "thimble_river", "thimble_bell"], "max": 4, "look": "pile", "rise": 0.34, "noun": "Valley Thimbles"},
+  "works_bowls": {"kind": "same", "items": ["lpw_bowl"], "max": 4, "look": "nest", "rise": 0.1, "noun": "Pottery Works bowls", "rim": {"lpw_bowl": [0.5, 0.448, 0.365, 0.105, -3.0]}},
+  "tea_bowls": {"kind": "same", "items": ["kiln_street_tea_bowl"], "max": 4, "look": "nest", "rise": 0.135, "noun": "Kiln Street tea bowls", "rim": {"kiln_street_tea_bowl": [0.5, 0.406, 0.3125, 0.0703, 0.0]}},
+  "fire_buckets": {"kind": "same", "items": ["fire_bucket"], "max": 4, "look": "nest", "rise": 0.15, "noun": "fire buckets", "rim": {"fire_bucket": [0.5, 0.293, 0.297, 0.0703, 0.0]}},
+  "harvest_bowls": {"kind": "set", "items": ["harvest_bowl_yellow", "harvest_bowl_green", "harvest_bowl_red", "harvest_bowl_blue"], "max": 4, "look": "nest", "rise": [0.085, 0.075, 0.07, 0.07], "noun": "Harvest bowls",
+   "rim": {"harvest_bowl_yellow": [0.5, 0.4297, 0.418, 0.0898, 0.0], "harvest_bowl_green": [0.5, 0.5003, 0.351, 0.0755, 0.0], "harvest_bowl_red": [0.5, 0.5665, 0.2884, 0.062, 0.0], "harvest_bowl_blue": [0.5, 0.6283, 0.2299, 0.0494, 0.0]}},
+  "hatboxes": {"kind": "set", "items": ["dovecote_hatbox_large", "dovecote_hatbox_medium", "dovecote_hatbox_small"], "max": 3, "look": "pile", "rise": [0.425, 0.345, 0.3], "noun": "Dovecote hatboxes"},
+  "tables": {"kind": "set", "items": ["harrowgate_table_large", "harrowgate_table_middle", "harrowgate_table_small"], "max": 3, "look": "tuck", "rise": 0.0, "noun": "Harrowgate tables"},
+  "merriweathers": {"kind": "set", "items": ["merriweather_vol1", "merriweather_vol2", "merriweather_vol3"], "max": 3, "look": "pile", "rise": 0.165, "noun": "Merriweather mysteries",
+   "art": {"merriweather_vol1": "stack/merriweather_vol1", "merriweather_vol2": "stack/merriweather_vol2", "merriweather_vol3": "stack/merriweather_vol3"}},
+  "cup_and_saucer": {"kind": "set", "items": ["hollis_bluebird_saucer", "hollis_bluebird_teacup"], "max": 2, "look": "pile", "rise": [0.045, 0.0], "noun": "Bluebird teacup and saucer", "one": true,
+   "art": {"hollis_bluebird_saucer": "stack/hollis_bluebird_saucer"}},
+  "train": {"kind": "set", "items": ["river_valley_locomotive", "river_valley_tender", "river_valley_coach", "river_valley_caboose"], "max": 4, "look": "row", "rise": 0.0, "noun": "River Valley train cars"}
+ }
+}

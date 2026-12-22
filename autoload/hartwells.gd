@@ -993,7 +993,7 @@ static func consign_reason(inst: Dictionary) -> String:
 	if BL.reserved_for_requests().has(uid):
 		return "It's put by for a regular's request."
 	var sid := str(ItemDB.get_def(str(inst.get("id", ""))).get("set_id", ""))
-	if sid != "" and BL.booth_uids().has(uid) and BL.whole_sets_shown().has(sid):
+	if sid != "" and BL.shown_uids().has(uid) and BL.whole_sets_shown().has(sid):
 		return "It's part of a whole set on show at your booth."
 	var RG = load("res://autoload/regulars.gd")
 	for cid in RG.ids():
@@ -1192,7 +1192,7 @@ static func is_star(inst: Dictionary) -> bool:
 ## Your star lots on the booth's shelves now.
 static func stars_shown() -> Array:
 	var out: Array = []
-	for u in GameState.booth:
+	for u in GameState.booth:   # (no star lot stacks: a spot's face is all there is to see)
 		if u == null or str(u) == "":
 			continue
 		var it: Dictionary = GameState.get_item(str(u))

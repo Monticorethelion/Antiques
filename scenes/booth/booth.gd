@@ -26,6 +26,9 @@ const AppealTips := preload("res://scenes/booth/appeal_tips.gd")
 const PinCard := preload("res://scenes/booth/pin_card.gd")
 const Dress := preload("res://scenes/booth/booth_dressing.gd")
 const DM := preload("res://scenes/booth/dot_minder.gd")
+const ST := preload("res://scenes/booth/stacks.gd")
+const StackArt := preload("res://scenes/booth/stack_art.gd")
+const StackSheet := preload("res://scenes/booth/stack_sheet.gd")
 const SA := preload("res://scenes/booth/stock_age.gd")
 const DotLedger := preload("res://scenes/booth/dot_ledger.gd")
 const DotToggle := preload("res://scenes/booth/dot_toggle.gd")
@@ -279,16 +282,16 @@ func _refresh_all(instant := false) -> void:
 			continue
 		var it: Dictionary = GameState.get_item(u)
 		if it.is_empty():
-			GameState.booth[i] = ""
+			ST.remove(u)
 			continue
 		var si := i
 		if not BL.slot_accepts(i, it):
 			# legacy/preset placement that doesn't fit: move it somewhere it does
-			GameState.booth[i] = ""
 			si = _free_slot_for(it)
 			if si < 0:
+				ST.clear(i)
 				continue
-			GameState.booth[si] = u
+			ST.swap(i, si)
 		if not items.has(si):
 			_add_item_node(si, it)
 	# back-to-front: peg hooks, top shelf, middle shelf, table back row, table front row
@@ -339,12 +342,13 @@ func _fillable() -> Array:
 			continue
 		if SA.is_stale(it):
 			continue
-		if BL.best_free_slot(it) >= 0:
+		if BL.best_free_slot(it) >= 0 or BL.stack_slot(it) >= 0:
 			out.append(u)
 	return out
 
 ## What "Fill the shelves" would put out right now, without moving anything: {placed: [[slot, uid]],
-## held: pieces kept back for requests, resting: stale pieces left to rest, fresh: how many of the
+## held: pieces kept back for requests, stacked: how many go on a stack instead of an open spot (the
+## spares, once nothing open fits them), resting: stale pieces left to rest, fresh: how many of the
 ## placed pieces go up as new arrivals}. Set pieces first so they land side by side, then pieces that
 ## go up as new arrivals (rw3), then the most valuable. Each goes to the spot that suits it best.
 func _fill_plan() -> Dictionary:
@@ -381,19 +385,26 @@ func _fill_plan() -> Dictionary:
 			return na > nb
 		return ItemDB.market_value(a) > ItemDB.market_value(b))
 	var saved := GameState.booth.duplicate()
+	var saved_st := ST.all().duplicate(true)
+	var n_stacked := 0
 	var placed: Array = []
 	var fresh := 0
 	for it in cand:
 		var i := BL.best_free_slot(it)
-		if i < 0:
-			continue
-		GameState.booth[i] = str(it.uid)
+		if i >= 0:
+			GameState.booth[i] = str(it.uid)
+		else:
+			i = BL.stack_slot(it)
+			if i < 0 or not ST.add(i, str(it.uid)):
+				continue
+			n_stacked += 1
 		placed.append([i, str(it.uid)])
 		if SA.would_be_new(it):
 			fresh += 1
 	for i in saved.size():
 		GameState.booth[i] = saved[i]
-	return {"placed": placed, "held": n_held, "resting": n_resting, "fresh": fresh}
+	ST.restore(saved_st)
+	return {"placed": placed, "stacked": n_stacked, "held": n_held, "resting": n_resting, "fresh": fresh}
 
 ## "Fill the shelves": dress every open spot from the stockroom (see _fill_plan).
 func fill_shelves() -> void:
@@ -405,7 +416,10 @@ func fill_shelves() -> void:
 	var n := 0
 	for pl in plan.placed:
 		var it: Dictionary = GameState.get_item(str(pl[1]))
-		GameState.booth[int(pl[0])] = str(pl[1])
+		if str(GameState.booth[int(pl[0])]) == "":
+			GameState.booth[int(pl[0])] = str(pl[1])
+		else:
+			ST.add(int(pl[0]), str(pl[1]))
 		BL.auto_tag(it)
 		n += 1
 	if n == 0:
@@ -436,7 +450,8 @@ var _refill_offer := false
 func refill_count() -> int:
 	if not _refill_offer:
 		return 0
-	return (_fill_plan().placed as Array).size()
+	var plan := _fill_plan()
+	return (plan.placed as Array).size() - int(plan.stacked)
 
 ## rw3: "Rest N stale": every piece that's sat a week or more comes down to the stockroom. Back up
 ## after SA.REST_DAYS days it counts as a new arrival again; Fill the shelves leaves it be till then.
@@ -582,7 +597,10 @@ func _draw_slots() -> void:
 				PIcons.draw(c, "plus", gr.get_center(), 13, Color(Palette.INK, 0.6))
 			continue
 		var filled := str(GameState.booth[i]) != ""
-		if filled and not (_dragging and _press_from == "slot" and _press_slot == i):
+		# (while you drag a piece, or have one selected, the displays it would stack on light up too)
+		var moving := _press_uid if _dragging else selected_uid
+		var joins: bool = filled and moving != "" and not ST.uids_at(i).has(moving) and BL.can_stack(i, GameState.get_item(moving))
+		if filled and not joins and not (_dragging and _press_from == "slot" and _press_slot == i):
 			continue
 		# Empty spots are invisible while you just look at the booth (a half-stocked booth reads as
 		# intentional); they light up only while a piece is being dragged or is selected.
@@ -723,8 +741,17 @@ func _begin_drag(p: Vector2) -> void:
 		BL.note(why, "bad")
 		return
 	_dragging = true
-	_ghost.texture = ItemDB.thumb(str(it.id), 128)
-	ItemDB.apply_look(_ghost, it)
+	for ch in _ghost.get_children():
+		ch.queue_free()
+	var lot := BL.bundle(it)
+	if lot.is_empty():
+		_ghost.texture = ItemDB.thumb(str(it.id), 128)
+		ItemDB.apply_look(_ghost, it)
+	else:
+		# a stack sold only as a set moves as one
+		_ghost.texture = null
+		_ghost.material = null
+		_ghost.add_child(StackArt.fit(lot, 120))
 	_ghost.visible = true
 	_ghost.position = p - _ghost.size * 0.5 - Vector2(0, 30)
 	_ghost.scale = Vector2(0.6, 0.6)
@@ -746,7 +773,7 @@ func _on_up(p: Vector2) -> void:
 		if _press_from == "slot" and items.has(_press_slot):
 			items[_press_slot].dim = false
 		if drawer.contains(p) and _press_from == "slot":
-			take_down(_press_uid)
+			take_down(_press_uid, true)
 		elif s >= 0:
 			place(_press_uid, s)
 		_hover_slot = -1
@@ -818,19 +845,47 @@ func place(uid: String, s: int) -> bool:
 		PSfx.play("error")
 		return false
 	var from := BL.slot_of(uid)
-	var occupant := str(GameState.booth[s])
 	if from == s:
 		return true
-	if occupant != "" and from >= 0:
-		# swap if the other piece fits where this one came from
-		var other: Dictionary = GameState.get_item(occupant)
-		if not BL.slot_accepts(from, other):
-			BL.note("Those two won't swap — the other piece doesn't fit there.", "bad")
+	var there := ST.uids_at(s)
+	# what's moving: the piece, or everything in a stack that's sold only as a set
+	var moving := ST.lot(uid)
+	if moving.is_empty():
+		moving = [uid]
+	var joins := not there.is_empty() and ST.group_for(ST.ids_of(there + moving)) != ""
+	if str(BL.SLOTS[s].kind) == "peg" and (joins or moving.size() > 1):
+		BL.note("Nothing stacks on a hook. Use a shelf or the table.", "bad")
+		PSfx.play("error")
+		return false
+	for u in moving:
+		if not BL.slot_accepts(s, GameState.get_item(str(u))):
+			BL.note(BL.slot_reason(s, GameState.get_item(str(u))), "bad")
+			PSfx.play("error")
 			return false
-		GameState.booth[from] = occupant
-	elif from >= 0:
-		GameState.booth[from] = ""
-	GameState.booth[s] = uid
+	if joins:
+		return _stack_up(s, moving, there)
+	if there.size() > 1 and ST.full_for(there, it):
+		BL.note("That stack's as big as it goes.", "bad")
+		PSfx.play("error")
+		return false
+	if from < 0:
+		# out of the stockroom: whatever was there goes back
+		ST.clear(s)
+		GameState.booth[s] = uid
+	elif moving.size() == ST.uids_at(from).size():
+		# swap if what's there fits where this one came from
+		for u in there:
+			if not BL.slot_accepts(from, GameState.get_item(str(u))) or (there.size() > 1 and str(BL.SLOTS[from].kind) == "peg"):
+				BL.note("Those two won't swap — the other piece doesn't fit there.", "bad")
+				return false
+		ST.swap(from, s)
+	elif there.is_empty():
+		ST.remove(uid)
+		GameState.booth[s] = uid
+	else:
+		BL.note("Something's already there. Clear a spot for it first.", "bad")
+		PSfx.play("error")
+		return false
 	BL.auto_tag(it)
 	_refresh_all()
 	if items.has(s):
@@ -838,11 +893,28 @@ func place(uid: String, s: int) -> bool:
 	PSfx.play("pop", 0.95, -4)
 	return true
 
-func take_down(uid: String) -> void:
+## Puts pieces on top of what's on a spot (they go together: place has checked).
+func _stack_up(s: int, moving: Array, there: Array) -> bool:
+	for u in moving:
+		ST.add(s, str(u))
+		BL.auto_tag(GameState.get_item(str(u)))
+	_refresh_all()
+	if items.has(s):
+		items[s].pop()
+	PSfx.play("pop", 0.95, -4)
+	if there.size() == 1:
+		BL.note("Stacked. Tap it to choose: sell as a set only, or one at a time.", "good", "sparkle", 3.5)
+	return true
+
+## `lot`: if the piece is the face of a stack sold only as a set, the whole stack comes down.
+func take_down(uid: String, lot := false) -> void:
 	var s := BL.slot_of(uid)
 	if s < 0:
 		return
-	GameState.booth[s] = ""
+	if lot and not ST.lot(uid).is_empty():
+		ST.clear(s)
+	else:
+		ST.remove(uid)
 	PSfx.play("page")
 	_refresh_all()
 
@@ -864,7 +936,7 @@ func _tap_stock(uid: String) -> void:
 	set_selected(uid)
 	PSfx.play("click", 1.2, -8)
 	var it: Dictionary = GameState.get_item(uid)
-	if _free_slot_for(it) < 0 and not BL.is_listed(uid):
+	if _free_slot_for(it) < 0 and not BL.is_listed(uid) and BL.stack_slot(it) < 0:
 		BL.note("No free spot that fits it — take something down first.", "info")
 
 func _tap_empty_slot(s: int) -> void:
@@ -895,6 +967,38 @@ func _offer_expand(s: int) -> void:
 			BL.note("Not enough cash for that yet.", "bad")
 
 func open_price(uid: String) -> void:
+	var st := ST.of(uid)
+	if st.is_empty():
+		await _open_piece(uid)
+	else:
+		await _open_stack(int(st.slot))
+
+## A stack's own sheet (stack_sheet.gd): how it sells, the set's tag, and each piece's tag one tap away.
+func _open_stack(s: int) -> void:
+	set_selected("")
+	BL.clear_notes()
+	while not ST.at(s).is_empty():
+		var face: Dictionary = GameState.get_item(str(GameState.booth[s]))
+		var was_whole := bool(ST.at(s).whole)
+		var old_ask := BL.ask_of(face)
+		var res: Dictionary = await StackSheet.open(s)
+		# rw3: cutting a stale set's tag freshens it up, the same as a piece's
+		if was_whole and bool(ST.at(s).get("whole", false)) and SA.note_price_change(face, old_ask, BL.ask_of(face)):
+			BL.note("Reduced! It won't count as stale for another week.", "good", "tag")
+		var act := str(res.get("action", ""))
+		if act == "piece":
+			await _open_piece(str(res.uid))
+			continue
+		if act == "top":
+			ST.remove(str(face.uid))
+			PSfx.play("page")
+		elif act == "clear":
+			ST.clear(s)
+			PSfx.play("page")
+		break
+	_refresh_all()
+
+func _open_piece(uid: String) -> void:
 	var it: Dictionary = GameState.get_item(uid)
 	if it.is_empty():
 		return
@@ -903,7 +1007,7 @@ func open_price(uid: String) -> void:
 	BL.clear_notes()
 	var shown := BL.slot_of(uid) >= 0
 	var can := _free_slot_for(it) >= 0 and not BL.is_listed(uid) and not BL.on_bench(uid)
-	var old_ask := BL.ask_of(it)
+	var old_ask := BL.piece_ask(it)
 	var res: Dictionary = await PriceSheet.open(it, shown, can)
 	if int(res.get("price", -1)) > 0:
 		it.ask_price = int(res.get("price", 0))
@@ -1575,8 +1679,17 @@ func _visit(cid: String, pre: Dictionary = {}) -> void:
 		if items.has(slot):
 			items[slot].set_sold()
 		var paid := int(inst2.get("paid", 0))
-		var r2 := BL.record_sale(cid, inst2, price)
-		(report.sales as Array).append({"cid": cid, "id": str(inst2.id), "price": price, "paid": paid})
+		var lot := BL.bundle(inst2)
+		var r2: Dictionary
+		if lot.is_empty():
+			r2 = BL.record_sale(cid, inst2, price)
+			(report.sales as Array).append({"cid": cid, "id": str(inst2.id), "price": price, "paid": paid})
+		else:
+			# a stack sold only as a set: all of it goes, noted piece by piece
+			var key := str(ItemDB.get_def(str(inst2.id)).get("set_id", "")) if BL.bundle_factor(lot) >= 1.5 else "stack"
+			r2 = BL.sell_bundle(cid, lot, price)
+			for pc in r2.pieces:
+				(report.sales as Array).append({"cid": cid, "id": pc.id, "price": pc.price, "paid": pc.paid, "set": key})
 		_refresh_shift_bar()
 		await get_tree().create_timer(0.6).timeout
 		_refresh_all()
@@ -1780,7 +1893,7 @@ func _celebrate_set(so: Dictionary) -> void:
 	PSfx.play("chime")
 	BL.note(("Pieces sold together: %s!" if so.get("partial", false) else "Complete set sold: %s!") % Palette.money_str(int(so.price)), "money", "star")
 	for k in items:
-		if (so.uids as Array).has(items[k].uid):
+		if items[k].uids.any(func(u): return (so.uids as Array).has(u)):
 			items[k].set_sold()
 			items[k].pop()
 	await get_tree().create_timer(0.9).timeout

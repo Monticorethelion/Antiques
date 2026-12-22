@@ -154,9 +154,7 @@ static func set_aside(uid: String, npc: String) -> String:
 		return why
 	inst["aside"] = npc
 	inst["aside_day"] = GameState.day
-	for s in GameState.booth.size():
-		if str(GameState.booth[s]) == uid:
-			GameState.booth[s] = ""
+	GameState.stacks().remove(uid)
 	GameState.inventory_changed.emit()
 	return ""
 

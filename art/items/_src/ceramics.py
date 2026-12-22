@@ -192,21 +192,32 @@ def blue_bands(d, y1, y2, xl, xr):
     d.line(smooth([(xl, y2), (256, y2 + 10), (xr, y2)], closed=False), 4, COB)
 
 
+def hollis_cup_saucer(d):
+    """The Bluebird saucer seen from the side, as it looks under a cup (stack art)."""
+    d.part(ell(256, 420, 204, 36), HW_D)
+    d.part(ell(256, 412, 200, 32), HW, extra=lambda dd: [dd.line(ell(256, 412, 176, 26), 5, COB), dd.fill(ell(256, 414, 96, 13), HW_D, 0.7)])
+
+
 @item("hollis_bluebird_teacup")
 def hollis_teacup(d):
-    d.shadow(256, 444, 186, 24)
-    # saucer under
-    d.part(ell(256, 420, 180, 34), HW_D)
-    d.part(ell(256, 414, 176, 30), HW, extra=lambda dd: dd.line(ell(256, 414, 150, 24), 5, COB))
-    hd = smooth([(330, 300), (386, 286), (402, 320), (380, 360), (338, 372), (336, 352), (370, 340), (382, 320), (370, 306), (338, 318)])
+    """The cup alone and empty: its saucer is a separate item (and only joins it in a stack)."""
+    d.shadow(250, 446, 130, 20)
+    d.raw('<g transform="translate(-54 -42) scale(1.2)">')
+    hd = smooth([(330, 266), (386, 252), (402, 286), (380, 326), (338, 338), (336, 318), (370, 306), (382, 286), (370, 272), (338, 284)])
     d.part(hd, HW, auto=(5, 5), shade_col=HW_D)
-    cup = smooth([(140, 256, 'c'), (372, 256, 'c'), (360, 330), (320, 388), (290, 404), (222, 404), (192, 388), (152, 330)])
+    d.part(rrect(208, 384, 96, 20, 7), HW_D)
+    cup = smooth([(140, 212, 'c'), (372, 212, 'c'), (362, 290), (326, 356), (290, 390, 'c'), (222, 390, 'c'), (186, 356), (150, 290)])
     def ex(dd):
-        bluebird(dd, 248, 336, 1.2)
-        dd.line(smooth([(146, 282), (256, 294), (366, 282)], closed=False), 7, COB)
-    d.part(cup, HW, shade=[ell(350, 330, 70, 100)], light=[ell(184, 304, 12, 30)], extra=ex, shade_col=HW_D)
-    d.part(ell(256, 256, 116, 22), dk(HW, 0.12))
-    d.fill(ell(256, 260, 100, 16), "#c79a68", 0.9)
+        bluebird(dd, 248, 306, 1.3)
+        dd.line(smooth([(146, 238), (256, 250), (366, 238)], closed=False), 7, COB)
+        dd.line(smooth([(190, 366), (256, 376), (322, 366)], closed=False), 4, COB)
+    d.part(cup, HW, shade=[ell(350, 290, 70, 110)], light=[ell(184, 264, 12, 32)], extra=ex, shade_col=HW_D)
+    d.part(ell(256, 212, 116, 24), HW)
+    # the empty inside: pale bowl, deeper on the near side, a blue line round the lip
+    d.fill(ell(256, 215, 103, 18), HW_D)
+    d.fill(ell(262, 219, 84, 12), dk(HW_D, 0.16))
+    d.line(ell(256, 213, 106, 20), 2.4, COB, 0.75)
+    d.raw("</g>")
 
 
 @item("hollis_bluebird_saucer")
@@ -299,5 +310,8 @@ def souvenir_mug(d):
         dd.line(smooth([(166, 200), (182, 214), (176, 236)], closed=False), 2.5, INK, 0.5)
         dd.fill(ell(178, 172, 14, 8), "#d8c7a8")
     d.part(bd, M, shade=[rrect(290, 160, 80, 300)], light=[rrect(168, 190, 12, 220, 6)], extra=ex)
-    d.part(ell(246, 172, 100, 18), dk(M, 0.15))
-    d.fill(ell(246, 176, 86, 12), "#5e3b26", 0.85)
+    # empty, with the old coffee ring stained inside
+    d.part(ell(246, 172, 100, 20), dk(M, 0.1))
+    d.fill(ell(246, 175, 88, 15), dk(M, 0.24))
+    d.fill(ell(250, 178, 72, 11), dk(M, 0.36))
+    d.line(smooth([(166, 178), (200, 187), (246, 190), (292, 187), (326, 178)], closed=False), 3.4, "#8a5a34", 0.7)

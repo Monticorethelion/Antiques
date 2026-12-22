@@ -30,10 +30,12 @@ def tin_robot(d):
     for sx in (-1, 1):
         d.part(rrect(256 + sx * 44 - 26, 350, 52, 78, 6), TS, auto=(sx * 6, 0), shade_col=TS_D)
         d.part(rrect(256 + sx * 48 - 40, 418, 80, 30, 10), TR, auto=(0, 6))
-    # arms
+    # arms, hung from a shoulder axle that runs into the body
     for sx in (-1, 1):
+        d.part(rrect(256 + sx * 100 - 22, 230, 44, 18, 6), TS_D, sw=7)
         arm = rot([(256 + sx * 104, 236), (256 + sx * 136, 236), (256 + sx * 136, 330), (256 + sx * 104, 330)], -sx * 12, 256 + sx * 120, 240)
         d.part(poly(arm), TS, auto=(sx * 6, 0), shade_col=TS_D)
+        d.part(ell(256 + sx * 117, 246, 9), TY, sw=5)
         cx = (arm[2][0] + arm[3][0]) / 2
         cy = (arm[2][1] + arm[3][1]) / 2
         d.part(smooth([(cx - 20, cy), (cx - 24, cy + 26), (cx - 6, cy + 40), (cx, cy + 22), (cx + 6, cy + 40), (cx + 24, cy + 26), (cx + 20, cy)]), TS_D, sw=7)

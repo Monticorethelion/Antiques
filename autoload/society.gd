@@ -301,7 +301,7 @@ static func block_reason(inst: Dictionary, kind := "research") -> String:
 	# r2: a piece of a whole set on show stays with its set (DM.held_back's rule); a regular's story piece
 	# waits for them (RG.withheld: Lou's dairy sign is Lou's)
 	var sid := str(ItemDB.get_def(str(inst.get("id", ""))).get("set_id", ""))
-	if sid != "" and BL.booth_uids().has(uid) and BL.whole_sets_shown().has(sid):
+	if sid != "" and BL.shown_uids().has(uid) and BL.whole_sets_shown().has(sid):
 		return "It's part of a whole set on show at your booth."
 	var RG = load("res://autoload/regulars.gd")
 	for cid in RG.ids():

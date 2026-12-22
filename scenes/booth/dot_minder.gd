@@ -233,19 +233,27 @@ static func held_back() -> Array:
 	var out: Array = []
 	var held := BL.reserved_for_requests()
 	var whole := BL.whole_sets_shown()
-	for u in BL.booth_uids():
+	for u in BL.shown_uids():
 		var it: Dictionary = GameState.get_item(u)
 		var id := str(it.get("id", ""))
 		var sid := str(ItemDB.get_def(id).get("set_id", ""))
 		if bool(it.get("story", false)) or GameState.not_for_sale(it) or id.begins_with("larkspur_") or sid == "larkspur" \
-				or held.has(u) or BL.is_listed(u) or BL.on_bench(u) or whole.has(sid) or BL.on_show(it):
+				or held.has(u) or BL.is_listed(u) or BL.on_bench(u) or (whole.has(sid) and not _set_in_one(u, sid)) or BL.on_show(it):
 			out.append(u)
 	return out
+
+## A whole set stacked on one spot and marked "sell as a set only": Dot can sell that, since it stays together.
+static func _set_in_one(uid: String, sid: String) -> bool:
+	var st := BL.ST.of(uid)
+	if not bool(st.get("whole", false)):
+		return false
+	var ids: Array = BL.ST.ids_of(st.uids)
+	return (ItemDB.get_set(sid).get("pieces", []) as Array).all(func(p): return ids.has(str(p)))
 
 ## Pieces Dot won't sell right now: held_back() plus today's new arrivals (yours to show first).
 static func not_hers(d: int = -1) -> Array:
 	var out := held_back()
-	for u in BL.booth_uids():
+	for u in BL.shown_uids():
 		if not out.has(u) and is_new_arrival(GameState.get_item(u), d):
 			out.append(u)
 	return out
@@ -325,14 +333,22 @@ static func _mind_at(d: int, start: int, end: int) -> void:
 			inst["balk_offer"] = maxi(int(inst.get("balk_offer", 0)), int((wk[-1] as Dictionary).offer))
 			inst["balk_n"] = int(inst.get("balk_n", 0)) + 1
 			continue
-		var sale := sell(cid, inst, ask)
-		sale["minute"] = start
-		(lg["sales"] as Array).append(sale)
-		hb.append(u)
+		# a stack sold only as a set goes at its one tag, noted piece by piece
+		var lot := BL.bundle(inst)
+		if lot.is_empty():
+			lot = [inst]
+		elif BL.bundle_factor(lot) >= 1.5:
+			GameState.stats["sets_sold"] = int(GameState.stats.get("sets_sold", 0)) + 1
+		var shares := BL.split_price(lot, ask)
+		for k in lot.size():
+			var sale := sell(cid, lot[k], int(shares[k]) if lot.size() > 1 else ask, k > 0)
+			sale["minute"] = start
+			(lg["sales"] as Array).append(sale)
+			hb.append(str(lot[k].uid))
 
 ## Dot sells `inst` to `cid` at the tag `price`: the sale, then her cut as its own ledger line.
 ## History, not friendship: see the header. Returns the sale entry for the log.
-static func sell(cid: String, inst: Dictionary, price: int) -> Dictionary:
+static func sell(cid: String, inst: Dictionary, price: int, with_last := false) -> Dictionary:
 	var uid := str(inst.get("uid", ""))
 	var id := str(inst.get("id", ""))
 	var nm := str(ItemDB.get_def(id).get("name", id))
@@ -348,6 +364,8 @@ static func sell(cid: String, inst: Dictionary, price: int) -> Dictionary:
 	ItemDB.record_price(id, price, "booth")
 	var st := BL.cstate(cid)
 	(st.bought as Array).append({"id": id, "price": price, "day": GameState.day, "dot": true})
+	if with_last:
+		(st.bought as Array)[-1]["with"] = true   # one purchase, several pieces (booth_logic.gd recent_buys)
 	st["dot_bought"] = int(st.get("dot_bought", 0)) + 1
 	GameState.stats["dot_sales"] = int(GameState.stats.get("dot_sales", 0)) + 1
 	GameState.stats["dot_takings"] = int(GameState.stats.get("dot_takings", 0)) + price
@@ -387,7 +405,7 @@ static func markdown_plan(d: int = -1) -> Array:
 		var it: Dictionary = GameState.get_item(u)
 		var tag := BL.ask_of(it)
 		var days := d - SA.shelf_day_of(it, d)
-		var floor_p := BL.cost_floor(it)
+		var floor_p := BL.floor_of(it)
 		var clear := days >= CLEAR_DAYS
 		var to := tag
 		var why := ""
@@ -419,8 +437,9 @@ static func apply_markdowns(plan: Array) -> int:
 		var to := int(p.to)
 		if to >= was:
 			continue
-		it["ask_price"] = to
-		it.erase("tag_auto")
+		BL.set_ask(it, to)
+		if BL.bundle(it).is_empty():
+			it.erase("tag_auto")
 		it.erase("balk_offer")
 		it.erase("balk_n")
 		SA.note_price_change(it, was, to)

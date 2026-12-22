@@ -26,24 +26,24 @@ static func compute(ap: Dictionary = {}) -> Dictionary:
 	# most of them (centred under those pieces)
 	var groups := {}
 	for i in GameState.booth.size():
-		var u := str(GameState.booth[i])
-		if u == "" or i >= BL.SLOTS.size():
+		if i >= BL.SLOTS.size():
 			continue
-		var it: Dictionary = GameState.get_item(u)
-		if it.is_empty():
-			continue
-		var sid := str(ItemDB.get_def(str(it.id)).get("set_id", ""))
-		if sid == "" or sid == "null":
-			continue
-		if not groups.has(sid):
-			groups[sid] = {"rows": {}, "ids": {}}
-		var row := BL.row_of(i)
-		if row == "peg":
-			row = "shelf_top"   # hung pieces are labelled on the top shelf's lip
-		if not groups[sid].rows.has(row):
-			groups[sid].rows[row] = []
-		(groups[sid].rows[row] as Array).append(float(BL.SLOTS[i].x))
-		groups[sid].ids[str(it.id)] = true
+		for u in BL.ST.uids_at(i):   # everything in a stack counts toward its set
+			var it: Dictionary = GameState.get_item(str(u))
+			if it.is_empty():
+				continue
+			var sid := str(ItemDB.get_def(str(it.id)).get("set_id", ""))
+			if sid == "" or sid == "null":
+				continue
+			if not groups.has(sid):
+				groups[sid] = {"rows": {}, "ids": {}}
+			var row := BL.row_of(i)
+			if row == "peg":
+				row = "shelf_top"   # hung pieces are labelled on the top shelf's lip
+			if not groups[sid].rows.has(row):
+				groups[sid].rows[row] = []
+			(groups[sid].rows[row] as Array).append(float(BL.SLOTS[i].x))
+			groups[sid].ids[str(it.id)] = true
 	for sid in groups:
 		var g: Dictionary = groups[sid]
 		var np := (g.ids as Dictionary).size()
