@@ -1,5 +1,7 @@
 extends Control
-## The Booth (P7): curate your display, price tags, booth appeal, open for a shift of customers who
+## The Booth (P7; the realistic booth, 2026-12-22): every piece stands where you put it at its real size
+## (layout.gd, booth_stage.gd). Step back to see the whole booth, lean in to a table, shelf or wall; stock it from the
+## stockroom drawer, dress it from the Dress panel. Also: price tags, booth appeal, open for a shift of customers who
 ## browse and haggle (VN conversations), regulars' requests, Swapline selling, end-of-shift report.
 ##
 ## Router params (all optional): {"swapline": true} opens the phone, {"requests": true} the board,
@@ -7,12 +9,16 @@ extends Control
 ## rw2: "Leave Dot in charge" (dot_toggle.gd, under the appeal card) lets Dot sell at the tag while
 ##   you're away (dot_minder.gd); her "While you were out" ledger (dot_ledger.gd) shows on arrival.
 ##   GameState.tending_booth is true while you run a shift, so she never minds those minutes.
-## Public helpers used by tests/shots: place(uid, slot), select_stock(uid), open_price(uid),
-##   open_swapline(), open_requests(), start_shift(visitors := []), close_early().
+## Public helpers used by tests/shots: place(uid, where := {}), select_stock(uid), open_price(uid), open_panel("stock"
+##   | "find" | "dress" | ""), open_swapline(), open_requests(), start_shift(visitors := []), close_early().
 
 const BL := preload("res://scenes/booth/booth_logic.gd")
 const SW := preload("res://scenes/booth/swapline_market.gd")
-const BoothItem := preload("res://scenes/booth/booth_item.gd")
+const LY := preload("res://scenes/booth/layout.gd")
+const Stage := preload("res://scenes/booth/booth_stage.gd")
+const FindPanel := preload("res://scenes/booth/find_panel.gd")
+const DressPanel := preload("res://scenes/booth/dress_panel.gd")
+const SoldSheet := preload("res://scenes/booth/sold_sheet.gd")
 const StockDrawer := preload("res://scenes/booth/stock_drawer.gd")
 const AppealCard := preload("res://scenes/booth/appeal_card.gd")
 const PriceSheet := preload("res://scenes/booth/price_sheet.gd")
@@ -24,7 +30,6 @@ const SwaplinePhone := preload("res://scenes/booth/swapline_phone.gd")
 const ShiftReport := preload("res://scenes/booth/shift_report.gd")
 const AppealTips := preload("res://scenes/booth/appeal_tips.gd")
 const PinCard := preload("res://scenes/booth/pin_card.gd")
-const Dress := preload("res://scenes/booth/booth_dressing.gd")
 const DM := preload("res://scenes/booth/dot_minder.gd")
 const ST := preload("res://scenes/booth/stacks.gd")
 const StackArt := preload("res://scenes/booth/stack_art.gd")
@@ -36,27 +41,37 @@ const NeighbourSign := preload("res://scenes/booth/neighbour_sign.gd")
 const MS := preload("res://autoload/mall_standing.gd")
 const RG := preload("res://autoload/regulars.gd")
 
-const DRAWER_RECT := Rect2(1010, 96, 262, 534)
+const PANEL_W := 264.0
+const COL_W := 196.0
 const DRAG_START := 14.0
 
 var mode := "curate"            # curate | shift
-var bg: TextureRect
-var slot_layer: Control
-var item_layer: Control
+var panel := ""                 # curate: "" | "stock" (putting stock out) | "find" | "dress"
+var stage: Stage
 var fx_layer: Control
-var dress_back: Control         # appeal-reactive set dressing behind the stock (string lights)
-var dress_front: Control        # ...and in front of it (lace edging, set cards)
-var dress: Dictionary = {}      # what the current appeal earns: {lace, lights, sets:[{name,n,pos,row}]}
-var items := {}                 # slot -> BoothItem
+var items: Dictionary:          # slot -> booth_piece
+	get:
+		return stage.items if stage else {}
 var drawer: StockDrawer
 var appeal_card: AppealCard
 var top_bar: TopBar
-var bottom_bar: Control
+var column: Control             # the buttons down the right while you just look
+var nav: Control                # leaned in: the arrows, Stock and Step back
+var find_panel: FindPanel
+var dress_panel: DressPanel
+var hint: Control               # a paper slip under the top bar: what you're looking at, or what to tap
+var btn_stock: BrassButton
+var btn_find: BrassButton
+var btn_dress: BrassButton
+var btn_sold: BrassButton
+var btn_prev: BrassButton
+var btn_next: BrassButton
+var btn_back: BrassButton
+var btn_lean_stock: BrassButton
 var shift_bar: Control
 var btn_requests: BrassButton
 var btn_swapline: BrassButton
 var btn_open: BrassButton
-var btn_expand: BrassButton
 var dot_toggle: Button          # "Leave Dot in charge" (rw2)
 var neighbour_sign: Control     # rw10 round 2: the booth next door (neighbour_sign.gd)
 var rng := RandomNumberGenerator.new()
@@ -76,13 +91,16 @@ var _cust_card: Control
 var _press := false
 var _press_pos := Vector2.ZERO
 var _press_uid := ""
-var _press_from := ""          # "drawer" | "slot"
+var _press_from := ""          # "drawer" | "stage"
 var _press_slot := -1
+var _press_fix := ""
 var _dragging := false
+var _drag_fix := false
 var _ghost: TextureRect
-var _hover_slot := -1
 var _scrolling := false
 var _last_y := 0.0
+var _undo: Array = []          # layout.gd snapshots, newest last
+var _drop := {}                # where the piece being dragged would land
 var _phone = null
 var _listed_n := -1
 ## Test/shot hook: cid -> uid a visiting customer will pick up (if it's still on show).
@@ -100,6 +118,9 @@ func _ready() -> void:
 	GameState.inventory_changed.connect(_on_inventory)
 	_update_badges()
 	await get_tree().process_frame
+	await _moving_in()
+	if not is_inside_tree():
+		return
 	for e in gone:
 		BL.note("%s's request ran out — maybe next time." % BL.cname(e.cid), "bad", "clock")
 	# rw2: what Dot sold since you last looked: a toast (tap it for her ledger), or her card if someone
@@ -127,82 +148,105 @@ func _ready() -> void:
 # build
 # =============================================================================================
 func _build() -> void:
-	bg = TextureRect.new()
-	bg.texture = load("res://art/backgrounds/booth.svg")
-	bg.set_anchors_preset(Control.PRESET_FULL_RECT)
-	bg.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	bg.stretch_mode = TextureRect.STRETCH_SCALE
-	bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(bg)
-	slot_layer = Control.new()
-	slot_layer.set_anchors_preset(Control.PRESET_FULL_RECT)
-	slot_layer.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	slot_layer.draw.connect(_draw_slots)
-	add_child(slot_layer)
-	dress_back = Control.new()
-	dress_back.set_anchors_preset(Control.PRESET_FULL_RECT)
-	dress_back.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	dress_back.draw.connect(_draw_dress_back)
-	add_child(dress_back)
-	item_layer = Control.new()
-	item_layer.set_anchors_preset(Control.PRESET_FULL_RECT)
-	item_layer.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(item_layer)
-	dress_front = Control.new()
-	dress_front.set_anchors_preset(Control.PRESET_FULL_RECT)
-	dress_front.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	dress_front.draw.connect(_draw_dress_front)
-	add_child(dress_front)
+	stage = Stage.new()
+	stage.set_anchors_preset(Control.PRESET_FULL_RECT)
+	stage.view_changed.connect(_on_view_changed)
+	add_child(stage)
 	fx_layer = Control.new()
 	fx_layer.set_anchors_preset(Control.PRESET_FULL_RECT)
 	fx_layer.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(fx_layer)
-	# left: appeal card
+	hint = Control.new()
+	hint.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	hint.size = Vector2(620, 48)
+	hint.draw.connect(_draw_hint)
+	add_child(hint)
+	# left: how the booth appeals, at a glance (tap: the full card and tips)
 	appeal_card = AppealCard.new()
-	appeal_card.position = Vector2(14, 100)
-	appeal_card.size = Vector2(184, 406)
+	appeal_card.compact = true
+	appeal_card.size = Vector2(168, 186)
+	appeal_card.scale = Vector2(0.62, 0.62)
+	appeal_card.position = Vector2(6, 98)
 	appeal_card.tapped.connect(_show_appeal_tips)
 	add_child(appeal_card)
-	# "rent more space" lives OFF the display, on a brass plate under the appeal card
-	btn_expand = BrassButton.make("More space", "wood", 184, 66)
-	btn_expand.icon_name = "plus"
-	btn_expand.font_size = 19
-	btn_expand.position = Vector2(14, 520)
-	btn_expand.pressed.connect(func(): _offer_expand(GameState.booth.size()))
-	add_child(btn_expand)
+	# right: what you can do here
+	column = VBoxContainer.new()
+	column.size = Vector2(COL_W, 0)
+	column.add_theme_constant_override("separation", 8)
+	add_child(column)
+	btn_open = BrassButton.make("Open up", "money", COL_W, 78)
+	btn_open.icon_name = "play"
+	btn_open.font_size = 25
+	btn_open.pressed.connect(func(): open_up())
+	btn_stock = BrassButton.make("Stock", "teal", COL_W, 66)
+	btn_stock.icon_name = "bag"
+	btn_stock.pressed.connect(func(): open_panel("stock"))
+	btn_find = BrassButton.make("Find a piece", "wood", COL_W, 64)
+	btn_find.icon_name = "search"
+	btn_find.font_size = 19
+	btn_find.pressed.connect(func(): open_panel("find"))
+	btn_dress = BrassButton.make("Dress it up", "plum", COL_W, 64)
+	btn_dress.icon_name = "home"
+	btn_dress.font_size = 19
+	btn_dress.pressed.connect(func(): open_panel("dress"))
+	btn_requests = BrassButton.make("Requests", "wood", COL_W, 64)
+	btn_requests.icon_name = "note"
+	btn_requests.font_size = 20
+	btn_requests.pressed.connect(open_requests)
+	btn_swapline = BrassButton.make("Swapline", "rose", COL_W, 64)
+	btn_swapline.icon_name = "tag"
+	btn_swapline.font_size = 20
+	btn_swapline.pressed.connect(func(): open_swapline())
+	for b in [btn_open, btn_stock, btn_find, btn_dress, btn_requests, btn_swapline]:
+		column.add_child(b)
 	# rw2: leave Dot in charge while you're out (sells at the tag only, takes a cut)
 	dot_toggle = DotToggle.new()
-	dot_toggle.position = Vector2(10, 596)
 	dot_toggle.toggled_dot.connect(_on_dot_toggled)
-	add_child(dot_toggle)
-	# right: stockroom
+	column.add_child(dot_toggle)
+	btn_sold = BrassButton.make("Sold", "money", 210, 66)
+	btn_sold.icon_name = "coin"
+	btn_sold.font_size = 20
+	btn_sold.pressed.connect(open_sold)
+	add_child(btn_sold)
+	# leaned in: on to the next table, or back
+	nav = Control.new()
+	nav.set_anchors_preset(Control.PRESET_FULL_RECT)
+	nav.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	nav.visible = false
+	add_child(nav)
+	btn_prev = _nav_btn("◂", "paper", 84, func(): stage.next_view(-1))
+	btn_next = _nav_btn("▸", "paper", 84, func(): stage.next_view(1))
+	btn_back = _nav_btn("Step back", "teal", 186, func(): _step_back())
+	btn_lean_stock = _nav_btn("Stock", "wood", 150, func(): open_panel("stock"))
+	# right-hand panels
 	drawer = StockDrawer.new()
-	drawer.position = DRAWER_RECT.position
-	drawer.size = DRAWER_RECT.size
+	drawer.size = Vector2(PANEL_W, 616)
+	drawer.visible = false
 	add_child(drawer)
 	drawer.fill_pressed.connect(fill_shelves)
 	drawer.rotate_pressed.connect(rotate_stale)
 	drawer.refill_pressed.connect(fill_shelves)
-	drawer.fill_pressed_filter_changed.connect(func(): drawer.fill_btn.disabled = _fillable().is_empty())
-	# bottom bar
-	bottom_bar = HBoxContainer.new()
-	bottom_bar.position = Vector2(210, 634)
-	bottom_bar.size = Vector2(794, 78)
-	(bottom_bar as HBoxContainer).add_theme_constant_override("separation", 14)
-	(bottom_bar as HBoxContainer).alignment = BoxContainer.ALIGNMENT_CENTER
-	add_child(bottom_bar)
-	btn_requests = BrassButton.make("Requests", "wood", 210, 70)
-	btn_requests.icon_name = "note"
-	btn_requests.pressed.connect(open_requests)
-	btn_swapline = BrassButton.make("Swapline", "rose", 210, 70)
-	btn_swapline.icon_name = "tag"
-	btn_swapline.pressed.connect(open_swapline)
-	btn_open = BrassButton.make("Open the booth", "money", 330, 70)
-	btn_open.icon_name = "play"
-	btn_open.font_size = 23
-	btn_open.pressed.connect(func(): open_up())
-	for b in [btn_requests, btn_swapline, btn_open]:
-		bottom_bar.add_child(b)
+	drawer.fill_pressed_filter_changed.connect(_refresh_fill)
+	drawer.undo_pressed.connect(undo)
+	drawer.done_pressed.connect(func(): open_panel(""))
+	drawer.arrange_pressed.connect(rearrange)
+	drawer.turn_pressed.connect(func(): turn(selected_uid))
+	drawer.tag_pressed.connect(func(): open_price(selected_uid))
+	drawer.only_pressed.connect(func(): toggle_display_only(selected_uid))
+	drawer.away_pressed.connect(func(): take_down(selected_uid, true))
+	find_panel = FindPanel.new()
+	find_panel.size = Vector2(PANEL_W, 616)
+	find_panel.visible = false
+	find_panel.picked.connect(show_piece)
+	find_panel.done.connect(func(): open_panel(""))
+	add_child(find_panel)
+	dress_panel = DressPanel.new()
+	dress_panel.size = Vector2(PANEL_W + 40, 616)
+	dress_panel.visible = false
+	dress_panel.changed.connect(_on_dressed)
+	dress_panel.more_space.connect(_offer_expand)
+	dress_panel.done.connect(func(): open_panel(""))
+	add_child(dress_panel)
 	_build_shift_bar()
 	# rw10 round 2: the booth next door (top-right): FOR LEASE, then the first new dealer, as the Mall
 	# Standing rises (tap: what it's about)
@@ -221,10 +265,204 @@ func _build() -> void:
 	_ghost.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_ghost.visible = false
 	add_child(_ghost)
+	resized.connect(func(): _layout(true))
+
+func _nav_btn(txt: String, variant: String, w: float, what: Callable) -> BrassButton:
+	var b := BrassButton.make(txt, variant, w, 74)
+	b.font_size = 34 if w < 100.0 else 22
+	b.size = Vector2(w, 74)
+	b.pressed.connect(what)
+	nav.add_child(b)
+	return b
+
+## Puts everything where it goes for this screen: phones run from 16:9 to 20:9.
+func _layout(instant := false) -> void:
+	var vp := get_viewport_rect().size
+	var looking := mode == "curate" and panel == ""
+	var leaned := stage.view >= 0
+	column.position = Vector2(vp.x - COL_W - 8.0, 96)
+	column.visible = looking and not leaned
+	appeal_card.visible = looking and not leaned
+	btn_sold.position = Vector2(10, vp.y - 78.0)
+	nav.visible = mode == "curate" and leaned
+	btn_lean_stock.visible = panel == ""
+	btn_prev.visible = stage.views.size() > 1
+	btn_next.visible = btn_prev.visible
+	btn_prev.position = Vector2(10, vp.y - 82.0)
+	btn_next.position = Vector2(102, vp.y - 82.0)
+	if panel == "":
+		btn_back.position = Vector2(vp.x - 196.0, vp.y - 82.0)
+		btn_lean_stock.position = Vector2(vp.x - 356.0, vp.y - 82.0)
+	else:
+		btn_back.position = Vector2(200, vp.y - 82.0)
+	drawer.position = Vector2(vp.x - PANEL_W - 6.0, 98)
+	drawer.visible = mode == "curate" and panel == "stock"
+	find_panel.position = drawer.position
+	find_panel.visible = mode == "curate" and panel == "find"
+	dress_panel.position = Vector2(vp.x - PANEL_W - 46.0, 98)
+	dress_panel.visible = mode == "curate" and panel == "dress"
+	shift_bar.position = Vector2(clampf((vp.x - 360.0 - 794.0) * 0.5, 8.0, 400.0), vp.y - 86.0)
+	var bottom := vp.y - (92.0 if leaned or mode == "shift" else 6.0)
+	var left := 112.0 if looking and not leaned else 8.0
+	var right := vp.x - 8.0
+	if mode == "shift":
+		right = vp.x - 350.0
+	elif panel == "dress":
+		right = dress_panel.position.x - 8.0
+	elif panel != "":
+		right = drawer.position.x - 10.0
+	elif not leaned:
+		right = column.position.x - 8.0
+	stage.frame = Rect2(left, 90, right - left, bottom - 90.0)
+	stage.aim(instant)
+	_refresh_hint()
+	_refresh_sold()
+
+func _on_view_changed() -> void:
+	if panel == "stock" and selected_uid != "":
+		_light_up(selected_uid)
+	_layout()
+
+func _step_back() -> void:
+	stage.highlight = -1
+	stage.step_back()
+
+## Opens one of the right-hand panels ("" closes them).
+func open_panel(which: String) -> void:
+	if mode != "curate":
+		return
+	panel = which
+	set_selected("")
+	stage.highlight = -1
+	stage.highlight_fix = ""
+	match which:
+		"stock":
+			_undo.clear()
+			drawer.can_undo = false
+			drawer.refresh()
+			_refresh_fill()
+		"find":
+			find_panel.refresh()
+		"dress":
+			dress_panel.refresh()
+			if stage.view >= 0:
+				stage.step_back()
+	PSfx.play("page", 1.0, -6.0)
+	_layout()
+
+# ---- the slip under the top bar
+var _hint_text := ""
+
+func _refresh_hint() -> void:
+	var t := ""
+	if mode == "curate":
+		if panel == "stock" and selected_uid != "":
+			var it: Dictionary = GameState.get_item(selected_uid)
+			if BL.slot_of(selected_uid) >= 0:
+				t = "Tap a green place to move it, or drag it"
+			elif stage.zones.is_empty():
+				t = "No room for %s here" % _the(it) if stage.view >= 0 else "No room for %s. Put something away first" % _the(it)
+			else:
+				t = "Tap any green place for %s, then slide it along" % _the(it)
+		elif panel == "stock":
+			t = "Tap a piece in the stockroom, or one on show to move it"
+		elif panel == "dress":
+			t = "Tap one of the mall's pieces to move it or change its cloth"
+		elif stage.view >= 0:
+			t = view_words(stage.view)
+	_hint_text = t
+	hint.visible = t != ""
+	hint.queue_redraw()
+	hint.position = Vector2(stage.frame.get_center().x - 310.0, 94)
+
+func _the(it: Dictionary) -> String:
+	return str(BL.item_words(str(it.get("id", ""))).get("the_item", "it"))
+
+## "Mall table · 8 pieces · Hollis Bluebird 3 of 6"
+func view_words(i: int) -> String:
+	var v: Dictionary = stage.views[i]
+	var who := str(v.who)
+	var name := "On the wall"
+	if who.begins_with("f"):
+		var f: Dictionary = LY.data().fix[who]
+		name = "The mall's table" if bool(f.get("fill", false)) else str(LY.KINDS.get(str(f.kind), {}).get("name", "Stand"))
+	elif who.begins_with("s"):
+		name = str(ItemDB.get_def(str(LY.pos_of(int(who.substr(1))).get("hold", ""))).get("name", ""))
+	var n := 0
+	var sets := {}
+	for s in items:
+		if stage.view_of_slot(s) != i:
+			continue
+		n += 1
+		for u in items[s].uids:
+			var id := str(GameState.get_item(str(u)).get("id", ""))
+			var sid := str(ItemDB.get_def(id).get("set_id", ""))
+			if sid != "" and sid != "null":
+				if not sets.has(sid):
+					sets[sid] = {}
+				sets[sid][id] = true
+	var out := "%s  ·  %s" % [name, "nothing on it yet" if n == 0 else ("1 piece" if n == 1 else "%d pieces" % n)]
+	var best := ""
+	for sid in sets:
+		if (sets[sid] as Dictionary).size() >= 2 and (best == "" or sets[sid].size() > sets[best].size()):
+			best = sid
+	if best != "":
+		var sd: Dictionary = ItemDB.get_set(best)
+		out += "  ·  %s %d of %d" % [str(sd.get("name", "")), (sets[best] as Dictionary).size(), (sd.get("pieces", []) as Array).size()]
+	return out
+
+func _draw_hint() -> void:
+	if _hint_text == "":
+		return
+	var f: Font = Palette.font_hand
+	var w := minf(stage.frame.size.x - 20.0, f.get_string_size(_hint_text, HORIZONTAL_ALIGNMENT_LEFT, -1, 25).x + 40.0)
+	# (clear of the friend's cameo, which waits at the top left)
+	var r := Rect2(maxf((hint.size.x - w) * 0.5, 296.0 - hint.position.x), 0, w, 42)
+	Palette.draw_paper(hint, r, 12, Palette.PAPER_LIGHT, {"amp": 1.5})
+	hint.draw_string(f, r.position + Vector2(0, 30), _hint_text, HORIZONTAL_ALIGNMENT_CENTER, w, 25, Palette.INK)
+
+func _refresh_sold() -> void:
+	var l: Array = LY.data().sold
+	var tot := 0
+	var n := 0
+	for t in l:
+		tot += int(t.price)
+		n += int(t.get("n", 1))
+	btn_sold.text = "%d sold: %s" % [n, Palette.money_str(tot)]
+	btn_sold.visible = mode == "curate" and panel == "" and stage.view < 0 and n > 0
+
+## What's sold since you last looked: the list, and the gaps' tickets put away.
+func open_sold() -> void:
+	var m := SoldSheet.new()
+	PModal.root_add(m)
+	var res = await m.closed
+	if not is_inside_tree():
+		return
+	if res == "clear" or res == "stock":
+		LY.data()["sold"] = []
+		_refresh_sold()
+		stage.redraw_tags()
+	if res == "stock":
+		open_panel("stock")
+
+## The first look at the realistic booth on an older save: Dot says what's happened, and what went to the back.
+func _moving_in() -> void:
+	var spill: Array = LY.data().get("spill", [])
+	if spill.is_empty():
+		return
+	LY.data().erase("spill")
+	var names: Array = []
+	for u in spill:
+		var it: Dictionary = GameState.get_item(str(u))
+		if not it.is_empty():
+			names.append(ItemDB.display_name(it))
+	if names.is_empty() or VN.active:
+		return
+	var shown := ", ".join(names.slice(0, 6)) + ("" if names.size() <= 6 else " and %d more" % (names.size() - 6))
+	await ConfirmDialog.ask("Everything at its real size", "Your booth now holds what a real one would. %d piece%s didn't fit and went to the stockroom, tags and all: %s." % [names.size(), "" if names.size() == 1 else "s", shown], "Got it", "")
 
 func _build_shift_bar() -> void:
 	shift_bar = Control.new()
-	shift_bar.position = Vector2(210, 634)
 	shift_bar.size = Vector2(794, 78)
 	shift_bar.visible = false
 	shift_bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -271,125 +509,74 @@ func _draw_shift_progress() -> void:
 # refresh
 # =============================================================================================
 func _refresh_all(instant := false) -> void:
+	# a piece written straight into GameState.booth finds its place; anything gone is forgotten
+	BL.ensure_booth()
 	# rw3: what's just gone up is a new arrival; what's come down starts resting
 	DM.stamp_shelf(GameState.day)
-	for k in items:
-		items[k].queue_free()
-	items.clear()
-	for i in GameState.booth.size():
-		var u := str(GameState.booth[i])
-		if u == "" or i >= BL.SLOTS.size():
-			continue
-		var it: Dictionary = GameState.get_item(u)
-		if it.is_empty():
-			ST.remove(u)
-			continue
-		var si := i
-		if not BL.slot_accepts(i, it):
-			# legacy/preset placement that doesn't fit: move it somewhere it does
-			si = _free_slot_for(it)
-			if si < 0:
-				ST.clear(i)
-				continue
-			ST.swap(i, si)
-		if not items.has(si):
-			_add_item_node(si, it)
-	# back-to-front: peg hooks, top shelf, middle shelf, table back row, table front row
-	var order: Array = items.keys()
-	order.sort_custom(func(a, b): return int(BL.SLOTS[a].layer) < int(BL.SLOTS[b].layer) or (int(BL.SLOTS[a].layer) == int(BL.SLOTS[b].layer) and int(BL.SLOTS[a].x) < int(BL.SLOTS[b].x)))
-	for k in order.size():
-		item_layer.move_child(items[order[k]], k)
-	# rw3: the refill offer after resting stale stock stands while there are gaps it can fill
-	var gaps := refill_count()
-	if gaps == 0:
-		_refill_offer = false
-	drawer.refill_n = gaps
-	drawer.refresh()
-	drawer.fill_btn.disabled = _fillable().is_empty()
+	stage.rebuild()
+	if panel == "stock":
+		# rw3: the refill offer after resting stale stock stands while there are gaps it can fill
+		var gaps := refill_count()
+		if gaps == 0:
+			_refill_offer = false
+		drawer.refill_n = gaps
+		drawer.refresh()
+		_refresh_fill()
+	if selected_uid != "" and GameState.get_item(selected_uid).is_empty():
+		selected_uid = ""
+	_light_up(selected_uid)
 	appeal_card.refresh(instant)
-	slot_layer.queue_redraw()
-	_dress_refresh()
 	_update_badges()
+	_layout(instant)
 
-func _dress_refresh() -> void:
-	dress = Dress.compute()
-	dress_back.queue_redraw()
-	dress_front.queue_redraw()
+func _refresh_fill() -> void:
+	drawer.fill_btn.disabled = not _any_fillable()
 
-func _draw_dress_back() -> void:
-	Dress.draw_back(dress_back, dress, Time.get_ticks_msec() / 1000.0)
+func _may_fill(it: Dictionary, held: Dictionary) -> bool:
+	var u := str(it.get("uid", ""))
+	if BL.slot_of(u) >= 0 or BL.is_listed(u) or BL.on_bench(u) or held.has(u) or GameState.not_for_sale(it):
+		return false
+	# the one-tap fill never puts Rosalind's Larkspur pieces (or other story keepsakes) up for sale;
+	# you can still put one out by hand if you really mean to
+	if bool(it.get("story", false)) or str(it.get("id", "")).begins_with("larkspur_"):
+		return false
+	# rw3: a stale piece just taken down to rest stays down (it would go back up stale)
+	return int(it.get("condition", 100)) >= StockDrawer.fill_min_condition() and not SA.is_stale(it)
 
-func _draw_dress_front() -> void:
-	Dress.draw_front(dress_front, dress, Time.get_ticks_msec() / 1000.0)
-
-func _add_item_node(i: int, it: Dictionary) -> BoothItem:
-	BL.auto_tag(it)
-	var n := BoothItem.new()
-	n.setup(i, it)
-	item_layer.add_child(n)
-	items[i] = n
-	return n
-
-## Stock that could go on show right now (not displayed, listed or on the bench, and a spot fits it).
-func _fillable() -> Array:
-	var out: Array = []
+## Is there anything "Put out new stock" would put out right now?
+func _any_fillable() -> bool:
 	var held := BL.reserved_for_requests()
 	for it in GameState.inventory:
-		var u := str(it.get("uid", ""))
-		if BL.slot_of(u) >= 0 or BL.is_listed(u) or BL.on_bench(u) or held.has(u) or GameState.not_for_sale(it):
-			continue
-		if int(it.get("condition", 100)) < StockDrawer.fill_min_condition():
-			continue
-		if SA.is_stale(it):
-			continue
-		if BL.best_free_slot(it) >= 0 or BL.stack_slot(it) >= 0:
-			out.append(u)
-	return out
+		if _may_fill(it, held) and (LY.room_for(it) or BL.stack_slot(it) >= 0):
+			return true
+	return false
 
-## What "Fill the shelves" would put out right now, without moving anything: {placed: [[slot, uid]],
-## held: pieces kept back for requests, stacked: how many go on a stack instead of an open spot (the
-## spares, once nothing open fits them), resting: stale pieces left to rest, fresh: how many of the
-## placed pieces go up as new arrivals}. Set pieces first so they land side by side, then pieces that
-## go up as new arrivals (rw3), then the most valuable. Each goes to the spot that suits it best.
-func _fill_plan() -> Dictionary:
+## Puts out everything from the stockroom that fits, without moving anything that's out: {placed: [uids], held:
+## pieces kept back for requests, stacked: how many went on a stack (the spares, once there's no room of their own),
+## resting: stale pieces left to rest, fresh: how many go up as new arrivals}. Furniture first (it holds the
+## rest), set pieces next so they land together, then new arrivals (rw3), then the most valuable.
+func _fill() -> Dictionary:
+	var held := BL.reserved_for_requests()
+	var out := {"placed": [], "stacked": 0, "held": 0, "resting": 0, "fresh": 0}
 	var cand: Array = []
-	var held := BL.reserved_for_requests()
-	var n_held := 0
-	var n_resting := 0
 	for it in GameState.inventory:
 		var u := str(it.get("uid", ""))
-		if BL.slot_of(u) >= 0 or BL.is_listed(u) or BL.on_bench(u) or GameState.not_for_sale(it):
-			continue
-		if held.has(u):
-			n_held += 1
-			continue
-		if int(it.get("condition", 100)) < StockDrawer.fill_min_condition():
-			continue
-		# rw3: a stale piece just taken down to rest stays down (it would go back up stale)
-		if SA.is_stale(it):
-			n_resting += 1
-			continue
-		# the one-tap fill never puts Rosalind's Larkspur pieces (or other story keepsakes) up for sale;
-		# you can still shelve one by hand if you really mean to
-		if bool(it.get("story", false)) or str(it.get("id", "")).begins_with("larkspur_"):
-			continue
-		cand.append(it)
-	cand.sort_custom(func(a, b):
-		var sa := 0 if ["", "null"].has(str(ItemDB.get_def(str(a.id)).get("set_id", ""))) else 1
-		var sb := 0 if ["", "null"].has(str(ItemDB.get_def(str(b.id)).get("set_id", ""))) else 1
-		if sa != sb:
-			return sa > sb
-		var na := 1 if SA.would_be_new(a) else 0
-		var nb := 1 if SA.would_be_new(b) else 0
-		if na != nb:
-			return na > nb
-		return ItemDB.market_value(a) > ItemDB.market_value(b))
-	var saved := GameState.booth.duplicate()
-	var saved_st := ST.all().duplicate(true)
-	var n_stacked := 0
-	var placed: Array = []
-	var fresh := 0
-	for it in cand:
+		if BL.slot_of(u) < 0 and not BL.is_listed(u) and not BL.on_bench(u) and not GameState.not_for_sale(it):
+			if held.has(u):
+				out.held += 1
+			elif SA.is_stale(it):
+				out.resting += 1
+		if _may_fill(it, held):
+			var d := ItemDB.get_def(str(it.id))
+			var key := float(ItemDB.market_value(it))
+			key += 1e7 if LY.size_of(str(it.id)).has("surf") else 0.0
+			key += 0.0 if ["", "null"].has(str(d.get("set_id", ""))) else 1e6
+			key += 1e5 if SA.would_be_new(it) else 0.0
+			cand.append([key, it])
+	cand.sort_custom(func(a, b): return a[0] > b[0])
+	var before := LY._used_surfaces()
+	for c in cand:
+		var it: Dictionary = c[1]
 		var i := BL.best_free_slot(it)
 		if i >= 0:
 			GameState.booth[i] = str(it.uid)
@@ -397,50 +584,88 @@ func _fill_plan() -> Dictionary:
 			i = BL.stack_slot(it)
 			if i < 0 or not ST.add(i, str(it.uid)):
 				continue
-			n_stacked += 1
-		placed.append([i, str(it.uid)])
+			out.stacked += 1
+		(out.placed as Array).append(str(it.uid))
 		if SA.would_be_new(it):
-			fresh += 1
-	for i in saved.size():
-		GameState.booth[i] = saved[i]
-	ST.restore(saved_st)
-	return {"placed": placed, "stacked": n_stacked, "held": n_held, "resting": n_resting, "fresh": fresh}
+			out.fresh += 1
+	LY.settle()
+	LY.spread(before)
+	return out
 
-## "Fill the shelves": dress every open spot from the stockroom (see _fill_plan).
+## What _fill would put out right now, leaving everything as it was.
+func _fill_plan() -> Dictionary:
+	var snap := LY.snapshot()
+	var plan := _fill()
+	LY.restore(snap)
+	return plan
+
+## "Put out new stock": fill the gaps from the stockroom (see _fill). What's out stays where you put it.
 func fill_shelves() -> void:
 	if _blocked():
 		return
 	_refill_offer = false
-	var plan := _fill_plan()
+	remember()
+	var had: int = LY.data().fix.size()
+	var plan := _fill()
+	var gone: int = had - LY.data().fix.size()
 	var n_held := int(plan.held)
-	var n := 0
-	for pl in plan.placed:
-		var it: Dictionary = GameState.get_item(str(pl[1]))
-		if str(GameState.booth[int(pl[0])]) == "":
-			GameState.booth[int(pl[0])] = str(pl[1])
-		else:
-			ST.add(int(pl[0]), str(pl[1]))
-		BL.auto_tag(it)
-		n += 1
+	var n: int = (plan.placed as Array).size()
 	if n == 0:
-		BL.note("Nothing in the stockroom fits the open spots." + (" (Pieces kept for requests stay put.)" if n_held > 0 else "")
+		_undo.pop_back()
+		BL.note("Nothing in the stockroom fits the room that's left." + (" (Pieces kept for requests stay put.)" if n_held > 0 else "")
 			+ (" (Stale pieces are resting.)" if int(plan.resting) > 0 else ""), "info")
 		_refresh_all()
 		return
+	set_selected("")
+	for u in plan.placed:
+		BL.auto_tag(GameState.get_item(str(u)))
+	_refresh_all()
+	for u in plan.placed:
+		var s := BL.slot_of(str(u))
+		if items.has(s):
+			items[s].pop()
+	PSfx.play("chime", 1.0, -6)
+	var fresh := int(plan.fresh)
+	if fresh > 0 and fresh == n:
+		BL.note("Put out %d new arrival%s." % [n, "" if n == 1 else "s"], "good", "sparkle")
+	elif fresh > 0:
+		BL.note("Put out %d pieces, %d new arrival%s." % [n, fresh, "" if fresh == 1 else "s"], "good", "sparkle")
+	else:
+		BL.note("Put out %d piece%s." % [n, "" if n == 1 else "s"], "good", "sparkle")
+	if gone > 0:
+		BL.note("The mall took back an empty table or shelf to make room." if gone == 1 else "The mall took back its empty tables and shelves to make room.", "info", "stow", 3.5)
+	if n_held > 0:
+		BL.note("Kept %d piece%s back for your regulars' requests." % [n_held, "" if n_held == 1 else "s"], "story", "note")
+
+# ---- undo, and starting over
+func remember() -> void:
+	_undo.append(LY.snapshot())
+	if _undo.size() > 25:
+		_undo.pop_front()
+	drawer.can_undo = not _undo.is_empty()
+
+func undo() -> void:
+	if _undo.is_empty() or _blocked():
+		return
+	LY.restore(_undo.pop_back())
+	set_selected("")
+	PSfx.play("page")
+	_refresh_all()
+	drawer.can_undo = not _undo.is_empty()
+
+## "Rearrange everything": every piece finds a new place. Undo puts it all back.
+func rearrange() -> void:
+	if _blocked():
+		return
+	remember()
+	var lost := LY.rearrange()
+	LY.data().erase("spill")
 	set_selected("")
 	_refresh_all()
 	for k in items:
 		items[k].pop()
 	PSfx.play("chime", 1.0, -6)
-	var fresh := int(plan.fresh)
-	if fresh > 0 and fresh == n:
-		BL.note("Put out %d new arrival%s. Tap any of them to adjust its tag." % [n, "" if n == 1 else "s"], "good", "sparkle")
-	elif fresh > 0:
-		BL.note("Put out %d pieces, %d new arrival%s. Tap any of them to adjust its tag." % [n, fresh, "" if fresh == 1 else "s"], "good", "sparkle")
-	else:
-		BL.note("Put out %d piece%s — tap any of them to adjust its tag." % [n, "" if n == 1 else "s"], "good", "sparkle")
-	if n_held > 0:
-		BL.note("Kept %d piece%s back for your regulars' requests." % [n_held, "" if n_held == 1 else "s"], "story", "note")
+	BL.note("Everything's been moved round. Undo puts it back." if lost.is_empty() else "Moved round. %d piece%s went back to the stockroom. Undo puts it all back." % [lost.size(), "" if lost.size() == 1 else "s"], "good", "sparkle", 3.5)
 
 ## rw3: after "Rest N stale", the drawer offers a one-tap refill of the gaps with stockroom pieces that
 ## go up as new arrivals (till it's taken, nothing fits, or you leave the booth).
@@ -454,13 +679,17 @@ func refill_count() -> int:
 	return (plan.placed as Array).size() - int(plan.stacked)
 
 ## rw3: "Rest N stale": every piece that's sat a week or more comes down to the stockroom. Back up
-## after SA.REST_DAYS days it counts as a new arrival again; Fill the shelves leaves it be till then.
+## after SA.REST_DAYS days it counts as a new arrival again; Put out new stock leaves it be till then.
 ## Then the drawer offers to fill the gaps with fresh stock in one tap.
 func rotate_stale(from_tips := false) -> void:
 	if mode != "curate" or (_blocked() and not from_tips):
 		return
+	if panel != "stock":
+		open_panel("stock")   # (where the offer to fill the gaps is)
+	remember()
 	var n := SA.rotate_stale()
 	if n == 0:
+		_undo.pop_back()
 		return
 	set_selected("")
 	_refill_offer = true
@@ -474,9 +703,6 @@ func rotate_stale(from_tips := false) -> void:
 		BL.note("%s resting in the stockroom. Put back out in %d days, %s count as new arrivals." % [
 			what, SA.REST_DAYS, "it'll" if n == 1 else "they'll"], "good", "sparkle", 4.0)
 
-func _free_slot_for(it: Dictionary) -> int:
-	return BL.best_free_slot(it)
-
 func _update_badges() -> void:
 	# counts ride on little badges so the buttons never change width (the bar can't reflow)
 	var nreq := BL.active_requests().size()
@@ -484,13 +710,10 @@ func _update_badges() -> void:
 	var un := SW.unread_count()
 	var nl := SW.active().size()
 	_set_badge(btn_swapline, ("%d new" % un) if un > 0 else (str(nl) if nl > 0 else ""), Palette.DANGER if un > 0 else Palette.TEAL)
-	if btn_expand:
-		var more := GameState.booth.size() < BL.MAX_SLOTS
-		btn_expand.visible = mode == "curate" and more
-		_set_badge(btn_expand, Palette.money_str(expand_cost()) if more else "", Palette.BRASS_DARK)
+	dress_panel.queue_redraw()
 	var left := GameState.minutes_left_today()
 	btn_open.disabled = left < 30 or mode != "curate"
-	btn_open.text = "Open the booth" if left >= 30 else "Mall's closing"
+	btn_open.text = "Open up" if left >= 30 else "Closing"
 
 func _set_badge(b: Control, txt: String, col: Color) -> void:
 	var bd: Control = b.get_node_or_null("badge")
@@ -517,7 +740,7 @@ func _set_badge(b: Control, txt: String, col: Color) -> void:
 	bd.queue_redraw()
 
 func _on_inventory() -> void:
-	if mode == "curate" and is_inside_tree():
+	if mode == "curate" and is_inside_tree() and panel == "stock":
 		drawer.refresh()
 
 func _on_time(_d: int, _m: int) -> void:
@@ -551,9 +774,9 @@ func _dot_intro() -> bool:
 	if ch == 0:
 		DM.set_on(true)
 		VN.show_char("dot", "laugh", "center")
-		await VN.say("dot", "Good. Off you go, then. The switch is down by the appeal card if you change your mind.", "laugh")
+		await VN.say("dot", "Good. Off you go, then. The switch is by the other buttons if you change your mind.", "laugh")
 	else:
-		await VN.say("dot", "Suit yourself. The switch is down by the appeal card when you want me.", "neutral")
+		await VN.say("dot", "Suit yourself. The switch is by the other buttons when you want me.", "neutral")
 	await VN.finish()
 	if is_inside_tree():
 		dot_toggle.queue_redraw()
@@ -575,84 +798,26 @@ func _on_back() -> void:
 	if mode == "shift":
 		close_early()
 		return
+	if panel != "":
+		open_panel("")
+		return
+	if stage.view >= 0:
+		_step_back()
+		return
 	Router.goto("hub")
 
-# =============================================================================================
-# slots drawing
-# =============================================================================================
-func _draw_slots() -> void:
-	var c := slot_layer
-	var drag_it: Dictionary = GameState.get_item(_press_uid) if _dragging else {}
-	var sel_it: Dictionary = GameState.get_item(selected_uid) if selected_uid != "" else {}
-	var t := Time.get_ticks_msec() / 1000.0
-	var cap := GameState.booth.size()
-	for i in BL.SLOTS.size():
-		if i >= cap:
-			# the next spot to rent is a faint dashed "ghost" footprint — empty by definition, so it
-			# never sits on stock. The priced offer itself lives on the brass plate under the appeal card.
-			if i == cap and mode == "curate" and i < BL.MAX_SLOTS and not _dragging:
-				var gr := BL.slot_rect(i).grow(-6)
-				_dashed_rect(c, gr, Color(Palette.PAPER_LIGHT, 0.28 + 0.1 * sin(t * 2.0)), 2.0)
-				c.draw_circle(gr.get_center(), 13, Color(Palette.BRASS, 0.55))
-				PIcons.draw(c, "plus", gr.get_center(), 13, Color(Palette.INK, 0.6))
-			continue
-		var filled := str(GameState.booth[i]) != ""
-		# (while you drag a piece, or have one selected, the displays it would stack on light up too)
-		var moving := _press_uid if _dragging else selected_uid
-		var joins: bool = filled and moving != "" and not ST.uids_at(i).has(moving) and BL.can_stack(i, GameState.get_item(moving))
-		if filled and not joins and not (_dragging and _press_from == "slot" and _press_slot == i):
-			continue
-		# Empty spots are invisible while you just look at the booth (a half-stocked booth reads as
-		# intentional); they light up only while a piece is being dragged or is selected.
-		var ok := false
-		if _dragging:
-			ok = BL.slot_accepts(i, drag_it)
-		elif not sel_it.is_empty():
-			ok = BL.slot_accepts(i, sel_it)
-			if not ok:
-				continue
-		else:
-			continue
-		var r := BL.slot_rect(i).grow(-4)
-		var col := Color(Palette.GLOW, 0.75) if ok else Color(Palette.DANGER, 0.3)
-		var wdt := 3.0
-		if _dragging and i == _hover_slot:
-			col = Color(Palette.MONEY.lightened(0.3), 0.95) if ok else Color(Palette.DANGER, 0.85)
-			wdt = 4.5
-			c.draw_rect(r, Color(col, 0.16))
-		elif not _dragging:
-			col = Color(Palette.GLOW, 0.55 + 0.3 * sin(t * 4.0))
-		_dashed_rect(c, r, col, wdt)
-		if not _dragging:
-			c.draw_circle(r.get_center(), 11, Color(col, col.a * 0.6))
-			PIcons.draw(c, "plus", r.get_center(), 13, Color(Palette.INK, 0.45))
-
-func _dashed_rect(c: CanvasItem, r: Rect2, col: Color, w: float) -> void:
-	var pts := [r.position, Vector2(r.end.x, r.position.y), r.end, Vector2(r.position.x, r.end.y), r.position]
-	for k in 4:
-		var a: Vector2 = pts[k]
-		var b: Vector2 = pts[k + 1]
-		var L := a.distance_to(b)
-		var n := int(L / 14.0)
-		for j in n:
-			if j % 2 == 0:
-				c.draw_line(a.lerp(b, float(j) / n), a.lerp(b, float(j + 1) / n), col, w, true)
-
 func _process(_d: float) -> void:
-	if _dragging or selected_uid != "":
-		slot_layer.queue_redraw()
-	if bool(dress.get("lights", false)):
-		dress_back.queue_redraw()
 	if _phone != null:
 		var nl := SW.active().size()
 		if nl != _listed_n:
 			_listed_n = nl
-			drawer.refresh()
-			drawer.fill_btn.disabled = _fillable().is_empty()
+			if panel == "stock":
+				drawer.refresh()
+				_refresh_fill()
 			_update_badges()
 
 # =============================================================================================
-# input: drag from the stockroom / between slots, taps
+# input: taps, and drags from the stockroom or about the booth
 # =============================================================================================
 func _blocked() -> bool:
 	if mode != "curate" or VN.active or _phone != null:
@@ -676,37 +841,48 @@ func _input(e: InputEvent) -> void:
 	elif e is InputEventMouseMotion and _press:
 		_on_move(e.position, e.relative)
 
+## Is there a button or a panel here, over the booth?
+func _covered(p: Vector2) -> bool:
+	if p.y < 90.0:
+		return true
+	for c in [appeal_card, btn_sold, find_panel, dress_panel, drawer, btn_prev, btn_next, btn_back, btn_lean_stock]:
+		if c.is_visible_in_tree() and c.get_global_rect().has_point(p):
+			return true
+	if column.is_visible_in_tree():
+		for c in column.get_children():
+			if c.get_global_rect().has_point(p):
+				return true
+	return false
+
 func _on_down(p: Vector2) -> void:
 	_press = false
 	_press_uid = ""
+	_press_slot = -1
+	_press_fix = ""
 	_scrolling = false
-	if drawer.contains(p):
-		var u := drawer.tile_at(p)
+	if panel == "stock" and drawer.contains(p):
+		if not drawer.in_cards(p):
+			return
 		_press = true
 		_press_pos = p
 		_last_y = p.y
 		_press_from = "drawer"
-		_press_uid = u
+		_press_uid = drawer.tile_at(p)
 		return
-	var s := _slot_at(p)
-	if s >= 0 and s < GameState.booth.size() and str(GameState.booth[s]) != "":
-		_press = true
-		_press_pos = p
-		_press_from = "slot"
-		_press_slot = s
-		_press_uid = str(GameState.booth[s])
+	if _covered(p):
 		return
-	if s >= 0:
-		# empty / locked slot tap
-		_press = true
-		_press_pos = p
-		_press_from = "empty"
-		_press_slot = s
+	_press = true
+	_press_pos = p
+	_press_from = "stage"
+	_press_slot = stage.slot_at(p)
+	if _press_slot >= 0:
+		_press_uid = str(GameState.booth[_press_slot])
+	if panel == "dress":
+		_press_fix = stage.fixture_at(p)
 
 func _on_move(p: Vector2, rel: Vector2) -> void:
 	if _dragging:
-		_ghost.position = p - _ghost.size * 0.5 - Vector2(0, 30)
-		_hover_slot = _slot_at(p, true)
+		_drag_to(p)
 		get_viewport().set_input_as_handled()
 		return
 	var d := p - _press_pos
@@ -723,9 +899,15 @@ func _on_move(p: Vector2, rel: Vector2) -> void:
 			_last_y = p.y
 			return
 		_begin_drag(p)
-	elif _press_from == "slot":
-		if d.length() >= DRAG_START:
+	elif d.length() >= DRAG_START:
+		if panel == "stock" and _press_slot >= 0:
 			_begin_drag(p)
+		elif panel == "dress" and _press_fix != "":
+			_dragging = true
+			_drag_fix = true
+			remember()
+			stage.highlight_fix = _press_fix
+			dress_panel.select(_press_fix)
 
 func _begin_drag(p: Vector2) -> void:
 	var it: Dictionary = GameState.get_item(_press_uid)
@@ -733,7 +915,7 @@ func _begin_drag(p: Vector2) -> void:
 		return
 	var why := ""
 	if BL.is_listed(_press_uid):
-		why = "It's listed on Swapline — delist it first."
+		why = "It's listed on Swapline. Delist it first."
 	elif BL.on_bench(_press_uid):
 		why = "It's still on the workshop bench."
 	if why != "":
@@ -741,26 +923,49 @@ func _begin_drag(p: Vector2) -> void:
 		BL.note(why, "bad")
 		return
 	_dragging = true
+	_drag_fix = false
+	set_selected(_press_uid)
 	for ch in _ghost.get_children():
 		ch.queue_free()
 	var lot := BL.bundle(it)
+	# what you're holding is the size it'll be on the shelf (never smaller than a fingertip)
+	var ids := _moving_ids(_press_uid)
+	var sz := LY.dims(ids)
+	var px := clampf(maxf(sz.x, sz.y) * stage._scale * 1.15, 56.0, 420.0)
+	_ghost.size = Vector2(px, px)
+	_ghost.pivot_offset = _ghost.size * 0.5
 	if lot.is_empty():
-		_ghost.texture = ItemDB.thumb(str(it.id), 128)
+		_ghost.texture = ItemDB.thumb(str(it.id), 256)
 		ItemDB.apply_look(_ghost, it)
 	else:
 		# a stack sold only as a set moves as one
 		_ghost.texture = null
 		_ghost.material = null
-		_ghost.add_child(StackArt.fit(lot, 120))
+		_ghost.add_child(StackArt.fit(lot, px))
 	_ghost.visible = true
-	_ghost.position = p - _ghost.size * 0.5 - Vector2(0, 30)
 	_ghost.scale = Vector2(0.6, 0.6)
-	create_tween().tween_property(_ghost, "scale", Vector2(1.05, 1.05), 0.15).set_trans(Tween.TRANS_BACK)
-	if _press_from == "slot" and items.has(_press_slot):
+	create_tween().tween_property(_ghost, "scale", Vector2(1.0, 1.0), 0.15).set_trans(Tween.TRANS_BACK)
+	if _press_slot >= 0 and items.has(_press_slot):
 		items[_press_slot].dim = true
 	PSfx.play("pop", 1.1, -6)
-	set_selected("")
+	_drag_to(p)
 	get_viewport().set_input_as_handled()
+
+func _drag_to(p: Vector2) -> void:
+	if _drag_fix:
+		var q := stage.to_inches(p)
+		var pl := LY.snap_fixture(_press_fix, q.x, -q.y)
+		if not pl.is_empty():
+			LY.data().fix[_press_fix]["x"] = pl.x
+			LY.data().fix[_press_fix]["y"] = pl.y
+			stage.rebuild()
+		return
+	# the piece rides above the finger, so you can see where it's going
+	var at := p - Vector2(0, _ghost.size.y * 0.5 + 6.0)
+	_ghost.position = at - _ghost.size * 0.5
+	_drop = _target_at(at + Vector2(0, _ghost.size.y * 0.35), _press_uid)
+	stage.ghost = stage.ghost_for(_drop, _moving_ids(_press_uid)) if not _drop.has("join") else Rect2(stage.to_inches(stage.slot_screen_rect(int(_drop.join)).position), stage.slot_screen_rect(int(_drop.join)).size / stage._scale)
+	stage.redraw_tags()
 
 func _on_up(p: Vector2) -> void:
 	if not _press:
@@ -768,53 +973,146 @@ func _on_up(p: Vector2) -> void:
 	_press = false
 	if _dragging:
 		_dragging = false
+		if _drag_fix:
+			_drag_fix = false
+			PSfx.play("pop", 0.9, -4)
+			_refresh_all()
+			return
 		_ghost.visible = false
-		var s := _slot_at(p, true)
-		if _press_from == "slot" and items.has(_press_slot):
+		stage.ghost = Rect2()
+		if _press_slot >= 0 and items.has(_press_slot):
 			items[_press_slot].dim = false
-		if drawer.contains(p) and _press_from == "slot":
-			take_down(_press_uid, true)
-		elif s >= 0:
-			place(_press_uid, s)
-		_hover_slot = -1
-		slot_layer.queue_redraw()
+		if drawer.contains(p):
+			if _press_slot >= 0:
+				take_down(_press_uid, true)
+			else:
+				set_selected("")
+		elif _drop.is_empty():
+			PSfx.play("error")
+			BL.note("There's no room for it there.", "info")
+			_light_up(selected_uid)
+		else:
+			place(_press_uid, _drop)
+		_drop = {}
 		get_viewport().set_input_as_handled()
 		return
 	if _scrolling:
 		_scrolling = false
 		return
-	# taps
-	match _press_from:
-		"drawer":
-			if _press_uid != "":
-				_tap_stock(_press_uid)
-		"slot":
-			open_price(_press_uid)
-		"empty":
-			_tap_empty_slot(_press_slot)
+	if _press_from == "drawer":
+		if _press_uid != "":
+			_tap_stock(_press_uid)
+		return
+	# a sideways flick while leaned in goes along to the next table
+	var d := p - _press_pos
+	if stage.view >= 0 and absf(d.x) > 110.0 and absf(d.y) < 90.0:
+		stage.next_view(-1 if d.x > 0.0 else 1)
+		return
+	if d.length() < 24.0:
+		_tap_stage(p)
 
-func _slot_at(p: Vector2, generous := false) -> int:
-	var best := -1
-	var bd := 1e9
-	for i in BL.SLOTS.size():
-		if i > GameState.booth.size() or (i == GameState.booth.size() and (generous or mode != "curate")):
-			continue
-		var r := BL.slot_rect(i)
-		if generous:
-			r = r.grow(18)
-		if items.has(i):
-			r = r.merge(items[i].hit_rect())
-		if r.has_point(p):
-			var dd := p.distance_to(r.get_center())
-			if dd < bd:
-				bd = dd
-				best = i
-	return best
+func _tap_stage(p: Vector2) -> void:
+	var tk := stage.ticket_at(p)
+	if tk >= 0 and selected_uid == "":
+		(LY.data().sold as Array).remove_at(tk)
+		PSfx.play("page", 1.2, -6)
+		_refresh_sold()
+		stage.redraw_tags()
+		return
+	match panel:
+		"dress":
+			stage.highlight_fix = _press_fix
+			dress_panel.select(_press_fix)
+			stage.redraw_tags()
+			return
+		"stock":
+			_tap_stocking(p)
+			return
+	if _press_slot < 0:
+		if stage.view < 0:
+			var v := stage.view_at(p)
+			if v >= 0:
+				PSfx.play("page", 1.1, -8)
+				stage.lean(v)
+		return
+	if stage.view >= 0:
+		open_price(_press_uid)
+		return
+	# stepped back: a tag, or a piece with nothing on it, opens; anything smaller, or a loaded table, leans you in
+	var on_tag: bool = stage._tag_rects.has(_press_slot) and (stage._tag_rects[_press_slot] as Rect2).grow(6).has_point(p)
+	var vi := stage.view_of_slot(_press_slot)
+	if not on_tag and str(LY.pos_of(_press_slot).get("hold", "")) != "" and not LY.on_body("s%d" % _press_slot).is_empty():
+		vi = stage.view_at(p)
+	if on_tag or vi < 0:
+		open_price(_press_uid)
+	else:
+		PSfx.play("page", 1.1, -8)
+		stage.lean(vi)
+
+func _tap_stocking(p: Vector2) -> void:
+	if selected_uid != "":
+		if _press_slot >= 0 and _press_uid == selected_uid:
+			set_selected("")
+			return
+		var t := _target_at(p, selected_uid)
+		# (leaned in, a tap squarely on another piece picks that one up instead)
+		var other: bool = _press_slot >= 0 and stage.view >= 0 and stage.slot_screen_rect(_press_slot).has_point(p) and not t.has("join")
+		if not t.is_empty() and not other:
+			place(selected_uid, t)
+			return
+	if _press_slot >= 0 and (stage.view >= 0 or stage._is_furniture(_press_slot) or stage.view_of_slot(_press_slot) < 0):
+		set_selected(_press_uid)
+		PSfx.play("click", 1.2, -8)
+		return
+	var v := stage.view_at(p)
+	if v >= 0 and v != stage.view and stage.view < 0:
+		stage.lean(v)
 
 # =============================================================================================
 # placing & pricing
 # =============================================================================================
-func place(uid: String, s: int) -> bool:
+## Everything that moves when this piece does, bottom to top: the piece, or the whole of a stack sold only as a set.
+func _moving(uid: String) -> Array:
+	var lot := ST.lot(uid)
+	return lot if not lot.is_empty() else [uid]
+
+func _moving_ids(uid: String) -> Array:
+	return ST.ids_of(_moving(uid))
+
+## Where a piece would go if you let go of it (or tapped) here: a place from layout.gd, {join: slot} onto a stack it
+## goes with, {fill: id} in place of one of the mall's stand-ins, or {}.
+func _target_at(p: Vector2, uid: String) -> Dictionary:
+	var ids := _moving_ids(uid)
+	var from := BL.slot_of(uid)
+	var hit := stage.slot_at(p)
+	if hit >= 0 and hit != from and _joins(hit, _moving(uid)):
+		return {"join": hit}
+	if LY.holder_id(ids) != "":
+		var fid := stage.fixture_at(p)
+		if fid != "" and bool(LY.data().fix[fid].get("fill", false)):
+			return {"fill": fid}
+	var skip := [from] if from >= 0 and _moving(uid).size() == ST.uids_at(from).size() else []
+	return stage.place_at(p, ids, skip, stage.zones)
+
+func _joins(slot: int, moving: Array) -> bool:
+	if ST.group_for(ST.ids_of(ST.uids_at(slot) + moving)) == "":
+		return false
+	return moving.size() > 1 or BL.can_stack(slot, GameState.get_item(str(moving[0])))
+
+## Lights the places that would take a piece ("" for none).
+func _light_up(uid: String) -> void:
+	stage.zones = []
+	stage.highlight = -1
+	if uid != "" and panel == "stock":
+		var from := BL.slot_of(uid)
+		var skip := [from] if from >= 0 and _moving(uid).size() == ST.uids_at(from).size() else []
+		stage.zones = stage.find_zones(_moving_ids(uid), skip)
+		stage.highlight = from
+	stage.redraw_tags()
+	_refresh_hint()
+
+## Puts a piece at a place (from _target_at or layout.gd), or the best one free. False, with a word why, if it can't go.
+func place(uid: String, where: Dictionary = {}) -> bool:
 	var it: Dictionary = GameState.get_item(uid)
 	if it.is_empty():
 		return false
@@ -837,80 +1135,97 @@ func place(uid: String, s: int) -> bool:
 		BL.note("%s is set aside for %s. To sell it after all, open its tag and choose Back in stock." % [ItemDB.display_name(it), Palette.cast_name(str(it.aside))], "bad")
 		PSfx.play("error")
 		return false
-	if s >= GameState.booth.size():
-		_tap_empty_slot(s)
+	if BL.is_listed(uid):
+		BL.note("It's listed on Swapline. Delist it first.", "bad")
 		return false
-	if not BL.slot_accepts(s, it):
-		BL.note(BL.slot_reason(s, it), "bad")
-		PSfx.play("error")
-		return false
+	remember()
 	var from := BL.slot_of(uid)
-	if from == s:
+	var moving := _moving(uid)
+	if where.has("join"):
+		var n0 := ST.uids_at(int(where.join)).size()
+		for u in moving:
+			ST.add(int(where.join), str(u))
+			BL.auto_tag(GameState.get_item(str(u)))
+		_after_place(uid)
+		if n0 == 1:
+			BL.note("Stacked. Tap it to choose: sell as a set only, or one at a time.", "good", "sparkle", 3.5)
 		return true
-	var there := ST.uids_at(s)
-	# what's moving: the piece, or everything in a stack that's sold only as a set
-	var moving := ST.lot(uid)
-	if moving.is_empty():
-		moving = [uid]
-	var joins := not there.is_empty() and ST.group_for(ST.ids_of(there + moving)) != ""
-	if str(BL.SLOTS[s].kind) == "peg" and (joins or moving.size() > 1):
-		BL.note("Nothing stacks on a hook. Use a shelf or the table.", "bad")
-		PSfx.play("error")
-		return false
-	for u in moving:
-		if not BL.slot_accepts(s, GameState.get_item(str(u))):
-			BL.note(BL.slot_reason(s, GameState.get_item(str(u))), "bad")
-			PSfx.play("error")
+	var whole_spot := from >= 0 and moving.size() == ST.uids_at(from).size()
+	if where.is_empty() and from < 0:
+		var s := BL.best_free_slot(it)
+		if s < 0:
+			_undo.pop_back()
+			BL.note("There's no room for it. Put something away first.", "info")
 			return false
-	if joins:
-		return _stack_up(s, moving, there)
-	if there.size() > 1 and ST.full_for(there, it):
-		BL.note("That stack's as big as it goes.", "bad")
-		PSfx.play("error")
-		return false
-	if from < 0:
-		# out of the stockroom: whatever was there goes back
-		ST.clear(s)
 		GameState.booth[s] = uid
-	elif moving.size() == ST.uids_at(from).size():
-		# swap if what's there fits where this one came from
-		for u in there:
-			if not BL.slot_accepts(from, GameState.get_item(str(u))) or (there.size() > 1 and str(BL.SLOTS[from].kind) == "peg"):
-				BL.note("Those two won't swap — the other piece doesn't fit there.", "bad")
-				return false
-		ST.swap(from, s)
-	elif there.is_empty():
-		ST.remove(uid)
-		GameState.booth[s] = uid
+	elif where.is_empty():
+		_undo.pop_back()
+		return true
+	elif whole_spot and not where.has("fill"):
+		LY.move(from, where)
 	else:
-		BL.note("Something's already there. Clear a spot for it first.", "bad")
-		PSfx.play("error")
-		return false
+		if not whole_spot and from >= 0:
+			ST.remove(uid)
+		var s2 := from if whole_spot else LY.blank_slot()
+		GameState.booth[s2] = uid
+		if where.has("fill"):
+			var res := LY.replace_filler(str(where.fill), s2)
+			if not bool(res.ok):
+				undo()
+				BL.note("It's too wide to stand there.", "info")
+				return false
+			if (res.back as Array).is_empty():
+				BL.note("The mall's table has gone back.", "good", "sparkle")
+			else:
+				var nm: Array = (res.back as Array).map(func(u): return ItemDB.display_name(GameState.get_item(str(u))))
+				BL.note("The mall's table has gone back. No room on yours for %s: in the stockroom." % ", ".join(nm), "info", "stow", 5.0)
+		else:
+			LY.write(s2, where, uid, [str(it.id)])
 	BL.auto_tag(it)
-	_refresh_all()
-	if items.has(s):
-		items[s].pop()
-	PSfx.play("pop", 0.95, -4)
+	_after_place(uid)
 	return true
 
-## Puts pieces on top of what's on a spot (they go together: place has checked).
-func _stack_up(s: int, moving: Array, there: Array) -> bool:
-	for u in moving:
-		ST.add(s, str(u))
-		BL.auto_tag(GameState.get_item(str(u)))
+func _after_place(uid: String) -> void:
+	selected_uid = uid if panel == "stock" else ""
 	_refresh_all()
+	drawer.set_selected(selected_uid)
+	var s := BL.slot_of(uid)
 	if items.has(s):
 		items[s].pop()
 	PSfx.play("pop", 0.95, -4)
-	if there.size() == 1:
-		BL.note("Stacked. Tap it to choose: sell as a set only, or one at a time.", "good", "sparkle", 3.5)
-	return true
+
+func turn(uid: String) -> void:
+	var s := BL.slot_of(uid)
+	if s < 0:
+		return
+	remember()
+	LY.flip(s)
+	_after_place(uid)
+
+## "Display only": it stays out to be looked at, and nobody can buy it.
+func toggle_display_only(uid: String) -> void:
+	var s := BL.slot_of(uid)
+	if s < 0:
+		return
+	var on := not bool(GameState.get_item(uid).get("display_only", false))
+	for u in ST.uids_at(s):
+		var it: Dictionary = GameState.get_item(str(u))
+		if on:
+			it["display_only"] = true
+		else:
+			it.erase("display_only")
+	PSfx.play("click")
+	_refresh_all()
+	drawer.set_selected(selected_uid)
+	BL.note("Just for show now: nobody will ask to buy it." if on else "Back on sale.", "good", "eye" if on else "tag")
 
 ## `lot`: if the piece is the face of a stack sold only as a set, the whole stack comes down.
 func take_down(uid: String, lot := false) -> void:
 	var s := BL.slot_of(uid)
 	if s < 0:
 		return
+	remember()
+	set_selected("")
 	if lot and not ST.lot(uid).is_empty():
 		ST.clear(s)
 	else:
@@ -921,50 +1236,68 @@ func take_down(uid: String, lot := false) -> void:
 func set_selected(uid: String) -> void:
 	selected_uid = uid
 	drawer.set_selected(uid)
-	slot_layer.queue_redraw()
+	_light_up(uid)
 
 func select_stock(uid: String) -> void:
+	if panel != "stock":
+		open_panel("stock")
 	set_selected(uid)
 
 func _tap_stock(uid: String) -> void:
-	if BL.slot_of(uid) >= 0:
-		open_price(uid)
+	var s := BL.slot_of(uid)
+	if s >= 0:
+		# it's out: go and look at it
+		var v := stage.view_of_slot(s)
+		if v >= 0:
+			stage.lean(v)
+		elif stage.view >= 0:
+			stage.step_back()
+		set_selected(uid)
 		return
 	if selected_uid == uid:
 		open_price(uid)
 		return
 	set_selected(uid)
 	PSfx.play("click", 1.2, -8)
-	var it: Dictionary = GameState.get_item(uid)
-	if _free_slot_for(it) < 0 and not BL.is_listed(uid) and BL.stack_slot(it) < 0:
-		BL.note("No free spot that fits it — take something down first.", "info")
-
-func _tap_empty_slot(s: int) -> void:
-	if s >= GameState.booth.size():
-		_offer_expand(s)
+	if BL.is_listed(uid) or BL.on_bench(uid):
 		return
-	if selected_uid != "":
-		var u := selected_uid
-		if place(u, s):
-			set_selected("")
+	# nowhere here takes it, but somewhere else in the booth does: step back to see where
+	if stage.zones.is_empty() and stage.view >= 0:
+		stage.step_back()
 
 func expand_cost() -> int:
 	return 120 + 60 * maxi(0, GameState.booth_size - 8 - int(GameState.flags.get("bonus_booth_applied", 0)))
 
-func _offer_expand(s: int) -> void:
-	if s != GameState.booth.size() or s >= BL.MAX_SLOTS:
-		BL.note("Unlock the spots in order — tap \"More space\" under the appeal card.", "info")
+func _offer_expand() -> void:
+	if LY.feet() >= LY.MAX_FT:
 		return
 	var cost := expand_cost()
-	var where: String = {"shelf_mid": "middle shelf", "table": "display table", "shelf_top": "top shelf", "peg": "pegboard (a hook for something that hangs)"}.get(str(BL.SLOTS[s].kind), "booth")
-	if await ConfirmDialog.ask("More display space?", "Dot can let you have another spot on the [b]%s[/b] for a one-off [b]%s[/b]. More stock on show, more for customers to fall for." % [where, Palette.money_str(cost)], "Rent it · %s" % Palette.money_str(cost), "Not now", "money"):
+	if await ConfirmDialog.ask("A wider booth?", "Dot can move the partition along a foot for a one-off [b]%s[/b]: %d feet of booth instead of %d. Nothing you've put out has to move." % [Palette.money_str(cost), LY.feet() + 1, LY.feet()], "Rent it · %s" % Palette.money_str(cost), "Not now", "money"):
 		if GameState.spend(cost, "Booth expansion"):
 			GameState.booth_size += 1
-			BL.ensure_booth()
 			_refresh_all()
-			BL.note("New display spot unlocked!", "good", "sparkle")
+			dress_panel.refresh()
+			BL.note("Your booth is %d feet wide now." % LY.feet(), "good", "sparkle")
 		else:
 			BL.note("Not enough cash for that yet.", "bad")
+
+func _on_dressed() -> void:
+	stage.highlight_fix = dress_panel.selected
+	_refresh_all()
+
+## Find a piece: go to it and ring it.
+func show_piece(uid: String) -> void:
+	var s := BL.slot_of(uid)
+	if s < 0:
+		return
+	var v := stage.view_of_slot(s)
+	if v >= 0:
+		stage.lean(v)
+	else:
+		stage.step_back()
+	stage.highlight = s
+	if items.has(s):
+		items[s].pop()
 
 func open_price(uid: String) -> void:
 	var st := ST.of(uid)
@@ -1006,7 +1339,7 @@ func _open_piece(uid: String) -> void:
 	# rw14: the booth's notes would sit over the sheet
 	BL.clear_notes()
 	var shown := BL.slot_of(uid) >= 0
-	var can := _free_slot_for(it) >= 0 and not BL.is_listed(uid) and not BL.on_bench(uid)
+	var can := not shown and LY.room_for(it) and not BL.is_listed(uid) and not BL.on_bench(uid)
 	var old_ask := BL.piece_ask(it)
 	var res: Dictionary = await PriceSheet.open(it, shown, can)
 	if int(res.get("price", -1)) > 0:
@@ -1024,9 +1357,7 @@ func _open_piece(uid: String) -> void:
 		"take_down":
 			take_down(uid)
 		"display":
-			var j := _free_slot_for(it)
-			if j >= 0:
-				place(uid, j)
+			place(uid)
 		"swapline":
 			open_swapline(uid)
 		"aside":
@@ -1039,8 +1370,9 @@ func _open_piece(uid: String) -> void:
 		items[s].refresh_price()
 		items[s].set_age_state(SA.state_of(it))
 	appeal_card.refresh()
-	_dress_refresh()
-	drawer.refresh()
+	stage.redraw_tags()
+	if panel == "stock":
+		drawer.refresh()
 
 ## rw14: "Set aside…" on the price sheet: who is it for? (scenes/hub/set_aside.gd), then off the shelf
 ## and out of sale until you give it.
@@ -1181,19 +1513,16 @@ func start_shift(visitors: Array = []) -> void:
 	report = {"start": _shift_start, "end": _shift_end, "sales": [], "visitors": [], "new_regulars": [],
 		"requests": [], "fulfilled": [], "money0": GameState.money, "appeal": ap, "walkouts": 0, "day": GameState.day}
 	_update_badges()
-	# UI swap: stockroom + buttons slide away, the OPEN strip comes up
-	var tw := create_tween().set_parallel(true)
-	tw.tween_property(drawer, "position:x", 1300.0, 0.35).set_trans(Tween.TRANS_CUBIC)
-	tw.tween_property(bottom_bar, "modulate:a", 0.0, 0.2)
-	tw.tween_property(dot_toggle, "modulate:a", 0.0, 0.2)
+	# the buttons go, the OPEN strip comes up, and you see the whole booth
+	panel = ""
+	stage.view = -1
+	stage.highlight = -1
+	_layout()
+	var tw := create_tween()
 	shift_bar.visible = true
 	shift_bar.modulate.a = 0.0
-	tw.tween_property(shift_bar, "modulate:a", 1.0, 0.3).set_delay(0.15)
-	bottom_bar.visible = true
-	slot_layer.queue_redraw()
+	tw.tween_property(shift_bar, "modulate:a", 1.0, 0.4).set_delay(0.1)
 	await tw.finished
-	bottom_bar.visible = false
-	dot_toggle.visible = false
 	_refresh_shift_bar()
 	await _open_sign("%s – %s" % [Palette.time_str(_shift_start), Palette.time_str(_shift_end)])
 	# the first browser is in within a few minutes of the sign going up; the rest spread over the shift
@@ -1259,7 +1588,7 @@ func _open_sign(hours: String) -> void:
 	var sign := Control.new()
 	sign.size = Vector2(380, 170)
 	sign.pivot_offset = Vector2(190, -120)
-	sign.position = Vector2(640 - 190 - 50, -330)
+	sign.position = Vector2(stage.frame.get_center().x - 190, -330)
 	sign.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	sign.draw.connect(func():
 		var w := sign.size.x
@@ -1311,11 +1640,9 @@ func _end_shift() -> void:
 	mode = "curate"
 	GameState.autosave("shift")
 	shift_bar.visible = false
-	bottom_bar.visible = true
-	bottom_bar.modulate.a = 1.0
-	dot_toggle.visible = true
-	dot_toggle.modulate.a = 1.0
-	drawer.position.x = DRAWER_RECT.position.x
+	# closing time: the mall takes back any stand-in table with nothing left on it
+	LY.collect_fillers(true)
+	stage.view = -1
 	_refresh_all()
 	if res == "hub" or GameState.minutes_left_today() <= 0:
 		Router.goto("hub")
@@ -1333,11 +1660,12 @@ func _enter(cid: String) -> void:
 	_cust.set_facing(-1.0, true)
 	# stands in the aisle at the right, whole head in frame and below their name card
 	_cust.base_y = 720.0 + 110.0 - _cust.size.y
-	_cust.base_x = 1320.0
-	_cust.position = Vector2(1320, _cust.base_y)
+	var vw := get_viewport_rect().size.x
+	_cust.base_x = vw + 40.0
+	_cust.position = Vector2(vw + 40.0, _cust.base_y)
 	_cust.set_focus("neutral", true)
 	var tw := create_tween()
-	tw.tween_property(_cust, "base_x", 915.0, 0.7).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	tw.tween_property(_cust, "base_x", vw - 365.0, 0.7).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 	_cust_card = _make_cust_card(cid)
 	_cust_card.modulate.a = 0.0
 	fx_layer.add_child(_cust_card)
@@ -1351,9 +1679,11 @@ func _leave() -> void:
 	var card := _cust_card
 	_cust = null
 	_cust_card = null
+	if stage.view >= 0:
+		_lean_shift(-1)
 	c.set_facing(1.0)
 	var tw := create_tween().set_parallel(true)
-	tw.tween_property(c, "base_x", 1340.0, 0.6).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN)
+	tw.tween_property(c, "base_x", get_viewport_rect().size.x + 60.0, 0.6).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN)
 	tw.tween_property(c, "modulate:a", 0.0, 0.5).set_delay(0.15)
 	if card:
 		tw.tween_property(card, "modulate:a", 0.0, 0.25)
@@ -1366,7 +1696,7 @@ func _make_cust_card(cid: String) -> Control:
 	var d := BL.cdef(cid)
 	var st := BL.cstate(cid)
 	var c := Control.new()
-	c.position = Vector2(1018, 98)
+	c.position = Vector2(get_viewport_rect().size.x - 262.0, 98)
 	c.size = Vector2(250, 150)
 	c.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var known := BL.traits_known(cid)
@@ -1482,7 +1812,7 @@ func _lookers_beat(cids: Array) -> void:
 func _lookers_slip(cids: Array, head: String, sub: String) -> Control:
 	var c := Control.new()
 	c.name = "LookersSlip"
-	c.position = Vector2(966, 250)
+	c.position = Vector2(get_viewport_rect().size.x - 314.0, 250)
 	c.size = Vector2(300, 196)
 	c.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var faces: Array = []
@@ -1723,16 +2053,30 @@ func _browse(pick: String) -> void:
 		var s := BL.slot_of(u)
 		if not items.has(s):
 			continue
-		var n: BoothItem = items[s]
+		if u == pick and stage.view_of_slot(s) >= 0:
+			# they've gone over to it: lean in after them
+			_lean_shift(stage.view_of_slot(s))
+			await get_tree().create_timer(0.35).timeout
+			if not items.has(s):
+				continue
+		var n: Node2D = items[s]
+		n.stir()
 		var tw := create_tween()
 		tw.tween_property(n, "gaze", 1.0, 0.18)
 		await get_tree().create_timer(0.55).timeout
+		if not is_instance_valid(n):
+			continue
 		if u == pick:
 			PSfx.play("pop", 1.05, -6)
 			create_tween().tween_property(n, "lifted", 1.0, 0.3).set_trans(Tween.TRANS_BACK)
 			await get_tree().create_timer(0.5).timeout
 		else:
 			create_tween().tween_property(n, "gaze", 0.0, 0.18)
+
+## During a shift the camera follows the customer's eye (-1: the whole booth again).
+func _lean_shift(v: int) -> void:
+	stage.view = v
+	_layout()
 
 func _maybe_request(cid: String, force := false) -> void:
 	var st := BL.cstate(cid)

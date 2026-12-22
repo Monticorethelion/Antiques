@@ -473,7 +473,8 @@ func routines_seed(sd: int) -> Dictionary:
 
 ## Unsold pieces waiting in the stockroom.
 func backlog() -> int:
-	return GameState.inventory.size() - BL.booth_uids().size()
+	# (a full table of small things isn't a reason to keep shopping: past this many out, the rest counts as waiting)
+	return GameState.inventory.size() - mini(BL.booth_uids().size(), GameState.booth_size + 7)
 
 func _bought() -> int:
 	var n := 0

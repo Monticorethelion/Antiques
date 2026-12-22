@@ -384,7 +384,7 @@ func _fingerprint() -> Dictionary:
 		if str(f).begins_with("fs_") or str(f).begins_with("proj_") or str(f).begins_with("ye_") or str(f) in ["free_play", "season_over", "end_variant", "late_ending_seen"]:
 			fs[str(f)] = JSON.stringify(GameState.flags[f], "", true)
 	return {"money": GameState.money, "day": GameState.day, "minute": GameState.minute, "uids": ",".join(uids), "lk": JSON.stringify(lk, "", true), "points": MS.points(),
-		"tier": MS.tier(), "flags_n": GameState.flags.size(), "flags": JSON.stringify(fs, "", true), "rep": GameState.reputation, "booth": str(GameState.booth),
+		"tier": MS.tier(), "flags_n": GameState.flags.size(), "flags": JSON.stringify(fs, "", true), "rep": GameState.reputation, "booth": str(GameState.booth.filter(func(u): return str(u) != "")),
 		"society": str(HS.data().get("loans", []).size()) + "/" + str(HS.data().get("docs", 0)), "hw": str(HW.data().get("cons", []).size()),
 		"rb": JSON.stringify(RB.data().get("plots", {}), "", true), "friends": str(GameState.friendship.keys().size()), "jobs": GameState.workshop_jobs.size(),
 		"factor": "%.3f" % BL.mall_factor(GameState.day), "standing": JSON.stringify(MS.breakdown(), "", true)}

@@ -1,7 +1,7 @@
 extends RefCounted
 ## Rework step 4, round 2: re-tagging for this week's market.
 ##
-## A tag the market set (`tag_auto`: Fill the shelves / dragging an untagged piece out (BL.auto_tag),
+## A tag the market set (`tag_auto`: Put out new stock / dragging an untagged piece out (BL.auto_tag),
 ## the price sheet's Market button, a Swapline listing posted at the suggestion) can follow the
 ## Gazette each Monday in one tap. A tag you set by hand is yours and stays put, but if it's on show
 ## (or listed) in a category that's moved this week or last, and it's now well over or under this

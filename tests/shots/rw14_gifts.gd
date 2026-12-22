@@ -153,7 +153,7 @@ func _booth() -> void:
 	var slot := BL.best_free_slot(br)
 	if slot < 0:
 		slot = 0
-	check(not bo.place(str(br.uid), slot), "a set-aside piece can't go on a shelf")
+	check(not bo.place(str(br.uid)), "a set-aside piece can't go on a shelf")
 	await wait(0.4)
 	await shot("rw14_%d_shelf_refused" % W)
 	bo.set_selected("")

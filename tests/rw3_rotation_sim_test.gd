@@ -128,8 +128,11 @@ func run_policy(policy: String, seed_i: int) -> Dictionary:
 		st_sum += float(SA.summary().stale)
 		if seed_i == 0 and OS.get_environment("SIM_DEBUG") != "":
 			print("  %s d%d: on show %d/%d, inv %d, appeal %d, stale %d" % [policy, d, BL.booth_uids().size(), BL.capacity(), GameState.inventory.size(), int(BL.appeal().score), int(SA.summary().stale)])
+		var opened := false
 		while GameState.minute < GameState.DAY_END:
-			if YOU_DAYS.has(d % 7) and GameState.minute == 12 * 60:
+			# (restocking takes five minutes, so the lunch shift starts at noon or a few minutes past)
+			if YOU_DAYS.has(d % 7) and not opened and GameState.minute >= 12 * 60:
+				opened = true
 				DM.catch_up(true)
 				GameState.tending_booth = true
 				shift()

@@ -15,11 +15,12 @@ Ideas, open questions and plans that are not built and not decided. Nothing here
 - #21 Left- and right-handed UI.
 - #23 Office decorations float or overlap the background.
 - #25 Sewing repairs don't line up with the item sprite.
-- #28 Isometric view for indoor places (office and booth), in the spirit of the app "Focus Friend".
+- #28 Isometric view for indoor places (the office; the booth got its straight-on realistic view on 22 Dec instead), in the spirit of the app "Focus Friend".
 - #4 Replace with human art (skipped: a note for a human artist).
 
 ## Unbuilt ideas from the rework proposals (Dec 2026)
 - **House-call appraisals:** reputation and leads, a small fee.
+- **Booth dressing extras:** purely decorative props (a fern, an umbrella stand), and lamps for sale that light up.
 - **Late-game money sinks:** a second booth, hiring Benny to run Swapline. (Dot's list in the free-play year covers part of this.)
 - **Thorne Fine Antiques' back room** as a place, reached only through the rival routes.
 - **Loyalties pull:** siding with one of a pair in tension (June and Vivian, Dot's ethics and Benny's hustle) cools the other slightly, never locking anything out.

@@ -441,7 +441,7 @@ func day1() -> void:
 	await wait(0.5)
 	var b = scene()
 	if target != "":
-		check(b.place(target, BL.best_free_slot(GameState.get_item(target))) == false, "a piece on the bench can't go on a shelf")
+		check(b.place(target) == false, "a piece on the bench can't go on a shelf")
 	var lst := ""
 	for it in GameState.inventory:
 		if SW.can_list(it) == "" and not bool(it.get("story", false)):

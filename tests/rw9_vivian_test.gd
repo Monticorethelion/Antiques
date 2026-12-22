@@ -735,7 +735,7 @@ func sketchbook_keepsake() -> void:
 	# the booth won't take it
 	var Booth = load("res://scenes/booth/booth.gd")
 	var bo = Booth.new()
-	check(not bo.place(str(sk.uid), 0), "the booth won't shelve it")
+	check(not bo.place(str(sk.uid)), "the booth won't shelve it")
 	bo.free()
 	eq(BL.slot_of(str(sk.uid)), -1, "not on a shelf")
 	# Swapline won't list it

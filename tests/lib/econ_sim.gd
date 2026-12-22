@@ -224,7 +224,8 @@ func wait_until(at: int) -> void:
 		go(at - GameState.minute)
 
 func backlog() -> int:
-	return GameState.inventory.size() - BL.booth_uids().size()
+	# (a full table of small things isn't a reason to keep shopping: past this many out, the rest counts as waiting)
+	return GameState.inventory.size() - mini(BL.booth_uids().size(), GameState.booth_size + 7)
 
 func full() -> bool:
 	return backlog() >= max_backlog

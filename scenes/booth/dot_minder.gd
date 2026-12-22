@@ -354,6 +354,7 @@ static func sell(cid: String, inst: Dictionary, price: int, with_last := false) 
 	var nm := str(ItemDB.get_def(id).get("name", id))
 	var paid := int(inst.get("paid", 0))
 	inst["sold_for"] = price   # rw8: a Larkspur piece's holder remembers what they paid
+	BL.LY.ticket(uid, price)
 	GameState.remove_item(uid, "customer:" + cid)
 	GameState.add_money(price, "Sold %s (Dot minding)" % nm)
 	var cut := cut_of(price)

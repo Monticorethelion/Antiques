@@ -48,7 +48,7 @@ const CH := preload("res://autoload/chapters.gd")
 const BL := preload("res://scenes/booth/booth_logic.gd")
 const MallView := preload("res://scenes/hub/mall_view.gd")
 const Sim := preload("res://tests/lib/econ_sim.gd")
-const SEEDS := [7, 2024, 99]
+const SEEDS := [7, 2024, 99, 1000, 1001, 1002, 1003, 1004]   # (three seeds read +-6% on dice alone)
 const MAIN := ["dot", "benny", "ike", "june", "marisol", "gus", "vivian"]
 
 func run() -> void:

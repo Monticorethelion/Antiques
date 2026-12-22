@@ -846,7 +846,7 @@ func is_on_bench(uid: String) -> bool:
 			return true
 	return false
 
-## Open display spots in the booth (booth_size + the booth's fixed extra spots, see booth_logic.gd).
+## How long the list of displays is (booth_logic.gd capacity(); what fits is up to scenes/booth/layout.gd).
 func booth_capacity() -> int:
 	var BL = load("res://scenes/booth/booth_logic.gd")
 	if BL:
@@ -2000,11 +2000,9 @@ func load_preset(name: String) -> void:
 					continue
 				add_item(inst)
 				# a stocked booth: most pieces out on display (best spot for each), a few left in the stockroom
-				# (never Rosalind's Larkspur pieces; the pegboard is left for hanging things placed by hand)
+				# (never Rosalind's Larkspur pieces)
 				if i < 20 and shown < 13 and BL and not str(inst.id).begins_with("larkspur_"):
 					var slot := int(BL.best_free_slot(inst))
-					if slot >= 0 and str(BL.row_of(slot)) == "peg":
-						slot = -1
 					if slot >= 0:
 						booth[slot] = inst.uid
 						shown += 1

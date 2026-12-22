@@ -17,6 +17,13 @@ const KEY := "stacks"
 const PATH := "res://data/stacks.json"
 
 static var _groups: Dictionary = {}
+static var _ly: GDScript
+
+## layout.gd keeps the place that goes with each slot; it hears of every change here.
+static func _moved(slot: int) -> void:
+	if _ly == null:
+		_ly = load("res://scenes/booth/layout.gd")
+	_ly.on_changed(slot)
 
 static func groups() -> Dictionary:
 	if _groups.is_empty() and FileAccess.file_exists(PATH):
@@ -129,6 +136,7 @@ static func add(slot: int, uid: String) -> bool:
 	st["uids"] = uids
 	st["ask"] = 0
 	GameState.booth[slot] = str(uids[-1])
+	_moved(slot)
 	return true
 
 ## Takes one piece off the shelves, wherever it is in a stack; the next one down becomes the face. Returns the
@@ -141,6 +149,7 @@ static func remove(uid: String) -> int:
 			if str(GameState.booth[i]) == uid:
 				GameState.booth[i] = ""
 				at_slot = i
+				_moved(i)
 		return at_slot
 	var slot := int(st.slot)
 	(st.uids as Array).erase(uid)
@@ -148,6 +157,7 @@ static func remove(uid: String) -> int:
 	GameState.booth[slot] = str((st.uids as Array)[-1]) if not (st.uids as Array).is_empty() else ""
 	if (st.uids as Array).size() < 2:
 		all().erase(st)
+	_moved(slot)
 	return slot
 
 ## Clears a spot: everything on it comes down. Returns what did.
@@ -158,25 +168,14 @@ static func clear(slot: int) -> Array:
 		all().erase(st)
 	if slot >= 0 and slot < GameState.booth.size():
 		GameState.booth[slot] = ""
+		_moved(slot)
 	return out
-
-## Swaps what's on two spots (either may be empty), stacks and all.
-static func swap(a: int, b: int) -> void:
-	var sa := at(a)
-	var sb := at(b)
-	if not sa.is_empty():
-		sa["slot"] = b
-	if not sb.is_empty():
-		sb["slot"] = a
-	var t = GameState.booth[a]
-	GameState.booth[a] = GameState.booth[b]
-	GameState.booth[b] = t
 
 ## True if a piece is the kind that goes on this stack, but there's no room (or the set has that one already).
 static func full_for(uids: Array, inst: Dictionary) -> bool:
 	return (groups().get(group_for(ids_of(uids)), {}).get("items", []) as Array).has(str(inst.get("id", "")))
 
-## Puts back a copy of all() (booth.gd tries out "Fill the shelves" and then undoes it).
+## Puts back a copy of all() (booth.gd tries out "Put out new stock" and then undoes it).
 static func restore(l: Array) -> void:
 	if l.is_empty():
 		GameState.flags.erase(KEY)

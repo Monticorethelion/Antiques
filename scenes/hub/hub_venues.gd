@@ -145,12 +145,12 @@ static func teaser(key: String, day: int = -1) -> String:
 					return str(st.line)
 			return "New listings near you"
 		"mall":
-			var filled := 0
-			for u in GameState.booth:
-				if str(u) != "":
-					filled += 1
-			return "Booth: %d of %d slots stocked" % [filled, GameState.booth_capacity()]
+			return _booth_line()
 	return ""
+
+static func _booth_line() -> String:
+	var n: int = load("res://scenes/booth/booth_logic.gd").booth_uids().size()
+	return "Booth: nothing out yet" if n == 0 else "Booth: %d piece%s out" % [n, "" if n == 1 else "s"]
 
 ## A very short hook for the pin plate (fits ~26 characters of handwriting).
 static func pin_teaser(key: String) -> String:
@@ -204,11 +204,7 @@ static func pin_teaser(key: String) -> String:
 				var t := str(s2.call("deal_text", s2.call("deal_for_day", GameState.day)))
 				return t.capitalize() if t != "" else ""
 		"mall":
-			var filled := 0
-			for u in GameState.booth:
-				if str(u) != "":
-					filled += 1
-			return "Booth %d of %d stocked" % [filled, GameState.booth_capacity()]
+			return _booth_line()
 	return ""
 
 ## rw5 venue rhythm: the ribbon on a map tag, [text, colour] (text "" for none). Thrift: new racks /

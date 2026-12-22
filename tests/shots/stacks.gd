@@ -55,7 +55,7 @@ func run() -> void:
 
 	for i in GameState.booth.size():
 		GameState.booth[i] = ""
-	GameState.booth_size = maxi(GameState.booth_size, 16)
+	GameState.booth_size = 14
 	BL.ensure_booth()
 	var want := [["hollis_bluebird_saucer", "hollis_bluebird_teacup"], ["harvest_bowl_yellow", "harvest_bowl_green", "harvest_bowl_red", "harvest_bowl_blue"],
 		["hollis_bluebird_saucer", "hollis_bluebird_saucer", "hollis_bluebird_saucer", "hollis_bluebird_saucer"],
@@ -102,7 +102,9 @@ func run() -> void:
 	# six in a stack on a wide phone
 	for k in 2:
 		ST.add(int(slots["hollis_bluebird_saucer4"]), _give("hollis_bluebird_saucer"))
-	var from: Vector2 = b.items[bowls].content_rect().get_center()
+	b.open_panel("stock")
+	await wait(0.6)
+	var from: Vector2 = b.stage.slot_screen_rect(bowls).get_center()
 	b._on_down(from)
 	b._on_move(from + Vector2(40, 20), Vector2(40, 20))
 	b._on_move(from + Vector2(140, 40), Vector2(100, 20))
@@ -132,7 +134,11 @@ func run() -> void:
 	b = scene()
 	await shot("booth_1560")
 	var cup: String = str(GameState.booth[int(slots["hollis_bluebird_saucer2"])])
-	var at: Vector2 = b.items[int(slots["hollis_bluebird_saucer2"])].content_rect().get_center()
+	b.show_piece(cup)
+	await wait(0.6)
+	b.open_panel("stock")
+	await wait(0.6)
+	var at: Vector2 = b.stage.slot_screen_rect(int(slots["hollis_bluebird_saucer2"])).get_center()
 	b._on_down(at)
 	b._on_move(at + Vector2(40, 20), Vector2(40, 20))
 	b._on_move(at + Vector2(140, 60), Vector2(100, 40))

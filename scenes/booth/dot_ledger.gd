@@ -127,6 +127,11 @@ func _build() -> void:
 	sales.sort_custom(func(a, b): return int(a.price) > int(b.price))
 	var balked := _balked()
 	var said: Array = DM.dot_line(lg)
+	# a loaded table she sold: the mall's stands in for it (layout.gd)
+	for n in BL.LY.data().get("news", []):
+		if sales.any(func(e): return str(e.id) == str(n.id)):
+			said = [str(said[0]) + " I've put one of the mall's tables under your things.", said[1]]
+			break
 	var head := VBoxContainer.new()
 	head.add_theme_constant_override("separation", 0)
 	head.add_child(heading("While you were out", 34))

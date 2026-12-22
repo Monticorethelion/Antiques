@@ -2,6 +2,7 @@ extends "res://tools/test_base.gd"
 ## P7: headless logic tests for the booth (slots, appeal, customers, negotiation, requests, Swapline).
 ## Run: tools/test.sh tests/p7_booth_test.gd
 
+const LY := preload("res://scenes/booth/layout.gd")
 const BL := preload("res://scenes/booth/booth_logic.gd")
 const SW := preload("res://scenes/booth/swapline_market.gd")
 
@@ -38,12 +39,14 @@ func run() -> void:
 	var ap := BL.appeal()
 	check(ap.score > 0 and ap.score <= 100, "appeal in range %d" % ap.score)
 	var chair := _give("rocking_chair", r)
-	check(BL.slot_accepts(5, chair), "chair fits on the table")
-	check(not BL.slot_accepts(0, chair), "chair doesn't fit on a shelf")
+	var floor_only: Array = ["floor", "front"]
+	eq(LY.goes("rocking_chair", "top"), false, "a rocking chair stands on the floor, not a shelf")
+	var where := LY.find(["rocking_chair"])
+	check(where.is_empty() or floor_only.has(str(where.on)), "...and that's where it's put")
 	var scarf := _give("silk_scarf", r)
-	check(BL.slot_accepts(13, scarf), "scarf hangs on the peg")
+	check(LY.goes(str(scarf.id), "wall"), "a scarf hangs on the wall")
 	var cup := _give("hollis_bluebird_teacup", r)
-	check(not BL.slot_accepts(13, cup), "teacup doesn't hang")
+	check(not LY.goes(str(cup.id), "wall") and not chair.is_empty(), "a teacup doesn't hang")
 	# dirty booth scores lower
 	for u in BL.booth_uids():
 		GameState.get_item(u).dirt = 0
