@@ -461,7 +461,6 @@ func open_sold() -> void:
 	if res == "stock":
 		open_panel("stock")
 
-## The first look at the realistic booth on an older save: Dot says what's happened, and what went to the back.
 ## Decorations that came to you since you were last here, and what people have started saying (deco_news.gd).
 func _something_new() -> void:
 	BL.DC.check()
@@ -477,6 +476,7 @@ func _something_new() -> void:
 	if await m.closed == "dress" and is_inside_tree():
 		open_panel("dress")
 
+## The first look at the realistic booth on an older save: Dot says what's happened, and what went to the back.
 func _moving_in() -> void:
 	var spill: Array = LY.data().get("spill", [])
 	if spill.is_empty():
@@ -1538,6 +1538,9 @@ func start_shift(visitors: Array = []) -> void:
 	if BL.booth_uids().is_empty():
 		BL.note("Put something on the shelves first!", "bad")
 		return
+	# what was only being tried on comes down before anybody walks in
+	if dress_panel.put_back():
+		_on_dressed()
 	# Dot settles whatever she minded up to now, then you're behind the counter yourself (rw2)
 	GameState.dot_catch_up(true)
 	GameState.tending_booth = true
@@ -1811,7 +1814,8 @@ func _preview(cid: String) -> Dictionary:
 	var pick := BL.pick_item(cid, rng, ap)
 	if forced_picks.has(cid) and BL.slot_of(str(forced_picks[cid])) >= 0:
 		pick = str(forced_picks[cid])
-	if pick == "" and BL.sated_line(cid) == "":
+	# (somebody who was sent always gets to say so, even if they only look: word.gd)
+	if pick == "" and BL.sated_line(cid) == "" and BL.WD.guest_as(cid).is_empty():
 		return {"looker": true}
 	return {"so": {}, "pick": pick, "greet": greet}
 
@@ -1912,11 +1916,10 @@ func _visit(cid: String, pre: Dictionary = {}) -> void:
 	await _enter(cid)
 	await get_tree().create_timer(0.3).timeout
 	VN.begin()
-	await _vn(cid, str(pre.greet) if pre.has("greet") else BL.line(cid, "greet", rng), "smile")
-	# somebody sent them (word.gd)
+	var greet: String = str(pre.greet) if pre.has("greet") else BL.line(cid, "greet", rng)
+	# somebody sent them (word.gd): that's the first thing they say
 	var hello := BL.WD.hello(cid)
-	if hello != "":
-		await _vn(cid, hello, "laugh")
+	await _vn(cid, hello if hello != "" else greet, "laugh" if hello != "" else "smile")
 	# rw10 round 2: now and then they remark on the mall's growing name (no dice: rng order unchanged)
 	var wi := BL.is_walkin(cid)
 	var mr := MS.mall_remark(cid, str(BL.walkin_def(cid).get("who", "")) if wi else "", wi)
@@ -2043,7 +2046,7 @@ func _visit(cid: String, pre: Dictionary = {}) -> void:
 		# rw6: someone who bought from you in the last few days says so, instead of a shrug
 		var sl := BL.sated_line(cid)
 		var nothing := BL.line(cid, "nothing", rng)
-		var w: Dictionary = BL.WD.tell(cid) if sl == "" else {}
+		var w: Dictionary = BL.WD.tell(cid) if sl == "" and hello == "" else {}
 		if not w.is_empty():
 			(report.word as Array).append(w)
 			nothing = str(w.text)

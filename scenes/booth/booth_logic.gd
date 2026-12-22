@@ -10,11 +10,11 @@ const RG := preload("res://autoload/regulars.gd")
 const FRs := preload("res://autoload/friendship.gd")
 ## 2026-12-22: matching pieces stacked on one spot, sold one at a time or as a lot
 const ST := preload("res://scenes/booth/stacks.gd")
-## 2026-12-22: where everything stands, at its real size (layout.gd). A "slot" is an entry in GameState.booth: one
-## display, wherever it stands; layout.gd keeps the place that goes with it.
 const DC := preload("res://scenes/booth/deco.gd")
 const WD := preload("res://scenes/booth/word.gd")
 const KF := preload("res://scenes/booth/known_for.gd")
+## 2026-12-22: where everything stands, at its real size (layout.gd). A "slot" is an entry in GameState.booth: one
+## display, wherever it stands; layout.gd keeps the place that goes with it.
 const LY := preload("res://scenes/booth/layout.gd")
 const SHIFT_MINUTES := 120
 
@@ -1274,12 +1274,13 @@ static func shift_visitors(rng: RandomNumberGenerator, appeal_score: int, record
 		record_shift(d, start, end, out)
 	return out
 
+## What a shelf of something does for the people who love it, passing by: per piece, and how many pieces count.
+const EYE := 0.2
+const EYE_MAX := 2
+
 ## Picks `n` different browsers for the booth on day `d` (regulars, walk-ins, people with requests,
 ## collectors drawn by a complete set), less likely someone already seen today. Shared by the
 ## booth's own shifts and Dot minding the booth (dot_minder.gd).
-## Pieces of one kind that count toward catching the eye of someone who loves it.
-const EYE_MAX := 2
-const EYE := 0.2
 static func draw_visitors(rng: RandomNumberGenerator, n: int, d: int) -> Array:
 	KF.seen()
 	var seen_today: Array = traffic_today(d).get("seen", [])

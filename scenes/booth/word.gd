@@ -3,7 +3,7 @@ extends RefCounted
 ## they saw ("Not for me, but my mom would love this booth"). That person turns up within the week, keen to look, and
 ## says who sent them. One a day at most, and never a promise to buy. Works while Dot minds the booth too.
 ##
-## GameState.flags["word"] = {due: [{day, slot, from, rel, cat, item}], n: how many have come}
+## GameState.flags["word"] = {due: [{day, slot, from, rel, cat, styles, came}], n: how many have come}
 ## No shared dice: everything here is worked out from the day and the names, so nobody else's luck changes.
 
 const KEY := "word"
@@ -19,12 +19,32 @@ const WHO := {
 	"walkin_d": [30, "", "son", "best friend"], "walkin_e": [45, "dad", "son", "brother"], "walkin_f": [64, "mom", "", "neighbor"],
 	"walkin_g": [26, "", "grandson", "roommate"], "walkin_h": [40, "aunt", "daughter", "sister"],
 }
+## The people you know by name have stories of their own, so nobody makes up a family for them: they send somebody from
+## their working life. [what they are to them, the portraits it could be]. Anyone not listed sends "a friend".
+const CIRCLE := {
+	"mabel": ["old student", ["walkin_a", "walkin_d", "walkin_g", "walkin_h", "walkin_e"]],
+	"priya": ["client", ["walkin_c", "walkin_e", "walkin_h"]],
+	"theo": ["coworker", ["walkin_a", "walkin_d", "walkin_g"]],
+	"hank": ["old crewmate", ["walkin_b"]],
+	"celeste": ["stage manager", ["walkin_c", "walkin_d", "walkin_h"]],
+	"walt": ["neighbor", ["walkin_c", "walkin_f", "walkin_b"]],
+	"dez": ["colleague", ["walkin_c", "walkin_e", "walkin_h"]],
+	"lou": ["best customer", ["walkin_b", "walkin_e", "walkin_f"]],
+	"kenji": ["client", ["walkin_c", "walkin_e", "walkin_f"]],
+	"birdie": ["classmate", ["walkin_a", "walkin_g"]],
+	"ambrose": ["acquaintance", ["walkin_b", "walkin_f"]],
+}
 const SAYS := [
 	"Not for me, but my {rel} would love this booth.",
 	"My {rel} loves {things}. I'll pass it on.",
 	"Oh, my {rel} has to see this.",
 	"I'm not one for {things}, but my {rel} is. Pretty booth.",
 	"This is so nice. I'm telling my {rel}.",
+]
+## ...and when the last of it has sold before they got here.
+const HELLO_GONE := [
+	"{from} told me about your {things}. Don't tell me they've all gone?",
+	"{from} said I had to see this booth. I can see why.",
 ]
 const HELLO := [
 	"{from} told me about your {things}. I had to see for myself.",
@@ -70,10 +90,12 @@ static func tell(cid: String, on := -1) -> Dictionary:
 			free.append(day + k)
 	if free.is_empty():
 		return {}
-	var fits: Array = WHO.keys().filter(func(s): return str(s) != cid and _rel(str(s), int(me.get("age", 40))) != "")
+	var known: bool = not BL().is_walkin(cid)
+	var circle: Array = CIRCLE.get(cid, ["friend", WHO.keys()])
+	var fits: Array = circle[1] if known else WHO.keys().filter(func(s): return str(s) != cid and _rel(str(s), int(me.get("age", 40))) != "")
 	var slot := str(fits[int(_roll("who" + cid) * fits.size()) % fits.size()])
 	var e := {"day": int(free[int(_roll("day" + cid) * free.size()) % free.size()]), "slot": slot, "from": str(BL().cname(cid)),
-		"rel": _rel(slot, int(me.get("age", 40))), "cat": str(seen.cat), "styles": (seen.styles as Array).slice(0, 2)}
+		"rel": str(circle[0]) if known else _rel(slot, int(me.get("age", 40))), "cat": str(seen.cat), "styles": (seen.styles as Array).slice(0, 2)}
 	due.append(e)
 	var out := e.duplicate()
 	out["cid"] = cid
@@ -121,12 +143,20 @@ static func night() -> void:
 ## What a sent guest says on the way in, or "".
 static func hello(cid: String) -> String:
 	var e := guest_as(cid)
-	return "" if e.is_empty() else _fill(str(HELLO[int(_roll("hello" + cid) * HELLO.size()) % HELLO.size()]), e)
+	if e.is_empty():
+		return ""
+	var says: Array = HELLO if BE().displays().any(func(d): return str(d.cat) == str(e.cat)) else HELLO_GONE
+	return _fill(str(says[int(_roll("hello" + cid) * says.size()) % says.size()]), e)
 
 ## "Theo's mom may stop by this week. Loves glass and china."
 static func promise(e: Dictionary) -> String:
 	return "%s may stop by this week. Loves %s." % [who(e), str(BE().things(str(e.cat)))]
 
-## "Theo's mom"
+## For Dot's ledger, when they came while she was minding: "Theo's coworker came by to see the toys."
+static func came_line(cid: String) -> String:
+	var e := guest_as(cid)
+	return "" if e.is_empty() else "%s came by to see the %s." % [who(e), str(BE().things(str(e.cat)))]
+
+## "Theo's coworker"
 static func who(e: Dictionary) -> String:
 	return "%s's %s" % [str(e.from), str(e.rel)]

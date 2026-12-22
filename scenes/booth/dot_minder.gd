@@ -317,6 +317,10 @@ static func _mind_at(d: int, start: int, end: int) -> void:
 			if not asked.has(cid):
 				asked.append(cid)
 			lg["asked"] = asked
+		# somebody who was told about the booth (word.gd)
+		var came: String = BL.WD.came_line(cid)
+		if came != "":
+			lg["came"] = came
 		var u := BL.pick_item(cid, rng, ap, hb)
 		if u == "":
 			# they liked the look of it all the same, and tell somebody who'd love it (word.gd)

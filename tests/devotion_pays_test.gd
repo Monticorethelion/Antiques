@@ -2,11 +2,14 @@ extends "res://tools/test_base.gd"
 ## Friends send you buyers (Monti 2026-12-19: devotion should pay a little, never become the best money).
 ## The rw22 econ sim's engaged and devoted players over 84 days, with the friends' word on and off, paired by
 ## seed: what the word adds to each, and the devoted player's lead over the engaged one.
+## 32 seeds (2026-12-22): with 16 the gains carry about +-2 points of noise, too much for the limits below.
+## Slow: 128 seasons, about 20 minutes on its own.
 
 const Sim := preload("res://tests/lib/econ_sim.gd")
 const FRs := preload("res://autoload/friendship.gd")
 const E := preload("res://tests/rw22_econ_test.gd")
-const SEEDS := [7, 2024, 31337, 99, 4242, 1999, 11, 23, 57, 101, 202, 303, 404, 505, 606, 707]
+const SEEDS := [7, 2024, 31337, 99, 4242, 1999, 11, 23, 57, 101, 202, 303, 404, 505, 606, 707,
+	811, 822, 833, 844, 855, 866, 877, 888, 911, 922, 933, 944, 955, 966, 977, 988]
 
 var _buyers := 0
 

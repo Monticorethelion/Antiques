@@ -35,6 +35,11 @@ func run() -> void:
 			var gap := int(WD.WHO[slot][0]) - int(age)
 			check(not (gap < 0 and rel in ["mom", "dad", "aunt", "grandma", "grandpa"]), "%s for a %d-year-old: %s" % [slot, age, rel])
 			check(not (gap > 0 and rel in ["son", "daughter", "grandson", "granddaughter"]), "%s for a %d-year-old: %s" % [slot, age, rel])
+	# the people with stories of their own never get a made-up family
+	for cid in BL.defs():
+		check(WD.CIRCLE.has(cid), "%s has somebody to send" % cid)
+		for sl in WD.CIRCLE.get(cid, ["", []])[1]:
+			check(BL.WALKIN_SLOTS.has(sl), "%s: %s is a portrait" % [cid, sl])
 	# a season of lookers
 	var told := 0
 	var came := {}
@@ -52,6 +57,8 @@ func run() -> void:
 					check(str(e.slot) != cid, "nobody sends themselves")
 					check(not (BL.cdef(cid).favourites as Array).has(str(e.cat)), "they tell of what isn't for them")
 					check(not WD.promise(e).contains("{"), WD.promise(e))
+					if not BL.is_walkin(cid):
+						eq(str(e.rel), str(WD.CIRCLE[cid][0]), "%s sends somebody from their own circle" % cid)
 					if told <= 4:
 						print("  ", e.from, ": ", e.text, "  /  ", WD.promise(e))
 			var vis := BL.draw_visitors(r, 3, d)
@@ -64,6 +71,12 @@ func run() -> void:
 					if not came.has(d):
 						came[d] = true
 						eq((BL.cdef(str(cid)).favourites as Array).size(), 1, "they come for what they heard about")
+						check(WD.came_line(str(cid)).ends_with("came by to see the toys."), WD.came_line(str(cid)))
+						# sold out before they got here: they don't ask to be shown it
+						var was := GameState.booth.duplicate()
+						GameState.booth.fill("")
+						check(not WD.hello(str(cid)).contains("Show me") and not WD.hello(str(cid)).contains("{"), WD.hello(str(cid)))
+						GameState.booth = was
 						if came.size() <= 4:
 							print("    day ", d, " ", BL.cdef(str(cid)).who, ": ", h)
 			check(n <= 1, "one sent guest at a time")

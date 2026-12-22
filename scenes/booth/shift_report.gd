@@ -189,12 +189,15 @@ func _word_note(told: Array) -> Control:
 	var t: String = BL.WD.promise(told[0])
 	if told.size() > 1:
 		t = "%s and %s may stop by this week." % [BL.WD.who(told[0]), BL.WD.who(told[1])]
+	var fs := 22
+	while fs > 16 and Palette.font_hand.get_multiline_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, 330, fs).y > Palette.font_hand.get_height(fs) * 2.2:
+		fs -= 1
 	c.draw.connect(func():
 		c.draw_rect(Rect2(3, 4, 396, 68), Color(0, 0, 0, 0.16))
 		c.draw_rect(Rect2(0, 0, 396, 68), Color("#fbf3dc"))
 		c.draw_rect(Rect2(0, 0, 396, 68), Color(Palette.INK, 0.35), false, 1.2)
 		BE.draw_heart(c, Vector2(30, 34), 30.0)
-		c.draw_multiline_string(Palette.font_hand, Vector2(58, 28), t, HORIZONTAL_ALIGNMENT_LEFT, 330, 22, 2, Color("#2b4a7a")))
+		c.draw_multiline_string(Palette.font_hand, Vector2(58, 28), t, HORIZONTAL_ALIGNMENT_LEFT, 330, fs, 2, Color("#2b4a7a")))
 	return c
 
 func _fit_t(t: String, fs: int, w: float) -> String:
