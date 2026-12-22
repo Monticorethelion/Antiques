@@ -35,7 +35,7 @@ const CASUAL := {
 	"nesting table": "little table", "salesman's sample": "dollhouse furniture?", "telephone bench": "bench w/ shelf",
 	"barber's chair": "big swivel chair", "bookcase": "spinny bookshelf", "apothecary chest": "chest, lots of drawers",
 	"hairpin": "hairpin", "locket": "locket", "cufflinks": "cufflinks", "hatpin": "long pin", "woodblock print": "framed print",
-	"model ship": "ship in a bottle", "velvet painting": "velvet painting", "parade mask": "paper mask", "thimble": "thimble",
+	"model ship": "little boat in a bottle", "velvet painting": "velvet painting", "parade mask": "paper mask", "thimble": "thimble",
 	"snow globe": "snow globe", "kaleidoscope": "brass tube thing", "crystal ball": "glass ball on feet", "coin bank": "cat money box",
 	"sundial": "brass thing, folds", "hatbox": "round striped box", "tailcoat": "red costume coat", "shirt": "bowling shirt (earl)",
 	"flying helmet": "leather cap w/ goggles", "jacket": "shiny jacket", "pump globe": "round light?", "oil can": "oil can",
