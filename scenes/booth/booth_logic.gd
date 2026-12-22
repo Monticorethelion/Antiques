@@ -10,6 +10,9 @@ const RG := preload("res://autoload/regulars.gd")
 const FRs := preload("res://autoload/friendship.gd")
 ## 2026-12-22: matching pieces stacked on one spot, sold one at a time or as a lot
 const ST := preload("res://scenes/booth/stacks.gd")
+const DC := preload("res://scenes/booth/deco.gd")
+const WD := preload("res://scenes/booth/word.gd")
+const KF := preload("res://scenes/booth/known_for.gd")
 ## 2026-12-22: where everything stands, at its real size (layout.gd). A "slot" is an entry in GameState.booth: one
 ## display, wherever it stands; layout.gd keeps the place that goes with it.
 const LY := preload("res://scenes/booth/layout.gd")
@@ -76,6 +79,12 @@ static func is_walkin(cid: String) -> bool:
 static func walkin_ids() -> Array:
 	return WALKIN_SLOTS.keys()
 
+## A new face behind the same portrait today (word.gd).
+static func forget_walkin(cid: String) -> void:
+	var key := "%s@%d" % [cid, GameState.day]
+	_walkin_cache.erase(key)
+	_walkin_state.erase(key)
+
 ## Today's persona for a walk-in portrait slot (stable for the whole day).
 static func walkin_def(cid: String) -> Dictionary:
 	var key := "%s@%d" % [cid, GameState.day]
@@ -119,6 +128,13 @@ static func walkin_def(cid: String) -> Dictionary:
 		"favourites": favs, "traits": traits, "styles": styl, "budget": 1 if budget_max < 200 else 2,
 		"budget_max": budget_max, "patience": r.randi_range(3, 6), "walkin": true,
 		"note": "A walk-in. Never seen them before."}
+	# somebody who looked round has sent this one (word.gd): they come for what was talked about
+	var sent: Dictionary = WD.guest_as(cid)
+	if not sent.is_empty():
+		d["favourites"] = [str(sent.cat)]
+		d["styles"] = (sent.styles as Array).duplicate()
+		d["who"] = "%s's %s" % [str(sent.from), str(sent.rel)]
+		d["note"] = "Sent by %s." % str(sent.from)
 	_walkin_cache[key] = d
 	if Palette.cast.has(cid):
 		Palette.cast[cid].name = nm[0]
@@ -836,6 +852,8 @@ static func valuation(cid: String, inst: Dictionary, appeal_score: int) -> Dicti
 		v *= 1.06
 	# a booth with a name: as your reputation grows, people trust your tags (up to +REP_PRICE at 100: +20%)
 	v *= 1.0 + REP_PRICE * clampf(float(GameState.reputation) / 100.0, 0.0, 1.0)
+	# a lovely booth (beauty.gd): people are happier to pay in it
+	v *= BE().fondness()
 	var affinity := int(GameState.relationships.get(cid, 0))
 	v *= 1.0 + clampf(affinity * 0.01, -0.08, 0.08)
 	if traits.has("knows_worth"):
@@ -1256,10 +1274,15 @@ static func shift_visitors(rng: RandomNumberGenerator, appeal_score: int, record
 		record_shift(d, start, end, out)
 	return out
 
+## What a shelf of something does for the people who love it, passing by: per piece, and how many pieces count.
+const EYE := 0.2
+const EYE_MAX := 2
+
 ## Picks `n` different browsers for the booth on day `d` (regulars, walk-ins, people with requests,
 ## collectors drawn by a complete set), less likely someone already seen today. Shared by the
 ## booth's own shifts and Dot minding the booth (dot_minder.gd).
 static func draw_visitors(rng: RandomNumberGenerator, n: int, d: int) -> Array:
+	KF.seen()
 	var seen_today: Array = traffic_today(d).get("seen", [])
 	var pool: Array = []
 	for cid in defs():
@@ -1273,6 +1296,7 @@ static func draw_visitors(rng: RandomNumberGenerator, n: int, d: int) -> Array:
 	# a complete set on show is talked about: the collectors who want it come running
 	var whole := whole_sets_shown()
 	var out: Array = []
+	# a shelf of toys in passing catches a toy lover's eye; being known for toys brings them in (known_for.gd)
 	var cats := {}
 	for u in booth_uids():
 		cats[str(ItemDB.get_def(str(GameState.get_item(u).id)).get("category", ""))] = int(cats.get(str(ItemDB.get_def(str(GameState.get_item(u).id)).get("category", "")), 0)) + 1
@@ -1297,7 +1321,8 @@ static func draw_visitors(rng: RandomNumberGenerator, n: int, d: int) -> Array:
 				if not request_match_uid(req).is_empty():
 					w *= 2.5
 			for f in cdef(str(cid)).get("favourites", []):
-				w *= 1.0 + 0.25 * int(cats.get(str(f), 0))
+				w *= 1.0 + EYE * mini(EYE_MAX, int(cats.get(str(f), 0)))
+			w *= KF.pull(cdef(str(cid)).get("favourites", []), styles_for(str(cid)))
 			for sid in whole:
 				if (cdef(str(cid)).get("collects", []) as Array).has(sid):
 					w *= 6.0
@@ -1313,6 +1338,11 @@ static func draw_visitors(rng: RandomNumberGenerator, n: int, d: int) -> Array:
 				break
 		if out.size() <= k:
 			out.append(ws[-1][0])
+	# someone a looker told about the booth, on their day
+	if n > 0:
+		var g: String = WD.arrive(d, seen_today + out)
+		if g != "":
+			out.insert(mini(1, out.size()), g)
 	return out
 
 # =============================================================================================
@@ -1673,6 +1703,7 @@ static func record_sale(cid: String, inst: Dictionary, price: int, where: String
 	var uid := str(inst.get("uid", ""))
 	var id := str(inst.get("id", ""))
 	LY.ticket(uid, price)
+	DC.sold([id], price)
 	inst["sold_for"] = price   # rw8: a Larkspur piece's holder remembers what they paid
 	GameState.remove_item(uid, "customer:" + cid)
 	GameState.add_money(price, "Sold %s" % str(ItemDB.get_def(id).get("name", id)))
@@ -1715,6 +1746,7 @@ static func sell_bundle(cid: String, insts: Array, price: int) -> Dictionary:
 		var r := record_sale(cid, it, int(shares[k]), "booth", k > 0)
 		out.new_regular = bool(out.new_regular) or bool(r.new_regular)
 		out.profit += int(r.profit)
+	DC.sold(insts.map(func(i): return str(i.id)), price)
 	if whole:
 		GameState.stats["sets_sold"] = int(GameState.stats.get("sets_sold", 0)) + 1
 	return out

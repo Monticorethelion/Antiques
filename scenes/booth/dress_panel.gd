@@ -12,11 +12,21 @@ signal changed
 signal more_space
 signal done
 
-const ROOM := [["wall", "Wall"], ["floor", "Floor"], ["rug", "Rug"], ["lamps", "Lights"], ["sign", "Sign"]]
+const Swatch := preload("res://scenes/booth/deco_swatch.gd")
+const SignName := preload("res://scenes/booth/sign_name.gd")
+const DC := preload("res://scenes/booth/deco.gd")
+const ROOM := [["wall", "Wall"], ["floor", "Floor"], ["rug", "Rug"], ["lamps", "Lights"], ["garland", "Garland"], ["sign", "Sign"], ["edge", "Shelves"], ["tags", "Tags"]]
+const HEADS := {"wall": "Wallpaper", "floor": "Floor", "rug": "Rug", "lamps": "Lights", "garland": "Strung across the top", "sign": "Sign", "edge": "Edging for the mall's shelves", "tags": "Price tags"}
 const PIECES := ["table", "shelves", "wallshelf", "case", "crate", "plinth"]
 var tab := "room"
 var selected := ""
 var hearts := 1
+var section := "wall"
+## The one you're trying on that isn't yours yet ("wall:gingham"): how to get it shows above Done.
+var wanted := ""
+var _foot: Control
+var _buy: BrassButton
+const FOOT_H := 118.0
 var _list: VBoxContainer
 var _scroll: ScrollContainer
 var _tabs: Array = []
@@ -32,6 +42,7 @@ func _ready() -> void:
 		tb.pressed.connect(func():
 			tab = str(t[0])
 			selected = ""
+			put_back()
 			_scroll.scroll_vertical = 0
 			refresh()
 			changed.emit())
@@ -48,6 +59,18 @@ func _ready() -> void:
 	_list.add_theme_constant_override("separation", 8)
 	_list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_scroll.add_child(_list)
+	_foot = Control.new()
+	_foot.position = Vector2(10, size.y - 82.0 - FOOT_H)
+	_foot.size = Vector2(size.x - 20, FOOT_H)
+	_foot.mouse_filter = Control.MOUSE_FILTER_STOP
+	_foot.visible = false
+	_foot.draw.connect(_draw_foot)
+	add_child(_foot)
+	_buy = BrassButton.make("Buy it", "money", size.x - 40, 60)
+	_buy.icon_name = "coin"
+	_buy.position = Vector2(10, FOOT_H - 66)
+	_buy.pressed.connect(_buy_it)
+	_foot.add_child(_buy)
 	var b := BrassButton.make("Done", "money", size.x - 20, 64)
 	b.icon_name = "check"
 	b.position = Vector2(10, size.y - 74)
@@ -69,14 +92,124 @@ func refresh() -> void:
 		(t[0] as BrassButton).variant = "teal" if t[1] == tab else "paper"
 		(t[0] as BrassButton).queue_redraw()
 	if tab == "room":
-		for sec in ROOM:
-			_head(str(sec[1]))
-			_swatches(str(sec[0]), STY.get_style(str(sec[0])), func(id):
-				STY.set_style(str(sec[0]), id)
-				changed.emit())
+		_sections()
+		_head(str(HEADS[section]))
+		if section == "sign":
+			_wide("“%s”" % STY.sign_name(), "paper", "note", _name_it)
+		_swatches(section, str(LY.data().style.get(section, STY.DEFAULTS[section])), func(id):
+			STY.set_style(section, id)
+			changed.emit())
 	else:
 		_things()
+	var e := DC.by_key(wanted)
+	_foot.visible = not e.is_empty()
+	_scroll.size.y = size.y - 112 - 82 - (FOOT_H + 4.0 if _foot.visible else 0.0)
+	if _foot.visible:
+		var cost := int((e["get"] as Dictionary).get("buy", 0))
+		_buy.visible = cost > 0
+		_buy.text = "Buy it, %s" % Palette.money_str(cost)
+		_buy.disabled = GameState.money < cost
+		_foot.queue_redraw()
 	queue_redraw()
+
+## The eight parts of the room, as little tabs.
+func _sections() -> void:
+	var g := GridContainer.new()
+	g.columns = 4
+	g.add_theme_constant_override("h_separation", 5)
+	g.add_theme_constant_override("v_separation", 5)
+	_list.add_child(g)
+	for sec in ROOM:
+		var b := _bare(Vector2((size.x - 26.0 - 15.0) / 4.0, 52))
+		var on := section == str(sec[0])
+		b.draw.connect(func():
+			Palette.draw_round_rect(b, Rect2(Vector2(1, 1), b.size - Vector2(2, 2)), 8, Palette.TEAL if on else Palette.PAPER_DARK, Palette.GLOW if on else Palette.INK, 2)
+			b.draw_string(Palette.font_ui_black, Vector2(0, 32), str(sec[1]), HORIZONTAL_ALIGNMENT_CENTER, b.size.x, 15, Palette.PAPER_LIGHT if on else Palette.INK))
+		b.pressed.connect(func():
+			PSfx.play("click", 1.1, -6)
+			section = str(sec[0])
+			_scroll.scroll_vertical = 0
+			var had := put_back()
+			refresh()
+			if had:
+				changed.emit())
+		g.add_child(b)
+
+func _bare(sz: Vector2) -> Button:
+	var b := Button.new()
+	b.flat = true
+	b.focus_mode = Control.FOCUS_NONE
+	b.mouse_filter = Control.MOUSE_FILTER_PASS
+	b.custom_minimum_size = sz
+	for st in ["normal", "hover", "pressed", "hover_pressed", "disabled", "focus"]:
+		b.add_theme_stylebox_override(st, StyleBoxEmpty.new())
+	return b
+
+## Takes down whatever was only being tried on. True if there was something.
+func put_back() -> bool:
+	var had := not STY.preview.is_empty() or wanted != ""
+	STY.preview.clear()
+	wanted = ""
+	return had
+
+func _exit_tree() -> void:
+	STY.preview.clear()
+
+func _draw_foot() -> void:
+	var e := DC.by_key(wanted)
+	if e.is_empty():
+		return
+	Palette.draw_round_rect(_foot, Rect2(Vector2.ZERO, _foot.size), 8, Palette.PAPER, Palette.INK, 2)
+	var way := DC.way(e)
+	var g: Dictionary = e["get"]
+	if g.has("buy"):
+		way = "From %s." % str(g.at)
+	_foot.draw_string(Palette.font_title_bold, Vector2(12, 26), str(e.name), HORIZONTAL_ALIGNMENT_LEFT, _foot.size.x - 24, 20, Palette.INK)
+	_foot.draw_multiline_string(Palette.font_hand, Vector2(12, 47), way, HORIZONTAL_ALIGNMENT_LEFT, _foot.size.x - 24, 20, 3, Color("#2b4a7a"))
+
+func _buy_it() -> void:
+	var key := wanted
+	var e := DC.by_key(key)
+	if not DC.buy(key):
+		PSfx.play("error")
+		return
+	PSfx.play("coin")
+	put_back()
+	BL.note("%s is yours." % str(e.name), "good", "check")
+	if str(e.kind) == "prop":
+		_set_prop(str(e.id))
+	elif str(e.kind) == "cloth":
+		if selected != "":
+			LY.data().fix[selected]["cloth"] = str(e.id)
+	else:
+		STY.set_style(str(e.kind), str(e.id))
+	refresh()
+	changed.emit()
+
+func _name_it() -> void:
+	var m := SignName.new()
+	PModal.root_add(m)
+	var res = await m.closed
+	if typeof(res) != TYPE_STRING or not is_inside_tree():
+		return
+	LY.data().style["name"] = res
+	if STY.get_style("sign") == "none":
+		STY.set_style("sign", "teal")
+	refresh()
+	changed.emit()
+
+## Stands one of your own things in the booth, or puts it away.
+func _set_prop(id: String) -> void:
+	for f in LY.data().fix:
+		if str(LY.data().fix[f].kind) == "prop_" + id:
+			LY.remove_fixture(f)
+			PSfx.play("page")
+			return
+	if LY.add_fixture("prop_" + id) == "":
+		PSfx.play("error")
+		BL.note("There's no room for it. Move or put away something first.", "info")
+	else:
+		PSfx.play("pop", 0.9, -4)
 
 func _head(t: String) -> void:
 	_list.add_child(Palette.label(t, Palette.font_ui_black, 16, Palette.PAPER))
@@ -110,7 +243,7 @@ func _things() -> void:
 				LY.data().fix[selected]["cloth"] = id
 				changed.emit())
 		if not fill:
-			_wide("Send it back", "paper", "stow", _send_back)
+			_wide("Put it away" if str(f.kind).begins_with("prop_") else "Send it back", "paper", "stow", _send_back)
 		_wide("Choose another", "paper", "back", func():
 			select("")
 			changed.emit())
@@ -122,9 +255,17 @@ func _things() -> void:
 		var n := LY.count_kind(k)
 		var b := _wide("%s  %d of %d" % [str(kd.name), n, int(kd.max)], "wood", "plus", func(): _borrow(k))
 		b.disabled = n >= int(kd.max)
+	_head("Yours, just for show")
+	var out := []
+	for f in fix:
+		if str(fix[f].kind).begins_with("prop_"):
+			out.append(str(fix[f].kind).substr(5))
+	_swatches("prop", "", func(id):
+		_set_prop(id)
+		changed.emit(), out)
 	_head("Room")
 	if LY.feet() < LY.MAX_FT:
-		_wide("%d feet wide. A foot more?" % LY.feet(), "money", "rent", func(): more_space.emit())
+		_wide("%d ft. A foot more?" % LY.feet(), "money", "rent", func(): more_space.emit())
 	else:
 		_say("Your booth is %d feet wide, as big as they come." % LY.feet())
 
@@ -147,34 +288,71 @@ func _send_back() -> void:
 	refresh()
 	changed.emit()
 
-func _swatches(kind: String, cur: String, what: Callable) -> void:
+func _swatches(kind: String, cur: String, what: Callable, many: Array = []) -> void:
 	var g := GridContainer.new()
 	g.columns = 3
 	g.add_theme_constant_override("h_separation", 6)
 	g.add_theme_constant_override("v_separation", 6)
 	_list.add_child(g)
 	var w := (size.x - 26.0 - 12.0) / 3.0
-	for e in STY.LISTS[kind]:
+	var l: Array = STY.list(kind) if kind != "prop" else DC.of_kind("prop").map(func(e): return [e.id, e.name])
+	# yours first, then the ones still to get
+	for e in l.filter(func(x): return DC.has(kind, str(x[0]))) + l.filter(func(x): return not DC.has(kind, str(x[0]))):
 		var id := str(e[0])
-		var b := Button.new()
-		b.flat = true
-		b.focus_mode = Control.FOCUS_NONE
-		b.mouse_filter = Control.MOUSE_FILTER_PASS
-		b.custom_minimum_size = Vector2(w, 76)
-		for st in ["normal", "hover", "pressed", "hover_pressed", "disabled", "focus"]:
-			b.add_theme_stylebox_override(st, StyleBoxEmpty.new())
+		var key := "%s:%s" % [kind, id]
+		var mine := DC.has(kind, id)
+		var own := DC.entry(kind, id)
+		var b := _bare(Vector2(w, 78))
+		if not own.is_empty():
+			var sw := Swatch.make(kind, id, Vector2(w - 14, 42))
+			sw.position = Vector2(7, 7)
+			if not mine:
+				sw.modulate = Color(1, 1, 1, 0.72)
+			b.add_child(sw)
+		var on := (cur == id or many.has(id)) and wanted == "" or wanted == key
 		b.draw.connect(func():
-			var on := cur == id
-			Palette.draw_round_rect(b, Rect2(1, 1, w - 2, 74), 8, Palette.PAPER_LIGHT, Palette.GLOW if on else Palette.INK, 4.0 if on else 1.5)
-			_paint(b, Rect2(7, 7, w - 14, 40), kind, e)
-			b.draw_string(Palette.font_ui_bold, Vector2(3, 65), str(e[1]), HORIZONTAL_ALIGNMENT_CENTER, w - 6, 13, Palette.INK))
+			Palette.draw_round_rect(b, Rect2(1, 1, w - 2, 76), 8, Palette.PAPER_LIGHT if mine else Palette.PAPER_DARK, Palette.GLOW if on else Palette.INK, 4 if on else 1)
+			if own.is_empty():
+				_paint(b, Rect2(7, 7, w - 14, 42), kind, e)
+			var nm := str(own.get("short", e[1]))
+			var fs := 13 if Palette.font_ui_bold.get_string_size(nm, HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x <= w - 6 else 12
+			b.draw_string(Palette.font_ui_bold, Vector2(3, 67), nm, HORIZONTAL_ALIGNMENT_CENTER, w - 6, fs, Palette.INK if mine else Palette.INK_SOFT))
+		if not mine:
+			var tick := Control.new()
+			tick.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			var cost := int((own["get"] as Dictionary).get("buy", 0))
+			tick.draw.connect(func():
+				if cost > 0:
+					var t := Palette.money_str(cost)
+					var tw := Palette.font_ui_black.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x + 10.0
+					Palette.draw_round_rect(tick, Rect2(w - tw - 3, 4, tw, 19), 9, Palette.MONEY.darkened(0.15), Palette.PAPER_LIGHT, 1)
+					tick.draw_string(Palette.font_ui_black, Vector2(w - tw + 2, 18), t, HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Palette.PAPER_LIGHT)
+				else:
+					tick.draw_circle(Vector2(w - 14, 14), 11, Palette.WOOD_DARK)
+					tick.draw_arc(Vector2(w - 14, 11), 3.6, PI, TAU, 10, Palette.BRASS_LIGHT, 2.0, true)
+					tick.draw_rect(Rect2(w - 19, 11, 10, 8), Palette.BRASS_LIGHT))
+			b.add_child(tick)
 		b.pressed.connect(func():
 			PSfx.play("click", 1.1, -6)
-			what.call(id)
+			put_back()
+			if mine:
+				what.call(id)
+			else:
+				# try it on, and see how to get it
+				wanted = key
+				if STY.LISTS.has(kind) and kind != "cloth":
+					STY.preview[kind] = id
+				changed.emit()
 			refresh())
 		g.add_child(b)
 
 func _paint(b: Control, r: Rect2, kind: String, e: Array) -> void:
+	if kind == "tags":
+		b.draw_rect(r, Color("#cdb893"))
+		var c := r.get_center()
+		b.draw_colored_polygon(PackedVector2Array([c + Vector2(-20, -8), c + Vector2(-15, -13), c + Vector2(15, -13), c + Vector2(20, -8), c + Vector2(20, 13), c + Vector2(-20, 13)]), Palette.PAPER_LIGHT)
+		b.draw_string(Palette.font_hand, c + Vector2(-20, 8), "$24", HORIZONTAL_ALIGNMENT_CENTER, 40, 20, Palette.INK)
+		return
 	if str(e[2]) == "":
 		if kind == "lamps" and str(e[0]) != "none":
 			b.draw_rect(r, Color("#5b4632"))

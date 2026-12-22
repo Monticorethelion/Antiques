@@ -317,8 +317,18 @@ static func _mind_at(d: int, start: int, end: int) -> void:
 			if not asked.has(cid):
 				asked.append(cid)
 			lg["asked"] = asked
+		# somebody who was told about the booth (word.gd)
+		var came: String = BL.WD.came_line(cid)
+		if came != "":
+			lg["came"] = came
 		var u := BL.pick_item(cid, rng, ap, hb)
 		if u == "":
+			# they liked the look of it all the same, and tell somebody who'd love it (word.gd)
+			var w: Dictionary = BL.WD.tell(cid, d)
+			if not w.is_empty():
+				if not lg.has("word"):
+					lg["word"] = []
+				(lg["word"] as Array).append(w)
 			continue
 		var inst: Dictionary = GameState.get_item(u)
 		var ask := BL.ask_of(inst)
@@ -339,6 +349,8 @@ static func _mind_at(d: int, start: int, end: int) -> void:
 			lot = [inst]
 		elif BL.bundle_factor(lot) >= 1.5:
 			GameState.stats["sets_sold"] = int(GameState.stats.get("sets_sold", 0)) + 1
+		if lot.size() > 1:
+			BL.DC.sold(lot.map(func(i): return str(i.id)), ask)
 		var shares := BL.split_price(lot, ask)
 		for k in lot.size():
 			var sale := sell(cid, lot[k], int(shares[k]) if lot.size() > 1 else ask, k > 0)

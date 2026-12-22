@@ -1,8 +1,9 @@
 extends PModal
 ## "How it looks" in full: the hearts, what people notice about the color, theme, arrangement and dressing, and one
-## idea. closed(result) -> a piece's uid (show it), "dress" (open the Dress panel) or "".
+## idea; and what the town knows the booth for (known_for.gd). closed(result) -> a piece's uid (show it), "dress" (open the Dress panel) or "".
 
 const BE := preload("res://scenes/booth/beauty.gd")
+const KF := preload("res://scenes/booth/known_for.gd")
 
 func _init() -> void:
 	super()
@@ -19,7 +20,10 @@ func _build() -> void:
 		BE.draw_hearts(head, 268.0, 27.0, 32.0, h)
 		head.draw_string(Palette.font_title_italic, Vector2(0, 38), BE.word(h), HORIZONTAL_ALIGNMENT_RIGHT, 790, 30, Palette.ROSE.darkened(0.3)))
 	body.add_child(head)
-	body.add_child(para("A booth that goes together makes people stop. Pretty and up, [b]more of them do[/b].", 19, 790))
+	var perk := "A booth that goes together makes people stop. Pretty and up, [b]more of them do[/b], and they'll pay a little more."
+	if h >= 3:
+		perk = "[b]%d%% more people stop[/b] at a booth like this, and they'll pay about [b]%d%% more[/b]. Your tags can ask for it." % [roundi(float(BE.DRAW[h]) * 100.0), roundi(float(BE.FOND[h]) * 100.0)]
+	body.add_child(para(perk, 19, 790))
 	for k in BE.PARTS:
 		var row := Control.new()
 		row.custom_minimum_size = Vector2(790, 40)
@@ -31,6 +35,18 @@ func _build() -> void:
 			if v > 0.04:
 				Palette.draw_round_rect(row, Rect2(br.position, Vector2(br.size.x * v, br.size.y)), 7, Palette.ROSE)
 			row.draw_string(Palette.font_hand, Vector2(344, 28), str(l.notes[k]), HORIZONTAL_ALIGNMENT_LEFT, 446, 23, Palette.INK))
+		body.add_child(row)
+	var kf: String = KF.line()
+	if kf != "":
+		var row := Control.new()
+		row.custom_minimum_size = Vector2(790, 40)
+		var lv := float(KF.top()[0][1])
+		row.draw.connect(func():
+			row.draw_string(Palette.font_ui_bold, Vector2(0, 26), "In town", HORIZONTAL_ALIGNMENT_LEFT, -1, 19, Palette.INK)
+			var br := Rect2(134, 13, 190, 14)
+			Palette.draw_round_rect(row, br, 7, Color(Palette.INK, 0.12), Color(Palette.INK, 0.4), 1.2)
+			Palette.draw_round_rect(row, Rect2(br.position, Vector2(maxf(14.0, br.size.x * lv), br.size.y)), 7, Palette.TEAL)
+			row.draw_string(Palette.font_hand, Vector2(344, 28), kf, HORIZONTAL_ALIGNMENT_LEFT, 446, 23, Palette.TEAL.darkened(0.25)))
 		body.add_child(row)
 	var idea := str(l.idea)
 	if idea == "":

@@ -6,7 +6,8 @@
 - The game is playable start to finish: a 12-week season with endings, then a free-play year (Continue) or Start over.
 - The big rework (time, the Larkspur hunt, relationships and the late game: 22 steps) is finished and merged to `main` (PRs #5–#26).
 - A rent night the till can't cover ends the run (the mall itself always survives).
-- Newest change (22 Dec): the realistic booth. Every piece stands at its real size in a room you arrange and dress yourself; a table that sells with things on it is replaced by one of the mall's (DESIGN.md §5.4).
+- Newest change (22 Dec): a beautiful booth. Color tags, hearts for how it looks, 62 decorations to unlock, a booth that becomes known for a theme, and lookers who send someone who'd love it (DESIGN.md §5.4).
+- Also 22 Dec: the realistic booth. Every piece stands at its real size in a room you arrange and dress yourself; a table that sells with things on it is replaced by one of the mall's (DESIGN.md §5.4).
 - Also 22 Dec: 80 new items (209 in all, 11 new sets), the art of 16 older items redrawn so each shows one thing only, and stacks: matching pieces stand as one display and sell one at a time or only as a set, your choice.
 - Close friends and Kindred spirits send buyers to your booth (devotion pays a little).
 - Every merge to `main` builds a debug APK (`.github/workflows/android.yml`); a task on Monti's PC copies it to OneDrive "Game Files" as `Patina-debug.apk`.

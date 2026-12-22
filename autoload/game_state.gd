@@ -410,6 +410,9 @@ func end_day() -> void:
 	if bool(dot_minding.get("on", false)):
 		dot_minder().close_day()
 	_log_pace()
+	# the town makes up its mind what your booth is known for (scenes/booth/known_for.gd)
+	load("res://scenes/booth/known_for.gd").night()
+	load("res://scenes/booth/word.gd").night()
 	# rw17: Benny's page sells overnight (at the tag, no fee): in the till before the rent's counted
 	var fav_news: Array = FV.night()
 	if ending_day % 7 == 0 and not bool(flags.get("game_over", false)):
@@ -832,6 +835,16 @@ func add_item(inst: Dictionary) -> void:
 	# rw14: a piece bought at a venue that a friend you know would love: a gift idea (a tappable note)
 	if int(inst.get("paid", 0)) > 0 and str(Router.current_key).begins_with("venue_"):
 		_gift_idea.call_deferred(inst)
+	if int(inst.get("paid", 0)) > 0:
+		_tucked_in(str(inst.get("source", "")))
+
+## Now and then there's something for the booth in with what you bought (scenes/booth/deco.gd).
+func _tucked_in(source: String) -> void:
+	var DC = load("res://scenes/booth/deco.gd")
+	var key: String = DC.search(source)
+	if key != "" and str(Router.current_key).begins_with("venue_"):
+		var e: Dictionary = DC.by_key(key)
+		Toast.show_toast("Tucked in with it: %s, %s." % [str(e.name).to_lower(), DC.KIND_WORDS[str(e.kind)]], "good", "gift", 4.0)
 
 func _gift_idea(inst: Dictionary) -> void:
 	load("res://scenes/hub/set_aside.gd").idea(inst)

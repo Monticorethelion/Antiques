@@ -15,7 +15,7 @@ extends RefCounted
 ##   fix    {"f1": {kind, on, x, y, w, h, surf, cloth, fill, day, id}}: the mall's own pieces. fill: a stand-in for
 ##            furniture that left with things on it: same height, same width, never for sale, goes back once empty
 ##   sold   [{on, x, y, h, price, id}]: a ticket where each sold piece stood, until it's tapped
-##   style  {wall, floor, rug, lamps, sign}: how the booth is dressed (booth_style.gd)
+##   style  {wall, floor, rug, lamps, garland, sign, edge, tags, name}: how the booth is dressed (booth_style.gd)
 ##   news   [{day, id}]: furniture that left while loaded, for Dot's ledger
 ## Heights are inches above the floor at the back wall; the front row stands DROP inches nearer (lower on screen).
 
@@ -56,6 +56,15 @@ const KINDS := {
 		"surf": [[12.0, 11.0, -8.0, 8.0, 0.0, "top"]]},
 	"plinth": {"name": "Plinth", "w": 14.0, "h": 32.0, "on": "floor", "max": 2,
 		"surf": [[32.0, 31.0, -6.4, 6.4, 0.0, "top"]]},
+	# yours, for the look of it (deco.gd, drawn by deco_art.gd): nothing stands on them
+	"prop_fern": {"name": "Potted fern", "w": 17.0, "h": 27.0, "on": "floor", "max": 1, "surf": []},
+	"prop_sunflowers": {"name": "Sunflower can", "w": 15.0, "h": 36.0, "on": "floor", "max": 1, "surf": []},
+	"prop_umbrella": {"name": "Umbrella stand", "w": 11.0, "h": 39.0, "on": "floor", "max": 1, "surf": []},
+	"prop_mirror": {"name": "Standing mirror", "w": 23.0, "h": 64.0, "on": "floor", "max": 1, "surf": []},
+	"prop_birdcage": {"name": "Birdcage of flowers", "w": 17.0, "h": 60.0, "on": "floor", "max": 1, "surf": []},
+	"prop_lamp": {"name": "Fringed lamp", "w": 18.0, "h": 59.0, "on": "floor", "max": 1, "surf": []},
+	"prop_chalkboard": {"name": "Chalkboard", "w": 20.0, "h": 42.0, "on": "floor", "max": 1, "surf": []},
+	"prop_dressform": {"name": "Dress form", "w": 15.0, "h": 64.0, "on": "floor", "max": 1, "surf": []},
 }
 
 static var _sizes: Dictionary = {}
@@ -902,6 +911,13 @@ static func add_fixture(kind: String) -> String:
 			y = float(p.y)
 	else:
 		x = _gap(sc.occ.get("floor", []) + _blocks(sc, "floor", Vector2(float(k.w), float(k.h))), EDGE, width() - EDGE, float(k.w), width() * 0.5, 0.3)
+	if is_nan(x) and kind.begins_with("prop_") and float(k.h) <= FRONT_H:
+		# a fern or a can of flowers can stand in front instead
+		x = _gap(sc.occ.get("front", []) + _blocks(sc, "front", Vector2(float(k.w), float(k.h))), EDGE, width() - EDGE, float(k.w), width() * 0.95, 0.3)
+		if not is_nan(x):
+			var id := _add_fix(data(), kind, x, y)
+			data().fix[id]["on"] = "front"
+			return id
 	if is_nan(x):
 		return ""
 	return _add_fix(data(), kind, x, y)
@@ -916,7 +932,7 @@ static func snap_fixture(id: String, x: float, y := 60.0) -> Dictionary:
 	if str(f.on) == "wall":
 		var p := _snap_wall(sc, Vector2(float(f.w), 14.0), x, y + 7.0, true)
 		return {} if p.is_empty() else {"x": p.x, "y": p.y}
-	var c := _gap(sc.occ.get(str(f.on), []) + _blocks(sc, "floor", Vector2(float(f.w), float(f.h))), EDGE, width() - EDGE, float(f.w), x, 0.3)
+	var c := _gap(sc.occ.get(str(f.on), []) + _blocks(sc, str(f.on), Vector2(float(f.w), float(f.h))), EDGE, width() - EDGE, float(f.w), x, 0.3)
 	return {} if is_nan(c) else {"x": c, "y": 0.0}
 
 ## Sends one of the mall's pieces back. What stood on it finds another place, or goes to the stockroom (returned).

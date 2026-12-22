@@ -10,6 +10,8 @@ Ideas, open questions and plans that are not built and not decided. Nothing here
 ## Bugs not yet fixed
 - **Requests page shows only 8** (sheet row added 30 Nov, no status yet): "requests page can accept more than 8 requests, but only 8 are visible at a time. add option to scroll or go to new page". The requests board still has no scrolling.
 
+- **Some economy tests are too noisy for their limits** (22 Dec). They judge a few points' difference on 3 to 12 simulated seasons, and one season swings that much by itself. `rw17_favour_econ_test`, `rw21_riverbank_econ_test` and `rw21_riverbank_econ2_test` already failed a check each before the beautiful booth, and still do, not always the same one. `rw3_rotation_sim_test` now misses its 5% by a hair on its 12 seeds; on 60 seeds, resting stale stock beats only topping up by about 5% (±2), against 7.5% (±2) before. They need more seeds (and then a look at whether the limits still say what we want), as `devotion_pays_test` got.
+
 ## On hold (visual work paused by Monti)
 - #5 Character art should extend past the screen edge; hands and arms look odd.
 - #21 Left- and right-handed UI.
@@ -20,7 +22,7 @@ Ideas, open questions and plans that are not built and not decided. Nothing here
 
 ## Unbuilt ideas from the rework proposals (Dec 2026)
 - **House-call appraisals:** reputation and leads, a small fee.
-- **Booth dressing extras:** purely decorative props (a fern, an umbrella stand), and lamps for sale that light up.
+- **Lamps for sale that light up** in the booth. (Decorative props and the rest were built on 22 Dec.)
 - **Late-game money sinks:** a second booth, hiring Benny to run Swapline. (Dot's list in the free-play year covers part of this.)
 - **Thorne Fine Antiques' back room** as a place, reached only through the rival routes.
 - **Loyalties pull:** siding with one of a pair in tension (June and Vivian, Dot's ethics and Benny's hustle) cools the other slightly, never locking anything out.
