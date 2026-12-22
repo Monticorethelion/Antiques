@@ -6,6 +6,7 @@ extends Control
 const BL := preload("res://scenes/booth/booth_logic.gd")
 const CHP := preload("res://autoload/chapters.gd")
 const SA := preload("res://scenes/booth/stock_age.gd")
+const BE := preload("res://scenes/booth/beauty.gd")
 const StackArt := preload("res://scenes/booth/stack_art.gd")
 const TILE := Vector2(118, 146)
 const GAP := 8.0
@@ -288,6 +289,9 @@ func _make_tile(it: Dictionary) -> Control:
 			var dcol := Color("#7a5a3a") if int(it.get("dirt", 0)) > 45 else (Color("#b8a070") if int(it.get("dirt", 0)) > 15 else Color("#e8f0ec"))
 			c.draw_circle(Vector2(30, 14), 6, dcol)
 			c.draw_arc(Vector2(30, 14), 6, 0, TAU, 14, Palette.INK, 1.4, true)
+		# its color tags, for finding things that go together
+		if not stacked:
+			BE.draw_dots(c, str(it.id), TILE.x - 8.0, 80.0)
 		var nm := str(def.get("name", "?")) if not stacked else BL.ST.title(on)
 		var f: Font = Palette.font_ui_bold
 		# the full name on up to two lines (phone-readable 15 px), only the second line ever trimmed

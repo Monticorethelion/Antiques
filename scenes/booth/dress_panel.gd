@@ -1,12 +1,12 @@
 extends Control
 ## "Dress it up" (2026-12-22): the wall, floor, rug, lamps and sign, and the mall's own furniture (move it, change its
-## cloth, borrow another, send it back). All free, all for the look of it: none of it changes what sells. More floor
-## space is the one thing here that costs.
+## cloth, borrow another, send it back). The hearts at the top (beauty.gd) move as you go.
 ##   changed()  more_space()  done()   selected: the mall piece picked ("f1") or ""
 
 const BL := preload("res://scenes/booth/booth_logic.gd")
 const LY := preload("res://scenes/booth/layout.gd")
 const STY := preload("res://scenes/booth/booth_style.gd")
+const BE := preload("res://scenes/booth/beauty.gd")
 
 signal changed
 signal more_space
@@ -16,6 +16,7 @@ const ROOM := [["wall", "Wall"], ["floor", "Floor"], ["rug", "Rug"], ["lamps", "
 const PIECES := ["table", "shelves", "wallshelf", "case", "crate", "plinth"]
 var tab := "room"
 var selected := ""
+var hearts := 1
 var _list: VBoxContainer
 var _scroll: ScrollContainer
 var _tabs: Array = []
@@ -210,3 +211,5 @@ func _draw() -> void:
 	draw_rect(Rect2(r.position + Vector2(-4, 6), r.size), Color(0, 0, 0, 0.25))
 	Palette.draw_round_rect(self, r, 12, Palette.WOOD_DARK, Palette.INK, 3.0)
 	draw_string(Palette.font_title_bold, Vector2(16, 34), "Dress it up", HORIZONTAL_ALIGNMENT_LEFT, -1, 26, Palette.PAPER)
+	Palette.draw_round_rect(self, Rect2(size.x - 126.0, 11, 116, 28), 14, Palette.PAPER)
+	BE.draw_hearts(self, size.x - 120.0, 25.0, 19.0, hearts)

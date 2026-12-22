@@ -28,6 +28,8 @@ const HaggleView := preload("res://scenes/booth/haggle_view.gd")
 const RequestsBoard := preload("res://scenes/booth/requests_board.gd")
 const SwaplinePhone := preload("res://scenes/booth/swapline_phone.gd")
 const ShiftReport := preload("res://scenes/booth/shift_report.gd")
+const LooksCard := preload("res://scenes/booth/looks_card.gd")
+const LooksSheet := preload("res://scenes/booth/looks_sheet.gd")
 const AppealTips := preload("res://scenes/booth/appeal_tips.gd")
 const PinCard := preload("res://scenes/booth/pin_card.gd")
 const DM := preload("res://scenes/booth/dot_minder.gd")
@@ -54,6 +56,7 @@ var items: Dictionary:          # slot -> booth_piece
 		return stage.items if stage else {}
 var drawer: StockDrawer
 var appeal_card: AppealCard
+var looks_card: LooksCard       # the hearts, under it
 var top_bar: TopBar
 var column: Control             # the buttons down the right while you just look
 var nav: Control                # leaned in: the arrows, Stock and Step back
@@ -169,6 +172,11 @@ func _build() -> void:
 	appeal_card.position = Vector2(6, 98)
 	appeal_card.tapped.connect(_show_appeal_tips)
 	add_child(appeal_card)
+	looks_card = LooksCard.new()
+	looks_card.size = Vector2(104, 92)
+	looks_card.position = Vector2(6, 222)
+	looks_card.tapped.connect(_show_looks)
+	add_child(looks_card)
 	# right: what you can do here
 	column = VBoxContainer.new()
 	column.size = Vector2(COL_W, 0)
@@ -283,6 +291,7 @@ func _layout(instant := false) -> void:
 	column.position = Vector2(vp.x - COL_W - 8.0, 96)
 	column.visible = looking and not leaned
 	appeal_card.visible = looking and not leaned
+	looks_card.visible = appeal_card.visible
 	btn_sold.position = Vector2(10, vp.y - 78.0)
 	nav.visible = mode == "curate" and leaned
 	btn_lean_stock.visible = panel == ""
@@ -526,6 +535,7 @@ func _refresh_all(instant := false) -> void:
 		selected_uid = ""
 	_light_up(selected_uid)
 	appeal_card.refresh(instant)
+	_refresh_looks(instant)
 	_update_badges()
 	_layout(instant)
 
@@ -845,7 +855,7 @@ func _input(e: InputEvent) -> void:
 func _covered(p: Vector2) -> bool:
 	if p.y < 90.0:
 		return true
-	for c in [appeal_card, btn_sold, find_panel, dress_panel, drawer, btn_prev, btn_next, btn_back, btn_lean_stock]:
+	for c in [appeal_card, looks_card, btn_sold, find_panel, dress_panel, drawer, btn_prev, btn_next, btn_back, btn_lean_stock]:
 		if c.is_visible_in_tree() and c.get_global_rect().has_point(p):
 			return true
 	if column.is_visible_in_tree():
@@ -1370,6 +1380,7 @@ func _open_piece(uid: String) -> void:
 		items[s].refresh_price()
 		items[s].set_age_state(SA.state_of(it))
 	appeal_card.refresh()
+	looks_card.refresh()
 	stage.redraw_tags()
 	if panel == "stock":
 		drawer.refresh()
@@ -1390,6 +1401,24 @@ func set_aside(uid: String) -> void:
 	PSfx.play("page")
 	_refresh_all()
 	BL.note("%s is set aside for %s. Give it the next time you chat or visit." % [ItemDB.display_name(it), Palette.cast_name(npc)], "good", "gift", 4.0)
+
+func _refresh_looks(instant := false) -> void:
+	looks_card.refresh(instant)
+	dress_panel.hearts = int(looks_card.data.hearts)
+	dress_panel.queue_redraw()
+
+## "How it looks": the hearts, what people notice, one idea.
+func _show_looks() -> void:
+	if _blocked() and mode == "curate":
+		return
+	var m := LooksSheet.new()
+	PModal.root_add(m)
+	var res = await m.closed
+	if typeof(res) == TYPE_STRING and res != "" and is_inside_tree():
+		if res == "dress":
+			open_panel("dress")
+		else:
+			show_piece(res)
 
 func _show_appeal_tips() -> void:
 	if _blocked() and mode == "curate":

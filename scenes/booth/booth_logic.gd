@@ -631,6 +631,9 @@ static func appeal() -> Dictionary:
 	parts.condition = cond / n
 	parts.fairness = fair / n
 	parts.variety = clampf(float(cats.size()) / float(mini(n, 5)), 0.0, 1.0) if n > 1 else 0.5
+	# a booth that's clearly about one thing is as good a draw as a mixed one (beauty.gd)
+	if n >= 4:
+		parts.variety = maxf(float(parts.variety), float(BE().theme().score))
 	# sets: pieces of the same set together on one piece of furniture, or side by side on the wall or floor
 	var by_set := {}
 	for i in GameState.booth.size():
@@ -679,7 +682,7 @@ static func appeal() -> Dictionary:
 	if parts.fairness < 0.8 and worst_price != "":
 		tips.append("The %s looks overpriced — folks notice." % worst_price)
 	if parts.variety < 0.6:
-		tips.append("Mix in a few different kinds of things.")
+		tips.append("Mix in a few different kinds of things, or go all in on one.")
 	if set_pieces > 0 and parts.sets < 0.99:
 		tips.append("Put matching set pieces together on one table or shelf unit.")
 	if parts.condition < 0.6:
@@ -692,6 +695,13 @@ static func appeal() -> Dictionary:
 	elif int(fr.fresh) == 0 and n >= 4:
 		tips.append("Nothing new on the shelves lately. A few new arrivals get people talking.")
 	return {"score": int(round(score)), "parts": parts, "tips": tips, "n": n, "fresh": fr}
+
+## How the booth looks (beauty.gd).
+static var _be_script: GDScript
+static func BE() -> GDScript:
+	if _be_script == null:
+		_be_script = load("res://scenes/booth/beauty.gd")
+	return _be_script
 
 ## rw3: fresh and stale stock (stock_age.gd), loaded lazily (it preloads this script).
 static var _sa_script: GDScript
@@ -1140,6 +1150,8 @@ static func base_visitors(appeal_score: int) -> float:
 		n += 0.5
 	if n > REACH_KNEE:
 		n = REACH_KNEE + (n - REACH_KNEE) * REACH_SLOPE
+	# a beautiful booth stops more people (beauty.gd: up to a tenth more; a plain one loses nothing)
+	n *= float(BE().crowd())
 	# rw3: "New arrivals!" gets about town
 	n += float(stock_age().buzz_visitors())
 	return n

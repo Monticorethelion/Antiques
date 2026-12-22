@@ -8,6 +8,7 @@ extends PModal
 ## re-tag may move it; rw4)
 
 const BL := preload("res://scenes/booth/booth_logic.gd")
+const BE := preload("res://scenes/booth/beauty.gd")
 const SA := preload("res://scenes/booth/stock_age.gd")
 
 var inst: Dictionary = {}
@@ -61,7 +62,15 @@ func _build() -> void:
 	var sub := "%s · %s · %s" % [ItemDB.category_label(str(def.get("category", ""))), str(def.get("era", "")), str(def.get("maker", ""))]
 	col.add_child(Palette.label(sub, Palette.font_ui_semibold, 17, Palette.INK_SOFT))
 	if ItemDB.styles_text(str(inst.id)) != "":
-		col.add_child(Palette.label("Style: " + ItemDB.styles_text(str(inst.id)), Palette.font_ui_semibold, 15, Palette.TEAL.darkened(0.2)))
+		var look := HBoxContainer.new()
+		look.add_theme_constant_override("separation", 10)
+		look.add_child(Palette.label("Style: " + ItemDB.styles_text(str(inst.id)), Palette.font_ui_semibold, 15, Palette.TEAL.darkened(0.2)))
+		look.add_child(Palette.label("·  Color: " + BE.colors_text(str(inst.id)), Palette.font_ui_semibold, 15, Palette.TEAL.darkened(0.2)))
+		var dots := Control.new()
+		dots.custom_minimum_size = Vector2(32, 20)
+		dots.draw.connect(func(): BE.draw_dots(dots, str(inst.id), 14.0 * BE.colors_of(str(inst.id)).size() + 1.0, 11.0))
+		look.add_child(dots)
+		col.add_child(look)
 	var bars := HBoxContainer.new()
 	bars.add_theme_constant_override("separation", 18)
 	var cb := StatBar.make("Condition", float(inst.get("condition", 100)), Palette.SAGE)
