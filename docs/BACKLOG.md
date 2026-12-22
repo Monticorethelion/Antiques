@@ -4,6 +4,7 @@ Ideas, open questions and plans that are not built and not decided. Nothing here
 
 ## Open questions
 - **Is the late game too easy?** Noted 29 Nov ("income outgrows rent after week 1"). The rework retuned the economy, and the 19 Dec tests show a good player outgrowing the rent ramp by mid-season, with the Mall Standing as their stake. Not confirmed by a playtest.
+- **Should digging at the riverbank pay more?** Measured 22 Dec over 24 seasons, a player who digs whenever the bank is worth it ends about 3% behind one who stays with the shops (it was 2.5% behind before the 80 new items; the ordinary finds were raised about 30% to hold it there). The first design aimed for slightly ahead.
 - **Bug #11 (needs more information; Monti: leave as is for now):** "Items at thrift store are not all selectable, some are just set dressing." Question back to Monti: which items look selectable but aren't (for example the table of bears and teapots by the door)?
 
 ## Bugs not yet fixed
