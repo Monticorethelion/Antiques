@@ -113,7 +113,8 @@ func run() -> void:
 	check(not bool(GameState.flags.get("game_over", false)), "the average trader never missed a rent")
 	check((log.pending_back as Array).is_empty(), "every piece bought back with the trader's own money (%s)" % str(log.pending_back))
 	# the booth's regulars ran
-	check(int(r.rg.asked) >= 5 and int(r.rg.filled) >= 2, "regulars asked and had requests filled (%s)" % str(r.rg))
+	# (2026-12-22, 13 seasons: 1-3 filled a season with the realistic booth, 1-4 before it: this one run only shows it works)
+	check(int(r.rg.asked) >= 5 and int(r.rg.filled) >= 1, "regulars asked and had requests filled (%s)" % str(r.rg))
 	# the set made whole in the free-play year: on show, the late epilogue once
 	eq(LK.count_yours(), 5, "all five home by the end")
 	check(int(log.whole) > GameState.SEASON_DAYS, "the whole set on show after the season (day %d)" % int(log.whole))

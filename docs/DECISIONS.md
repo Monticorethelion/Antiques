@@ -7,7 +7,7 @@ Sources: project notes kept across Claude threads, the archived [design proposal
 ## 2026-12-22
 - **The booth is a realistic antique booth** ([design](https://claude.ai/artifact/GSgF1sSfUEdF6BonoTcmm9), approved and built). Real sizes always, space is the limit instead of a number of spots, furniture for sale holds other pieces, and the booth can be dressed (wall, floor, rug, lights, sign, cloths, layout).
 - **If furniture sells with things on it, the mall provides a filler table** that can't be sold, the same height and width, so nothing on it moves.
-- **A season earns about what it did before.** Checked with 24 simulated seasons of each kind of player, old booth against new: a skilled player +0.5%, an average one −4.5%.
+- **A season earns about what it did before.** Checked on the same simulated seasons, old booth against new: an average player −2.1% (24 seasons), a skilled one −1.6% (12).
 - **Straight-on view, not isometric:** all the item art is drawn from the front.
 - **80 new items,** with a focus on sets and on fun one-offs, many kinds and not just dishes; the extra 20 (over the first idea of 60) went to the smallest categories. Monti approved the list ([doc](https://claude.ai/artifact/CE1Ny76Ev1uviengPzoYNi)).
 - **One item, one object in the art.** A teacup's picture must not include its saucer. 16 of the 129 older items broke the rule and were redrawn.

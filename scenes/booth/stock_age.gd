@@ -14,7 +14,7 @@ extends RefCounted
 ## past it, and the booth's appeal drops with the number and share of stale pieces. Returning browsers
 ## remark on both ("Still got the lamp, I see"). The outs: mark it down (a cut of 10%+ on a stale tag,
 ## note_price_change, buys it another week), list it on Swapline, or rotate it to the stockroom for a
-## few days (the stock drawer's "Rotate stale" button; Fill shelves won't put a stale piece back up).
+## few days (the stock drawer's "Rotate stale" button; Put out new stock won't put a stale piece back up).
 ##   const SA := preload("res://scenes/booth/stock_age.gd")
 
 const BL := preload("res://scenes/booth/booth_logic.gd")

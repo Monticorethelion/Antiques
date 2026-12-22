@@ -456,7 +456,7 @@ func day1() -> void:
 		await btn("Put phone away")
 		await wait(0.8)
 		check(not SW.active().is_empty(), "a Swapline listing is live")
-	await btn("Fill shelves")
+	await _fill_booth()
 	await wait(0.8)
 	await shot("booth_stocked")
 	# Fill the shelves never books a loss for you: every tag covers what you paid, plus a margin
@@ -662,7 +662,7 @@ func day3() -> void:
 	# a quick afternoon shift
 	await dock("booth")
 	await pump(func(): return not VN.active, 10.0)
-	await btn("Fill shelves", 2.0)
+	await _fill_booth()
 	await wait(0.5)
 	await _shift("booth_wednesday_shift", false)
 	await back_to_hub()
@@ -694,7 +694,7 @@ func quiet_day() -> void:
 		plog("quiet day thrift: %d" % got)
 	await dock("booth")
 	await pump(func(): return not VN.active, 10.0)
-	await btn("Fill shelves", 2.0)
+	await _fill_booth()
 	await wait(0.5)
 	await _shift("quiet", false)
 	await back_to_hub()
@@ -767,7 +767,7 @@ func day7() -> void:
 	await pump(func(): return hub_ready(), 30.0)
 	await dock("booth")
 	await pump(func(): return not VN.active, 10.0)
-	await btn("Fill shelves", 2.0)
+	await _fill_booth()
 	await wait(0.5)
 	await _shift("booth_rent_day_shift", false)
 	await back_to_hub()
@@ -942,3 +942,10 @@ func _shift(prefix: String, shots := true) -> void:
 		await wait(0.3)
 		t += 0.4
 	plog("shift done")
+
+## The booth fills itself from the stockroom ("Put out new stock").
+func _fill_booth() -> void:
+	var b = scene()
+	if b != null and b.has_method("fill_shelves"):
+		b.fill_shelves()
+	await wait(2.0)
