@@ -92,6 +92,15 @@ func _toasts() -> void:
 	await wait(2.6)
 	check(not is_instance_valid(later), "for the time it had left, not all over again")
 	Toast.clear_all(true)
+	var many: Array = range(3).map(func(i): return Toast.show_toast("Message %d" % i))
+	var warn := Toast.show_toast("Not enough cash.", "bad")
+	await wait(0.3)
+	check(many[0].visible and many[1].visible and not many[2].visible, "two messages at a time")
+	check(warn.visible, "but a warning doesn't queue")
+	many[0].dismiss()
+	await wait(0.5)
+	check(many[2].visible, "the next one follows when one goes")
+	Toast.clear_all(true)
 
 func _saves() -> void:
 	var path := ProjectSettings.globalize_path(GameState.SAVE_PATH % 7)

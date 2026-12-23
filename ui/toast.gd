@@ -189,9 +189,10 @@ func _ready() -> void:
 	# while someone's speaking the slip waits its turn: it would cover their face, or the map they're
 	# showing you, and be gone before you'd read it
 	# (the same while you've seconds to look at something: group "toasts_wait")
-	if _must_wait():
+	# (and while two others are up: a tall stack would reach down over the screen's own signs)
+	if _must_wait() or _stack_is_full():
 		visible = false
-		while _must_wait():
+		while _must_wait() or _stack_is_full():
 			await get_tree().create_timer(0.15).timeout
 			if _gone or not is_inside_tree():
 				return
@@ -209,6 +210,20 @@ func _must_wait() -> bool:
 	if vn != null and vn.active:
 		return true
 	return kind != "bad" and not get_tree().get_nodes_in_group("toasts_wait").is_empty()   # ("Not enough cash" can't wait)
+
+const MAX_UP := 2
+
+## Slips shown before this one still have the stack. ("Not enough cash" doesn't queue.)
+func _stack_is_full() -> bool:
+	if kind == "bad" or get_parent() == null:
+		return false
+	var ahead := 0
+	for t in get_parent().get_children():
+		if t == self:
+			break
+		if t is Toast and not (t as Toast)._gone:
+			ahead += 1
+	return ahead >= MAX_UP
 
 var _fs := 21
 var _lines := 1
