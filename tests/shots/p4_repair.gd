@@ -40,6 +40,8 @@ func cure_and_result(name: String, mid := false) -> void:
 	await wait(0.8)
 	if find_button("Set it to cure") != null:
 		await press_button("Set it to cure")
+	elif find_button("Leave it to set") != null:
+		await press_button("Leave it to set")   # a quick fix
 	else:
 		await press_button("Finish")   # sewing / restringing: no cure time (#30)
 	if mid:

@@ -478,7 +478,7 @@ func _workshop_booth_office() -> void:
 		await _repair(g, WS.repair_kind(ti))
 		await wait(0.6)
 		await shot("workshop_repair_done")
-		await btn("Set it to cure")
+		await btn("Leave it to set" if find_button("Leave it to set") else "Set it to cure")
 		await wait(2.8)
 		await shot("workshop_repair_result")
 		await btn("Put it on the bench")
