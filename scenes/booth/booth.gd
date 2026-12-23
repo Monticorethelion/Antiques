@@ -2313,6 +2313,7 @@ func _regular_moment(cid: String) -> void:
 		return
 	var b := RG.beat_due(cid)
 	if b > 0:
+		var held := GameState.begin_scene()
 		RG.set_stage(cid, b)
 		# rw18 round 2: a save from before the story piece was held back, where they already bought it from you:
 		# beat 2 remembers that one (flag rg_had while it plays) and they're a friend now
@@ -2329,6 +2330,7 @@ func _regular_moment(cid: String) -> void:
 			await _pin_personal(cid, "%s's request" % BL.cname(cid))
 		else:
 			BL.note("On first-name terms with %s · in your People pages" % BL.cname(cid), "story", "star")
+		GameState.end_scene(held)
 		return
 	if RG.ask_again_due(cid):
 		RG.rec(cid)["last"] = GameState.day

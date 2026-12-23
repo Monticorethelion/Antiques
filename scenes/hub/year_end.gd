@@ -260,6 +260,7 @@ static func open_list() -> void:
 
 static func present(kind: String) -> void:
 	var YC = load("res://scenes/hub/year_card.gd")
+	var held: bool = GameState.begin_scene()
 	if kind == "end":
 		var st := open_end()
 		var y := int(st.y)
@@ -274,5 +275,6 @@ static func present(kind: String) -> void:
 	else:
 		# "open": Dot's list any day you're playing on (the Office's books, the planner's note)
 		await YC.present("list", {})
+	GameState.end_scene(held)
 	if GameState.autosave_enabled:
 		GameState.autosave("year")

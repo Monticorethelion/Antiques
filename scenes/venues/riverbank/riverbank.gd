@@ -687,9 +687,11 @@ func _arrive() -> void:
 	await get_tree().create_timer(0.35).timeout
 	var d := RB.data()
 	if not bool(d.get("toured", false)):
+		var held := GameState.begin_scene()
 		d["toured"] = true
 		GameState.flags["rb_plaque"] = 1 if HS.sponsored("plaque") else 0
 		await _play("first")
+		GameState.end_scene(held)
 	busy = false
 	_refresh()
 

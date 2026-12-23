@@ -117,6 +117,7 @@ static func mark(b: Dictionary) -> void:
 
 ## Plays a beat (chapter card first when it has one). Await it.
 static func play(b: Dictionary) -> void:
+	var held: bool = GameState.begin_scene()
 	mark(b)
 	GameState.refresh_story_flags()
 	if str(b.get("title", "")) != "":
@@ -125,6 +126,7 @@ static func play(b: Dictionary) -> void:
 		sub = Palette.weekday(GameState.day) + ("  ·  " + sub if sub != "" else "")
 		await Flourish.play(str(b.title), sub, 1.3)
 	await VN.play(str(b.script))
+	GameState.end_scene(held)
 
 static func chapter() -> int:
 	return maxi(1, int(GameState.flag("chapter") if GameState.flag("chapter") != null else 1))

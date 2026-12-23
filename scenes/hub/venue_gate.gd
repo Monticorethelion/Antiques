@@ -76,14 +76,17 @@ static func gate(host: Node, key: String, check_closed := true) -> bool:
 	if not b.is_empty() and (b.get("auction", false) or str(b.get("encounter", "")) != ""):
 		await host.get_tree().process_frame
 		var travel := 0 if bool(params.get("no_travel", false)) else int(b.get("travel", TRAVEL.get(key, 0)))
+		var held: bool = GameState.begin_scene()
 		if b.get("auction", false):
 			SD.mark(b)
 			var FA = load("res://scenes/hub/finale_auction.gd")
 			await FA.run(host, travel, {})
+			GameState.end_scene(held)
 			Router.goto("hub")
 			return true
 		SD.mark(b)
 		var next: String = await SetPieces.run(host, b, travel, false, {})
+		GameState.end_scene(held)
 		if next != "" and next != Router.current_key:
 			Router.goto(next, {"no_travel": true})
 		elif next != "":

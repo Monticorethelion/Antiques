@@ -838,8 +838,10 @@ static func estate_find(_host = null) -> void:
 		return
 	if int(f().get("sk_seen_day", 0)) == GameState.day:
 		return
+	var held: bool = GameState.begin_scene()
 	f()["sk_seen_day"] = GameState.day
 	await VN.play("rw9_sketchbook", "find_kept" if sk_kept() else "find_bellweather")
+	GameState.end_scene(held)
 
 # =============================================================================================
 # Vivian's table (Pellerin's, once a week): buy, trade, wager, prove, partner
@@ -924,6 +926,7 @@ static func table_prompt(again := false) -> String:
 static func table(host = null) -> void:
 	if not table_due():
 		return
+	var saves_held: bool = GameState.begin_scene()
 	f()["lk_vtable_week"] = week()
 	VN.begin()
 	VN.hide_char("gus")
@@ -953,6 +956,7 @@ static func table(host = null) -> void:
 			await VN.say("vivian", "And that's my table cleared. I'll have to go and find more of her, won't I.", "smile")
 			break
 	await VN.finish()
+	GameState.end_scene(saves_held)
 
 static func _act(act: String, host) -> void:
 	f()["v9_piece"] = ""

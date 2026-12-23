@@ -167,8 +167,9 @@ var _dm: GDScript = null
 var rng := RandomNumberGenerator.new()
 var _uid_counter: int = 0
 var autosave_enabled := true
-## True between paying for a storage unit and carrying its contents home: slot 0 waits, so the app being
-## closed in between can't leave a save with the money gone and nothing bought. (Not saved.)
+## True between paying for a storage unit and carrying its contents home, and while a story scene plays: slot 0
+## waits, so the app being closed in between can't leave a save with the money gone and nothing bought, or the
+## scene behind you and nothing given. (Not saved.)
 var hold_saves := false
 
 var _perk_cache: Dictionary = {}
@@ -480,6 +481,22 @@ func autosave(_why: String = "") -> void:
 	if rk == "" or rk == "title":
 		return
 	save_game(0)
+
+## Around a story scene and all it marks and gives: the day so far is saved first, and the next save has the whole
+## scene. Closed in between, it plays again.
+##   var held := GameState.begin_scene()   # before anything marks the scene as seen
+##   ...
+##   GameState.end_scene(held)             # (false inside a longer scene: that one lets go)
+func begin_scene() -> bool:
+	if hold_saves:
+		return false
+	autosave("scene")
+	hold_saves = true
+	return true
+
+func end_scene(held: bool) -> void:
+	if held:
+		hold_saves = false
 
 # --- pace (hub planner: "At this pace") ----------------------------------------
 ## Cash plus what the stock in hand cost you: buying turns cash into stock without changing it, so a

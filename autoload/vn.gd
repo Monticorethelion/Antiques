@@ -223,6 +223,7 @@ func play(script_id: String, label: String = "") -> void:
 		await get_tree().process_frame
 		finished.emit(script_id)
 		return
+	var held: bool = GameState.begin_scene()
 	_depth += 1
 	var prev_script := current_script
 	current_script = script_id
@@ -320,6 +321,7 @@ func play(script_id: String, label: String = "") -> void:
 	if _depth <= 0:
 		_depth = 0
 		await close()
+	GameState.end_scene(held)
 	finished.emit(script_id)
 
 ## Shows one line and waits for the player to advance. speaker: cast id, "you", "" / "narrator".

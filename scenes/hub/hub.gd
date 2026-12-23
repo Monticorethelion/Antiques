@@ -618,6 +618,9 @@ func _enter_flow() -> void:
 ## Rent / game-over / season-end events queued by GameState.end_day().
 func _present_events() -> void:
 	var evs: Array = GameState.pending_events.duplicate()
+	if evs.is_empty():
+		return
+	var held := GameState.begin_scene()
 	GameState.pending_events.clear()
 	var season := false
 	for e in evs:
@@ -683,13 +686,15 @@ func _present_events() -> void:
 				_quiet_toasts.append(["Refunded %s for a 'barn find' sign. Reputation -3." % Palette.money_str(int(e.amount)), "bad", "rent"])
 			"game_over":
 				await VN.play("rent_scenes", "gameover")
+				GameState.end_scene(held)
 				await _end_run("game_over")
 				return
 			"season_end":
 				# round 2: the rest of the morning's events first (a refund, the rent), then the ending
 				season = true
+	GameState.end_scene(held)
 	# the morning autosave kept these events in case the app died; now they've been seen
-	if not evs.is_empty() and GameState.autosave_enabled and not GameState.flag("game_over"):
+	if GameState.autosave_enabled and not GameState.flag("game_over"):
 		GameState.save_game(0)
 	if season:
 		await _season_end()
@@ -736,12 +741,14 @@ func _founders_flow() -> bool:
 func _season_end() -> void:
 	# round 2: the whole set goes in the case as part of the ending (no scene of its own), a lower tier's
 	# scene still plays, and a Landmark reached overnight is told inside the ending
+	var held := GameState.begin_scene()
 	SE.begin_end()
 	while MSRef.scene_due() > 0 and MSRef.scene_due() < 3:
 		await StandingScenes.present_if_due()
 	SE.fold_landmark()
 	SE.prepare()
 	await VN.play("ending")
+	GameState.end_scene(held)
 	await _end_run("season")
 
 func _end_run(kind: String) -> void:
@@ -824,19 +831,18 @@ func _on_festival() -> void:
 func _play_beat(b: Dictionary, travel: int, morning := false) -> bool:
 	# a sale staged here is saved before it and after it, never half way (money gone, nothing bought, and
 	# the day marked as played): the app closed in the middle, it starts over
-	if b.get("auction", false) or str(b.get("encounter", "")) != "":
-		GameState.autosave("beat")
-		GameState.hold_saves = true
 	if b.get("auction", false):
+		var held := GameState.begin_scene()
 		SD.mark(b)
 		await FinaleAuction.run(self, travel, finale_opts)
-		GameState.hold_saves = false
+		GameState.end_scene(held)
 		top.refresh()
 		return false
 	if str(b.get("encounter", "")) != "":
+		var held := GameState.begin_scene()
 		SD.mark(b)
 		var next := await SetPieces.run(self, b, travel, morning, enc_opts)
-		GameState.hold_saves = false
+		GameState.end_scene(held)
 		top.refresh()
 		if next != "":
 			busy = true
@@ -973,6 +979,7 @@ func _dot_go_booth() -> void:
 ## then the evening at their spot, then the night as usual.
 func _night(visit := "") -> void:
 	busy = true
+	var held := GameState.begin_scene()   # closed on an evening out: it's still the hour you set off
 	if visit != "":
 		Visits.set_off(visit)
 	if visit != "" and GameState.minute < GameState.DAY_END:
@@ -990,6 +997,7 @@ func _night(visit := "") -> void:
 	n.day_ending = GameState.day
 	PModal.root_add(n)
 	await n.shown
+	GameState.end_scene(held)
 	GameState.end_day()
 	await n.show_events(GameState.pending_events)
 	var f := await Flourish.cover("Day %d" % GameState.day, morning_headline())

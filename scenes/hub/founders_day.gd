@@ -413,6 +413,7 @@ static func late_due() -> bool:
 # =============================================================================================
 static func present_notice(ev := "founders") -> void:
 	var y := year_of(-1, ev)
+	var held: bool = GameState.begin_scene()
 	GameState.flags[str(_ev(ev).pre) + "notice_%d" % y] = GameState.day
 	if y <= 1:
 		await VN.play("rw11_founders", str(_ev(ev).notice))
@@ -420,12 +421,14 @@ static func present_notice(ev := "founders") -> void:
 		Toast.show_toast("Founders' Day is %s: Dot's clearing the case by the door. Your Larkspur pieces go in, and your best finds." % Palette.weekday(next_day(-1, ev)), "story", "sparkle", 6.0, "fd_notice")
 	else:
 		Toast.show_toast("The Window Walk is %s: Main Street dresses its windows again. Dot's saved the Nest's for you." % Palette.weekday(next_day(-1, ev)), "story", "sparkle", 6.0, "fd_notice")
+	GameState.end_scene(held)
 
 static func present_day(ev := "founders") -> void:
 	var FC = load("res://scenes/hub/founders_card.gd")
 	var e := _ev(ev)
 	await Flourish.play(str(e.title), "%s  ·  %s" % [Palette.weekday(GameState.day), str(e.sub)], 1.3)
 	var picks: Array = await FC.present(showcase_candidates(), larkspur_shown(), ev)
+	var held: bool = GameState.begin_scene()
 	var r := hold(picks, ev)
 	await VN.play("rw11_founders", str(e.scene))
 	# you're at the case; Dot has the booth (her ledger tells what the crowd did)
@@ -436,6 +439,7 @@ static func present_day(ev := "founders") -> void:
 		var FO = load("res://scenes/hub/founders_offers.gd")
 		await FO.present(r.offers, ev)
 	Toast.show_toast("%s: the Nest's name +%d%s" % [str(e.title), int(r.points) + (WHOLE_PTS if bool(r.whole) else 0), ("  ·  " + MS.next_hint()) if MS.next_hint() != "" else ""], "good", "sparkle", 6.0, "standing_news")
+	GameState.end_scene(held)
 	if GameState.autosave_enabled:
 		GameState.autosave("founders")
 
@@ -456,8 +460,10 @@ static func present_whole() -> bool:
 
 ## The late epilogue (then the hub shows the end card: hub.gd _end_run("late")).
 static func play_late() -> void:
+	var held: bool = GameState.begin_scene()
 	GameState.flags["late_ending_seen"] = GameState.day
 	var SE = load("res://scenes/hub/season_end.gd")
 	SE.prepare(true)
 	await Flourish.play("The Set is Whole", "%s  ·  all five, home" % Palette.weekday(GameState.day), 1.3)
 	await VN.play("ending", "late_whole")
+	GameState.end_scene(held)
