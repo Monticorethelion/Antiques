@@ -62,9 +62,9 @@ func _build() -> void:
 	comfort.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	comfort.add_theme_constant_override("separation", 14)
 	cols.add_child(comfort)
-	comfort.add_child(Switch.make("Less motion", "No shaking, zooming or pulsing", PatinaSettings.less_motion, func(on): PatinaSettings.less_motion = on))
-	comfort.add_child(Switch.make("Relaxed timers", "More time at auctions, sales and the workbench", PatinaSettings.relaxed_timers, func(on): PatinaSettings.relaxed_timers = on))
-	comfort.add_child(Switch.make("Vibration", "A short buzz on a special find", PatinaSettings.vibration, func(on): PatinaSettings.vibration = on))
+	comfort.add_child(ComfortSwitch.make("Less motion", "No shaking, zooming or pulsing", PatinaSettings.less_motion, func(on): PatinaSettings.less_motion = on))
+	comfort.add_child(ComfortSwitch.make("Relaxed timers", "More time at auctions, sales and the workbench", PatinaSettings.relaxed_timers, func(on): PatinaSettings.relaxed_timers = on))
+	comfort.add_child(ComfortSwitch.make("Vibration", "A short buzz on a special find", PatinaSettings.vibration, func(on): PatinaSettings.vibration = on))
 	var gap := Control.new()
 	gap.custom_minimum_size = Vector2(0, 2)
 	body.add_child(gap)
@@ -133,11 +133,11 @@ func close(result: Variant = null) -> void:
 	super.close(result)
 
 ## A paper slip with a name, what it does, and an ON / OFF switch. The whole slip takes the tap.
-class Switch extends FaceButton:
+class ComfortSwitch extends FaceButton:
 	var note := ""
 
-	static func make(cap: String, what: String, on: bool, on_change: Callable) -> Switch:
-		var s := Switch.new()
+	static func make(cap: String, what: String, on: bool, on_change: Callable) -> ComfortSwitch:
+		var s := ComfortSwitch.new()
 		s.hide_text = true
 		s.toggle_mode = true
 		s.text = cap

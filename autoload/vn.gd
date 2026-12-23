@@ -396,9 +396,9 @@ func lean(id: String, amount: float = 1.0, hold: float = 1.2) -> void:
 ## Camera punch-in. factor 1 resets. With a character id the camera pushes toward their face.
 ## With Less motion the camera stays where it is.
 func zoom(factor: float, id: String = "", time: float = 0.45) -> void:
-	_open()
 	if PatinaSettings.less_motion:
 		factor = 1.0
+	_open()
 	var vs := _root.size if _root.size.x > 0 else get_viewport().get_visible_rect().size
 	var focus := Vector2(vs.x * 0.5, vs.y * 0.4)
 	var p: VNPortrait = _chars.get(id)
