@@ -205,9 +205,18 @@ func _app_button(t: String, col: Color, w: float, h: float = 64.0, txt_col: Colo
 	b.pressed.connect(func(): PSfx.play("blip", 1.4, -10))
 	return b
 
-func _back_button() -> Button:
-	var b := _app_button("", DEEP, 52, 48)
-	b.draw.connect(func(): PIcons.draw(b, "back", b.size * 0.5, 22, CREAM))
+## The back chip is 52x48; `area` is the room round it that takes the tap as well (nothing else is tappable
+## in there).
+func _back_button(chip: Vector2, area: Rect2) -> Button:
+	var b := _app_button("", DEEP, area.size.x, area.size.y)
+	b.position = area.position
+	b.size = area.size
+	for st in ["normal", "hover", "pressed", "focus"]:
+		b.add_theme_stylebox_override(st, StyleBoxEmpty.new())
+	b.draw.connect(func():
+		var r := Rect2(chip - area.position, Vector2(52, 48))
+		Palette.draw_round_rect(b, r, 14, DEEP.darkened(0.15) if b.is_pressed() else DEEP)
+		PIcons.draw(b, "back", r.get_center(), 22, CREAM))
 	return b
 
 func _row_button(h: float) -> Button:
@@ -478,13 +487,14 @@ func _page_listing() -> void:
 	ph.position = Vector2(12, 10)
 	top.add_child(ph)
 	var nm := str(ItemDB.get_def(str(l.id)).get("name", l.id))
+	var ago := SW.time_ago(int(l.listed_at))
+	var posted := "Listed %s · fee %s" % ["just now" if ago == "now" else ago + " ago", Palette.money_str(int(l.fee))]
 	top.draw.connect(func():
 		top.draw_multiline_string(Palette.font_ui_black, Vector2(198, 34), nm, HORIZONTAL_ALIGNMENT_LEFT, 150, 16, 3, TXT)
 		top.draw_string(Palette.font_ui_black, Vector2(198, 112), Palette.money_str(int(l.price)), HORIZONTAL_ALIGNMENT_LEFT, -1, 28, CORAL)
-		top.draw_string(Palette.font_ui_semibold, Vector2(198, 136), "%d views · %d watching" % [int(l.views), int(l.watchers)], HORIZONTAL_ALIGNMENT_LEFT, -1, 14, GREY)
-		top.draw_string(Palette.font_ui_semibold, Vector2(198, 156), "Listed %s ago · fee %s" % [SW.time_ago(int(l.listed_at)), Palette.money_str(int(l.fee))], HORIZONTAL_ALIGNMENT_LEFT, -1, 14, GREY))
-	var back := _back_button()
-	back.position = Vector2(14, 14)
+		top.draw_string(Palette.font_ui_semibold, Vector2(198, 136), "%d views · %d watching" % [int(l.views), int(l.watchers)], HORIZONTAL_ALIGNMENT_LEFT, -1, 16, GREY)
+		top.draw_string(Palette.font_ui_semibold, Vector2(198, 156), posted, HORIZONTAL_ALIGNMENT_LEFT, -1, ScreenFit.text_size(Palette.font_ui_semibold, posted, 156.0, 14), GREY))
+	var back := _back_button(Vector2(14, 14), Rect2(0, 0, 84, 80))
 	back.pressed.connect(func(): show_page("selling"))
 	top.add_child(back)
 	v.add_child(top)
@@ -597,8 +607,7 @@ func _page_chat() -> void:
 		head.draw_string(Palette.font_ui_black, Vector2(114, 26), "@" + str(t.handle), HORIZONTAL_ALIGNMENT_LEFT, -1, 16, TXT)
 		head.draw_string(Palette.font_ui_semibold, Vector2(114, 45), _fit("%s · listed %s" % [str(ItemDB.get_def(str(l.id)).get("name", "")), Palette.money_str(int(l.price))], 16, 176), HORIZONTAL_ALIGNMENT_LEFT, -1, 16, GREY)
 		head.draw_line(Vector2(0, 57), Vector2(SCREEN.size.x, 57), LINE, 1))
-	var back := _back_button()
-	back.position = Vector2(8, 5)
+	var back := _back_button(Vector2(8, 5), Rect2(0, 0, 84, 72))
 	back.pressed.connect(func(): show_page("inbox"))
 	head.add_child(back)
 	_content.add_child(head)
@@ -608,6 +617,7 @@ func _page_chat() -> void:
 	msgs.size = Vector2(SCREEN.size.x, _content.size.y - 58 - 84)
 	msgs.clip_contents = true
 	_content.add_child(msgs)
+	_content.move_child(head, -1)   # its Back reaches a little below the bar
 	var y := 10.0
 	var col := VBoxContainer.new()
 	col.add_theme_constant_override("separation", 8)
@@ -795,8 +805,7 @@ func _page_compose() -> void:
 	var ph := _photo(str(it.id), it, 196)
 	ph.position = Vector2((SCREEN.size.x - 196) * 0.5, 8)
 	top.add_child(ph)
-	var back := _back_button()
-	back.position = Vector2(14, 14)
+	var back := _back_button(Vector2(14, 14), Rect2(0, 0, 84, 80))
 	back.pressed.connect(func(): show_page("list"))
 	top.add_child(back)
 	var cam := Control.new()

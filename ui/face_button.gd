@@ -8,9 +8,14 @@ extends Button
 var _face: Control
 var _squash_tw: Tween
 var hide_text := false: set = _set_hide_text
+## A finger needs about 84 units (48 dp on a 1080p phone). A smaller button keeps its drawn size and
+## takes taps this far round it instead, up to halfway to the next button, never over one.
+const TOUCH := 84.0
+const GROUP := "patina_face_button"
 
 func _init() -> void:
 	focus_mode = Control.FOCUS_NONE
+	add_to_group(GROUP)
 	mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	var empty := StyleBoxEmpty.new()
 	for s in ["normal", "hover", "pressed", "hover_pressed", "disabled", "focus"]:
@@ -25,6 +30,40 @@ func _init() -> void:
 	button_up.connect(_on_up)
 	resized.connect(_on_resized)
 	toggled.connect(func(_b): _face.queue_redraw())
+
+func _has_point(p: Vector2) -> bool:
+	if Rect2(Vector2.ZERO, size).has_point(p):
+		return true
+	if disabled or not is_inside_tree():
+		return false
+	var more := ((Vector2(TOUCH, TOUCH) - size) * 0.5).max(Vector2.ZERO)
+	if not Rect2(-more, size + more * 2.0).has_point(p):
+		return false
+	var at := get_global_transform_with_canvas() * p
+	var mine := _gap_to(at)
+	for b in get_tree().get_nodes_in_group(GROUP):
+		if b != self and b.is_visible_in_tree() and b._gap_to(at) <= mine:
+			return false
+	return not _on_plain_button(at)
+
+## The kit's buttons share a group; tiles, switches and tabs next to them can be plain ones. Those never
+## lose a tap to this button's extra room either.
+func _on_plain_button(at: Vector2) -> bool:
+	var near: Node = get_parent()
+	for i in 2:
+		if near.get_parent() is Control:
+			near = near.get_parent()
+	for b in near.find_children("*", "BaseButton", true, false):
+		if b is FaceButton or not b.is_visible_in_tree() or b.is_ancestor_of(self) or b.mouse_filter == Control.MOUSE_FILTER_IGNORE:
+			continue
+		if (b.get_global_transform_with_canvas() * Rect2(Vector2.ZERO, b.size)).has_point(at):
+			return true
+	return false
+
+## How far a screen point is from this button's own rect (0 inside it).
+func _gap_to(at: Vector2) -> float:
+	var r: Rect2 = get_global_transform_with_canvas() * Rect2(Vector2.ZERO, size)
+	return at.distance_to(at.clamp(r.position, r.end))
 
 func _set_hide_text(v: bool) -> void:
 	hide_text = v
