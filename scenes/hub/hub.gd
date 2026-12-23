@@ -706,7 +706,7 @@ func _present_call() -> void:
 	_refresh_all()
 
 var skip_call := false
-var _leaving := false   # rw11: the end card sent us to the title (Start over)
+var _leaving := false   # rw11: the end card sent us to the title (Start over) or back to a saved morning
 
 ## rw11: Founders' Day and the whole set at the hub (scenes/hub/founders_day.gd). True when one played.
 func _founders_flow() -> bool:
@@ -767,6 +767,7 @@ func _end_run(kind: String) -> void:
 				slot = 0
 			if GameState.load_game(slot):
 				GameState.flags.erase("game_over")
+				_leaving = true   # the loaded morning is the next map's to play
 				Router.goto("hub")
 			else:
 				Router.goto("title")
