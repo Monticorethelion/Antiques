@@ -152,8 +152,10 @@ func _rent_card() -> Control:
 			y += 34
 		c.draw_line(Vector2(14, r.size.y - 44), Vector2(r.size.x - 14, r.size.y - 44), Color(Palette.INK, 0.2), 1.0)
 		var dl := GameState.days_until_rent()
-		var nt := "Next: %s %s" % [Palette.money_str(GameState.next_rent()), "tonight" if dl == 0 else ("in %d day%s" % [dl, "" if dl == 1 else "s"])]
-		c.draw_string(Palette.font_ui_bold, Vector2(16, r.size.y - 16), nt, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Palette.ink(Palette.DANGER) if dl <= 1 else Palette.INK))
+		var w := (GameState.day - 1) / 7 + 1
+		var debt := GameState.debt_due(w)
+		var nt := "Next: %s%s %s" % [Palette.money_str(GameState.rent_for_week(w)), "" if debt <= 0 else " and Benny's %s" % Palette.money_str(debt), "tonight" if dl == 0 else ("in %d day%s" % [dl, "" if dl == 1 else "s"])]
+		c.draw_string(Palette.font_ui_bold, Vector2(16, r.size.y - 16), nt, HORIZONTAL_ALIGNMENT_LEFT, -1, ScreenFit.text_size(Palette.font_ui_bold, nt, r.size.x - 32, 16), Palette.ink(Palette.DANGER) if dl <= 1 else Palette.INK))
 	return c
 
 func _larkspur_card() -> Control:

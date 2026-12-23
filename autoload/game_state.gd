@@ -526,7 +526,7 @@ func _log_pace() -> void:
 ## unless it's already done better than that.
 func pace() -> Dictionary:
 	var lg: Array = stats.get("pace_log", [])
-	var rent := next_rent()
+	var rent := rent_for_week((day - 1) / 7 + 1)
 	if lg.is_empty():
 		return {"known": false, "per_day": 0, "to_rent": 0, "cash_at_rent": money, "rent": rent, "short": maxi(0, rent - money)}
 	var recent: Array = lg.slice(maxi(0, lg.size() - 3))

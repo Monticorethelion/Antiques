@@ -159,12 +159,20 @@ func _build() -> void:
 		right.add_child(_hand(", ".join(names) + more, Palette.MONEY.darkened(0.2)))
 	right.add_child(_section("Coming up"))
 	var dl := GameState.days_until_rent()
-	var rent := GameState.next_rent()
+	var w := (GameState.day - 1) / 7 + 1
+	var rent := GameState.rent_for_week(w)
+	# Benny's loan is taken with the rent, but only the rent can end the lease
+	var debt := GameState.debt_due(w)
 	if dl == 0:
 		var ok := GameState.money >= rent
-		right.add_child(_hand("Rent is due TONIGHT: %s. %s" % [Palette.money_str(rent), "You're covered." if ok else "You're %s short, and a rent the till can't cover ends the lease." % Palette.money_str(rent - GameState.money)], Palette.MONEY.darkened(0.2) if ok else Palette.DANGER))
+		var how := "You're %s short, and a rent the till can't cover ends the lease." % Palette.money_str(rent - GameState.money)
+		if ok:
+			how = "You're covered."
+			if debt > 0:
+				how = ("You're covered, and Benny's %s goes back to him with it." if GameState.money >= rent + debt else "You're covered. Benny's %s waits till you can pay both.") % Palette.money_str(debt)
+		right.add_child(_hand("Rent is due TONIGHT: %s. %s" % [Palette.money_str(rent), how], Palette.MONEY.darkened(0.2) if ok else Palette.DANGER))
 	else:
-		right.add_child(_hand("Rent %s due in %d day%s (you have %s)." % [Palette.money_str(rent), dl, "" if dl == 1 else "s", Palette.money_str(GameState.money)], Palette.INK))
+		right.add_child(_hand("Rent %s%s due in %d day%s (you have %s)." % [Palette.money_str(rent), "" if debt <= 0 else " and Benny's %s" % Palette.money_str(debt), dl, "" if dl == 1 else "s", Palette.money_str(GameState.money)], Palette.INK))
 	var jobs := 0
 	var tomorrow_abs := (GameState.day + 1) * 1440 + GameState.DAY_START
 	for j in GameState.workshop_jobs:

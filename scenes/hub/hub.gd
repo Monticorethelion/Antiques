@@ -959,7 +959,9 @@ func morning_headline() -> String:
 			return "%s  ·  %s" % [wd, str(ev.title)]
 	var dr := GameState.days_until_rent()
 	if dr == 0:
-		return "%s  ·  Rent of %s due tonight" % [wd, Palette.money_str(GameState.next_rent())]
+		var w := (GameState.day - 1) / 7 + 1
+		var debt := GameState.debt_due(w)
+		return "%s  ·  Rent of %s%s due tonight" % [wd, Palette.money_str(GameState.rent_for_week(w)), "" if debt <= 0 else " and Benny's %s" % Palette.money_str(debt)]
 	if GameState.venue_open("estate") and GameState.venue_open("auction"):
 		return "%s  ·  Estate sale and auction today" % wd
 	if GameState.venue_open("estate"):
