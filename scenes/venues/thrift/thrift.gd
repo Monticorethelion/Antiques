@@ -501,6 +501,7 @@ func checkout() -> void:
 			GameState.add_item(e.inst)
 			ItemDB.record_price(str(e.inst.id), p, "thrift")
 			TData.take(e)
+			(stock[e.station] as Array).erase(e)
 			any_sleeper = any_sleeper or bool(e.get("lure", false))
 		PSfx.play("coin", 1.0, -4.0)
 		var n := basket.size()
