@@ -1,7 +1,7 @@
 extends Control
 ## "Dress it up" (2026-12-22): the wall, floor, rug, lamps and sign, and the mall's own furniture (move it, change its
 ## cloth, borrow another, send it back). The hearts at the top (beauty.gd) move as you go.
-##   changed()  more_space()  done()   selected: the mall piece picked ("f1") or ""
+##   changed()  more_space()  done()  remove(id)   selected: the mall piece picked ("f1") or ""
 
 const BL := preload("res://scenes/booth/booth_logic.gd")
 const LY := preload("res://scenes/booth/layout.gd")
@@ -11,6 +11,8 @@ const BE := preload("res://scenes/booth/beauty.gd")
 signal changed
 signal more_space
 signal done
+## Send this mall piece back (booth.gd does it, so it can be undone).
+signal remove(id: String)
 
 const Swatch := preload("res://scenes/booth/deco_swatch.gd")
 const SignName := preload("res://scenes/booth/sign_name.gd")
@@ -26,6 +28,9 @@ var section := "wall"
 var wanted := ""
 var _foot: Control
 var _buy: BrassButton
+## Pinned over Done while a mall piece is picked, so it never scrolls out of sight.
+var remove_btn: BrassButton
+const REMOVE_H := 70.0
 const FOOT_H := 118.0
 var _list: VBoxContainer
 var _scroll: ScrollContainer
@@ -72,6 +77,12 @@ func _ready() -> void:
 	_buy.position = Vector2(10, FOOT_H - 66)
 	_buy.pressed.connect(_buy_it)
 	_foot.add_child(_buy)
+	remove_btn = BrassButton.make("Remove", "rose", size.x - 20, 62)
+	remove_btn.icon_name = "stow"
+	remove_btn.font_size = 19
+	remove_btn.visible = false
+	remove_btn.pressed.connect(func(): remove.emit(selected))
+	add_child(remove_btn)
 	_done = BrassButton.make("Done", "money", size.x - 20, 64)
 	_done.icon_name = "check"
 	_done.pressed.connect(func(): done.emit())
@@ -79,11 +90,13 @@ func _ready() -> void:
 	resized.connect(_place)
 	_place()
 
-## The list gets whatever height the screen has.
+## The list gets whatever height the screen has, less the buttons under it.
 func _place() -> void:
-	_foot.position = Vector2(10, size.y - 82.0 - FOOT_H)
+	var up := REMOVE_H if remove_btn.visible else 0.0
+	_foot.position = Vector2(10, size.y - 82.0 - FOOT_H - up)
+	remove_btn.position = Vector2(10, size.y - 82.0 - 62.0)
 	_done.position = Vector2(10, size.y - 74)
-	_scroll.size.y = size.y - 112 - 82 - (FOOT_H + 4.0 if _foot.visible else 0.0)
+	_scroll.size.y = size.y - 112 - 82 - up - (FOOT_H + 4.0 if _foot.visible else 0.0)
 	queue_redraw()
 
 func select(fid: String) -> void:
@@ -112,6 +125,9 @@ func refresh() -> void:
 		_things()
 	var e := DC.by_key(wanted)
 	_foot.visible = not e.is_empty()
+	remove_btn.visible = tab == "things" and selected != ""
+	if remove_btn.visible:
+		remove_btn.text = "Remove %s" % LY.mall_noun(selected)
 	_place()
 	if _foot.visible:
 		var cost := int((e["get"] as Dictionary).get("buy", 0))
@@ -245,19 +261,17 @@ func _things() -> void:
 		var fill := bool(f.get("fill", false))
 		_head("The mall's stand-in" if fill else str(LY.KINDS[str(f.kind)].name))
 		if fill:
-			_say("Here until your things find a new home. Put your own table in its place, or clear it and the mall takes it back.")
+			_say("Lent when your own piece left with things on it. Remove it, or put yours in its place from Stock.")
 		if ["table", "stand", "plinth", "crate"].has(str(f.kind)):
 			_say("Cloth")
 			_swatches("cloth", str(f.get("cloth", "")), func(id):
 				LY.data().fix[selected]["cloth"] = id
 				changed.emit())
-		if not fill:
-			_wide("Put it away" if str(f.kind).begins_with("prop_") else "Send it back", "paper", "stow", _send_back)
 		_wide("Choose another", "paper", "back", func():
 			select("")
 			changed.emit())
 		return
-	_say("Tap one of the mall's pieces in the booth to change its cloth. Drag it to move it.")
+	_say("Tap one of the mall's pieces in the booth to change its cloth or remove it. Drag it to move it.")
 	_head("Borrow from the mall")
 	for k in PIECES:
 		var kd: Dictionary = LY.KINDS[k]
@@ -286,15 +300,6 @@ func _borrow(k: String) -> void:
 		return
 	PSfx.play("pop", 0.9, -4)
 	select(id)
-	changed.emit()
-
-func _send_back() -> void:
-	var back := LY.remove_fixture(selected)
-	selected = ""
-	PSfx.play("page")
-	if not back.is_empty():
-		BL.note("%d piece%s went to the stockroom." % [back.size(), "" if back.size() == 1 else "s"], "info", "stow")
-	refresh()
 	changed.emit()
 
 func _swatches(kind: String, cur: String, what: Callable, many: Array = []) -> void:

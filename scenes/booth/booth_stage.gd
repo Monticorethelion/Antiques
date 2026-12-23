@@ -24,6 +24,8 @@ var frame := Rect2(0, 92, 1280, 620)
 var show_tags := true
 ## Zones that would take the piece being placed: [{where, rect}] in inches; ghost: the outline where it would land.
 var zones: Array = []
+## The mall's pieces that the one being placed could take the place of: their ids.
+var swaps: Array = []
 var ghost := Rect2()
 var ghost_ok := true
 var highlight := -1             # a slot to ring (Find a piece, or the one selected)
@@ -70,7 +72,7 @@ func _process(delta: float) -> void:
 	if STY.get_style("lamps") != "none" and Engine.get_process_frames() % 3 == 0:
 		_lamps.queue_redraw()
 		_back.queue_redraw()
-	if not zones.is_empty() or highlight >= 0 or highlight_fix != "" or (_tw != null and _tw.is_running()):
+	if not zones.is_empty() or not swaps.is_empty() or highlight >= 0 or highlight_fix != "" or (_tw != null and _tw.is_running()):
 		_tags.queue_redraw()
 
 # ============================================================================================ building
@@ -390,6 +392,12 @@ func view_at(p: Vector2) -> int:
 		if (r.grow(4.0).has_point(q)) and dd < bd:
 			bd = dd
 			best = i
+	if best < 0:
+		# a table's legs count as the table
+		var fid := fixture_at(p)
+		for i in views.size():
+			if fid != "" and str(views[i].who) == fid:
+				return i
 	return best
 
 func ticket_at(p: Vector2) -> int:
@@ -446,7 +454,7 @@ func place_at(p: Vector2, ids: Array, skip: Array = [], zs: Array = []) -> Dicti
 	return LY.snap(LY.scene(skip), ids, str(best.where), q.x, -q.y)
 
 func ghost_for(pl: Dictionary, ids: Array) -> Rect2:
-	if pl.is_empty():
+	if not pl.has("on"):
 		return Rect2()
 	var sz := LY.dims(ids)
 	var q := pl.duplicate()
@@ -474,14 +482,17 @@ func _draw_tags() -> void:
 		var a := 0.26 + 0.08 * sin(_t * 4.0)
 		var col := Color("#8fd08a")
 		Palette.draw_round_rect(c, r, 10, Color(col, a * (0.5 if str(z.where) == "wall" else 1.0)), Color(Palette.PAPER_LIGHT, 0.75), 2.5)
+	for fid in swaps:
+		var sr := _fixture_rect(str(fid))
+		if sr.has_area():
+			Palette.draw_round_rect(c, sr, 10, Color("#8fd08a", 0.2 + 0.08 * sin(_t * 4.0)), Color(Palette.PAPER_LIGHT, 0.75), 2.5)
 	if ghost.size.x > 0.0:
 		var g := rect_on_screen(ghost).grow(3)
 		var gc := Palette.MONEY.lightened(0.25) if ghost_ok else Palette.DANGER
 		Palette.draw_round_rect(c, g, 8, Color(gc, 0.3), gc, 4.0)
 	if highlight_fix != "":
-		var b := LY.body(highlight_fix)
-		if not b.is_empty():
-			var fr := rect_on_screen(Rect2(float(b.x) - float(b.w) * 0.5, -float(b.base) - float(b.h), float(b.w), float(b.h))).grow(6)
+		var fr := _fixture_rect(highlight_fix)
+		if fr.has_area():
 			Palette.draw_round_rect(c, fr, 10, Color(0, 0, 0, 0), Color(Palette.GLOW, 0.75 + 0.25 * sin(_t * 5.0)), 5.0)
 	if highlight >= 0 and items.has(highlight):
 		var hr := slot_screen_rect(highlight)
@@ -505,6 +516,13 @@ func _draw_tags() -> void:
 				_big_tag(c, s, taken)
 		elif in_view(s) and str(views[view].who) != "s%d" % s:
 			_small_tag(c, s, taken)
+
+## One of the mall's pieces on the screen, with a little room round it.
+func _fixture_rect(fid: String) -> Rect2:
+	var b := LY.body(fid)
+	if b.is_empty():
+		return Rect2()
+	return rect_on_screen(Rect2(float(b.x) - float(b.w) * 0.5, -float(b.base) - float(b.h), float(b.w), float(b.h))).grow(6)
 
 func _tag_paper(c: Control, r: Rect2, col: Color) -> void:
 	var own := STY.DC.entry("tags", STY.get_style("tags"))

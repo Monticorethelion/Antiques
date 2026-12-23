@@ -17,6 +17,7 @@ Sources: project notes kept across Claude threads, the archived [design proposal
 - **Repairs: a quick fix and a better one for each material** ([plan](https://claude.ai/artifact/7HuoZkyb6gvwYUxry9M2KB), "Build it, unlock one by one"). Repairing was too easy and the upgrades didn't feel like much. Great results are harder at first, the first upgrades let you really start doing a better job and the later ones make you feel like a pro. The quick fix does a mediocre job when time is short; the better one is more involved, reaches higher and is bought separately for each material. Choice is the point, not making everything more involved. Cleaning stays as it is.
 - **People trying hard must not miss rent because of it.** Checked on simulated seasons before it went in.
 - **New minigames always get a proper introduction and tutorial.**
+- **The mall's furniture is easy to remove** (bug tracker, 23 Dec, "Build all of it"). A Remove button wherever one of the mall's pieces is selected, Undo right after, and your own furniture can be swapped in for any of them.
 
 ## 2026-12-22
 - **Visual fixes are open again** for three held bugs: cut-off characters (#5), floating office decorations (#23) and misplaced sewing repairs (#25). New people and poses need Monti's approval as pictures before they go into the game.
