@@ -422,6 +422,11 @@ func day1() -> void:
 		await wait(0.5)
 		await btn("Repair")
 		await wait(1.0)
+		await shot("workshop_repair_choice")
+		await btn("Not now")
+		await wait(0.6)
+		ws.open_game("repair", WS.repair_kind(ti))
+		await wait(1.0)
 		var g = ws.last_overlay
 		await _repair(g, WS.repair_kind(ti))
 		await wait(0.6)

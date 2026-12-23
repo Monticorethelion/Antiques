@@ -5,7 +5,9 @@ extends Control
 ## game time (GameState.workshop_jobs) before they can go anywhere. Tool upgrades in the corner.
 ## Router params (optional): {"uid": item uid to put on the bench first}
 ##
-## Dev hooks for screenshot scripts: select(uid), open_game(kind) -> overlay, last_overlay,
+## Repair opens the choice card first (ws_choice.gd: quick fix, better fix or the restorer), then the job.
+##
+## Dev hooks for screenshot scripts: select(uid), open_game(kind, method) -> overlay, last_overlay,
 ## open_shop(), wait_job(job)
 
 const WS := preload("res://scenes/workshop/ws_common.gd")
@@ -15,6 +17,8 @@ const Bench := preload("res://scenes/workshop/ws_bench.gd")
 const AppraiseGame := preload("res://scenes/workshop/ws_appraise.gd")
 const CleanGame := preload("res://scenes/workshop/ws_clean.gd")
 const RepairGame := preload("res://scenes/workshop/ws_repair.gd")
+const Fix := preload("res://scenes/workshop/ws_fix.gd")
+const ChoiceCard := preload("res://scenes/workshop/ws_choice.gd")
 const ResultCard := preload("res://scenes/workshop/ws_result.gd")
 const AppraisalCard := preload("res://scenes/workshop/ws_appraisal_card.gd")
 const Shop := preload("res://scenes/workshop/ws_shop.gd")
@@ -463,11 +467,18 @@ func blocked_reason(kind: String) -> String:
 		return "It's already spotless."
 	if kind == "repair" and int(inst.condition) >= 95:
 		return "Nothing to fix. Leave well alone."
-	if kind != "appraise" and WS.free_slots() <= 0:
+	if kind == "repair" and WS.is_beads(inst) and Fix.blocked(inst, "restring") != "":
+		return "It's strung as well as your kit allows."
+	if kind != "appraise" and WS.free_slots() <= 0 and not (kind == "repair" and _can_sew(inst)):
 		return "Bench is full. Wait, or buy space in Tools."
 	return ""
 
-func open_game(kind: String) -> Control:
+## Sewing and restringing need no room on the bench.
+func _can_sew(inst: Dictionary) -> bool:
+	var id := Fix.better_for(inst)
+	return WS.INSTANT_METHODS.has(id) and Fix.owns(id)
+
+func open_game(kind: String, method := "") -> Control:
 	if busy:
 		return null
 	var why := blocked_reason(kind)
@@ -479,6 +490,9 @@ func open_game(kind: String) -> Control:
 	if kind == "repair" and _mw_open(inst):
 		_masterwork(inst)
 		return null
+	if kind == "repair" and method == "" and not WS.is_beads(inst):
+		_choose_fix(inst)
+		return null
 	busy = true
 	WS.clear_toasts()
 	var g: Control
@@ -489,18 +503,57 @@ func open_game(kind: String) -> Control:
 			g = CleanGame.new()
 		_:
 			g = RepairGame.new()
+			g.method = method
+			g.howto_asked.connect(func(): _howto(g.method))
 	g.setup(inst)
 	overlay_host.add_child(g)
 	last_overlay = g
 	g.done.connect(_on_game_done.bind(kind), CONNECT_ONE_SHOT)
-	_first_time_howto(kind, inst)
+	_first_time_howto(kind if kind != "repair" else str(g.method))
 	return g
+
+## Which way to mend it: the card, then the job it names (or the restorer).
+func _choose_fix(inst: Dictionary) -> void:
+	busy = true
+	var uid := str(inst.uid)
+	if not GameState.flag("ws_fix_intro") and (not _harness_running() or GameState.flag("ws_tut_force")):
+		await _fix_intro()
+	var pick := str(await ChoiceCard.choose(inst))
+	busy = false
+	_refresh_info()
+	if pick == "" or uid != sel_uid or not is_inside_tree():
+		return
+	if pick == "pro":
+		busy = true
+		var r: Dictionary = await RepairGame.pro_offer(inst)
+		if r.is_empty():
+			busy = false
+		else:
+			_on_game_done(r, "repair")
+		return
+	open_game("repair", pick)
+
+## Dot explains the two ways to mend, once, before the first card.
+func _fix_intro() -> void:
+	GameState.set_flag("ws_fix_intro")
+	VN.begin()
+	VN.show_char("dot", "neutral", "left")
+	await VN.say("dot", "Two ways to mend anything, love. The quick way, and the way Rosalind did it.", "neutral")
+	await VN.say("dot", "Quick is ten minutes and a bit of tape. It holds, it sells, and nobody frames it. You can't get it wrong.", "smile")
+	await VN.say("dot", "The better way takes the right tools, a steady hand and a good half hour. You can botch it. But do it well and folks pay like it never broke.", "thinking")
+	await VN.say("dot", "The tools come one trade at a time, so start with whatever you sell most of. And if you're short on time? Quick's no sin.", "smile")
+	await VN.finish()
 
 ## Tracker #13 / #20: the first time you try each kind of job, a short how-to card explains it
 ## before you start (the job waits underneath). Each card shows once per save.
 const HOWTO := {
 	"appraise": ["How to appraise", "1. Drag the loupe slowly across the piece.\n2. Hold it still where something glints: that's a tell (a mark, wear, a repair).\n3. More tells, a tighter estimate. The UV torch and reference books help once you own them."],
 	"clean": ["How to clean", "1. Pick a cleaner on the left. How well it works depends on the material.\n2. Scrub back and forth over the grime with your finger.\n3. The wrong cleaner can do damage: if you get a warning, switch."],
+	"iron": ["How to iron on a patch", "1. Drag the patch over the split and let go.\n2. Press and hold the iron on it.\n3. Lift when the heat gauge is in the green. Too long scorches it."],
+	"wax": ["How to wax a gouge", "1. Rub the wax stick back and forth over a gouge.\n2. Stay on the gouge: off it, the wax only smears.\n3. When the ring closes, it's full. Do the other one."],
+	"rub": ["How to wipe over metal", "1. The treated cloth dries out as you rub.\n2. Wipe the whole piece once, edge to edge.\n3. Going back over the same place wastes the cloth."],
+	"tissue": ["How to mend with tissue", "1. Drag each strip of tissue onto the glowing stretch of the tear.\n2. Brush paste along the tear from the green dot, staying in the middle.\n3. Hold to press the page flat. Let go in the green."],
+	"epoxy": ["How to epoxy a break", "1. Fit each piece as true as you can. Epoxy shows every slip.\n2. Rub off the beads that squeeze out, before they set. The clock starts with your first wipe.\n3. Paint along the seam from the green dot, staying on the line."],
 	"glue": ["How to glue a break", "1. Drag a loose shard to the gap it came from.\n2. Your hand wobbles a little: let go when the edges sit true.\n3. Then it cures on the bench for a while."],
 	"fill": ["How to fill & sand", "1. Press and hold on a gouge to pack in filler.\n2. Let go when the gauge is in the green band.\n3. Then sand along the grain with long, even strokes."],
 	"polish": ["How to polish", "1. Rub slow, even circles over the dark tarnish.\n2. Going too fast leaves swirl marks.\n3. Keep going until the metal shines through."],
@@ -509,16 +562,18 @@ const HOWTO := {
 	"restring": ["How to re-string", "1. Drag each loose bead back onto the silk, in order.\n2. Hold to pull the knot behind it, and let go when the tension is in the green.\n3. No bench time needed afterwards."],
 }
 
-func _first_time_howto(kind: String, inst: Dictionary) -> void:
-	var key := kind if kind != "repair" else WS.repair_kind(inst)
+func _howto(key: String) -> void:
+	if HOWTO.has(key):
+		await ConfirmDialog.ask(str(HOWTO[key][0]), str(HOWTO[key][1]), "Got it", "")
+
+func _first_time_howto(key: String) -> void:
 	if not HOWTO.has(key) or GameState.flag("ws_tut_" + key):
 		return
 	if _harness_running() and not GameState.flag("ws_tut_force"):
 		return
 	GameState.set_flag("ws_tut_" + key)
 	await get_tree().create_timer(0.35).timeout
-	var h: Array = HOWTO[key]
-	await ConfirmDialog.ask(str(h[0]), str(h[1]), "Got it", "")
+	_howto(key)
 
 static func _harness_running() -> bool:
 	for a in OS.get_cmdline_user_args():
@@ -639,20 +694,24 @@ func _finish_clean(inst: Dictionary, r: Dictionary) -> void:
 func _finish_repair(inst: Dictionary, r: Dictionary) -> void:
 	var before := inst.duplicate(true)
 	var mv0 := ItemDB.market_value(inst)
-	var mins := WS.bench_minutes(inst, "repair") if not r.get("pro", false) else int(r.get("minutes", 2880))
+	var id := str(r.get("method", ""))
+	var pro := bool(r.get("pro", false))
+	var mins := int(r.get("minutes", 2880)) if pro else Fix.bench_minutes(inst, id)
 	# tracker #30: thread and silk need no cure time, so sewing and restringing are ready at once
 	var instant := WS.repair_is_instant(r)
 	if instant:
 		mins = 0
 	inst["condition"] = clampi(int(r.get("cond_new", inst.condition)), 1, 100)
 	inst["repaired"] = true
-	inst["repair_quality"] = snappedf(float(r.get("quality", 0.0)), 0.01)
+	inst["repair_quality"] = snappedf(float(r.get("quality", 0.0)) if pro else Fix.recorded_quality(id, float(r.get("quality", 0.0))), 0.01)
+	if not pro and not bool(r.get("botched", false)):
+		Fix.log_done(inst, id)
 	# rw15 round 2: how it was mended (a friend's chapter can tell: the restorer's job, or a botch)
 	inst["repair_pro"] = bool(r.get("pro", false))
 	inst["repair_botched"] = bool(r.get("botched", false))
 	WS.rescale_estimate(inst, mv0)
 	var mv1 := ItemDB.market_value(inst)
-	GameState.advance_time(20)
+	GameState.advance_time(20 if pro else Fix.work_minutes(id))
 	r["off_booth"] = _pull_from_booth(str(inst.uid))
 	if not instant:
 		WS.add_job(inst, "repair", mins)
