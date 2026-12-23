@@ -429,25 +429,23 @@ def near_side(d, C, A):
 
 
 def pose_fold(d, C, A):
-    """Arms folded: the far hand rests on the near arm, the near hand is tucked away under the far arm."""
+    """Arms folded: the near forearm lies underneath and disappears behind the far arm; the far arm is one unbroken
+    sleeve on top of it, its hand resting on the near arm."""
     ns, fs = P(C, "fold")
     x = C["build"]["sh"]
     st = dict(C["arm"], flat=True)
-    fa = A(fs, (652 + x, 800), (430, 738))
-    na = A(ns, (262 - x, 806), (632 + x, 786))
-    fa.draw(d, st)
+    na = A(ns, (262 - x, 822), (584 + x, 802))
     shadow(d, na, 0, 12)
-    na.draw(d, dict(st, cuff=None))
-    cid = d.clip(fa.upper_region())
+    na.draw(d, dict(st, cuff=None, roll=None))
+    fa = A(fs, (652 + x, 806), (430, 722))
+    cid = d.clip(na.fill)
     d.begin(clip=cid)
-    fa.draw(d, st)
-    c = fa.crease
-    q = fa.low_point()
+    shadow(d, fa, -2, 11, 0.26)
     d.end()
-    m = lerp(c, q, 0.5)
-    line(d, [(c[0], c[1] + 4), (m[0] + 4, m[1]), (q[0] + 1, q[1] - 2)], 4)
-    R.hand(d, C, (434, 734), 187, "back", curl=14, flip=True, s=0.96)
-    fa.cuff(d, st["cuff"]) if st.get("cuff") else None
+    fa.draw(d, st)
+    R.hand(d, C, (434, 718), 189, "back", curl=14, flip=True, s=0.96)
+    if st.get("cuff") and not st.get("roll"):
+        fa.cuff(d, st["cuff"])
 
 
 def shadow(d, a, dx, dy, op=0.2):

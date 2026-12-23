@@ -222,7 +222,7 @@ class Arm:
     w = widths at (shoulder, mid upper arm, elbow, mid forearm, wrist)."""
 
     def __init__(self, S, E, W, w, sag=0.0, side=1, cap=None):
-        self.S, self.E, self.W, self.w = S, E, W, w
+        self.S, self.E, self.W, self.w, self.cap3 = S, E, W, w, cap
         a, b, c, e, g = w
         u1, u2 = unit(S, E), unit(E, W)
         n1, n2 = perp(u1), perp(u2)
@@ -290,11 +290,14 @@ class Arm:
         base, sh, deep, lt = st["sleeve"]
         a, b, c, e, g = self.w
         o, n1, n2, u1, u2, S, E, W = self.o, self.n1, self.n2, self.u1, self.u2, self.S, self.E, self.W
+        if st.get("roll"):
+            return self.draw_rolled(d, st)
         if self.bend > 112 and not st.get("flat"):
             return self.draw_folded(d, st)
         d.path(self.fill, base)
         cid = d.clip(self.fill)
         d.begin(clip=cid)
+        self.cloth(d, st, (0, 1))
         self.form(d, st, (0, 1))
         # cloth gathers fanning out of the crook of the elbow
         if self.bend > 28:
@@ -327,9 +330,70 @@ class Arm:
             # the forearm comes round in front: the outer contour runs up from the wrist to the armpit
             d.path(smooth(self.inner + self.cap, False), "none", INK, 4)
             d.path(smooth([lerp(self.outer[1], self.outer[0], pit)] + self.outer[1:], False), "none", INK, 4)
+        if st.get("over"):
+            st["over"](d, self)
         cf = st.get("cuff")
         if cf:
             self.cuff(d, cf)
+
+    def pit_point(self, pit=0.6):
+        """Where the line between the arm and the chest starts, just below the armpit."""
+        return lerp(self.inner[-2], self.inner[-1], pit) if self.outfirst else lerp(self.outer[1], self.outer[0], pit)
+
+    def cloth(self, d, st, halves):
+        """Woven or knitted pattern, turned to run along each half of the sleeve: pattern(d, length, width) draws
+        in a frame with x down the arm and y across it."""
+        pat = st.get("pattern")
+        if not pat:
+            return
+        a, b, c, e, g = self.w
+        om = unit((0, 0), (self.n1[0] + self.n2[0], self.n1[1] + self.n2[1]))
+        ln = lerp((0, 0), om, 1)
+        for h in halves:
+            p, q, u, wd = ((self.S, self.E, self.u1, a), (self.E, self.W, self.u2, c))[h]
+            if len(halves) > 1:
+                # split at the bisector of the elbow
+                k = -1 if h == 0 else 1
+                bi = unit((0, 0), (self.u1[0] + self.u2[0], self.u1[1] + self.u2[1])) if self.bend < 170 else self.u2
+                m1, m2 = add(self.E, ln, 220), add(self.E, ln, -220)
+                d.begin(clip=d.clip(poly_([m1, m2, add(m2, bi, k * 420), add(m1, bi, k * 420)])))
+            L = math.hypot(q[0] - p[0], q[1] - p[1])
+            d.begin(transform="translate(%s %s) rotate(%s)" % (f(round(p[0], 1)), f(round(p[1], 1)), f(round(math.degrees(math.atan2(u[1], u[0])), 1))))
+            pat(d, L, wd)
+            d.end()
+            if len(halves) > 1:
+                d.end()
+
+    def draw_rolled(self, d, st):
+        """Sleeve pushed or rolled up the forearm (st["roll"] = how far down it reaches), bare arm below."""
+        t = st["roll"]
+        a, b, c, e, g = self.w
+        W1 = lerp(self.E, self.W, t)
+        up = Arm(self.S, self.E, W1, (a, b, c, c * 0.98, c * 0.94), side=self.side, cap=self.cap3)
+        up.draw(d, dict(st, roll=None, cuff=None))
+        sk, hs = st["skin"], st.get("hs", 1.0)
+        A0 = lerp(self.E, self.W, t - 0.04)
+        n, u, W = self.n2, self.u2, self.W
+        w0, w1, w2 = c * 0.76, c * 0.7, 47 * hs
+        L = [add(A0, n, -w0 / 2), add(lerp(A0, W, 0.4), n, -w1 / 2), add(W, n, -w2 / 2), add(add(W, u, 5), n, -w2 / 2)]
+        Rr = [add(A0, n, w0 / 2), add(lerp(A0, W, 0.4), n, w1 / 2), add(W, n, w2 / 2), add(add(W, u, 5), n, w2 / 2)]
+        fill = smooth([(p[0], p[1], 'c') if i in (0, 3, 4, 7) else p for i, p in enumerate(L + Rr[::-1])])
+        d.path(fill, sk[0])
+        cid = d.clip(fill)
+        d.begin(clip=cid)
+        side = 1 if n[0] * -0.62 + n[1] * 0.78 > 0 else -1
+        d.path(smooth([add(A0, n, side * w0), add(A0, n, side * w0 * 0.12), add(lerp(A0, W, 0.5), n, side * w1 * 0.2), add(add(W, u, 8), n, side * w2 * 0.14),
+                       add(add(W, u, 8), n, side * w2)]), sk[1], op=0.9)
+        d.path(poly_([add(A0, n, -w0), add(A0, n, w0), add(add(A0, u, 26), n, w0), add(add(A0, u, 18), n, -w0)]), sk[1], op=0.8)
+        if st.get("hairy"):
+            for i in range(7):
+                q = add(lerp(A0, W, 0.3 + 0.085 * i), n, (-0.24 + 0.12 * (i % 5)) * w1)
+                d.line("M%sl%s %s" % (_p(q), f(round(u[0] * 9 + n[0] * 3, 1)), f(round(u[1] * 9 + n[1] * 3, 1))), 1.5, op=0.35)
+        d.end()
+        d.path(smooth(L, False), "none", INK, 3.4)
+        d.path(smooth(Rr, False), "none", INK, 3.4)
+        up.cuff(d, dict(st["rollcuff"]))
+
 
     def form(self, d, st, halves):
         """Form shadow on the side of each half that turns away from the light (up and right), plus a soft sheen."""
@@ -356,6 +420,7 @@ class Arm:
         d.path(U, base)
         cid = d.clip(U)
         d.begin(clip=cid)
+        self.cloth(d, st, (0,))
         self.form(d, st, (0,))
         # the forearm's own shadow on the sleeve behind it
         q = [add(add(E, u2, c * 0.1), n2, -o * c * 0.72), add(lerp(E, W, 0.6), n2, -o * e * 0.72), add(W, n2, -o * g * 0.8), W, E]
@@ -366,6 +431,8 @@ class Arm:
             d.path(smooth([up_in[0], up_in[1], lerp(up_in[1], near_in, pit)], False), "none", INK, 4)
         else:
             d.path(smooth(up_in + self.cap, False), "none", INK, 4)
+        if st.get("over"):
+            st["over"](d, self)
         el = add(add(E, u2, c * 0.05), n2, -o * c * 0.36)
         fin = [add(W, n2, -o * g * 0.5), add(lerp(E, W, 0.55), n2, -o * e * 0.5), add(add(E, u2, c * 0.55), n2, -o * c * 0.47), el]
         o6, f0 = self.outer[-1], fin[0]
@@ -373,6 +440,7 @@ class Arm:
         d.path(V, base)
         cid = d.clip(V)
         d.begin(clip=cid)
+        self.cloth(d, st, (1,))
         self.form(d, st, (1,))
         for k, op in ((0.5, 0.5), (0.85, 0.4)):
             p0 = add(add(E, u2, c * k), n2, -o * c * 0.47)
