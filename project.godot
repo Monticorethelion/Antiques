@@ -7,6 +7,7 @@ run/main_scene="res://scenes/title/title.tscn"
 config/features=PackedStringArray("4.3", "GL Compatibility")
 config/icon="res://icon.svg"
 config/quit_on_go_back=false
+run/max_fps.mobile=60
 
 [autoload]
 Palette="*res://autoload/palette.gd"
