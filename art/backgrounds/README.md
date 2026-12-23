@@ -137,7 +137,7 @@ can be crammed without blowing the size budget.
 | mall_interior | backlit main aisle at golden hour: glass doors + clerestory at the far end, six booths a side (shelves, salon-hung pictures, glass cabinets) packed with stock, bunting, pendants, a chandelier for sale, floor pieces casting long shadows toward the viewer |
 | booth | the player's booth: pegboard wall, two empty shelves, empty display table (see rects below); bunting, Rosalind's photo, map basket, rug, fern and coat stand all stay outside the slots |
 | workshop | workbench, tool pegboard with outlines, clamped articulated lamp with a proper shade (lit), jars & cans, bench vise bolted to the top with its T-bar screw, sunset window, shelves of projects, half-stripped shop stool, plank floor with shavings |
-| office | cosy office: bookcase, corkboard, desk with banker's lamp, blinds window with light bars, side door, plant in the foreground (decor slots below; the wall_left slot shows only a brass picture hook) |
+| office | cosy office: bookcase, corkboard, desk with banker's lamp, blinds window with light bars, side door, plant in the foreground (decor slots below; the wall_left slot is bare wallpaper) |
 | town_map | illustrated parchment map of Larkspur Falls: hand-lettered title banner, compass, varied hills, clustered forests, river with bridges and waterfall foam, fields, border and scale bar, five pins |
 | thrift_store | Second Chances: shop-window wall throwing pane patches across the checker lino, crammed housewares gondola run with an end cap, clothes rails, pegboard back wall with oddments, fluorescent panels, dig bin and basket in front |
 | antique_store | Albright's Antiques: plum damask, salon-hung gilt frames, chandelier, grandfather clock, vitrine, settee, arched window |
@@ -168,10 +168,15 @@ The plant (x < 200) and coat stand (x > 1140) are outside every slot.
 
 | slot | rect / surface | notes |
 |---|---|---|
-| wall_left | x 300 – 520, y 90 – 260 | empty wallpaper between bookcase and corkboard (framed art, clock, sign) |
-| shelf_top | x 1100 – 1260, surface y 262 | floating wall shelf right of the window, on brass brackets (small ornaments, bottom on y 262) |
-| floor_right | x 1060 – 1270, y 380 – 690 | empty corner right of the desk (plant, armchair, floor lamp; bottom ≈ 680) |
-| desk_left | x 380 – 640, surface y 470 | clear left half of the desk top |
+| wall_left | x 316 – 544, y 142 – 328 | empty wallpaper between bookcase and corkboard; framed things hang on a wire from the picture rail (y 82) |
+| shelf_top | x 1100 – 1264, surface y 261 | floating wall shelf right of the window, on brass brackets, bare wall above it |
+| window_sill | x 806 – 1064, surface y 357 | a sill board that sticks out below the window |
+| floor_right | x 1050 – 1276, y 326 – 632 | empty corner right of the desk (plant, armchair, floor lamp; feet on y 622) |
+| desk_left | x 352 – 542, surface y 465 | clear left part of the desk top |
+
+`scenes/office/office.gd` (`SLOTS`) is the source of these. The picture and everything placed on it sit in one node that is
+enlarged together to fill the screen, so a piece can't drift off its surface on a wide phone. Keep the slots inside
+y 142 – 634: a 20:9 phone cuts the picture off above and below that. Shadows are drawn by the office, not in the decor art.
 
 ## Town map pins (`town_map.svg`)
 

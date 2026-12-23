@@ -491,6 +491,8 @@ func _build_dot(band: String) -> Control:
 	var m := str(res.get("method", ""))
 	if band == "superb" and m == "polish":
 		lines["superb"] = ["laugh", "Ha! You could check your lipstick in that."]
+	elif band == "superb" and m == "stitch":
+		lines["superb"] = ["laugh", "Ha! Small, even stitches. That seam'll outlast the pair of us."]
 	elif band == "superb" and m == "restring":
 		lines["superb"] = ["laugh", "Every pearl sitting pretty, every knot snug. Rosalind's own hands."]
 	elif band == "superb" and m == "mend":

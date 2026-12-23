@@ -160,7 +160,7 @@ tools/shot.sh <shotscript.gd> [outdir]
 ```
 It copies the project to a private temp dir (so parallel agents don't clash), imports, then runs the game under Xvfb with `--shotscript=res://<path>`. A shotscript extends `res://tools/shot_script_base.gd` and overrides `run()`; it can `await goto("booth")`, `await wait(1.0)`, `await shot("booth_full")`, `tap(Vector2)`, `press_button("Text")`, set `GameState` fields, etc. PNGs go to `outdir` (default `shots/<scriptname>/`, git-ignored). `tools/test.sh <test.gd>` runs headless logic tests (extends `res://tools/test_base.gd`).
 
-Every feature ships at least one shotscript in `tests/shots/` that walks through its main screens and screenshots each meaningful state, so critics can review real output. Test layouts at 1280 and at the test phones' ~1560–1600 px landscape width; many shots take `RWnn_W=1280` / `1560`. Run at most ~3 Godot shot/test scripts in parallel (import contention gives false failures).
+Every feature ships at least one shotscript in `tests/shots/` that walks through its main screens and screenshots each meaningful state, so critics can review real output. Test layouts at 1280 and at the test phones' ~1560–1600 px landscape width; many shots take `RWnn_W=1280` / `1560`. Run at most ~3 Godot shot/test scripts in parallel (import contention gives false failures). A background drawn in code runs to `maxf(1280.0, size.x)`; `tests/shots/wide_backgrounds.gd` checks for a seam at 1280.
 
 ---
 
@@ -310,7 +310,7 @@ Tuning players live in `tests/lib/econ_sim.gd`; the main checks are `tests/integ
 | VN engine, UI kit, theme, title/save | `autoload/vn.gd`, `autoload/palette.gd`, `vn/`, `ui/` (see `ui/README.md`), `scenes/title/`, `data/cast.json` |
 | Cast and backgrounds art | `art/characters/`, `art/backgrounds/` (generators in `_src/`, see their READMEs) |
 | Items, sets, stacks, item art, notebook | `autoload/item_db.gd`, `data/items.json`, `data/sets.json`, `data/stacks.json`, `art/items/` (generators in `_src/`: `python3 build.py [ids]`; `stack/` holds the few pieces drawn differently in a stack), `scenes/notebook/` |
-| Workshop | `scenes/workshop/` |
+| Workshop | `scenes/workshop/` (where each sewn piece splits: `ws_seams.gd`; a new textile item needs a seam there) |
 | Venues | `scenes/venues/` (thrift, antique_store, estate, online, auction, society, hartwells, riverbank) |
 | Booth, customers, haggling, Swapline selling, Dot minding | `scenes/booth/`, `data/customers.json`, `art/customers/` |
 | Hub, day loop, story, perks, office, game state | `autoload/game_state.gd`, `scenes/hub/`, `scenes/office/`, `data/story/`, `data/perks.json`, `data/decor.json` |

@@ -54,7 +54,7 @@ func _ready() -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = day_ending * 13 + 5
 	for i in 46:
-		_stars.append({"p": Vector2(rng.randf_range(0, 1280), rng.randf_range(0, 230)), "r": rng.randf_range(0.8, 2.2), "ph": rng.randf() * TAU, "sp": rng.randf_range(1.0, 3.0)})
+		_stars.append({"p": Vector2(rng.randf_range(0, _w()), rng.randf_range(0, 230)), "r": rng.randf_range(0.8, 2.2), "ph": rng.randf() * TAU, "sp": rng.randf_range(1.0, 3.0)})
 	_caption = "Day %d ends. The Magpie's Nest goes quiet." % day_ending
 	PSfx.play("chime", 0.6, -10.0)
 	var tw := create_tween()
@@ -103,9 +103,14 @@ func dismiss() -> void:
 	await tw.finished
 	queue_free()
 
+## The screen's width: phones are wider than the 1280 the layer was drawn for.
+func _w() -> float:
+	return maxf(1280.0, get_viewport().get_visible_rect().size.x)
+
 func _draw_fx() -> void:
+	var w := _w()
 	# deepen the night a little more as it goes
-	_fx.draw_rect(Rect2(0, 0, 1280, 720), Color(0.05, 0.07, 0.14, clampf(_t * 0.08, 0.0, 0.25)))
+	_fx.draw_rect(Rect2(0, 0, w, 720), Color(0.05, 0.07, 0.14, clampf(_t * 0.08, 0.0, 0.25)))
 	var lt := PatinaSettings.loop_time(_t)
 	for s in _stars:
 		var a := 0.45 + 0.45 * sin(lt * s.sp + s.ph)
@@ -116,28 +121,28 @@ func _draw_fx() -> void:
 	# a soft ground shadow: keeps the street's foreground clutter quiet behind the paperwork
 	var sh := Color(0.04, 0.05, 0.1, 0.0)
 	var sh2 := Color(0.04, 0.05, 0.1, 0.9)
-	_fx.draw_polygon(PackedVector2Array([Vector2(0, 590), Vector2(1280, 590), Vector2(1280, 720), Vector2(0, 720)]), PackedColorArray([sh, sh, sh2, sh2]))
+	_fx.draw_polygon(PackedVector2Array([Vector2(0, 590), Vector2(w, 590), Vector2(w, 720), Vector2(0, 720)]), PackedColorArray([sh, sh, sh2, sh2]))
 	# the planter corner (bottom right) sinks into shadow
-	_fx.draw_polygon(PackedVector2Array([Vector2(840, 610), Vector2(1280, 610), Vector2(1280, 720), Vector2(840, 720)]), PackedColorArray([sh, Color(sh2, 0.5), Color(sh2, 0.85), sh]))
+	_fx.draw_polygon(PackedVector2Array([Vector2(w - 440, 610), Vector2(w, 610), Vector2(w, 720), Vector2(w - 440, 720)]), PackedColorArray([sh, Color(sh2, 0.5), Color(sh2, 0.85), sh]))
 	# fireflies by the planter
 	for i in 7:
-		var p := Vector2(160 + i * 140 + sin(lt * 0.7 + i) * 30, 560 + cos(lt * 0.9 + i * 1.7) * 26)
+		var p := Vector2(w * (0.125 + i * 0.109) + sin(lt * 0.7 + i) * 30, 560 + cos(lt * 0.9 + i * 1.7) * 26)
 		var a := 0.3 + 0.3 * sin(lt * 2.2 + i * 2.0)
 		Palette.draw_glow(_fx, p, 10, Color(1, 0.9, 0.5, a))
 	# caption
 	if _caption_a > 0.0:
 		var f: Font = Palette.font_title_italic
 		var fs := 34
-		var w := f.get_string_size(_caption, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
-		var c := Vector2(640, 80)
-		_fx.draw_rect(Rect2(c.x - w * 0.5 - 30, c.y - 38, w + 60, 58), Color(0.05, 0.06, 0.1, 0.45 * _caption_a))
-		_fx.draw_string(f, Vector2(c.x - w * 0.5, c.y + 2), _caption, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color(1, 0.95, 0.85, _caption_a))
+		var tw := f.get_string_size(_caption, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
+		var c := Vector2(w * 0.5, 80)
+		_fx.draw_rect(Rect2(c.x - tw * 0.5 - 30, c.y - 38, tw + 60, 58), Color(0.05, 0.06, 0.1, 0.45 * _caption_a))
+		_fx.draw_string(f, Vector2(c.x - tw * 0.5, c.y + 2), _caption, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color(1, 0.95, 0.85, _caption_a))
 
 ## The night's paperwork: rises a short way while it fades in, so it is never seen cut off at the edge.
 func _draw_slip() -> void:
 	if not _slip.is_empty():
 		var y := lerpf(380, 300, _slip_t)
-		var r := Rect2(640 - 180, y, 360, 300)
+		var r := Rect2(_w() * 0.5 - 180, y, 360, 300)
 		_slip_c.draw_set_transform(r.get_center(), -0.04, Vector2.ONE)
 		var lr := Rect2(-r.size * 0.5, r.size)
 		Palette.draw_paper(_slip_c, lr, 51, Color("#f6eedb"), {"amp": 3.0, "shadow": 2.0})

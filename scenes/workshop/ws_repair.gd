@@ -10,8 +10,8 @@ extends "res://scenes/workshop/ws_game.gd"
 ##   polish (metal)             rub slow circles: the tarnish lifts under the cloth and a burnished
 ##                              sheen spreads. Too fast leaves swirl marks.
 ##   mend   (paper & canvas)    trace the tear with archival tape; the tear closes behind the tape.
-##   stitch (fabric)            rhythm: tap each stitch hole as the ring closes; the split closes
-##                              stitch by stitch.
+##   stitch (fabric)            rhythm: tap each point along the split as the ring closes; that stretch
+##                              is drawn shut and sewn. Where each piece splits is set in ws_seams.gd.
 ##   restring (beads & pearls)  the snapped run is cut out of the art: drag each loose bead home in
 ##                              order, then hold to pull the knot behind it and let go in the green.
 ## Valuable pieces can be sent out to a restorer instead (money + days, no botch risk).
@@ -19,6 +19,7 @@ extends "res://scenes/workshop/ws_game.gd"
 ## Result: {kind:"repair", quality, cond_new, botched, method}
 
 const ToolCard := preload("res://scenes/workshop/ws_tool_card.gd")
+const Seams := preload("res://scenes/workshop/ws_seams.gd")
 const WEAR_K := 0.3        # generic wear (random chips/scratches) is muted here: the authored damage is what you fix
 
 var method := "glue"
@@ -96,14 +97,22 @@ var wrinkles: Array = []
 var fibres: Array = []        # [p, dir, len]
 
 # stitch
-var stitch_pts: Array = []
-var seam_pts: PackedVector2Array
+const STITCHES := 7           # taps along the split; each one sews its own stretch shut
+const WHIPS := 3              # little stitches drawn per tap
+var stitch_pts: Array = []    # where to tap (stitch) / the beads' homes (restring), on screen
+var seam_pts: PackedVector2Array   # the split, on screen
+var seam_len := 0.0
+var seam_lips: Array = []     # per seam point: [normal, half gap, upper fray, lower fray]
+var seam_in := Color.BLACK    # what shows through the split
+var seam_lip := Color.WHITE   # the raw edge of the cloth
+var thread_col := Color.WHITE
 var stitch_idx := 0
 var ring_t := 0.0
 var stitch_armed := false   # tracker #20: the needle waits for the player's go
 var ring_period := 1.4
 var stitch_res: Array = []
-var beads_loose: Array = []   # {p, home, col, placed}
+var beads_loose: Array = []   # {p, home, col, placed, off, slot}
+var bead_def: Dictionary = {} # this piece's entry in ws_seams.gd BEADS
 
 # restring (beads & pearls): thread each bead home in order, then pull a knot to the right tension
 var rs_phase := "thread"      # "thread" | "knot"
@@ -1205,61 +1214,40 @@ func _mend_draw() -> void:
 		fx.draw_arc(head, _mend_tol(), 0, TAU, 28, Color(1, 1, 1, 0.3), 1.5, true)
 
 # =============================================================================================
-# STITCH — a split seam cut through the cloth, closed stitch by stitch (beads: pearls hop back on)
+# STITCH — a seam has split: tap along it and each tap draws its stretch shut and sews it
 # =============================================================================================
+func _art_to_screen(p: Vector2) -> Vector2:
+	return uv_to_screen(p / Seams.ART)
+
 func _setup_stitch() -> void:
 	var rng := WS.rng_for(inst, "stitch")
-	var b := item_bounds
-	var n := 7
-	if WS.is_beads(inst):
-		var c := b.get_center() + Vector2(0, -b.size.y * 0.05)
-		for i in n:
-			var a := lerpf(PI * 0.15, PI * 0.85, float(i) / (n - 1))
-			var uv := c + Vector2(cos(a) * b.size.x * 0.34, sin(a) * b.size.y * 0.34)
-			var tries := 0
-			while not WS.inside(alpha_img, uv, 0.01) and tries < 12:
-				uv = uv.lerp(c, 0.12)
-				tries += 1
-			stitch_pts.append(uv_to_screen(uv))
-		# the strand snapped: those pearls are rolling about on the mat; hide them on the art
-		var bead_col := Look.art_color_avg(alpha_img, screen_to_uv(stitch_pts[n / 2]), 0.015)
-		for i in n:
-			var sp: Vector2 = stitch_pts[i]
-			wf.brush(screen_to_uv(sp), 11.0 / ITEM_PX, 1, 1.0, 1.0)
-			var home: Vector2 = sp
-			var lp := Vector2(rng.randf_range(340, 940), rng.randf_range(600, 660))
-			if i % 2 == 1:
-				lp = Vector2(rng.randf_range(330, 380), rng.randf_range(200, 600))
-			beads_loose.append({"p": lp, "home": home, "col": bead_col, "placed": false})
-	else:
-		var y := b.position.y + b.size.y * rng.randf_range(0.35, 0.6)
-		for i in n:
-			var x := lerpf(b.position.x + b.size.x * 0.18, b.end.x - b.size.x * 0.18, float(i) / (n - 1))
-			var uv := Vector2(x, y + (0.035 if i % 2 == 0 else -0.035))
-			var tries := 0
-			while not WS.inside(alpha_img, uv, 0.01) and tries < 10:
-				uv.y += 0.02 * (1 if tries % 2 == 0 else -2)
-				tries += 1
-			stitch_pts.append(uv_to_screen(uv))
-		# the split runs through the middle of the stitch zig-zag
-		seam_pts = PackedVector2Array()
-		for i in n:
-			var p: Vector2 = stitch_pts[i]
-			var mid_y: float = (stitch_pts[0].y + stitch_pts[n - 1].y) * 0.5
-			seam_pts.append(Vector2(p.x, lerpf(p.y, mid_y, 0.85) + rng.randf_range(-2, 2)))
-		var ext0 := seam_pts[0] + (seam_pts[0] - seam_pts[1]).normalized() * 18.0
-		var ext1 := seam_pts[n - 1] + (seam_pts[n - 1] - seam_pts[n - 2]).normalized() * 18.0
-		var cut := _cat([ext0, seam_pts, ext1])
-		for i in range(1, cut.size()):
-			var mid := 1.0 - absf(float(i) / cut.size() - 0.5) * 2.0
-			wf.stroke(PackedVector2Array([screen_to_uv(cut[i - 1]), screen_to_uv(cut[i])]), (1.8 + 3.0 * mid) / ITEM_PX, 1, 1.0)
-		for i in range(1, cut.size()):
-			var a0 := cut[i - 1]
-			var a1 := cut[i]
-			for k in 4:
-				var q := a0.lerp(a1, (k + 0.5) / 4.0)
-				for sgn in [-1.0, 1.0]:
-					fibres.append([q + Vector2(rng.randf_range(-2, 2), sgn * 3.0), Vector2(rng.randf_range(-0.7, 0.7), sgn).normalized(), rng.randf_range(2.5, 6.0)])
+	var sd := Seams.seam(str(inst.get("id", "")), alpha_img, item_bounds)
+	seam_pts = PackedVector2Array()
+	for p in Seams.smooth(sd.path):
+		seam_pts.append(_art_to_screen(p))
+	seam_len = Seams.length(seam_pts)
+	for i in STITCHES:
+		stitch_pts.append(Seams.at(seam_pts, seam_len * (i + 0.5) / STITCHES))
+	# the split gapes in the middle and closes to nothing at the ends
+	var k := ITEM_PX / Seams.ART
+	var last := seam_pts.size() - 1
+	for i in seam_pts.size():
+		var nrm := (seam_pts[mini(last, i + 1)] - seam_pts[maxi(0, i - 1)]).orthogonal().normalized()
+		if nrm.y > 0.0 or (is_zero_approx(nrm.y) and nrm.x < 0.0):
+			nrm = -nrm   # towards the top of the picture
+		var half := 6.4 * k * pow(sin(PI * float(i) / last), 0.6) * rng.randf_range(0.8, 1.1)
+		seam_lips.append([nrm, half, rng.randf_range(-0.6, 0.6), rng.randf_range(-0.6, 0.6)])
+	# colours come from the cloth either side of the split
+	var acc := Color(0, 0, 0, 1)
+	var n := 0
+	for i in range(0, seam_pts.size(), 3):
+		for sgn in [-1.0, 1.0]:
+			acc += Look.art_color_avg(alpha_img, screen_to_uv(seam_pts[i] + seam_lips[i][0] * sgn * 9.0 * k), 0.012)
+			n += 1
+	var cloth := Color(acc.r / n, acc.g / n, acc.b / n)
+	seam_in = Color(str(sd.inside)) if sd.has("inside") else cloth.darkened(0.68)
+	seam_lip = cloth.lightened(0.45)
+	thread_col = Color(str(sd.thread)) if sd.has("thread") else Seams.thread_for(cloth)
 	ring_period = 1.5 * (1.0 + 0.3 * (ez - 1.0))
 	ring_t = -0.6
 	stitch_armed = false
@@ -1305,85 +1293,89 @@ func _stitch_press(p: Vector2) -> void:
 	_stitch_next()
 
 func _stitch_next() -> void:
-	var i := stitch_idx
-	if WS.is_beads(inst):
-		if i < beads_loose.size():
-			var bd: Dictionary = beads_loose[i]
-			var from: Vector2 = bd.p
-			var to: Vector2 = bd.home
-			var tw := create_tween()
-			tw.tween_method(func(tt: float): bd.p = from.lerp(to, tt) + Vector2(0, -90.0 * sin(tt * PI)), 0.0, 1.0, 0.32).set_trans(Tween.TRANS_SINE)
-			tw.tween_callback(func():
-				bd.placed = true
-				wf.brush(screen_to_uv(to), 11.0 / ITEM_PX, 1, 0.0, 1.0))
-	elif i > 0 and i < seam_pts.size():
-		# close the split between this stitch and the last
-		var a := seam_pts[i - 1]
-		var b := seam_pts[i]
-		if i == 1:
-			a = a + (a - b).normalized() * 18.0
-		if i == seam_pts.size() - 1:
-			b = b + (b - a).normalized() * 18.0
-		wf.stroke(PackedVector2Array([screen_to_uv(a), screen_to_uv(b)]), 7.5 / ITEM_PX, 1, 0.0)
 	stitch_idx += 1
 	ring_t = -0.15
 	if stitch_idx >= stitch_pts.size():
-		_complete("All stitched. Knot it off and it's ready." if not WS.is_beads(inst) else "Re-strung and knotted. Ready to wear.")
+		_complete("All stitched. Knot it off and it's ready.")
 	else:
 		_set_info("Stitch %d of %d" % [stitch_idx + 1, stitch_pts.size()])
 
-func _seam_closed_x() -> float:
-	if stitch_idx <= 1 or seam_pts.is_empty():
-		return -1e9
-	return seam_pts[mini(stitch_idx - 1, seam_pts.size() - 1)].x + (18.0 if stitch_idx >= seam_pts.size() else 0.0)
+## How far open the split still is at `s` (0 = drawn shut, 1 = as found). A loose stitch leaves a gap.
+func _seam_open(s: float) -> float:
+	var stretch := seam_len / STITCHES
+	var i := int(s / stretch)
+	if i < stitch_idx:
+		return 0.0 if float(stitch_res[mini(i, stitch_res.size() - 1)]) >= 0.6 else 0.3
+	# the cloth is pulled in towards the last stitch
+	return 1.0 if stitch_idx == 0 else clampf(0.3 + (s - stretch * stitch_idx) / stretch, 0.0, 1.0)
+
+## Draw in step with the art while it pops in, shakes or bounces, so the work never slides off it.
+## (The snapshots draw the art at rest.)
+func _follow_art() -> void:
+	if capturing:
+		fx.draw_set_transform(Vector2.ZERO)
+		return
+	var origin := art.position + art.pivot_offset * (Vector2.ONE - art.scale)
+	fx.draw_set_transform(origin - item_rect.position * art.scale, 0.0, art.scale)
 
 func _stitch_draw() -> void:
-	var beads := WS.is_beads(inst)
-	if not beads:
-		var cx := _seam_closed_x()
-		for f in fibres:
-			if f[0].x <= cx:
-				continue
-			fx.draw_line(f[0], f[0] + f[1] * f[2], Color(0.95, 0.9, 0.78, 0.8), 1.2, true)
-	if capturing:
-		return
-	# thread so far
-	if stitch_idx > 0:
-		var th := PackedVector2Array()
-		for i in mini(stitch_idx, stitch_pts.size()):
-			th.append(stitch_pts[i])
-		if th.size() > 1:
-			if beads:
-				fx.draw_polyline(th, Color("#e6d5b5"), 2.0, true)
-			else:
-				for i in range(1, th.size()):
-					var v: float = stitch_res[i] if i < stitch_res.size() else 1.0
-					var a := th[i - 1]
-					var b := th[i]
-					var sag := Vector2(0, 0 if v > 0.5 else 6)
-					fx.draw_line(a + Vector2(0, 1.5), b + Vector2(0, 1.5), Color(0, 0, 0, 0.3), 3.0, true)
-					fx.draw_polyline(PackedVector2Array([a, (a + b) * 0.5 + sag, b]), Color("#9a3f36"), 2.6, true)
-	for i in stitch_pts.size():
-		var p: Vector2 = stitch_pts[i]
-		if i < stitch_idx:
-			if not beads:
-				fx.draw_circle(p, 3.0, Color("#6e2a24"))
+	_follow_art()
+	var k := ITEM_PX / Seams.ART
+	# the split: what's behind the cloth, then the two raw edges
+	var up := PackedVector2Array()
+	var dn := PackedVector2Array()
+	for i in seam_pts.size():
+		var lip: Array = seam_lips[i]
+		var o := _seam_open(seam_len * i / (seam_pts.size() - 1))
+		up.append(seam_pts[i] + lip[0] * (lip[1] * o + lip[2]))
+		dn.append(seam_pts[i] - lip[0] * (lip[1] * o + lip[3]))
+	var ink := Color(Palette.INK, 0.85)
+	fx.draw_polyline(seam_pts, Color(Palette.INK, 0.55), 1.8, true)   # the join once it's shut
+	for i in range(1, seam_pts.size()):
+		var gap := minf(up[i].distance_to(dn[i]), up[i - 1].distance_to(dn[i - 1]))
+		if gap < 1.6:
+			continue
+		fx.draw_primitive(PackedVector2Array([up[i - 1], up[i], dn[i], dn[i - 1]]), PackedColorArray([seam_in, seam_in, seam_in, seam_in]), PackedVector2Array())
+		fx.draw_line(up[i - 1].lerp(dn[i - 1], 0.18), up[i].lerp(dn[i], 0.18), Color(0, 0, 0, 0.28), gap * 0.3)
+		fx.draw_line(up[i - 1], up[i], ink, 2.0, true)
+		fx.draw_line(dn[i - 1], dn[i], ink, 2.0, true)
+	# frayed threads standing off both edges
+	for i in range(1, seam_pts.size() - 1, 2):
+		if up[i].distance_to(dn[i]) < 5.0:
+			continue
+		var lip2: Array = seam_lips[i]
+		var along := (seam_pts[i + 1] - seam_pts[i]).normalized()
+		var l := (1.6 + 4.0 * absf(lip2[2])) * k
+		if i % 4 == 1:
+			fx.draw_line(up[i], up[i] - (lip2[0] + along * lip2[2] * 1.5).normalized() * l, seam_lip, 1.4, true)
 		else:
-			if beads:
-				fx.draw_circle(p, 5, Color(Palette.INK, 0.35))
-				fx.draw_arc(p, 9, 0, TAU, 20, Color(1, 1, 1, 0.35 if i == stitch_idx else 0.15), 1.5, true)
-			else:
-				fx.draw_circle(p, 4, Color(0.1, 0.07, 0.05, 0.7))
-				fx.draw_arc(p, 6, 0, TAU, 16, Color(1, 1, 1, 0.5 if i == stitch_idx else 0.22), 1.2, true)
-	# pearls (loose on the mat, or back on the silk)
-	for bd in beads_loose:
-		var bp: Vector2 = bd.p
-		fx.draw_circle(bp + Vector2(2, 3), 10, Color(0, 0, 0, 0.3))
-		fx.draw_circle(bp, 10, Palette.INK)
-		fx.draw_circle(bp, 8.2, Color("#f1e8d6"))
-		fx.draw_circle(bp + Vector2(1.5, 2), 5.5, Color("#ddd0b8"))
-		fx.draw_circle(bp + Vector2(-3, -3), 2.6, Color(1, 1, 1, 0.9))
-	if not complete and stitch_idx < stitch_pts.size():
+			fx.draw_line(dn[i], dn[i] + (lip2[0] + along * lip2[3] * 1.5).normalized() * l, seam_lip, 1.4, true)
+	# the sewing: short slanted stitches across the join, neat or not as you made them
+	var stretch := seam_len / STITCHES
+	for i in mini(stitch_idx, stitch_res.size()):
+		var v: float = stitch_res[i]
+		for w in WHIPS:
+			var s := stretch * (i + (w + 0.5) / WHIPS)
+			var c := Seams.at(seam_pts, s)
+			var along2 := Seams.dir(seam_pts, s)
+			var lean := 0.45
+			var reach := 5.4 * k
+			if v < 0.6:   # loose: long and every which way
+				lean = [1.1, -0.5, 0.9][w % 3]
+				reach *= 1.25
+			elif v < 0.9:
+				lean = [0.7, 0.3, 0.55][w % 3]
+			var h := (along2.orthogonal() + along2 * lean).normalized() * reach
+			fx.draw_line(c - h + Vector2(0.8, 1.6), c + h + Vector2(0.8, 1.6), Color(0, 0, 0, 0.35), 3.2, true)
+			fx.draw_line(c - h, c + h, thread_col.darkened(0.45), 3.6, true)
+			fx.draw_line(c - h, c + h, thread_col, 2.2, true)
+	if capturing or complete:
+		return
+	# where the needle goes next
+	for i in range(stitch_idx, stitch_pts.size()):
+		fx.draw_circle(stitch_pts[i], 4.6, Color(0.1, 0.07, 0.05, 0.6))
+		fx.draw_circle(stitch_pts[i], 3.2, Color(Palette.GLOW, 1.0 if i == stitch_idx else 0.8))
+	if stitch_idx < stitch_pts.size():
 		var p2: Vector2 = stitch_pts[stitch_idx]
 		var rt := clampf(ring_t, 0.0, 1.2)
 		var rad := lerpf(90.0, 14.0, minf(rt, 1.0))
@@ -1481,37 +1473,20 @@ func _draw_fx() -> void:
 # =============================================================================================
 func _setup_restring() -> void:
 	var rng := WS.rng_for(inst, "restring")
-	var b := item_bounds
-	var n := 6
-	# the snapped run is a stretch of the strand down the left side: follow the piece's outer edge
+	bead_def = Seams.BEADS[str(inst.get("id", ""))]
+	var n: int = bead_def.at.size()
+	var cols: Array = bead_def.cols
 	for i in n:
-		var y := b.position.y + b.size.y * (0.16 + 0.46 * float(i) / (n - 1))
-		var x := b.position.x
-		while x < b.get_center().x and WS.alpha_at(alpha_img, Vector2(x, y)) < 0.6:
-			x += 0.004
-		var uv := Vector2(x + 0.014, y)
-		if WS.alpha_at(alpha_img, uv) < 0.5:
-			uv.x = x + 0.006
-		# prefer the bead itself: the first pale, bead-coloured pixel in from the edge
-		var x2 := x
-		while x2 < minf(x + 0.09, b.get_center().x):
-			var col := Look.art_color(alpha_img, Vector2(x2, y))
-			if col.a > 0.6 and col.get_luminance() > 0.7:
-				uv = Vector2(x2 + 0.016, y)
-				break
-			x2 += 0.003
-		stitch_pts.append(uv_to_screen(uv))
-	# the strand snapped along that stretch: cut it out of the art (beads, silk and all)
-	var run := PackedVector2Array()
-	for sp0 in stitch_pts:
-		run.append(screen_to_uv(sp0))
-	wf.stroke(run, 16.0 / ITEM_PX, 1, 1.0)
-	for i in n:
-		var sp: Vector2 = stitch_pts[i]
-		var lp := Vector2(rng.randf_range(350, 930), rng.randf_range(612, 668))
+		var home := _art_to_screen(bead_def.at[i])
+		stitch_pts.append(home)
+		if bead_def.cut:
+			# this bead is off the strand: cut it out of the art
+			var uv := screen_to_uv(home)
+			wf.stroke(PackedVector2Array([uv, uv + Vector2(0.0005, 0)]), (float(bead_def.r) + 1.8) / Seams.ART, 1, 1.0)
+		var lp := Vector2(lerpf(360, 920, (i + 0.5) / n) + rng.randf_range(-22, 22), rng.randf_range(622, 664))
 		if i % 3 == 1:
-			lp = Vector2(rng.randf_range(330, 372), rng.randf_range(220, 560))
-		beads_loose.append({"p": lp, "home": sp, "placed": false, "off": Vector2.ZERO, "slot": -1})
+			lp = Vector2(rng.randf_range(330, 356), (260.0 if i == 1 else 470.0) + rng.randf_range(-40, 40))
+		beads_loose.append({"p": lp, "home": home, "placed": false, "off": Vector2.ZERO, "slot": -1, "col": Color(str(cols[i % cols.size()]))})
 	tension_meter = add_meter("Knot tension", Palette.TEAL)
 	note_extra.move_child(tension_meter, 0)
 	_set_info("Bead 1 of %d: drag a loose bead to the glowing gap." % n)
@@ -1622,29 +1597,50 @@ func _rs_tick(d: float) -> void:
 		tension_meter.col = Palette.DANGER if tension > band.y else (Palette.MONEY if tension >= band.x else Palette.TEAL)
 		tension_meter.queue_redraw()
 
-func _draw_bead(c: CanvasItem, bp: Vector2, r := 12.5) -> void:
+func _draw_bead(c: CanvasItem, bp: Vector2, col: Color, home := false) -> void:
+	if home and not bead_def.cut:
+		# sewn back on to the cloth: the same flat bead as its neighbours
+		c.draw_circle(bp, float(bead_def.r) * ITEM_PX / Seams.ART, col)
+		c.draw_circle(bp - Vector2(1.6, 1.6), 1.6, Color(1, 1, 1, 0.55))
+		return
+	# the size it is in the art; seed beads a touch bigger so a finger can find them
+	var r := maxf(float(bead_def.r) * ITEM_PX / Seams.ART, 8.5)
 	c.draw_circle(bp + Vector2(2, 3), r, Color(0, 0, 0, 0.3))
 	c.draw_circle(bp, r, Palette.INK)
-	c.draw_circle(bp, r - 1.8, Color("#f1e8d6"))
-	c.draw_circle(bp + Vector2(1.5, 2), r * 0.55, Color("#ddd0b8"))
-	c.draw_circle(bp + Vector2(-3, -3), r * 0.26, Color(1, 1, 1, 0.9))
+	c.draw_circle(bp, r * 0.84, col)
+	c.draw_circle(bp + Vector2(0.14, 0.18) * r, r * 0.6, col.darkened(0.1))
+	c.draw_circle(bp + Vector2(-0.06, -0.08) * r, r * 0.55, col)
+	c.draw_circle(bp - Vector2(0.28, 0.28) * r, r * 0.24, Color(1, 1, 1, 0.9))
 
 func _rs_draw() -> void:
-	# the silk through every bead that's home, with its knots
+	_follow_art()
+	if not bead_def.cut:
+		# bare cloth where the missing beads were
+		for h0 in stitch_pts:
+			fx.draw_circle(h0, (float(bead_def.r) + 0.8) * ITEM_PX / Seams.ART, Color(str(bead_def.cloth)).darkened(0.45))
+	# the silk through every bead that's home, with its knots, tied on to the beads that never came off
 	var silk := PackedVector2Array()
-	for i in mini(rs_next + (1 if rs_phase == "knot" else 0), stitch_pts.size()):
+	var ends: Array = bead_def.ends
+	var threaded := mini(rs_next + (1 if rs_phase == "knot" else 0), stitch_pts.size())
+	if threaded > 0 and ends.size() == 2:
+		silk.append(_art_to_screen(ends[0]).lerp(stitch_pts[0], 0.5))
+	for i in threaded:
 		silk.append(stitch_pts[i])
-	if silk.size() > 1:
+	if threaded == stitch_pts.size() and ends.size() == 2:
+		silk.append(_art_to_screen(ends[1]).lerp(stitch_pts[threaded - 1], 0.5))
+	if silk.size() > 1 and (bead_def.cut or not complete):
 		fx.draw_polyline(silk, Color(0, 0, 0, 0.25), 3.6, true)
 		fx.draw_polyline(silk, Color("#e9dcc2"), 2.2, true)
 	for k in knots:
+		if complete and not bead_def.cut:
+			break
 		var v: float = k[1]
 		fx.draw_circle(k[0], 4.0 if v >= 0.6 else 2.6, Color("#6b5a3e") if v >= 0.6 else Color("#9a3f36"))
 	for bd in beads_loose:
 		var bp: Vector2 = bd.p
 		if bd.placed:
 			bp += bd.off
-		_draw_bead(fx, bp)
+		_draw_bead(fx, bp, bd.col, bd.placed)
 	if capturing or complete:
 		return
 	if rs_next < stitch_pts.size():
@@ -1652,7 +1648,7 @@ func _rs_draw() -> void:
 		if rs_phase == "thread":
 			fx.draw_arc(h, 16 + 3 * sin(_pulse_t * 5.0), 0, TAU, 28, Color(Palette.GLOW, 0.85), 3.0, true)
 			for j in range(rs_next + 1, stitch_pts.size()):
-				fx.draw_circle(stitch_pts[j], 4, Color(Palette.INK, 0.3))
+				fx.draw_circle(stitch_pts[j], 4, Color(Palette.GLOW, 0.45))
 			if rs_drag < 0:
 				for bd2 in beads_loose:
 					if not bd2.placed:
