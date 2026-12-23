@@ -24,6 +24,8 @@ const SLOTS := {
 	"floor_right": {"at": Vector2(1164, 622), "on": "floor", "hit": Rect2(1050, 326, 226, 306), "light": Color(0.84, 0.76, 0.68), "shade": Vector2.ZERO},
 }
 const ROOM := Vector2(1280, 720)
+## The left edge of the leftmost decor spot.
+const DECOR_LEFT := 316.0
 ## The picture rail along the top of the wall: wall pieces with a wire hang from it.
 const RAIL_Y := 82.0
 const WIRED := ["travel_poster", "tool_rack"]
@@ -33,6 +35,7 @@ var top: TopBar
 ## Everything that is part of the room (picture, decor, light, tap areas) lives in here and is enlarged together.
 var _room: Control
 var _bg: TextureRect
+var _above := 0.0   # wall shown above the picture, in the picture's own pixels
 var _outside: Control
 var _shadows: Control
 var _decor_layer: Control
@@ -62,6 +65,7 @@ func _ready() -> void:
 	_bg.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	_bg.stretch_mode = TextureRect.STRETCH_SCALE
 	_add_to_room(_bg)
+	_bg.draw.connect(_draw_ceiling)
 	_outside = Control.new()
 	_outside.draw.connect(_draw_outside)
 	_add_to_room(_outside)
@@ -113,11 +117,27 @@ func _add_to_room(c: Control) -> void:
 	_room.add_child(c)
 
 ## Fill the screen with the room, whatever its shape. A wide phone loses a little of the top and bottom; a
-## squarer tablet loses the left (door and bookcase), because every decor spot is right of x 316.
+## squarer tablet loses the left (door and bookcase), because every decor spot is right of x 316. An open
+## foldable is squarer still: the room stops growing there, before it would lose a spot, and stands on the
+## bottom edge with more wall above it.
 func _fit_room() -> void:
-	var s := maxf(size.x / ROOM.x, size.y / ROOM.y)
+	var s := minf(maxf(size.x / ROOM.x, size.y / ROOM.y), size.x / (ROOM.x - DECOR_LEFT))
 	_room.scale = Vector2(s, s)
-	_room.position = Vector2(size.x - ROOM.x * s, (size.y - ROOM.y * s) * 0.5)
+	var spare := size.y - ROOM.y * s
+	_room.position = Vector2(size.x - ROOM.x * s, spare * 0.5 if spare < 0.0 else spare)
+	_above = maxf(0.0, spare) / s
+	_tint.position.y = -_above
+	_tint.size.y = ROOM.y + _above
+	_bg.queue_redraw()
+
+## The picture's top row carries on upward into shadow (as in RoomArt).
+func _draw_ceiling() -> void:
+	if _above <= 0.0 or _bg.texture == null:
+		return
+	_bg.draw_texture_rect_region(_bg.texture, Rect2(0, -_above, ROOM.x, _above + 1.0), Rect2(0, 0.5, _bg.texture.get_size().x, 1.0))
+	var dark := Color(Palette.NIGHT, 0.45)
+	_bg.draw_polygon(PackedVector2Array([Vector2(0, -_above), Vector2(ROOM.x, -_above), Vector2(ROOM.x, 1), Vector2(0, 1)]),
+		PackedColorArray([dark, dark, Color(dark, 0.0), Color(dark, 0.0)]))
 
 func _exit_tree() -> void:
 	if _music_on:

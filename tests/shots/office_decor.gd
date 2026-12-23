@@ -12,7 +12,7 @@ const ROUNDS := [
 func run() -> void:
 	GameState.load_preset("rich")
 	GameState.set_flag("office_intro_done")
-	for sz in [Vector2i(1280, 720), Vector2i(1600, 720), Vector2i(1680, 720), Vector2i(1280, 960)]:
+	for sz in [Vector2i(1280, 720), Vector2i(1600, 720), Vector2i(1680, 720), Vector2i(1280, 960), Vector2i(1280, 1153)]:
 		tree.root.size = sz
 		await wait(0.3)
 		GameState.minute = 720
