@@ -105,61 +105,63 @@ def _palm(d, sk, pts, shade=None, stroke_from=None, sw=3.2):
             d.path(smooth(seg, False), "none", INK, sw)
 
 
-def h_relax(d, C, curl=16, gap=1.0):
-    """A hand hanging or resting at ease, seen from the thumb side: fingers together, softly curled."""
-    sk, nl = C["skin"], _tips(C)
-    for b, a, ls, ws in (((80, 26), 10, (30, 21, 12), (20, 19, 17, 14)), ((90, 12), 5, (38, 26, 15), (22, 21, 19, 15)),
-                         ((93, -4), 1, (42, 28, 16), (22.5, 21, 19, 15)), ((90, -20), -2, (38, 27, 15), (23, 22, 20, 16))):
-        digit(d, sk, add(b, (-12, 0)), (a * gap + curl * 0.3, a * gap + curl, a * gap + curl * 1.9), (ls[0] + 12, ls[1], ls[2]), ws, nail=nl, crease=(1, 2))
-    p = [(-12, -23, 'c'), (22, -30), (60, -34), (88, -31), (98, -14), (100, 4), (95, 22), (84, 35), (56, 38), (22, 30), (-12, 24, 'c')]
-    _palm(d, sk, p, [(smooth([(-20, 12), (40, 18), (94, 22), (96, 56), (20, 52), (-20, 40)]), 1, 0.9)],
-          [[(-10, -23), (22, -30), (60, -34), (80, -32)], [(78, 37), (56, 38), (22, 30), (-10, 24)]])
-    for x, y in ((90, -20), (95, -4), (92, 12)):
-        d.line("M%s %sq5 4 2 9" % (f(x), f(y - 5)), 1.9, op=0.4)
-    digit(d, sk, (14, -14), (-24, -2, 14), (40, 38, 19), (32, 26, 22, 17), nail=nl, crease=(2,))
-    d.path(smooth([(-8, -21), (12, -26), (30, -20), (34, -2), (14, 8), (-8, 4)]), sk[0])
-
-
 def _tips(C):
     return C.get("nails", True)
 
 
-def h_back(d, C, spread=1.0, curl=0.0, thumb=(-52, -20), tl=1.0, fl=1.0, hold=None):
-    """Back of the hand, fingers together and gently draped. curl bends every joint toward +y."""
+def _thumb(d, sk, base, angs, lens, ws, nail):
+    """A thumb that grows out of the side of the hand. Always drawn BEFORE the palm, so no line ever runs
+    across the palm or the back of the hand."""
+    digit(d, sk, base, angs, lens, ws, nail=nail, crease=())
+
+
+def h_back(d, C, gap=0.35, curl=10, thumb=(-34, -14, -2), tl=1.0, fl=1.0):
+    """Back of the hand toward us, fingers together and softly bent, thumb lying along the far edge."""
     sk, nl = C["skin"], _tips(C)
-    digit(d, sk, (16, -20), (thumb[0], thumb[1] * 1.0, thumb[1] + 12), (36 * tl, 34 * tl, 18 * tl), (30, 25, 22, 17), nail=nl, crease=(2,))
-    rows = [((84, 32), 12, (30, 21, 12), (20, 19, 17, 14)), ((93, 13), 5, (40, 27, 15), (22, 21, 19, 15)),
-            ((95, -8), -1, (43, 29, 16), (22.5, 21, 19, 15)), ((90, -28), -7, (37, 26, 15), (22, 21, 19, 15))]
+    _thumb(d, sk, (22, -14), thumb, (40 * tl, 34 * tl, 18 * tl), (34, 26, 22, 17), nl)
+    rows = [((82, 27), 9, (29, 20, 12), (20, 19, 17, 14)), ((91, 10), 4, (39, 26, 15), (22, 21, 19, 15)),
+            ((93, -8), 0, (42, 28, 16), (22.5, 21, 19, 15)), ((89, -25), -4, (37, 26, 15), (22, 21, 19, 15))]
     for b, a, ls, ws in rows:
-        a *= spread
-        digit(d, sk, add(b, (-10, 0)), (a + curl * 0.4, a + curl, a + curl * 1.5), [v * fl + (10 if i == 0 else 0) for i, v in enumerate(ls)], ws,
-              nail=nl, crease=(1, 2))
-    back = [(-6, -23), (22, -33), (62, -42), (92, -38), (99, -18), (103, 2), (99, 22), (90, 40), (58, 42), (22, 31), (-6, 24)]
-    _palm(d, sk, [(-12, -23, 'c')] + back[1:-1] + [(-12, 24, 'c')],
-          [(smooth([(-20, 14), (40, 20), (96, 26), (96, 56), (20, 52), (-20, 40)]), 1, 0.9)],
-          [[(-10, -23), (22, -31), (60, -41), (84, -40)], [(82, 43), (58, 42), (22, 31), (-10, 24)]])
-    for x, y in ((88, -27), (95, -8), (93, 12), (84, 30)):
-        d.line("M%s %sq5 4 2 9" % (f(x), f(y - 5)), 1.9, op=0.42)
-    d.line("M40 -14L74 -20M40 -2L80 -6M40 10L78 10", 1.5, op=0.16)
+        a *= gap
+        digit(d, sk, add(b, (-10, 0)), (a + curl * 0.3, a + curl, a + curl * 1.7), [v * fl + (10 if i == 0 else 0) for i, v in enumerate(ls)],
+              ws, nail=nl, crease=(1,))
+    p = [(-12, -23, 'c'), (22, -31), (60, -38), (88, -36), (98, -18), (102, 0), (98, 18), (88, 34), (58, 38), (22, 30), (-12, 24, 'c')]
+    _palm(d, sk, p, [(smooth([(-20, 13), (40, 19), (94, 22), (96, 56), (20, 52), (-20, 40)]), 1, 0.9)],
+          [[(-10, -23), (22, -31), (60, -38), (80, -37.5)], [(80, 37), (58, 38), (22, 30), (-10, 24)]])
+    for x, y in ((88, -24), (94, -7), (92, 10), (84, 25)):
+        d.line("M%s %sq5 4 2 8" % (f(x), f(y - 4)), 1.8, op=0.32)
 
 
-def h_open(d, C, spread=1.0, bend=0.0, thumb=(-62, -40)):
-    """Open palm toward the viewer / turned up: an easy explaining gesture."""
+def h_open(d, C, spread=1.0, bend=0.0, thumb=(-58, -40, -26)):
+    """Open palm toward us. The thumb and palm are one smooth shape: no line where the thumb joins."""
     sk = C["skin"]
-    rows = [((88, -28), -13, (38, 25, 15), (22, 21, 19, 15)), ((94, -8), -3, (43, 28, 16), (22.5, 21, 19, 15)),
-            ((92, 13), 7, (39, 26, 15), (22, 20.5, 18.5, 15)), ((83, 32), 21, (29, 20, 12), (20, 18.5, 16.5, 13.5))]
+    rows = [((88, -28), -12, (38, 25, 15), (22, 21, 19, 15)), ((94, -8), -3, (43, 28, 16), (22.5, 21, 19, 15)),
+            ((92, 13), 6, (39, 26, 15), (22, 20.5, 18.5, 15)), ((83, 32), 17, (29, 20, 12), (20, 18.5, 16.5, 13.5))]
     for b, a, ls, ws in rows:
         a *= spread
-        digit(d, sk, add(b, (-8, 0)), (a, a + bend, a + bend * 2.2), (ls[0] + 8, ls[1], ls[2]), ws, crease=(1, 2))
-    p = [(-12, -23, 'c'), (18, -34), (50, -46), (84, -41), (98, -20), (102, 2), (98, 24), (88, 42), (54, 45), (20, 33), (-12, 24, 'c')]
-    _palm(d, sk, p, [(smooth([(-20, 16), (40, 24), (92, 26), (92, 60), (20, 56), (-20, 40)]), 1, 0.85),
-                     (smooth([(40, -14), (66, -8), (84, 4), (66, 14), (44, 8)]), 1, 0.35)],
-          [[(56, -45), (70, -44), (82, -41)], [(82, 45), (54, 45), (20, 33), (-10, 24)]])
-    digit(d, sk, (18, -20), (thumb[0], thumb[1], thumb[1] + 14), (40, 32, 18), (36, 26, 22, 17), crease=(2,), side=1)
-    d.path(smooth([(-8, -21), (14, -28), (34, -22), (46, -6), (34, 8), (10, 6), (-8, 0)]), sk[0])
-    d.path(smooth([(50, -34), (46, -10), (30, 10), (12, 20)], False), "none", INK, 2, op=0.4)
-    d.path(smooth([(58, 30), (74, 12), (88, -8), (90, -20)], False), "none", INK, 1.8, op=0.32)
-    d.line("M-10 -23L10 -30", 3.2)
+        digit(d, sk, add(b, (-8, 0)), (a, a + bend, a + bend * 2.2), (ls[0] + 8, ls[1], ls[2]), ws, crease=(1,))
+    _thumb(d, sk, (30, -18), thumb, (40, 30, 18), (42, 27, 22, 17), False)
+    p = [(-12, -23, 'c'), (10, -29), (34, -30), (56, -38), (78, -42), (96, -26), (102, 0), (98, 24), (88, 42), (54, 44), (20, 33), (-12, 24, 'c')]
+    _palm(d, sk, p, [(smooth([(-20, 16), (40, 24), (92, 26), (92, 60), (20, 56), (-20, 40)]), 1, 0.8)],
+          [[(66, -41), (74, -42), (81, -40)], [(82, 44), (54, 44), (20, 33), (-10, 24)], [(-10, -23), (4, -27), (16, -31)]])
+    # one soft crease across the palm, nothing near the thumb
+    d.path(smooth([(80, 30), (76, 10), (82, -10), (92, -22)], False), "none", INK, 1.8, op=0.22)
+
+
+def h_pinch(d, C, held=None):
+    """Holding something small between finger and thumb, palm toward us, the other fingers easy.
+    `held(d)` is drawn between them; the pinch point is at local (128, -50)."""
+    sk, nl = C["skin"], _tips(C)
+    for b, a, ls, ws in (((80, 34), (18, 6, -8), (30, 20, 12), (20, 18.5, 16.5, 13.5)), ((88, 18), (8, -4, -20), (38, 25, 15), (22, 20.5, 18.5, 15)),
+                         ((92, 0), (0, -14, -32), (40, 27, 16), (22.5, 21, 19, 15))):
+        digit(d, sk, add(b, (-8, 0)), a, (ls[0] + 8, ls[1], ls[2]), ws, crease=(1,))
+    if held:
+        held(d)
+    digit(d, sk, (78, -20), (4, -52, -112), (46, 32, 17), (24, 22, 19, 16), crease=(1,))
+    digit(d, sk, (30, -16), (-40, -14, 6), (44, 38, 20), (42, 28, 23, 18), nail=nl, crease=(2,), side=1)
+    p = [(-12, -23, 'c'), (10, -29), (34, -31), (60, -30), (84, -30), (98, -16), (100, 4), (96, 26), (84, 42), (54, 44), (20, 33), (-12, 24, 'c')]
+    _palm(d, sk, p, [(smooth([(-20, 16), (40, 24), (92, 26), (92, 60), (20, 56), (-20, 40)]), 1, 0.8)],
+          [[(82, 43), (54, 44), (20, 33), (-10, 24)], [(-10, -23), (4, -27), (16, -31)]])
 
 
 def h_grip(d, C, held=None, thumb=(-18, 22), n=4, fw=1.0):
@@ -180,19 +182,21 @@ def h_grip(d, C, held=None, thumb=(-18, 22), n=4, fw=1.0):
         digit(d, sk, (16, -24), (thumb[0] - 14, thumb[0], thumb[1]), (30, 32, 18), (32, 26, 23, 18), nail=nl, crease=(2,))
 
 
-def h_chin(d, C, index=(-4, 2), ilen=1.0, thumb=(-62, -44)):
-    """Thinking hand: index laid along the jaw, thumb under the chin, the other fingers curled."""
+def h_chin(d, C, index=(-6, -3), ilen=1.0):
+    """Thinking hand, back toward us: the index finger lies up the cheek, the other three are folded away
+    from us, so only their first joints show as a row of knuckles for the chin to rest on."""
     sk, nl = C["skin"], _tips(C)
-    digit(d, sk, (22, -22), (thumb[0], thumb[1], thumb[1] + 10), (38, 32, 18), (32, 26, 22, 17), nail=nl, crease=(2,))
-    digit(d, sk, (74, -26), (index[0], index[1], index[1] + 4), (50 * ilen, 30 * ilen, 17 * ilen), (23, 21, 19, 15), nail=nl, crease=(1, 2))
-    p = [(-12, -23, 'c'), (20, -33), (56, -42), (82, -39), (94, -20), (96, 6), (90, 32), (70, 46), (42, 42), (16, 31), (-12, 24, 'c')]
-    _palm(d, sk, p, [(smooth([(-20, 14), (40, 20), (90, 20), (90, 60), (20, 56), (-20, 40)]), 1, 0.9)],
-          [[(-10, -23), (20, -33), (54, -42), (72, -40)], [(70, 46), (42, 42), (16, 31), (-10, 24)]])
-    for (x, y, l, w) in ((80, 36, 24, 20), (90, 17, 28, 22), (92, -4, 30, 23)):
-        digit(d, sk, (x - 8, y), (6, 60, 150), (l * 0.9, l * 0.5, l * 0.45), (w, w, w * 0.92, w * 0.8), crease=(), side=1)
+    if index:
+        digit(d, sk, (70, -25), (index[0], index[1], index[1] + 3), (54 * ilen, 30 * ilen, 17 * ilen), (24, 22, 19.5, 15.5), nail=nl, crease=(1,))
+    rows = [((74, 29), 5, 26, 20), ((80, 13), 2, 32, 22), ((80, -6), -1, 34, 23)] + ([] if index else [((76, -25), -4, 32, 23)])
+    for b, a, l, w in rows:
+        digit(d, sk, b, (a, a + 6), (l * 0.6, l * 0.4), (w, w, w * 0.94))
+    p = [(-12, -23, 'c'), (20, -31), (54, -37), (80, -36), (90, -18), (93, 2), (90, 22), (78, 38), (46, 39), (16, 30), (-12, 24, 'c')]
+    _palm(d, sk, p, [(smooth([(-20, 14), (40, 20), (86, 21), (90, 60), (20, 56), (-20, 40)]), 1, 0.9)],
+          [[(-10, -23), (20, -31), (54, -37), (72, -36.5)], [(72, 39), (46, 39), (16, 30), (-10, 24)]])
 
 
-HANDS = {"back": h_back, "relax": h_relax, "open": h_open, "grip": h_grip, "chin": h_chin}
+HANDS = {"back": h_back, "pinch": h_pinch, "open": h_open, "grip": h_grip, "chin": h_chin}
 
 
 def hand(d, C, W, ang, kind="back", s=1.0, flip=False, **kw):
@@ -257,6 +261,9 @@ class Arm:
             cap = cap_
         else:
             cap = cap_[::-1]
+        # the inner end is a sharp corner so the fill never swells past the shoulder line
+        i = 0 if out_first else len(cap) - 1
+        cap = [(p[0], p[1], 'c') if j == i else p for j, p in enumerate(cap)]
         self.cap, self.outfirst = cap, out_first
         ow = self.outer[-1]
         iw = self.inner[0]

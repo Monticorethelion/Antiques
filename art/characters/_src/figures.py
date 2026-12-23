@@ -13,6 +13,7 @@ from cast import CAST, DOT, BENNY, VIVIAN
 
 W, H = 900, 1400
 HK = 0.93                      # head scale against the old portraits (body proportions ~6.7 heads)
+TILT, SHIFT = 0.7, 0.6          # how much of face.py's head tilt / offset the full figures use
 HX, HY = 452 - 306 * HK, 304 - 352 * HK
 
 
@@ -21,19 +22,39 @@ def line(d, pts, sw=2.4, op=None, col=INK):
 
 
 # --------------------------------------------------------------------------- neck
+def follow(C, pts):
+    """Carry neck / collar points along with the head: full movement under the jaw, none at the shoulders."""
+    tilt, hx, hy, _ = F.POSE[C["_expr"]]
+    a = math.radians(tilt * TILT)
+    px, py = HX + F.PIVOT[0] * HK, HY + F.PIVOT[1] * HK
+    out = []
+    for p in pts:
+        t = max(0.0, min(1.0, (492 - p[1]) / 100.0))
+        t = t * t * (3 - 2 * t)
+        x, y = p[0] - px, p[1] - py
+        nx = px + x * math.cos(a) - y * math.sin(a) + hx * SHIFT * HK
+        ny = py + x * math.sin(a) + y * math.cos(a) + hy * SHIFT * HK
+        out.append((p[0] + (nx - p[0]) * t, p[1] + (ny - p[1]) * t) + tuple(p[2:]))
+    return out
+
+
 def neck(d, C, w=0):
+    """The neck leans with the head, so both sides always run up under the jaw."""
     sk = C["skin"]
-    p = smooth([(412 - w, 350, 'c'), (411 - w, 420), (398 - w, 470), (372 - w, 505, 'c'), (560, 505, 'c'), (512 + w, 470), (504 + w, 420), (500 + w, 370, 'c')])
+
+    def g(pts):
+        return follow(C, pts)
+    p = smooth(g([(414 - w, 350, 'c'), (412 - w, 420), (398 - w, 470), (376 - w, 505, 'c'), (420, 540, 'c'), (516, 540, 'c'), (556, 505, 'c'), (514 + w, 470), (502 + w, 430), (496 + w, 360, 'c')]))
     d.path(p, sk[0])
     cid = d.clip(p)
     d.begin(clip=cid)
-    d.path(smooth([(390, 340), (520, 350), (512, 400), (478, 432), (440, 440), (424, 470), (380, 520)]), sk[1])
+    d.path(smooth(g([(380, 340), (530, 340), (520, 398), (478, 432), (440, 440), (424, 470), (380, 520)])), sk[1])
     d.end()
-    line(d, [(412 - w, 372), (411 - w, 420), (398 - w, 470), (380 - w, 498)], 4)
-    line(d, [(503 + w, 392), (504 + w, 420), (512 + w, 470), (530, 495)], 4)
-    line(d, [(424, 440), (446, 470), (468, 492)], 2, 0.3)
+    line(d, g([(414 - w, 362), (412 - w, 420), (398 - w, 470), (380 - w, 498)]), 4)
+    line(d, g([(496 + w, 372), (502 + w, 430), (514 + w, 470), (532, 495)]), 4)
+    line(d, g([(424, 440), (446, 470), (468, 492)]), 2, 0.3)
     if C.get("age", 0) >= 2:
-        line(d, [(430, 428), (456, 436), (486, 432)], 1.7, 0.28)
+        line(d, g([(430, 428), (456, 436), (486, 432)]), 1.7, 0.28)
 
 
 # --------------------------------------------------------------------------- DOT
@@ -96,11 +117,16 @@ def dot_torso(d, C, pose):
     line(d, [(352, 974), (392, 982), (432, 981)], 2, 0.45)
 
 
+def dot_back(d, C):
+    """The back of the blouse collar, standing behind the neck."""
+    d.path(smooth([(400, 474, 'c'), (408, 452), (440, 440), (490, 440), (526, 452), (536, 476, 'c'), (500, 500), (430, 500)]), BLOUSE[1], INK, 3.4)
+
+
 def dot_front(d, C, pose):
     # collar, then her loupe on its chain
     b = BLOUSE
-    d.shaded(smooth([(404, 446, 'c'), (384, 478), (392, 512), (424, 526), (458, 512), (474, 484, 'c'), (440, 474)]), b[0], [("M380 494L470 502L462 530L380 530Z", b[1])], sw=3.4)
-    d.shaded(smooth([(474, 484, 'c'), (482, 512), (512, 526), (546, 512), (552, 480), (528, 450, 'c'), (504, 474)]), b[0], [("M476 508L556 494L552 530L480 530Z", b[1])], sw=3.4)
+    d.shaded(smooth([(402, 446), (381, 476), (390, 512), (422, 528), (456, 516), (472, 494, 'c'), (438, 484), (414, 466)]), b[0], [("M376 500C410 512 440 512 474 500L462 534L380 534Z", b[1])], sw=3.4)
+    d.shaded(smooth([(472, 494, 'c'), (484, 516), (516, 528), (548, 512), (556, 480), (534, 448), (522, 466), (502, 484)]), b[0], [("M474 502C506 514 534 510 560 498L552 534L480 534Z", b[1])], sw=3.4)
     if pose == "special":
         return
     for p in ([(424, 524), (438, 620), (462, 690), (478, 722)], [(524, 524), (518, 620), (500, 690), (486, 722)]):
@@ -120,13 +146,28 @@ def loupe(d, x, y, s, ang=0):
 
 
 def glass(d):
-    """Dot's loupe held up by its handle (grip frame: the handle runs along local y)."""
-    d.rect(55, -64, 15, 104, "#8a5a34", INK, 3, rx=7)
-    d.rect(53, -74, 19, 16, "#c9a24a", INK, 2.8, rx=4)
-    d.circle(62.5, -116, 45, "#c9a24a", INK, 3.4)
-    g = d.lingrad([(0, "#eef6f3", 0.95), (1, "#8fb7b5", 0.95)], 0, 0, 1, 1)
-    d.circle(62.5, -116, 35, g, INK, 2.6)
-    d.path("M40 -128C44 -142 56 -148 70 -146", "none", "#ffffff", 5, op=0.9)
+    """Dot's loupe, held up by its little handle (pinch frame: up the arm is +x)."""
+    d.begin(transform="translate(122 -52) rotate(-14)")
+    d.rect(-16, -7, 62, 14, "#8a5a34", INK, 3, rx=6)
+    d.rect(38, -9.5, 15, 19, "#c9a24a", INK, 2.8, rx=4)
+    d.circle(93, 0, 44, "#c9a24a", INK, 3.4)
+    g = d.lingrad([(0, "#eef6f3", 0.95), (1, "#8fb7b5", 0.95)], 1, 0, 0, 1)
+    d.circle(93, 0, 34, g, INK, 2.6)
+    d.path("M104 -22C114 -18 119 -8 118 4", "none", "#ffffff", 5, op=0.9)
+    d.end()
+
+
+def tag(d, ang):
+    """An antique price tag hanging straight down on its string from the pinch point."""
+    d.begin(transform="translate(121 -61) rotate(%d)" % ang)
+    d.path("M0 0C-3 18 -14 32 -20 50", "none", INK, 5)
+    d.path("M0 0C-3 18 -14 32 -20 50", "none", "#c0494a", 2.6)
+    d.begin(transform="rotate(5 -20 44)")
+    d.path("M-48 64L-20 40L8 64L8 158L-48 158Z", "#f6ead0", INK, 3.6)
+    d.circle(-20, 61, 5.5, "#b98a5a", INK, 2.2)
+    d.line("M-36 92L-4 92M-36 110L-4 110M-36 128L-14 128", 2.6, op=0.55)
+    d.end()
+    d.end()
 
 
 # --------------------------------------------------------------------------- BENNY
@@ -190,13 +231,68 @@ def benny_torso(d, C, pose):
     line(d, [(640, 762), (612, 776), (582, 770)], 2.3, 0.4)
 
 
+def benny_cap(d, C, expr=None):
+    """Ball cap in the same 3/4 view as the face: the front seam sits on the face's centre line and the curved
+    brim wraps the forehead and points where Benny is looking (head-local coordinates, face.py)."""
+    t = ("#2f6f73", "#24565a", "#1b4245", "#4a8d8f")
+    # close-cropped hair: a neat edge above and in front of the ear, all of it under the cap
+    d.path(smooth([(206, 280, 'c'), (240, 276, 'c'), (237, 310), (231, 342, 'c'), (223, 340, 'c'), (217, 316), (206, 308, 'c')]), "#33231b")
+    d.begin(transform="translate(0 -9)")
+    # shade the brim throws on the forehead
+    d.path(smooth([(236, 286), (300, 282), (392, 278), (394, 304), (330, 312), (262, 308), (232, 304)]), C["skin"][1], op=0.75)
+    crown = smooth([(202, 312, 'c'), (193, 270), (202, 222), (232, 186), (278, 167), (328, 166), (372, 182), (398, 216), (406, 250), (405, 276, 'c'),
+                    (372, 268), (326, 268), (278, 278), (238, 294)])
+    d.shaded(crown, t[0], [
+        (smooth([(180, 230), (226, 196), (236, 250), (244, 300), (190, 330)]), t[1]),
+        (smooth([(236, 188), (252, 184), (250, 240), (262, 286), (240, 296), (232, 240)]), t[1], 0.5),
+        (smooth([(330, 172), (368, 184), (392, 214), (398, 244), (380, 226), (356, 200)]), t[3], 0.9),
+        (smooth([(236, 290), (278, 270), (330, 258), (406, 262), (408, 284), (240, 306)]), t[2], 0.45),
+    ], rim=("#9fd0c2", 0.55, -6, 4, 8))
+    for p in ([(304, 166), (326, 196), (337, 232), (338, 268)], [(298, 167), (266, 194), (250, 236), (254, 288)], [(310, 167), (356, 186), (384, 222), (392, 270)]):
+        line(d, p, 2.2, 0.5)
+    d.circle(284, 208, 3.4, t[2], INK, 1.5)
+    d.circle(362, 208, 3, t[2], INK, 1.5)
+    d.ellipse(304, 166, 10, 4.5, t[2], INK, 2.6)
+    # feather patch, centred on the front seam
+    d.path(smooth([(318, 206), (340, 203), (362, 207), (368, 228), (362, 249), (340, 253), (318, 250), (312, 228)]), "#f4ead7", INK, 3)
+    d.path("M324 242C330 226 342 216 358 212C354 228 344 240 324 242Z", "#c46a5a", INK, 2)
+    d.line("M324 243L345 227", 1.6)
+    # brim: a curved crescent, widest at the front
+    brim = smooth([(240, 294, 'c'), (278, 278), (326, 267), (372, 267), (405, 275, 'c'), (434, 280), (450, 292), (446, 304), (420, 311), (372, 313), (316, 311), (268, 304)])
+    d.shaded(brim, t[1], [
+        (smooth([(240, 298), (300, 303), (372, 304), (430, 301), (452, 292), (450, 320), (300, 322), (236, 308)]), t[2]),
+        (smooth([(340, 272), (400, 276), (436, 286), (410, 292), (360, 288)]), t[0], 0.9)], rim=("#9fd0c2", 0.35, -3, 3, 5))
+    line(d, [(262, 293), (318, 291), (374, 291), (420, 293), (438, 294)], 1.6, 0.4)
+    line(d, [(276, 285), (326, 280), (374, 280), (414, 285)], 1.6, 0.3)
+    d.end()
+
+
+def benny_back(d, C):
+    """The knit collar where it passes behind the neck."""
+    d.path(smooth([(380, 484, 'c'), (384, 458), (414, 440), (462, 434), (512, 440), (548, 458), (556, 484, 'c'), (500, 500), (430, 500)]), NAVY[1], INK, 3.6)
+
+
 def benny_front(d, C, pose):
-    d.path(smooth([(410, 486), (466, 520), (536, 488)], False), "none", INK, 3)
-    col = smooth([(396, 440, 'c'), (410, 478), (464, 500), (520, 484), (536, 444, 'c'), (560, 474), (550, 512), (510, 528, 'c'), (464, 528), (424, 520, 'c'), (384, 508), (374, 474)])
-    d.shaded(col, NAVY[0], [(smooth([(370, 470), (420, 486), (430, 530), (370, 520)]), NAVY[1])], sw=3.6)
-    line(d, [(382, 484), (420, 506), (466, 514), (514, 506), (554, 486)], 6, None, "#c46a5a")
-    for a, b in (((392, 462), (382, 498)), ((412, 484), (406, 512)), ((434, 494), (430, 522)), ((456, 500), (455, 526)), ((480, 499), (482, 526)), ((504, 492), (510, 522)), ((528, 476), (540, 506))):
-        line(d, [a, b], 1.6, 0.45)
+    # crew neck of the tee
+    crew = smooth([(398, 476, 'c'), (426, 508), (468, 520), (512, 508), (540, 476, 'c'), (546, 492, 'c'), (518, 524), (468, 537), (418, 524), (392, 492, 'c')])
+    d.shaded(crew, "#f6efe2", [("M380 470L432 500L436 545L380 530Z", "#e0d2ba")], sw=3)
+    # knit collar, open like the jacket: one side each, standing against the neck
+    for pts, stripe, ribs, sh in (
+            ([(398, 444), (380, 458), (372, 484), (382, 512), (410, 534, 'c'), (428, 512, 'c'), (412, 494), (405, 472), (408, 452)],
+             [(388, 452), (384, 482), (396, 506), (418, 526)],
+             [((376, 470), (404, 470)), ((374, 487), (406, 482)), ((380, 505), (411, 494)), ((392, 519), (419, 504))], NAVY[1]),
+            ([(530, 444), (550, 458), (562, 484), (555, 512), (541, 534, 'c'), (524, 512, 'c'), (524, 494), (518, 472), (516, 452)],
+             [(542, 452), (549, 482), (544, 506), (533, 526)],
+             [((519, 470), (556, 470)), ((522, 484), (560, 487)), ((524, 497), (556, 505)), ((525, 508), (549, 519))], NAVY[0])):
+        q = smooth(pts)
+        d.path(q, sh)
+        cid = d.clip(q)
+        d.begin(clip=cid)
+        for a, b in ribs:
+            line(d, [a, b], 1.7, 0.5)
+        line(d, stripe, 6, None, "#c46a5a")
+        d.end()
+        d.path(q, "none", INK, 3.6)
 
 
 # --------------------------------------------------------------------------- VIVIAN
@@ -216,13 +312,13 @@ def vivian_torso(d, C, pose):
     d.path(smooth([(410, 836, 'c'), (490, 850), (580, 834, 'c'), (582, 866, 'c'), (490, 882), (410, 868, 'c')]), "#7a2f2c", INK, 3)
     d.rect(486, 842, 34, 42, "#d9b45a", INK, 3, rx=6)
     d.rect(495, 851, 16, 24, "#7a2f2c", INK, 2.2, rx=3)
-    near = smooth([(402, 458, 'c'), (362, 482), (312, 498), (272, 528), (268, 610), (318, 670), (336, 770), (340, 850), (316, 980), (300, 1120), (286, 1260), (274, 1400, 'c'),
+    near = smooth([(400, 452, 'c'), (378, 468), (358, 484), (312, 498), (272, 528), (268, 610), (318, 670), (336, 770), (340, 850), (316, 980), (300, 1120), (286, 1260), (274, 1400, 'c'),
                    (440, 1400, 'c'), (442, 1240), (450, 1060), (452, 900), (446, 800), (428, 640), (404, 520)])
     d.shaded(near, c[0], [
         (smooth([(256, 560), (344, 610), (376, 780), (374, 900), (350, 1100), (340, 1420), (256, 1420), (280, 1000)]), c[1]),
         (smooth([(428, 800), (460, 900), (456, 1420), (420, 1420), (430, 1100)]), c[1], 0.8),
         (smooth([(320, 506), (380, 486), (388, 516), (340, 546)]), c[3], 0.65)], sw=4)
-    far = smooth([(536, 462, 'c'), (566, 484), (606, 498), (642, 528), (646, 610), (626, 670), (610, 770), (604, 850), (622, 980), (638, 1120), (652, 1260), (662, 1400, 'c'),
+    far = smooth([(530, 452, 'c'), (550, 468), (570, 485), (606, 498), (642, 528), (646, 610), (626, 670), (610, 770), (604, 850), (622, 980), (638, 1120), (652, 1260), (662, 1400, 'c'),
                   (566, 1400, 'c'), (562, 1240), (552, 1060), (544, 900), (546, 800), (552, 640), (546, 520)])
     d.shaded(far, c[0], [
         (smooth([(540, 830), (568, 900), (590, 1420), (556, 1420), (548, 1060)]), c[1], 0.8),
@@ -230,9 +326,9 @@ def vivian_torso(d, C, pose):
         (smooth([(612, 940), (646, 1100), (670, 1420), (644, 1420), (626, 1120)]), c[3], 0.6),
         (smooth([(566, 498), (612, 510), (636, 544), (604, 560), (574, 536)]), c[3], 0.8)], rim=("#ffe2a8", 0.6, -6, 3, 8), sw=4)
     # wide notched lapels
-    ll = smooth([(398, 460, 'c'), (378, 520), (358, 572, 'c'), (388, 586, 'c'), (374, 620, 'c'), (412, 720), (448, 806, 'c'), (438, 690), (420, 580), (412, 500)])
+    ll = smooth([(402, 450), (386, 470), (376, 520), (358, 572, 'c'), (388, 586, 'c'), (374, 620, 'c'), (412, 720), (448, 806, 'c'), (438, 690), (420, 580), (412, 500)])
     d.shaded(ll, c[0], [(smooth([(340, 560), (392, 600), (452, 810), (390, 740)]), c[1])], sw=3.6)
-    lr = smooth([(538, 462, 'c'), (554, 516), (562, 580), (560, 650), (554, 720), (546, 806, 'c'), (546, 690), (544, 580), (540, 500)])
+    lr = smooth([(528, 450), (546, 470), (558, 516), (562, 580), (560, 650), (554, 720), (546, 806, 'c'), (546, 690), (544, 580), (540, 500)])
     d.shaded(lr, c[3], [(smooth([(544, 690), (570, 650), (548, 810)]), c[0])], sw=3.6)
     # pocket flap + seams
     d.path(smooth([(338, 1004, 'c'), (420, 1020, 'c'), (418, 1050), (376, 1052), (334, 1036, 'c')]), c[0], INK, 3)
@@ -245,12 +341,17 @@ def vivian_torso(d, C, pose):
     d.circle(427, 947, 3.2, "#a07a52")
 
 
+def vivian_back(d, C):
+    """The coat collar standing up behind the turtleneck."""
+    d.path(smooth([(384, 480, 'c'), (390, 456), (416, 438), (460, 432), (508, 438), (542, 456), (552, 482, 'c'), (500, 500), (430, 500)]), CAMEL[2], INK, 3.6)
+
+
 def vivian_front(d, C, pose):
     k = KNIT
-    t = smooth([(408, 402, 'c'), (456, 418), (508, 404, 'c'), (514, 450), (530, 486), (468, 512), (400, 486), (406, 450)])
-    d.shaded(t, k[0], [(smooth([(390, 390), (438, 410), (446, 520), (390, 510)]), k[1])], rim=("#6f7f98", 0.6, -5, 0, 6), sw=3.8)
+    t = smooth(follow(C, [(408, 402, 'c'), (456, 418), (508, 404, 'c'), (514, 450), (530, 486), (468, 512), (400, 486), (406, 450)]))
+    d.shaded(t, k[0], [(smooth(follow(C, [(390, 390), (438, 410), (446, 520), (390, 510)])), k[1])], rim=("#6f7f98", 0.6, -5, 0, 6), sw=3.8)
     for x in (424, 442, 460, 478, 496):
-        line(d, [(x, 414), (x + (x - 460) * 0.1, 498)], 1.6, 0.6, "#0f141c")
+        line(d, follow(C, [(x, 414), (x + (x - 460) * 0.05, 456), (x + (x - 460) * 0.1, 498)]), 1.6, 0.6, "#0f141c")
     d.path(smooth([(410, 498), (430, 560), (478, 600), (522, 556), (536, 500)], False), "none", "#d9b45a", 3)
     d.circle(478, 606, 8, "#f6f1ea", INK, 2.2)
 
@@ -285,17 +386,17 @@ def pose_rest(d, C, A):
     if C["id"] == "vivian":
         # one hand low on the lapel edge, the other arm easy at her side
         fa = A(fs, (650, 846), (636, 1086))
-        R.hand(d, C, (636, 1080), 96, "relax", curl=15, flip=True)
+        R.hand(d, C, (636, 1080), 96, "back", curl=15, flip=True)
         fa.draw(d, C["arm"])
         na = A(ns, (262, 842), (420, 926))
-        na.draw(d, C["arm"])
-        return R.hand(d, C, (426, 930), 6, "relax", curl=18)
+        R.hand(d, C, (426, 930), 6, "back", curl=18)
+        return na.draw(d, C["arm"])
     fa = A(fs, (644, 838), (548, 948))
+    R.hand(d, C, (556, 944), 164, "chin", index=None, flip=True, s=0.86)
     fa.draw(d, C["arm"])
-    R.hand(d, C, (546, 950), 156, "relax", curl=8, flip=True)
     na = A(ns, (272, 838), (412, 950))
+    R.hand(d, C, (416, 952), 8, "back", curl=14)
     na.draw(d, C["arm"])
-    R.hand(d, C, (416, 952), 10, "relax", curl=16)
 
 
 def pose_talk(d, C, A):
@@ -307,8 +408,8 @@ def pose_talk(d, C, A):
         R.hand(d, C, (755, 648), -40, "open", bend=-9, spread=0.8, thumb=(-58, -34))
         fa.draw(d, C["arm"])
         na = A(ns, (262, 838), (424, 880))
-        na.draw(d, C["arm"])
-        return R.hand(d, C, (430, 882), -2, "relax", curl=20)
+        R.hand(d, C, (430, 882), -2, "back", curl=18)
+        return na.draw(d, C["arm"])
     if C["id"] == "benny":
         na = A(ns, (238, 836), (178, 668))
         R.hand(d, C, (176, 662), -122, "open", bend=9, spread=0.9, flip=True, thumb=(-58, -34))
@@ -323,7 +424,7 @@ def pose_talk(d, C, A):
 def near_side(d, C, A):
     ns, fs = P(C, "")
     x = C["build"]["sh"]
-    R.hand(d, C, (276 - x, 1086), 84, "relax", curl=15)
+    R.hand(d, C, (276 - x, 1086), 84, "back", curl=15)
     A(ns, (268 - x, 846), (276 - x, 1090)).draw(d, C["arm"])
 
 
@@ -345,7 +446,7 @@ def pose_fold(d, C, A):
     d.end()
     m = lerp(c, q, 0.5)
     line(d, [(c[0], c[1] + 4), (m[0] + 4, m[1]), (q[0] + 1, q[1] - 2)], 4)
-    R.hand(d, C, (434, 734), 187, "relax", curl=14, flip=True, s=0.96)
+    R.hand(d, C, (434, 734), 187, "back", curl=14, flip=True, s=0.96)
     fa.cuff(d, st["cuff"]) if st.get("cuff") else None
 
 
@@ -359,26 +460,25 @@ def pose_worry(d, C, A):
     """Taken aback or troubled: a hand laid flat on the chest."""
     ns, fs = P(C, "worry")
     x = C["build"]["sh"]
-    R.hand(d, C, (630 + x, 1080), 96, "relax", curl=15, flip=True)
+    R.hand(d, C, (630 + x, 1080), 96, "back", curl=15, flip=True)
     A(fs, (648 + x, 846), (630 + x, 1086)).draw(d, C["arm"])
     na = A(ns, (276 - x, 826), (408, 676))
     shadow(d, na, 5, 10, 0.16)
+    R.hand(d, C, (412, 671), -30, "back", curl=12)
     na.draw(d, dict(C["arm"], flat=True))
-    R.hand(d, C, (412, 671), -30, "relax", curl=13)
 
 
 def pose_think(d, C, A):
     """Thinking: chin on the near hand, its elbow propped on the other arm."""
     ns, fs = P(C, "think")
     x = C["build"]["sh"]
-    fa = A(fs, (648 + x, 826), (420, 868))
+    fa = A(fs, (648 + x, 826), (446, 862))
+    R.hand(d, C, (442, 863), 178, "chin", index=None, flip=True, s=0.88)
     fa.draw(d, C["arm"])
-    R.hand(d, C, (416, 870), 178, "relax", curl=16, flip=True)
-    fa.cuff(d, C["arm"]["cuff"]) if C["arm"].get("cuff") else None
     na = A(ns, (336 - x, 840), (408, 566))
     shadow(d, na, 6, 10, 0.16)
+    R.hand(d, C, (410, 558), -68, "chin", index=(-20, -14), ilen=0.95)
     na.draw(d, C["arm"])
-    R.hand(d, C, (409, 560), -72, "chin", index=(-22, -14), thumb=(-4, 20), ilen=0.9, s=1.0)
 
 
 def pose_special(d, C, A):
@@ -387,42 +487,38 @@ def pose_special(d, C, A):
     if C["id"] == "vivian":
         # hand on hip, the other raised with a price tag between her fingers
         na = A(ns, (184, 796), (316, 914))
-        R.hand(d, C, (312, 910), 28, "relax", curl=20)
+        R.hand(d, C, (312, 910), 28, "back", curl=20)
         na.draw(d, C["arm"])
-        fa = A(fs, (656, 822), (706, 588))
+        fa = A(fs, (662, 822), (724, 594))
+        R.hand(d, C, (726, 588), -94, "pinch")
         fa.draw(d, C["arm"])
-        R.hand(d, C, (708, 582), -76, "chin", index=(12, 26), thumb=(-22, 14), ilen=0.86)
-        # an antique tag swinging from her fingertip
-        d.path("M752 446C770 452 800 462 812 486", "none", INK, 5)
-        d.path("M752 446C770 452 800 462 812 486", "none", "#c0494a", 2.6)
-        d.begin(transform="rotate(-7 814 480)")
-        d.path("M786 500L814 476L842 500L842 594L786 594Z", "#f6ead0", INK, 3.6)
-        d.circle(814, 497, 5.5, "#b98a5a", INK, 2.2)
-        d.line("M798 528L830 528M798 546L830 546M798 564L820 564", 2.6, op=0.55)
+        d.begin(transform="translate(726 588) rotate(-94) scale(0.96)")
+        tag(d, 94)
         d.end()
         return
     near_side(d, C, A)
     if C["id"] == "dot":
         fa = A(fs, (684, 768), (652, 516))
         fa.draw(d, C["arm"])
-        for p in ([(424, 524), (446, 610), (530, 650), (640, 590), (712, 480)], [(524, 524), (546, 572), (600, 580), (660, 540), (712, 476)]):
+        for p in ([(424, 524), (446, 606), (524, 636), (596, 560), (619, 424)], [(524, 524), (548, 556), (584, 540), (606, 490), (619, 420)]):
             line(d, p, 5.5, 0.55)
             d.path(smooth(p, False), "none", "#d6b056", 3.2, extra=' stroke-dasharray="3 5"')
-        R.hand(d, C, (650, 508), -42, "grip", held=lambda dd: glass(dd), thumb=(-34, -6), s=0.96, fw=1.0)
+        R.hand(d, C, (652, 510), -84, "pinch", held=glass)
         return
     fa = A(fs, (676, 830), (716, 616))
     # phone: palm behind it, fingertips over one edge, thumb over the other
     d.begin()
-    fa.draw(d, C["arm"])
     phone_hand(d, C, (718, 606))
+    fa.draw(d, C["arm"])
     d.end()
 
 
 def phone_hand(d, C, W0):
+    """Benny's phone, screen toward us: palm behind it, fingertips round one edge, thumb along the other."""
     sk = C["skin"]
     d.begin(transform="translate(%s %s) rotate(-78)" % (f(W0[0]), f(W0[1])))
-    p = [(-12, -24, 'c'), (18, -36), (56, -50), (96, -44), (110, 0), (98, 40), (56, 50), (18, 34), (-12, 24, 'c')]
-    R._palm(d, sk, p, [(smooth([(-20, 8), (40, 14), (110, 10), (110, 70), (-20, 60)]), 1, 0.85)], [[(-10, -24), (18, -36), (56, -50), (96, -44)], [(98, 40), (56, 50), (18, 34), (-10, 24)]])
+    p = [(-12, -24, 'c'), (10, -30), (34, -36), (60, -40), (96, -40), (110, 0), (98, 40), (56, 50), (18, 34), (-12, 24, 'c')]
+    R._palm(d, sk, p, [(smooth([(-20, 8), (40, 14), (110, 10), (110, 70), (-20, 60)]), 1, 0.85)], [[(98, 40), (56, 50), (18, 34), (-10, 24)]])
     # the phone itself (local x runs up the forearm)
     d.rect(34, -48, 196, 100, "#26303d", INK, 3.8, rx=14)
     g = d.lingrad([(0, "#7fb3bd"), (1, "#3f7f88")], 0, 0, 1, 1)
@@ -432,19 +528,29 @@ def phone_hand(d, C, W0):
     d.rect(94, -26, 13, 38, "#5f9a5a", INK, 2, rx=5)
     d.line("M80 -26L80 26M66 -26L66 10", 3, col="#e6f1ee", op=0.8)
     for x, l in ((74, 26), (98, 30), (122, 29), (145, 24)):
-        R.digit(d, sk, (x, 60), (-94, -92), (l * 0.6, l * 0.5), (23, 22, 17), nail=True, crease=())
-    R.digit(d, sk, (30, -46), (-12, 16, 32), (40, 34, 18), (34, 27, 23, 18), nail=True, crease=(2,))
+        R.digit(d, sk, (x, 58), (-94, -92), (l * 0.6, l * 0.5), (23, 22, 17), nail=True, crease=())
+        d.path("M%d 57C%d 70 %d 70 %d 57" % (x - 11.5, x - 9, x + 9, x + 11.5), sk[0], INK, 3.2)
+        d.path("M%d 57L%d 57" % (x - 9, x + 9), "none", sk[0], 5)
+    R.digit(d, sk, (12, -14), (-48, -8, 20), (50, 42, 22), (40, 28, 24, 18), nail=True, crease=())
+    d.path(smooth([(-11, -23, 'c'), (2, -26), (14, -26), (30, -14), (31, 6), (10, 12), (-11, 8, 'c')]), sk[0])
     d.end()
 
 
+# plain brows for Benny: the loose hairs of the old "thick" style poked out from under the cap
+F.SHAPES["benny"] = dict(F.SHAPES["benny"], bstyle="plain", bw=11)
+
 POSES = {"rest": pose_rest, "talk": pose_talk, "fold": pose_fold, "worry": pose_worry, "think": pose_think, "special": pose_special}
 
+# Benny's brows stay below the brim in every mood
+BENNY_BROWS = {"laugh": dict(brow=(1, -2, 3)), "surprised": dict(brow=(-2, -5, 0)), "worried": dict(brow=(-9, 0, 12), sweat=False),
+               "thinking": dict(fbrow=(-3, -5, 1)), "smile": dict(brow=(1, -2, 2)), "neutral": dict(brow=(2, 1, 2))}
+
 SPEC = {
-    "dot": dict(src=DOT, torso=dot_torso, front=dot_front, build=dict(sh=0), hand_s=0.94, caps=([(372, 482), (318, 500), (290, 517)], [(556, 482), (596, 496), (625, 515)]), k=0.95,
+    "dot": dict(src=DOT, back=dot_back, torso=dot_torso, front=dot_front, build=dict(sh=0), hand_s=0.94, caps=([(372, 482), (318, 500), (290, 517)], [(556, 482), (596, 496), (625, 515)]), k=0.95,
                 aw=(100, 88, 82, 74, 56), arm=dict(sleeve=CARD, cuff=dict(col=(CARD[1], CARD[2]), len=28, rib=True))),
-    "benny": dict(src=BENNY, torso=benny_torso, front=benny_front, build=dict(sh=26, dy=4), hand_s=1.08, caps=([(352, 486), (290, 504), (259, 523)], [(582, 486), (630, 502), (658, 521)]), k=1.03, neckw=6,
+    "benny": dict(src=dict(BENNY, extras=benny_cap, hairshadow=None, hair_back=None, expr_override=BENNY_BROWS), back=benny_back, torso=benny_torso, front=benny_front, build=dict(sh=26, dy=4), hand_s=1.08, caps=([(352, 486), (290, 504), (259, 523)], [(582, 486), (630, 502), (658, 521)]), k=1.03, neckw=6,
                   aw=(116, 108, 100, 92, 66), arm=dict(sleeve=BJ, cuff=dict(col=NAVY, len=32, rib=True))),
-    "vivian": dict(src=VIVIAN, torso=vivian_torso, front=vivian_front, build=dict(sh=8), hand_s=0.96, caps=([(362, 482), (312, 498), (282, 515)], [(566, 484), (606, 498), (633, 515)]), k=1.0, neckw=-2,
+    "vivian": dict(src=VIVIAN, back=vivian_back, torso=vivian_torso, front=vivian_front, build=dict(sh=8), hand_s=0.96, caps=([(362, 482), (312, 498), (282, 515)], [(566, 484), (606, 498), (633, 515)]), k=1.0, neckw=-9,
                    aw=(100, 88, 84, 80, 68), arm=dict(sleeve=CAMEL, cuff=dict(col=(CAMEL[3], CAMEL[0]), len=34, puff=8, button=CAMEL[2]))),
 }
 
@@ -460,7 +566,7 @@ def build(cid, pose, expr):
     hs = F.H_SCALE.get(cid, (1, 1))
     ox, oy = F.HS_ORIGIN
     head = "translate(%s %s) scale(%s) translate(%s %s) rotate(%s %d %d) translate(%s %s) scale(%s %s)" % (
-        f(round(HX, 1)), f(round(HY, 1)), HK, f(hx * 0.6), f(hy * 0.6), f(tilt * 0.7), *F.PIVOT,
+        f(round(HX, 1)), f(round(HY, 1)), HK, f(hx * SHIFT), f(hy * SHIFT), f(tilt * TILT), *F.PIVOT,
         f(round(ox * (1 - hs[0]), 2)), f(round(oy * (1 - hs[1]), 2)), hs[0], hs[1])
 
     def A(s, e, w):
@@ -470,6 +576,7 @@ def build(cid, pose, expr):
         d.begin(transform=head)
         C["hair_back"](d, C)
         d.end()
+    S["back"](d, C)
     neck(d, C, S.get("neckw", 0))
     S["torso"](d, C, pose)
     S["front"](d, C, pose)
