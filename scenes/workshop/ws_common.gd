@@ -74,7 +74,7 @@ const TOOLS := [
 	{"key": "cleaning", "name": "Cleaning kit", "max": 3, "cost": [80, 210, 460],
 		"levels": ["Brush, soap & polish", "+ Wood soap & crumb sponge", "+ Fabric steamer", "Conservator's kit"],
 		"does": "New cleaners for wood, paper and fabric; the top kit cleans faster and gentler."},
-	{"key": "repair", "name": "Repair kit", "max": 3, "cost": [110, 280, 590],
+	{"key": "repair", "name": "Repair kit", "max": 3, "cost": [110, 240, 440],
 		"levels": ["Starter repair kit", "Good clamps & a steady lamp", "Conservation-grade kit", "Restorer's bench"],
 		"next": ["Steadier hands. Better fixes reach 87.", "Better fixes reach 90. One do-over on each.", "A finishing pass that hides the mend: up to 94."],
 		"does": "Steadies your hand and raises how good a better fix can get. Shorter cure times too."},

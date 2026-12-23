@@ -649,7 +649,7 @@ func repair_quality(id: String, ez: float) -> float:
 			s.append(clampf(1.0 - absf(rng.randfn(0.0, float(h.rush) * 0.9 / ez)), 0.15, 1.0))
 		"polish":
 			for i in 3:
-				var share := clampf(1.0 - absf(rng.randfn(float(h.rush), float(h.rush) * 0.6)) * 1.3 / ez, 0.0, 1.0)
+				var share := clampf(1.0 - absf(rng.randfn(float(h.rush), float(h.rush) * 0.6)) * 11.0 / Fix.polish_hi(ez), 0.0, 1.0)
 				s.append(Fix.score_polish(share, int((1.0 - share) * 12.0)))
 		_:
 			return _old_quality(id, ez)

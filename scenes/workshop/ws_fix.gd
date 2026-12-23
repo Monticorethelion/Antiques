@@ -22,12 +22,12 @@ const PASS_BONUS := 4
 const PERK_BONUS := 3
 const BEADS_CAP := 90
 ## How forgiving the work is (1 = the scoring functions' own widths) at repair kit 0..3.
-const BETTER_EASE := [0.75, 0.95, 1.2, 1.5]
+const BETTER_EASE := [0.75, 1.05, 1.4, 1.75]
 const QUICK_EASE := 1.3
 const BOTCH_BELOW := 0.32
 const QUICK_WORK_MIN := 10
 const QUICK_BENCH_MIN := 30
-const BETTER_WORK_MIN := 30
+const BETTER_WORK_MIN := 20
 const BEADS_WORK_MIN := 20
 const DO_OVER_KIT := 2
 const PASS_KIT := 3
@@ -51,7 +51,7 @@ const INFO := {
 		"blurb": "Pack the gouges with filler, then sand it flush along the grain."},
 	"polish": {"name": "Slow polish", "do": "Polish it", "glyph": "polish", "price": 110, "for": "Metal & painted metal",
 		"blurb": "Work each dark patch in slow, even circles until the metal shines through."},
-	"epoxy": {"name": "Epoxy & touch-in", "do": "Epoxy it", "glyph": "epoxy", "price": 80, "for": "Ceramic & glass",
+	"epoxy": {"name": "Epoxy & touch-in", "do": "Epoxy it", "glyph": "epoxy", "price": 45, "for": "Ceramic & glass",
 		"blurb": "Clamp the pieces true, wipe the squeeze-out before it sets, then paint over the seam."},
 	"restring": {"name": "Beading silk & awl", "do": "Re-string it", "glyph": "needle", "blurb": ""},
 }
@@ -152,7 +152,7 @@ static func _botch(c0: int, q: float) -> int:
 	return maxi(1, c0 - (6 + int((BOTCH_BELOW - q) * 30.0)))
 
 static func _curve(q: float) -> float:
-	return pow(clampf((q - BOTCH_BELOW) / (1.0 - BOTCH_BELOW), 0.0, 1.0), 0.8)
+	return pow(clampf((q - BOTCH_BELOW) / (1.0 - BOTCH_BELOW), 0.0, 1.0), 0.6)
 
 ## What the piece remembers: a quick fix is never "fine work", however neatly it went on.
 static func recorded_quality(id: String, q: float) -> float:
@@ -181,6 +181,13 @@ static func blocked(inst: Dictionary, id: String) -> String:
 		return "It's already better than this can do."
 	return ""
 
+## Is there still a mend worth doing with today's kit (one you'd have to buy first included)?
+static func worth_mending(inst: Dictionary) -> bool:
+	for id in [quick_for(inst), better_for(inst)]:
+		if blocked(inst, id) == "" and cap(id) >= int(inst.get("condition", 100)) + 3:
+			return true
+	return false
+
 static func log_done(inst: Dictionary, id: String) -> void:
 	var log = inst.get("fix_log", {})
 	if typeof(log) != TYPE_DICTIONARY:
@@ -192,7 +199,7 @@ static func log_done(inst: Dictionary, id: String) -> void:
 # Scoring: each step 0..1. ez is ease_of(); a repair's quality is the mean of its steps.
 # --------------------------------------------------------------------------------------------
 static func place_tol(id: String, ez: float) -> float:
-	return {"glue": 40.0, "epoxy": 36.0, "tissue": 30.0, "iron": 46.0}.get(id, 40.0) * ez
+	return {"glue": 40.0, "epoxy": 40.0, "tissue": 30.0, "iron": 46.0}.get(id, 40.0) * ez
 
 static func tremble(id: String, ez: float) -> float:
 	return (8.0 if id == "glue" else 6.0) / ez
@@ -229,7 +236,7 @@ static func press_band(ez: float) -> Vector2:
 
 ## Fastest good circling speed, radians a second.
 static func polish_hi(ez: float) -> float:
-	return 10.0 * ez
+	return 12.0 * ez
 
 static func score_polish(good_share: float, swirls: int) -> float:
-	return clampf(good_share * 1.15 - swirls * 0.02, 0.05, 1.0)
+	return clampf(good_share * 1.15 - swirls * 0.008, 0.05, 1.0)

@@ -293,7 +293,7 @@ func _status_line(inst: Dictionary) -> String:
 		todo.append("appraise")
 	if int(inst.dirt) > 5:
 		todo.append("clean")
-	if int(inst.condition) < 90 and not RB.mw_done(inst):
+	if Fix.worth_mending(inst) and not RB.mw_done(inst):
 		todo.append("repair")
 	if held:
 		var who := Palette.cast_name(CHP.npc_of(str(inst.get("ch_hold", ""))))
@@ -504,7 +504,11 @@ func open_game(kind: String, method := "") -> Control:
 		_:
 			g = RepairGame.new()
 			g.method = method
-			g.howto_asked.connect(func(): _howto(g.method))
+			g.howto_asked.connect(func():
+				g.set_process(false)   # (the epoxy doesn't set while you read)
+				await _howto(g.method)
+				if is_instance_valid(g):
+					g.set_process(true))
 	g.setup(inst)
 	overlay_host.add_child(g)
 	last_overlay = g

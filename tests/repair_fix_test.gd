@@ -19,7 +19,7 @@ func run() -> void:
 	GameState.load_preset("midgame")
 	GameState.set_flag("ws_intro_done")
 	GameState.autosave_enabled = false
-	# PART=rules|play|pro|items|shop runs one slice (they don't depend on each other)
+	# PART=rules|play|pro|late|items|shop runs one slice (they don't depend on each other)
 	var part := OS.get_environment("PART")
 	if part in ["", "rules"]:
 		_rules()
@@ -30,6 +30,9 @@ func run() -> void:
 	if part in ["", "pro"]:
 		for id in Fix.BETTER:
 			await _play(id, 3)
+	if part in ["", "late"]:
+		for id in Fix.BETTER:
+			await _late(id)
 	if part in ["", "items"]:
 		await _all_items()
 	if part in ["", "shop"]:
@@ -70,8 +73,10 @@ func _rules() -> void:
 	Fix.log_done(it, "epoxy")
 	it.condition = 80
 	check(Fix.blocked(it, "epoxy") != "", "the same better fix isn't repeated")
+	check(not Fix.worth_mending(it), "nothing left to do with this kit, so the bench doesn't ask for a repair")
 	WS.set_tool_level("repair", 2)
 	eq(Fix.blocked(it, "epoxy"), "", "a better kit earns another go")
+	check(Fix.worth_mending(it), "and the bench says so")
 
 func _saves() -> void:
 	fresh()
@@ -240,6 +245,31 @@ func _play(id: String, kit: int) -> void:
 	eq(str(got.get("method", "")), id, id + ": hands back its result")
 	var want: int = 72 if Fix.tier(id) == "quick" else [84, 87, 90, 94][kit]
 	check(int(got.get("cond_new", 0)) >= want - 5 and int(got.get("cond_new", 0)) <= want, "%s kit %d: condition %d of %d" % [id, kit, int(got.get("cond_new", 0)), want])
+
+## Top kit: a do-over of the very last step, after the job is finished and the finishing pass done.
+func _late(id: String) -> void:
+	fresh(3)
+	var g = await _open(id)
+	var steps := 0
+	while not g.complete and steps < 40:
+		steps += 1
+		await _step(g)
+		await frames(1)
+	g.scores[-1] = 0.4   # (it went badly)
+	g._end_pass()
+	await frames(2)
+	check(not g.btn_over.disabled, id + ": the last step can still be done over after the finishing pass")
+	g.btn_over.pressed.emit()
+	await frames(2)
+	check(not g.complete and g.btn_primary.disabled, id + ": it's open again")
+	while not g.complete and steps < 80:
+		steps += 1
+		await _step(g)
+		await frames(1)
+	check(g.complete and g.pass_on and g.scores[-1] > 0.8, "%s: finished again, and the finishing pass comes back (%s)" % [id, str(g.scores)])
+	check(g.btn_over.disabled, id + ": no third go")
+	g.queue_free()
+	await frames(1)
 
 ## Every piece in the catalogue opens under both its fixes with its work on the item.
 func _all_items() -> void:

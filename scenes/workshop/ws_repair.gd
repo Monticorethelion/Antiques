@@ -299,6 +299,9 @@ func _offer_over() -> void:
 	var can := undo_fn.is_valid() and not scores.is_empty() and float(scores[-1]) < 0.95 and not pass_on
 	if can and btn_over.disabled and float(scores[-1]) < 0.6:
 		float_text("You can do that one over", ITEM_C + Vector2(0, -210), Palette.BRASS_LIGHT, 22)
+		if not GameState.flag("ws_learned_over"):
+			GameState.set_flag("ws_learned_over")
+			dot_tip("\"That new kit buys you a second go. One a job, so spend it on the worst of it.\"", "smile")
 	btn_over.disabled = not can
 
 func do_over() -> void:
@@ -311,6 +314,7 @@ func do_over() -> void:
 	btn_primary.disabled = true
 	after_tex = null
 	fresh_tex = null
+	fx.modulate.a = 1.0
 	var f := undo_fn
 	undo_fn = Callable()
 	f.call()
@@ -381,6 +385,7 @@ func _end_pass() -> void:
 	_set_info("")
 	create_tween().tween_property(fx, "modulate:a", 1.0 - 0.85 * pass_q, 0.6)
 	pop_art()
+	_offer_over()
 
 func _snap_draw_fx(c: Control) -> void:
 	c.modulate.a = 1.0 - 0.85 * maxf(pass_q, 0.0)

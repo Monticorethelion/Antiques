@@ -311,16 +311,16 @@ Repair opens a card with two ways to mend the piece (and the restorer, when it's
 | Paper, canvas | Paper tape | Tissue & paste, $60 |
 | Fabric | Iron-on patch | Needle & thread, $70 |
 | Wood | Wax stick | Fill & sand, $80 |
-| Ceramic, glass | Household glue | Epoxy & touch-in, $80 |
+| Ceramic, glass | Household glue | Epoxy & touch-in, $45 |
 | Metal, painted metal | Treated cloth | Slow polish, $110 |
 
 - **Quick:** 10 min of work and 30 min on the bench, can't be botched, never past condition 72 (Good). It counts as neither fine work nor a botch in friends' stories.
-- **Better:** 30 min of work and the piece's full bench time (sewing none), can be botched. How far it reaches depends on the repair kit: 84, 87, 90, then 94 with the finishing pass; Steady Hands adds 3.
-- **Repair kit:** each level steadies the hand (`BETTER_EASE`). Level 2 adds one do-over a job, level 3 the finishing pass (follow the gleam along the mend; it can only help).
+- **Better:** 20 min of work and the piece's full bench time (sewing none), can be botched. How far it reaches depends on the repair kit: 84, 87, 90, then 94 with the finishing pass; Steady Hands adds 3.
+- **Repair kit:** $110, $240, $440; each level steadies the hand (`BETTER_EASE`). Level 2 adds one do-over a job, level 3 the finishing pass (follow the gleam along the mend; it can only help).
 - A quick fix can be redone later as a better one. The same fix can't be repeated on a piece to creep upward, unless it was botched or the kit has improved since (`inst.fix_log`).
 - A save from before 23 Dec that owned any repair kit owns all five better fixes.
 - **Teaching:** Dot explains the two ways once, before the first card (`ws_fix_intro`). Every job has a how-to card on first use (`HOWTO` in `workshop.gd`; "How it works" on the job's rail reopens it) and a hand that shows each gesture until the job has been finished once (`ws_learned_<fix>`). A new job needs all three: its `HOWTO` entry, a `demo()` and an entry in `WS.REPAIRS`.
-- Held by `tests/repair_fix_test.gd` (rules, old saves, every job played through) and `tests/repair_econ_test.gd` (money: @@ECON@@).
+- Held by `tests/repair_fix_test.gd` (rules, old saves, every job played through) and `tests/repair_econ_test.gd` (money, 24 seasons, 23 Dec: careful, average and clumsy hands make every rent, also when buying every fix as early as they can; a season earns 3–4% less than under the old repairs; each better fix earns its price back over the quick one in about two weeks, epoxy only just).
 
 ## 6. Where things live
 
