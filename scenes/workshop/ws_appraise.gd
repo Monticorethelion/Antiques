@@ -58,7 +58,6 @@ func _build() -> void:
 	move_child(lens, fx.get_index() + 1)
 	# blacklight layer
 	uv_layer = ColorRect.new()
-	uv_layer.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	uv_layer.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var um := ShaderMaterial.new()
 	um.shader = UV_SHADER
@@ -191,8 +190,11 @@ func _tick(d: float) -> void:
 	_sparkle_t += d
 	if mode == "uv":
 		var um: ShaderMaterial = uv_layer.material
-		um.set_shader_parameter("torch", torch)
-		um.set_shader_parameter("rect_size", size)
+		var r := ScreenFit.whole(self)   # the dark reaches the edges of a wide or tall screen
+		uv_layer.position = r.position
+		uv_layer.size = r.size
+		um.set_shader_parameter("torch", torch - r.position)
+		um.set_shader_parameter("rect_size", r.size)
 		um.set_shader_parameter("radius", 120.0)
 	for s in spots:
 		if s.found:
