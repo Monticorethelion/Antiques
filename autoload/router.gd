@@ -64,6 +64,7 @@ func goto(key: String, p: Dictionary = {}) -> void:
 	# leaving a venue, the booth or the workshop: whatever was bought or sold there is saved
 	if current_key.begins_with("venue_") or current_key in ["booth", "workshop", "office"]:
 		GameState.autosave("leave " + current_key)
+	GameState.hold_saves = false   # whatever was half done there goes with its scene
 	params = p
 	current_key = key
 	_close_overlays()
@@ -80,6 +81,7 @@ func goto(key: String, p: Dictionary = {}) -> void:
 ## Modal pop-ups (group "patina_modal") are added to the root, so they would outlive the scene that
 ## opened them. A scene change takes them down with it (no `closed` emit: whoever awaited it is going away).
 func _close_overlays() -> void:
+	Toast.clear_key("back_wait", true)
 	var cur := get_tree().current_scene
 	for m in get_tree().get_nodes_in_group("patina_modal"):
 		if not is_instance_valid(m) or m.is_queued_for_deletion():
@@ -104,7 +106,9 @@ func _notification(what: int) -> void:
 var _quit_asking := false
 
 ## Back = close the top pop-up; else the scene's own Back (its TopBar back button); else the hub;
-## at the hub or title it asks before quitting. Returns what it did (for tests).
+## at the hub or title it asks before quitting. A scene that has put its Back away (bidding, unpacking a
+## unit you've paid for, the till) is in the middle of something: it says so and stays. Returns what it
+## did (for tests).
 func handle_back() -> String:
 	if _busy or _quit_asking:
 		return "busy"
@@ -142,15 +146,20 @@ func handle_back() -> String:
 		for k in SCENES:
 			if SCENES[k] == scene.scene_file_path:
 				key = k
-	if key in ["hub", "title", ""]:
-		_ask_quit()
-		return "quit?"
-	# 3) the scene's own Back button (TopBar), so venues tidy up exactly as when it's tapped
+	# 3) the scene's own Back button (TopBar), so venues tidy up exactly as when it's tapped (first, for
+	# the sales that are staged on top of the hub)
 	if scene:
 		var bar := _find_back_bar(scene)
 		if bar:
 			bar.back_pressed.emit()
 			return "scene"
+	if key in ["hub", "title", ""]:
+		_ask_quit()
+		return "quit?"
+	if scene and not scene.find_children("*", "TopBar", true, false).is_empty():
+		if get_tree().get_nodes_in_group("toasts_wait").is_empty():
+			Toast.show_toast("Finish up here first.", "info", "info", 2.0, "back_wait")
+		return "blocked"
 	goto("hub")
 	return "hub"
 

@@ -842,6 +842,9 @@ func open_shop() -> void:
 		_refresh_buttons()
 
 func _leave() -> void:
+	if last_overlay and is_instance_valid(last_overlay):
+		last_overlay.cancel()   # a piece in your hands: Back puts it down, like the button on the note
+		return
 	if busy:
 		return
 	Router.goto("hub")

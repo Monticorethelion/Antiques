@@ -825,14 +825,21 @@ func _on_festival() -> void:
 ## day caught the beat at the hub: the set piece offers to go now or falls back. Returns true when the
 ## set piece sent the player on to a venue (the hub is being left).
 func _play_beat(b: Dictionary, travel: int, morning := false) -> bool:
+	# a sale staged here is saved before it and after it, never half way (money gone, nothing bought, and
+	# the day marked as played): the app closed in the middle, it starts over
+	if b.get("auction", false) or str(b.get("encounter", "")) != "":
+		GameState.autosave("beat")
+		GameState.hold_saves = true
 	if b.get("auction", false):
 		SD.mark(b)
 		await FinaleAuction.run(self, travel, finale_opts)
+		GameState.hold_saves = false
 		top.refresh()
 		return false
 	if str(b.get("encounter", "")) != "":
 		SD.mark(b)
 		var next := await SetPieces.run(self, b, travel, morning, enc_opts)
+		GameState.hold_saves = false
 		top.refresh()
 		if next != "":
 			busy = true

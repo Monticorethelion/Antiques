@@ -175,6 +175,7 @@ func _bid_current(spotted: Array) -> void:
 	var w := str(res.winner)
 	var price := int(res.price)
 	if w == "you":
+		GameState.hold_saves = true   # till what's inside is in the truck
 		GameState.spend(price, "Storage unit %s" % u.label)
 		haul_paid += price
 		results[cur] = {"status": "won", "winner": "you", "price": price, "note": ""}
@@ -213,6 +214,7 @@ func _uncover_current(price: int) -> void:
 			haul_paid += cost
 	_add_items(r.kept, price, r.gut)
 	GameState.advance_time(int(r.minutes))
+	GameState.hold_saves = false
 	GameState.autosave("auction haul")
 	_top.refresh()
 	var dumped: Array = r.dumped
