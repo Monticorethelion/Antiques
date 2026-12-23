@@ -4,6 +4,9 @@ What Monti decided, newest first, with the reason where one was given. Only deci
 
 Sources: project notes kept across Claude threads, the archived [design proposals doc](https://claude.ai/artifact/JsSW8EQ9XapkTdzZBXwLSv) (17 Dec decision tables), and the [bug tracker sheet](https://docs.google.com/spreadsheets/d/1Svq0nGQFoDqkjZAdrPCDPybMS9wrcmyW9Gbhl16xFMo).
 
+## 2026-12-23 (Remorce's changes)
+- **All eight of Remorce's pull requests go in** (#33, #34, #35, #36, #37, #38, #40, #45), joined in PR #48. This includes the darker red and green buttons and the booth's new stockroom layout, which were named when Monti was asked.
+
 ## 2026-12-23 (the people, bug #5)
 - **The new look for the people is approved** (from pictures of Dot, Benny and Vivian), and everyone in the game is redrawn to match: whole figures down to the thigh instead of cut-off torsos.
 - **Every pose is one single drawing** (body, clothes, arms and hands together). No arms laid over a torso, no loose pieces.
