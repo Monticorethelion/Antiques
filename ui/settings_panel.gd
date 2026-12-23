@@ -1,6 +1,6 @@
 class_name SettingsPanel
 extends PModal
-## Settings pop-up (text speed with live preview, auto-play pace, music & sound volume).
+## Settings pop-up (text speed with live preview, auto-play pace, music & sound volume, comfort switches).
 ## Values persist to user://settings.cfg via PatinaSettings.
 ##   await SettingsPanel.open()
 
@@ -10,6 +10,7 @@ var _preview: RichTextLabel
 var _speed_word: Label
 var _t := 0.0
 var _chars := 0.0
+var _left := VBoxContainer.new()
 
 static func open() -> void:
 	var p := SettingsPanel.new()
@@ -18,7 +19,7 @@ static func open() -> void:
 
 func _build() -> void:
 	PatinaSettings.ensure_loaded()
-	panel_size = Vector2(680, 0)
+	panel_size = Vector2(1052, 0)
 	panel.custom_minimum_size = panel_size
 	panel.padding = 28
 	body.add_theme_constant_override("separation", 14)
@@ -42,14 +43,28 @@ func _build() -> void:
 	_preview.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_preview.add_theme_font_size_override("normal_font_size", 21)
 	pv.add_child(_preview)
-	body.add_child(pv)
+	_left.add_child(pv)
 	_row("Auto-play pace", PatinaSettings.auto_delay, func(v): PatinaSettings.auto_delay = v, Palette.label("quick ↔ unhurried", Palette.font_ui_bold, 18, Palette.INK_SOFT))
 	# the two volume sliders share a row, which keeps the card's vertical rhythm relaxed
 	var vol := HBoxContainer.new()
 	vol.add_theme_constant_override("separation", 36)
-	body.add_child(vol)
+	_left.add_child(vol)
 	_row("Music", PatinaSettings.music_volume, _on_music, null, vol)
 	_row("Sound effects", PatinaSettings.sfx_volume, _on_sfx, null, vol)
+	# the comfort switches stand beside the sliders, so the card fits a 720-high screen at full size
+	var cols := HBoxContainer.new()
+	cols.add_theme_constant_override("separation", 36)
+	body.add_child(cols)
+	_left.custom_minimum_size.x = 624
+	_left.add_theme_constant_override("separation", 14)
+	cols.add_child(_left)
+	var comfort := VBoxContainer.new()
+	comfort.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	comfort.add_theme_constant_override("separation", 14)
+	cols.add_child(comfort)
+	comfort.add_child(Switch.make("Less motion", "No shaking, zooming or pulsing", PatinaSettings.less_motion, func(on): PatinaSettings.less_motion = on))
+	comfort.add_child(Switch.make("Relaxed timers", "More time at auctions, sales and the workbench", PatinaSettings.relaxed_timers, func(on): PatinaSettings.relaxed_timers = on))
+	comfort.add_child(Switch.make("Vibration", "A short buzz on a special find", PatinaSettings.vibration, func(on): PatinaSettings.vibration = on))
 	var gap := Control.new()
 	gap.custom_minimum_size = Vector2(0, 2)
 	body.add_child(gap)
@@ -94,7 +109,7 @@ func _row(cap: String, v: float, on_change: Callable, extra: Control = null, par
 	s.focus_mode = Control.FOCUS_NONE
 	s.value_changed.connect(on_change)
 	box.add_child(s)
-	(parent if parent else body).add_child(box)
+	(parent if parent else _left).add_child(box)
 
 func _process(delta: float) -> void:
 	if _preview == null:
@@ -116,3 +131,36 @@ func _process(delta: float) -> void:
 func close(result: Variant = null) -> void:
 	PatinaSettings.save()
 	super.close(result)
+
+## A paper slip with a name, what it does, and an ON / OFF switch. The whole slip takes the tap.
+class Switch extends FaceButton:
+	var note := ""
+
+	static func make(cap: String, what: String, on: bool, on_change: Callable) -> Switch:
+		var s := Switch.new()
+		s.hide_text = true
+		s.toggle_mode = true
+		s.text = cap
+		s.note = what
+		s.set_pressed_no_signal(on)
+		s.toggled.connect(on_change)
+		s.custom_minimum_size = Vector2(0, 92)
+		s.size_flags_vertical = Control.SIZE_EXPAND_FILL
+		return s
+
+	func _draw_face(f: Control, r: Rect2, state: String) -> void:
+		var on := state == "toggled"
+		Palette.draw_round_rect(f, r, 10, Palette.PAPER_LIGHT, Color(Palette.INK, 0.55), 2)
+		var sw := Rect2(r.end.x - 82, r.get_center().y - 14, 68, 28)
+		var w := sw.position.x - r.position.x - 28
+		var lines := Palette.font_ui_semibold.get_multiline_string_size(note, HORIZONTAL_ALIGNMENT_LEFT, w, 16).y
+		var y := r.get_center().y - (24.0 + lines) * 0.5
+		f.draw_string(Palette.font_ui_bold, Vector2(r.position.x + 14, y + 18), text, HORIZONTAL_ALIGNMENT_LEFT, -1, 20, Palette.INK)
+		f.draw_multiline_string(Palette.font_ui_semibold, Vector2(r.position.x + 14, y + 41), note, HORIZONTAL_ALIGNMENT_LEFT, w, 16, -1, Palette.INK_SOFT)
+		Palette.draw_round_rect(f, sw, 14, Palette.TEAL if on else Color(Palette.INK, 0.2), Palette.INK, 2)
+		var knob := Vector2(sw.end.x - 14 if on else sw.position.x + 14, sw.get_center().y)
+		f.draw_circle(knob, 15, Palette.PAPER_LIGHT)
+		f.draw_arc(knob, 15, 0, TAU, 28, Palette.INK, 2.0, true)
+		var lab := "ON" if on else "OFF"
+		var lw := Palette.font_ui_black.get_string_size(lab, HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x
+		f.draw_string(Palette.font_ui_black, Vector2(sw.position.x + 10 if on else sw.end.x - 9 - lw, sw.position.y + 19), lab, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Palette.PAPER_LIGHT if on else Palette.INK)
