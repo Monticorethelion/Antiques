@@ -7,6 +7,7 @@ const HS := preload("res://autoload/society.gd")
 const HW := preload("res://autoload/hartwells.gd")
 const RB := preload("res://autoload/riverbank.gd")
 const BL := preload("res://scenes/booth/booth_logic.gd")
+const Fix := preload("res://scenes/workshop/ws_fix.gd")
 
 func run() -> void:
 	await tour()
@@ -110,7 +111,8 @@ func _bench() -> void:
 			s.select(str(it.uid), false)
 			if s.blocked_reason(kind) == "":
 				break
-		var g = s.open_game(kind)
+		# (a repair would stop at the card that asks how to mend it)
+		var g = s.open_game(kind, Fix.better_for(GameState.get_item(s.sel_uid)) if kind == "repair" else "")
 		check(g != null, "workshop: a piece to %s" % kind)
 		if g == null:
 			continue
