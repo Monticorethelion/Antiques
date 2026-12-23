@@ -849,7 +849,7 @@ func _setup_fill() -> void:
 	var rng := WS.rng_for(inst, "gouge")
 	var picks: Array = []
 	var cands: Array = WS.scatter(alpha_img, rng, 10, 0.12, 0.07)
-	# prefer flat, mid-tone wood surfaces (not ink linework, not highlights)
+	# prefer flat, mid-tone wood surfaces (not ink linework, not highlights) with room for a whole gouge
 	cands.sort_custom(func(a, b): return _surface_score(a) > _surface_score(b))
 	for c in cands:
 		var ok := true
@@ -884,7 +884,9 @@ func _surface_score(uv: Vector2) -> float:
 	var c := Look.art_color(alpha_img, uv)
 	var l := c.get_luminance()
 	var ink := Vector3(c.r, c.g, c.b).distance_to(Vector3(0.231, 0.165, 0.125)) < 0.16
-	return (0.0 if ink else 1.0) - absf(l - 0.45) + (0.3 if WS.inside(alpha_img, uv, 0.08) else 0.0)
+	var half := Vector2(40.0 / ITEM_PX, 0)
+	var ends := WS.alpha_at(alpha_img, uv - half) > 0.5 and WS.alpha_at(alpha_img, uv + half) > 0.5
+	return (0.0 if ink else 1.0) - absf(l - 0.45) + (0.3 if WS.inside(alpha_img, uv, 0.08) else 0.0) - (0.0 if ends else 2.0)
 
 func _gpoly(g: Dictionary, sx := 1.0, sy := 1.0, dy := 0.0) -> PackedVector2Array:
 	var out := PackedVector2Array()

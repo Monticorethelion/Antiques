@@ -391,14 +391,18 @@ static func inside(img: Image, uv: Vector2, margin := 0.035) -> bool:
 			return false
 	return true
 
-## n points inside the silhouette, spread apart (min distance `spread`).
+## n points inside the silhouette, spread apart (min distance `spread`). A piece too thin for `margin` (a chain, a
+## small table) gets them nearer its edges.
 static func scatter(img: Image, rng: RandomNumberGenerator, n: int, spread := 0.16, margin := 0.04) -> Array:
 	var out: Array = []
 	var tries := 0
 	var sp := spread
-	while out.size() < n and tries < 2500:
+	while out.size() < n and tries < 20000:
 		tries += 1
-		if tries % 500 == 0:
+		if tries % 2500 == 0:
+			margin *= 0.5
+			sp = spread
+		elif tries % 500 == 0:
 			sp *= 0.75
 		var p := Vector2(rng.randf_range(0.12, 0.88), rng.randf_range(0.12, 0.88))
 		if not inside(img, p, margin):

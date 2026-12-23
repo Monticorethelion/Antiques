@@ -35,6 +35,8 @@ func run() -> void:
 			await _late(id)
 	if part in ["", "items"]:
 		await _all_items()
+	if part in ["", "damage"]:
+		_damage_on_piece()
 	if part in ["", "shop"]:
 		await _workshop()
 	GameState.autosave_enabled = true
@@ -297,6 +299,34 @@ func _all_items() -> void:
 				check(g.job.total > 20, "rub on %s has metal to wipe" % iid)
 			g.queue_free()
 	await frames(2)
+
+## Tarnish and gouges sit on the piece itself, however thin it is.
+func _damage_on_piece() -> void:
+	for iid in ItemDB.all_ids():
+		var id := Fix.better_for({"id": iid})
+		if id not in ["fill", "polish"]:
+			continue
+		var img := WS.alpha_image(iid)
+		var off := 0
+		for k in 6:
+			var g = Repair.new()
+			g.inst = {"id": iid, "uid": "i_%06d" % k, "condition": 45, "dirt": 0}
+			g.alpha_img = img
+			g.item_bounds = WS.bounds(img)
+			g._fit_item()
+			var spots: Array = WS.scatter(img, WS.rng_for(g.inst, "tarnish"), 3, 0.2, 0.05)
+			if id == "fill":
+				g.info_lbl = RichTextLabel.new()
+				g._setup_fill()
+				g.info_lbl.free()
+				spots = g.gouges.map(func(x): return g.screen_to_uv(x.c))
+				if str(iid).begins_with("harrowgate_table"):   # room for a gouge's whole length
+					for x in g.gouges:
+						for end in [-0.45, 0.45]:
+							spots.append(g.screen_to_uv(x.c + Vector2(x.len * end, 0).rotated(x.a)))
+			off += spots.filter(func(uv): return WS.alpha_at(img, uv) < 0.5).size()
+			g.free()
+		eq(off, 0, "%s: damage drawn beside the piece" % iid)
 
 func _workshop() -> void:
 	fresh(0)
