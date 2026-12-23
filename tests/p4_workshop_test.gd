@@ -73,6 +73,7 @@ func run() -> void:
 	await _loupe(ws)
 	await _copy(ws)
 	await _specialist(ws)
+	await _beads(ws)
 	ws.queue_free()
 	await frames(2)
 	await wait(1.5)   # let the VN fade and the page sound finish before the test quits
@@ -171,3 +172,20 @@ func _words() -> String:
 		for c in m.find_children("*", "Label", true, false) + m.find_children("*", "RichTextLabel", true, false):
 			out += c.text + " "
 	return out
+
+## Restringing needs no room on the bench, but sending the beads away does.
+func _beads(ws) -> void:
+	var others := GameState.inventory.slice(0, WS.bench_slots())
+	var beads := _piece("marguerite_necklace", 45)
+	ws.select(str(beads.uid))
+	for full in [true, false]:
+		GameState.workshop_jobs.clear()
+		if full:
+			for it in others:
+				WS.add_job(it, "clean", 300)
+		var g = ws.open_game("repair")
+		await wait(0.3)
+		check(g != null and find_button("Send to a restorer", g).disabled == full, "beads can go to the restorer only with a slot free (bench full: %s)" % full)
+		g.cancel()
+		await wait(0.4)
+	GameState.workshop_jobs.clear()

@@ -206,6 +206,7 @@ func _build() -> void:
 		var pb := BrassButton.make("Send to a restorer", "plum", 262, 64)
 		pb.icon_name = "coin"
 		pb.font_size = 18
+		pb.disabled = WS.free_slots() <= 0   # (as on the choice card)
 		pb.pressed.connect(_send_out)
 		rail.add_child(pb)
 	dot_tip({"iron": "\"Cover the hole, press it, done. Nobody ever framed an iron-on patch, mind.\"",
