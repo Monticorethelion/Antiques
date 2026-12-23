@@ -775,14 +775,14 @@ func forced_open(key: String, d: int = -1) -> bool:
 		return int(cur) == want
 	return false
 
-## The special event at a venue today, if the story staged one: {title, teaser} (else {}).
+## The special event at a venue today, if the story staged one you haven't played yet: {title, teaser} (else {}).
 ## Story beats register these with `call event <venue> <day_offset> <id>`; see STORY_EVENTS.
 func venue_event(key: String, d: int = -1) -> Dictionary:
 	var ev: Dictionary = flags.get("venue_events", {}) if typeof(flags.get("venue_events", {})) == TYPE_DICTIONARY else {}
 	var want := day if d < 0 else d
 	var e = ev.get("%s@%d" % [key, want], null)
 	if typeof(e) == TYPE_STRING and STORY_EVENTS.has(e):
-		if e == "unit_31c" and flag("finale_done"):
+		if e == "unit_31c" and flag("finale_done") or load("res://scenes/hub/story_director.gd").event_over(e):
 			return {}
 		return STORY_EVENTS[e]
 	return {}

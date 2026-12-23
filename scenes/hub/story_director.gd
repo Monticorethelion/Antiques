@@ -101,6 +101,10 @@ static func sync_events() -> void:
 			if GameState.venue_event(str(b.at), d).is_empty():
 				GameState.add_venue_event(str(b.at), d, ev)
 
+## True once the beat behind a venue event has been played: no news any more, though the venue stays open.
+static func event_over(id: String) -> bool:
+	return beats().any(func(b): return str(b.get("event", "")) == id and seen(b))
+
 ## Conditions for showing an event early: a beat gated on a flag set by the morning beat of the same
 ## day (the teapot alert) still shows on that day's map once the morning has played.
 static func _cond_ok_soft(b: Dictionary) -> bool:
