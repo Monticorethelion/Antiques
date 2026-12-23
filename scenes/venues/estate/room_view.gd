@@ -339,11 +339,11 @@ func _move_to_free_slot(s: Dictionary, avoid_x := -9999.0) -> void:
 	s.speed = rng.randf_range(60, 85)
 
 func _process(delta: float) -> void:
-	_t += delta
+	_t = PatinaSettings.loop_time(_t + delta)
 	_crowd_shown = lerpf(_crowd_shown, crowd, minf(1.0, delta * 1.5))
 	var leaving: Array = []
 	for s in shoppers:
-		s.t += delta
+		s.t = PatinaSettings.loop_time(float(s.t) + delta)
 		if float(s.say_t) > 0.0:
 			s.say_t = float(s.say_t) - delta
 		if s.state == "leave":
@@ -363,7 +363,9 @@ func _process(delta: float) -> void:
 		var dx := float(s.tx) - float(s.x)
 		if absf(dx) > 3.0:
 			s.dir = signf(dx)
-			s.x = float(s.x) + signf(dx) * minf(absf(dx), float(s.speed) * delta)
+			# on the way to grab something, they're racing you
+			var pace := delta / PatinaSettings.extra_time() if s.state == "go" else delta
+			s.x = float(s.x) + signf(dx) * minf(absf(dx), float(s.speed) * pace)
 			continue
 		match str(s.state):
 			"go":
@@ -377,7 +379,7 @@ func _process(delta: float) -> void:
 					# you got there first: the tag already says MINE
 					_beaten(s)
 				else:
-					s.reach = float(s.reach) + delta / REACH_SECS
+					s.reach = float(s.reach) + delta / (REACH_SECS * PatinaSettings.extra_time())
 				if s.state == "reach" and float(s.reach) >= 1.0:
 					e.state = "sold"
 					refresh(e)

@@ -123,7 +123,7 @@ func refresh() -> void:
 	queue_redraw()
 
 func _process(d: float) -> void:
-	_t += d
+	_t = PatinaSettings.loop_time(_t + d)
 	queue_redraw()
 
 ## rw19: the Historical Society isn't on the painted map: a little white schoolhouse with a bell cupola on the

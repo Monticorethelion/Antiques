@@ -213,7 +213,7 @@ func open_station(id: String) -> void:
 				_check_time())
 		_stage.add_child(view)
 		view.modulate.a = 0.0
-		view.scale = Vector2(1.04, 1.04)
+		view.scale = Vector2.ONE if PatinaSettings.less_motion else Vector2(1.04, 1.04)
 		view.pivot_offset = Vector2(640, 380)
 		var tw := view.create_tween().set_parallel(true)
 		tw.tween_property(view, "modulate:a", 1.0, 0.22)

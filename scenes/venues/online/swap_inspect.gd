@@ -452,7 +452,7 @@ class _Ring extends Control:
 		size = Vector2(76, 76)
 		mouse_filter = Control.MOUSE_FILTER_STOP
 	func _process(d: float) -> void:
-		_t += d
+		_t = PatinaSettings.loop_time(_t + d)
 		queue_redraw()
 	func _gui_input(e: InputEvent) -> void:
 		if e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT:

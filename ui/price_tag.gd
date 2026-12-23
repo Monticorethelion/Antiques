@@ -39,7 +39,7 @@ func _init() -> void:
 
 func _process(delta: float) -> void:
 	if sway or _kick > 0.001:
-		_t += delta
+		_t = PatinaSettings.loop_time(_t + delta)
 		_kick = lerpf(_kick, 0.0, delta * 2.2)
 		queue_redraw()
 

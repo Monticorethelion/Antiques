@@ -37,7 +37,7 @@ static func pattern_for(c: Color) -> String:
 
 func _process(delta: float) -> void:
 	if glint:
-		_t += delta
+		_t = PatinaSettings.loop_time(_t + delta)
 		queue_redraw()
 
 ## The coloured dot itself (ring + pattern + white centre), centred on c. Used by the inspect panel too.

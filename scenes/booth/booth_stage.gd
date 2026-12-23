@@ -66,7 +66,7 @@ func _ready() -> void:
 	add_child(_tags)
 
 func _process(delta: float) -> void:
-	_t += delta
+	_t = PatinaSettings.loop_time(_t + delta)
 	if STY.get_style("lamps") != "none" and Engine.get_process_frames() % 3 == 0:
 		_lamps.queue_redraw()
 		_back.queue_redraw()
@@ -277,7 +277,7 @@ func aim(instant := false) -> void:
 	var c := _cam(view)
 	if _tw:
 		_tw.kill()
-	if instant or not is_inside_tree():
+	if instant or PatinaSettings.less_motion or not is_inside_tree():
 		_set_cam(1.0, float(c[0]), c[1], float(c[0]), c[1])
 		return
 	_tw = create_tween()

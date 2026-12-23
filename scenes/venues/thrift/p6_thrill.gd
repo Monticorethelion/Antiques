@@ -57,13 +57,11 @@ func _ready() -> void:
 	for i in 30:
 		var a := randf() * TAU
 		_sparks.append({"a": a, "v": randf_range(240, 560), "r": randf_range(6, 15)})
-	if OS.has_feature("mobile"):
-		Input.vibrate_handheld(60)
+	PatinaSettings.vibrate(60)
 	PSfx.play("pop", 0.55, -2.0)
 	await get_tree().create_timer(0.26).timeout
 	PSfx.play("pop", 0.5, -5.0)
-	if OS.has_feature("mobile"):
-		Input.vibrate_handheld(40)
+	PatinaSettings.vibrate(40)
 	await get_tree().create_timer(0.3).timeout
 	PSfx.play("chime", 1.25, -4.0)
 	await get_tree().create_timer(0.55).timeout
@@ -76,16 +74,20 @@ func _push() -> float:
 	var out := clampf((_t - (DUR - 0.35)) / 0.35, 0.0, 1.0)
 	return k * (1.0 - out)
 
+## Where the piece is on its way up to you. With Less motion it's there from the start and only fades.
+func _zoom() -> float:
+	return 1.0 if PatinaSettings.less_motion else _push()
+
 func _process(delta: float) -> void:
 	_t += delta
-	var k := _push()
+	var k := _zoom()
 	if _art:
 		var src := from_rect if from_rect.size.x > 4 else Rect2(at - Vector2(80, 80), Vector2(160, 160))
 		var side := maxf(src.size.x, src.size.y)
 		var big := 360.0
 		var s := lerpf(side, big, k)
 		var c := src.get_center().lerp(Vector2(640, 330), k)
-		c.y += -10.0 * sin(_t * 2.2) * k
+		c.y += -10.0 * sin(PatinaSettings.loop_time(_t) * 2.2) * k
 		_art.size = Vector2(s, s)
 		_art.position = c - _art.size * 0.5
 		_art.modulate.a = clampf(_t * 8.0, 0.0, 1.0) * (1.0 - clampf((_t - (DUR - 0.25)) / 0.25, 0.0, 1.0))
@@ -100,12 +102,12 @@ func _draw_fx() -> void:
 	var k := _push()
 	var W := 1280.0
 	var H := 720.0
-	var centre := at.lerp(Vector2(640, 330), k)
+	var centre := at.lerp(Vector2(640, 330), _zoom())
 	# the shop dims to a spotlight on the piece
 	_c.draw_rect(Rect2(0, 0, W, H), Color(0.08, 0.05, 0.03, 0.62 * k))
 	Palette.draw_glow(_c, centre, 330.0 * maxf(k, 0.2), Color(1.0, 0.86, 0.5, 0.35 * k + 0.1))
 	# heartbeat edge pulse (two beats)
-	var beat := maxf(exp(-pow((_t - 0.05) * 9.0, 2.0)), 0.8 * exp(-pow((_t - 0.33) * 9.0, 2.0)))
+	var beat := 0.0 if PatinaSettings.less_motion else maxf(exp(-pow((_t - 0.05) * 9.0, 2.0)), 0.8 * exp(-pow((_t - 0.33) * 9.0, 2.0)))
 	var edge := Color(1.0, 0.72, 0.3, 0.42 * beat)
 	for i in 10:
 		var d := float(i) * 10.0
@@ -117,12 +119,12 @@ func _draw_fx() -> void:
 	# rays behind the piece
 	var ray_a := clampf(_t * 4.0, 0.0, 1.0) * 0.34 * maxf(k, 0.3)
 	for i in 16:
-		var a := float(i) / 16.0 * TAU + _t * 0.35
+		var a := float(i) / 16.0 * TAU + PatinaSettings.loop_time(_t) * 0.35
 		var p1 := centre + Vector2(cos(a - 0.06), sin(a - 0.06)) * 640.0
 		var p2 := centre + Vector2(cos(a + 0.06), sin(a + 0.06)) * 640.0
 		_c.draw_polygon(PackedVector2Array([centre, p1, p2]), PackedColorArray([Color(1, 0.9, 0.6, ray_a), Color(1, 0.9, 0.6, 0), Color(1, 0.9, 0.6, 0)]))
 	# sparks fly off the piece
-	for s in _sparks:
+	for s in ([] if PatinaSettings.less_motion else _sparks):
 		var kk := 1.0 - exp(-_t * 3.0)
 		var p: Vector2 = centre + Vector2(cos(s.a), sin(s.a)) * s.v * kk + Vector2(0, 50.0 * _t * _t)
 		var r: float = s.r * (1.0 - clampf(_t / DUR, 0, 1))
@@ -130,7 +132,7 @@ func _draw_fx() -> void:
 
 func _draw_over() -> void:
 	var k := _push()
-	var centre := at.lerp(Vector2(640, 330), k)
+	var centre := at.lerp(Vector2(640, 330), _zoom())
 	# value flash: sticker price scribbled out, guide figure slammed in (handwritten)
 	var va := clampf((_t - 0.95) * 5.0, 0.0, 1.0) * k
 	if va > 0.0 and price > 0:

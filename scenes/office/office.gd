@@ -343,7 +343,7 @@ func _open_ledger() -> void:
 
 # ------------------------------------------------------------------------------------------ fx
 func _process(d: float) -> void:
-	_t += d
+	_t = PatinaSettings.loop_time(_t + d)
 	if _tint:
 		_tint.color = _tint_color()
 	if _bell_t >= 0.0:

@@ -480,7 +480,7 @@ func _refresh_light() -> void:
 		planner.queue_redraw()
 
 func _process(d: float) -> void:
-	_t += d
+	_t = PatinaSettings.loop_time(_t + d)
 	if light:
 		light.queue_redraw()
 	if van:

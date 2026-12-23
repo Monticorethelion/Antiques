@@ -65,7 +65,7 @@ func set_expr(e: String) -> void:
 	_react_kind = {"surprised": "pop", "worried": "back", "annoyed": "back", "smile": "hop"}.get(e, "nod")
 
 func _process(delta: float) -> void:
-	_t += delta
+	_t = PatinaSettings.loop_time(_t + delta)
 	_react = maxf(0.0, _react - delta * 2.4)
 	var breathe := sin(_t * 1.7) * 0.006
 	var k := _react

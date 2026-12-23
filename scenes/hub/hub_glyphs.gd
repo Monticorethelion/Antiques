@@ -137,7 +137,7 @@ class GlyphButton extends IconButton:
 
 	func _process(d: float) -> void:
 		if glow:
-			_t += d
+			_t = PatinaSettings.loop_time(_t + d)
 			if _face:
 				_face.queue_redraw()
 

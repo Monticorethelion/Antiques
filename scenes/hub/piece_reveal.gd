@@ -205,7 +205,7 @@ func _add_art(id: String, centre: Vector2, px: float) -> void:
 	_arts.append(tr)
 
 func _process(d: float) -> void:
-	_t += d
+	_t = PatinaSettings.loop_time(_t + d)
 	_fx.queue_redraw()
 
 func _draw_fx() -> void:

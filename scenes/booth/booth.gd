@@ -1664,9 +1664,10 @@ func _open_sign(hours: String) -> void:
 	PSfx.play("door_bell")
 	var tw := create_tween()
 	tw.tween_property(sign, "position:y", 150.0, 0.55).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-	tw.parallel().tween_property(sign, "rotation", 0.06, 0.3)
-	tw.tween_property(sign, "rotation", -0.04, 0.35).set_trans(Tween.TRANS_SINE)
-	tw.tween_property(sign, "rotation", 0.015, 0.35).set_trans(Tween.TRANS_SINE)
+	var swing := 0.0 if PatinaSettings.less_motion else 1.0
+	tw.parallel().tween_property(sign, "rotation", 0.06 * swing, 0.3)
+	tw.tween_property(sign, "rotation", -0.04 * swing, 0.35).set_trans(Tween.TRANS_SINE)
+	tw.tween_property(sign, "rotation", 0.015 * swing, 0.35).set_trans(Tween.TRANS_SINE)
 	tw.tween_property(sign, "rotation", 0.0, 0.3).set_trans(Tween.TRANS_SINE)
 	tw.tween_interval(0.35)
 	tw.tween_property(sign, "position:y", -330.0, 0.45).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN)

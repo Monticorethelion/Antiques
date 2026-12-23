@@ -147,7 +147,7 @@ func pop() -> void:
 
 func _process(delta: float) -> void:
 	if glint:
-		_t += delta
+		_t = PatinaSettings.loop_time(_t + delta)
 		_fx.queue_redraw()
 		if _under:
 			_under.queue_redraw()

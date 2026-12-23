@@ -439,12 +439,12 @@ func _process(delta: float) -> void:
 	if not _browsing or _leaving or haggle != null:
 		return
 	_clock_t += delta
-	if _clock_t >= 14.0:
+	if _clock_t >= 14.0 * PatinaSettings.extra_time():
 		_clock_t = 0.0
 		GameState.advance_time(5)
 		_top.refresh()
 		_check_time()
-	_crowd_pulse += delta
+	_crowd_pulse = PatinaSettings.loop_time(_crowd_pulse + delta)
 	if _fam_card:
 		_fam_card.queue_redraw()
 	var rv = room_views.get(current_room)
@@ -455,7 +455,7 @@ func _process(delta: float) -> void:
 	# while somebody is already reaching for something in here, the next shopper waits their turn
 	if rv and rv.active_snatch():
 		return
-	_snatch_t -= delta * snatch_speed
+	_snatch_t -= delta * snatch_speed / PatinaSettings.extra_time()
 	if _snatch_t <= 0.0:
 		_snatch_t = rng.randf_range(8.0, 14.0)
 		_snatch_max = _snatch_t

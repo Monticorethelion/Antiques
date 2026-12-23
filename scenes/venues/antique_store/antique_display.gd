@@ -134,7 +134,7 @@ func node_center(key: String) -> Vector2:
 	return Vector2(640, 360)
 
 func _process(delta: float) -> void:
-	_t += delta
+	_t = PatinaSettings.loop_time(_t + delta)
 	if kind == "back" or kind == "case":
 		queue_redraw()
 

@@ -188,7 +188,7 @@ func _scan(at: Vector2) -> void:
 				_refresh_list()
 
 func _tick(d: float) -> void:
-	_sparkle_t += d
+	_sparkle_t = PatinaSettings.loop_time(_sparkle_t + d)
 	if mode == "uv":
 		var um: ShaderMaterial = uv_layer.material
 		um.set_shader_parameter("torch", torch)

@@ -98,12 +98,14 @@ func head_point() -> Vector2:
 	return global_position + Vector2(W * 0.62, 64)
 
 func _process(delta: float) -> void:
-	_t += delta
+	_t = PatinaSettings.loop_time(_t + delta)
 	_pop = maxf(0.0, _pop - delta * 4.0)
 	_fidget = maxf(0.0, _fidget - delta * 1.2)
 	_tell_a = minf(1.0, _tell_a + delta * 4.0)
 	# the tic repeats while the tell is on: a twitch every second and a half
-	if tell_text != "" and not out:
+	if tell_text != "" and not out and PatinaSettings.less_motion:
+		_fidget = 1.0   # the twitch marks simply stay on
+	elif tell_text != "" and not out:
 		_tic_t += delta
 		if _tic_t > 1.5:
 			_tic_t = 0.0

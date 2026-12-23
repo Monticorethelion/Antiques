@@ -114,7 +114,7 @@ func _exit_tree() -> void:
 		GameState.inventory_changed.disconnect(_on_inventory)
 
 func _process(delta: float) -> void:
-	_t += delta
+	_t = PatinaSettings.loop_time(_t + delta)
 	stage_fx.queue_redraw()
 
 # =============================================================================================

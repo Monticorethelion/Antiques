@@ -553,13 +553,15 @@ func _process(delta: float) -> void:
 	_flash = maxf(0.0, _flash - delta * 2.5)
 	_reset_a = maxf(0.0, _reset_a - delta * 0.9)
 	_apply_focus()
-	_gus_tex.position.y = 24 + sin(_t_anim * 2.2) * 2.0
+	_gus_tex.position.y = 24 + sin(PatinaSettings.loop_time(_t_anim) * 2.2) * 2.0
 	if done:
 		_sold_a = minf(1.0, _sold_a + delta * 3.0)
 		_board.queue_redraw()
 		_fg.queue_redraw()
 		return
-	var dt := delta * speed * (2.6 if _you_out else 1.0)
+	# Relaxed timers slows the whole call, rivals included, so they bid just as they would have
+	var slow := 1.0 if _you_out else PatinaSettings.extra_time()
+	var dt := delta * speed * (2.6 if _you_out else 1.0) / slow
 	t += dt
 	# rivals act
 	var first := ""
@@ -569,7 +571,7 @@ func _process(delta: float) -> void:
 		if r.out:
 			continue
 		if float(r.drop_at) >= 0.0 and t >= float(r.drop_at):
-			if _t_anim - _last_drop < 1.3:
+			if _t_anim - _last_drop < 1.3 * slow:
 				r.drop_at = t + 0.7
 			else:
 				_last_drop = _t_anim

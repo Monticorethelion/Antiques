@@ -200,6 +200,8 @@ func _intro() -> void:
 	if _fg:
 		_fg.pivot_offset = Vector2(640, 500)
 		_fg.scale = Vector2(1.03, 1.03)
+		if PatinaSettings.less_motion:
+			_fg.scale = Vector2.ONE
 		tw.tween_property(_fg, "scale", Vector2.ONE, 2.2).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
 	await get_tree().process_frame
 	var i := 0
@@ -230,6 +232,8 @@ func _on_continue() -> void:
 
 # --- ambient animation ------------------------------------------------------------
 func _process(delta: float) -> void:
+	if PatinaSettings.less_motion:
+		return   # clouds, birds and light rest where they are
 	_t += delta
 	_cloud_x += delta * 9.0
 	for b in _birds:
@@ -364,7 +368,7 @@ class _Logo extends Control:
 	func _init() -> void:
 		mouse_filter = Control.MOUSE_FILTER_IGNORE
 	func _process(delta: float) -> void:
-		_t += delta
+		_t = PatinaSettings.loop_time(_t + delta)
 		queue_redraw()
 	## A little magpie perched on the bowl of the "P" (the mall's namesake). Bobs and tail-flicks.
 	func _magpie(p: Vector2) -> void:

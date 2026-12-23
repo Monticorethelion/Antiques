@@ -22,7 +22,7 @@ func _init() -> void:
 	pivot_offset = Vector2(80, 40)
 
 func _process(delta: float) -> void:
-	_t += delta
+	_t = PatinaSettings.loop_time(_t + delta)
 	queue_redraw()
 
 func _draw() -> void:

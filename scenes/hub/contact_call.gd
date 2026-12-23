@@ -169,7 +169,7 @@ func _accept() -> void:
 	close(true)
 
 func _process(d: float) -> void:
-	_t += d
+	_t = PatinaSettings.loop_time(_t + d)
 	_ring = maxf(0.0, 1.0 - fmod(_t, 2.2) / 1.1)
 	if _phone:
 		_phone.queue_redraw()

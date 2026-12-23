@@ -402,7 +402,7 @@ func _process(delta: float) -> void:
 	if not browsing or _haggle != null or VN.active:
 		return
 	_clock_t += delta
-	if _clock_t >= 14.0:
+	if _clock_t >= 14.0 * PatinaSettings.extra_time():
 		_clock_t = 0.0
 		GameState.advance_time(5)
 		_top.refresh()
@@ -411,7 +411,7 @@ func _process(delta: float) -> void:
 	if rv == null or rv.active_snatch():
 		return
 	rv.set_crowd(0.25 + 0.4 * (1.0 - float(_free().size()) / maxf(1.0, all.size())))
-	_snatch_t -= delta
+	_snatch_t -= delta / PatinaSettings.extra_time()
 	if _snatch_t <= 0.0:
 		_snatch_t = rng.randf_range(12.0, 18.0)
 		# the crowd goes for the ordinary things; nobody on the lawn is looking for an old green jug
