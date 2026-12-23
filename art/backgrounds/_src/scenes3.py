@@ -611,9 +611,7 @@ def office():
     K.stripes_wall(d, 150, 0, 1130, 420, "#a9b897", "#8fa080", pitch=40, width=12, op=0.5)
     K.damask(d, 150, 0, 1130, 400, "#e8ecd8", pitch=40, op=0.25)
     d.rect(150, 0, 1130, 420, d.lingrad([(0, SH, 0.35), (1, SH, 0.0)]))
-    # free wall slot (wall_left): only a brass picture hook, the decor code hangs the frame
-    dots(d, [(410, 96)], INK, 8)
-    dots(d, [(410, 96)], BRASS, 5)
+    # free wall slot (wall_left): the office scene hangs the piece, with its own wire to the picture rail
     # wainscot
     d.rect(150, 410, 1130, WB - 410, "#7e5034")
     K.grain_lines(d, 150, 430, 1130, WB - 430, "#5e3b26", 6, n=10, op=0.3)
@@ -685,14 +683,15 @@ def office():
     d.path("M604 112L672 108L738 120L616 184L706 178", "none", "#b84a3a", 1.8)
     # ---- window with blinds (light source)
     blinds_window(d, 830, 110, 210, 230, raised=0.42)
+    # a proper sill board that sticks out into the room (decor slot window_sill: things stand at y 356)
+    d.path(poly([(812, 378), (1062, 378), (1050, 392), (806, 392)]), SH, op=0.3)
+    d.path(poly([(816, 346), (1054, 346), (1066, 362), (804, 362)]), "#fbf2dc", INK, 2.5)
+    d.path("M820 350H1050", "none", "#c8b494", 2, 0.7)
+    d.rect(804, 362, 262, 15, "#dccdaa", INK, 2.5)
+    d.path("M807 365H1063", "none", K.RIM, 2, 0.7)
     K.beam(d, [(830, 210), (1040, 210), (700, 720), (380, 720)], "#fff0c0", 0.12)
     # floating wall shelf right of the window (decor slot shelf_top: surface y 262, kept empty)
     K.wall_shelf(d, 1100, 262, 164, "#7a4e32", seed=9)
-    # brass sconce between shelf and window
-    d.path("M1180 150v30", "none", INK, 3)
-    d.path("M1166 180h28l-4 22h-20Z", "#e8c890", INK, 2)
-    K.glow(d, 1180, 196, 60, GLOW, 0.4)
-    d.rect(1172, 140, 16, 14, BRASS, INK, 2)
     # ---- desk (3/4: top surface visible), right half dressed, left half clear (desk_left slot)
     K.cast_floor(d, 680, 700, 720, 90, op=0.3, rise=0.1)
     d.path(poly([(330, 474), (1030, 474), (1010, 446), (350, 446)]), "#a06e48", INK, 3)

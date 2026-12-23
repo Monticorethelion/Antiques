@@ -3,7 +3,8 @@
 
 Each piece is drawn in a viewBox the size it is placed at in the office (px at 1280x720) and exported
 at 2x for crispness. Style follows DESIGN.md §3: flat shapes, 2-3 tones per material, warm ink outline
-(#3b2a20, 3px), sun from the left (warm rim on the left edge, shade on the right).
+(#3b2a20, 3px), sun from the left (warm rim on the left edge, shade on the right). No shadows in the art:
+office.gd draws them on whatever the piece stands on, from "stand" in data/decor.json.
 Run:  python3 scenes/office/_src/gen_decor.py
 """
 import math, os
@@ -61,16 +62,11 @@ def poly(pts):
     return "M" + " L".join(f"{x:.1f},{y:.1f}" for x, y in pts) + " Z"
 
 
-def shadow_ellipse(x, y, rx, ry, op=0.28):
-    return E(x, y, rx, ry, INK, sw=0, op=op)
-
-
 # ------------------------------------------------------------------------------------------ wall
 def travel_poster():
     w, h = 150, 200
     d = lg("sky", [(0, "#f2b36a", 1), (0.55, "#f6d79a", 1), (1, "#f4ead7", 1)])
     b = ""
-    b += R(6, 8, 140, 188, INK, rx=3, sw=0, op=0.25)  # wall shadow
     b += R(2, 2, 140, 188, "#5e3b26", rx=3)
     b += R(6, 6, 132, 180, "#8a5a3b", rx=2, sw=0)
     b += L(6, 7, 6, 184, "#b07a52", 2)
@@ -160,7 +156,6 @@ def cuckoo_clock():
 def tool_rack():
     w, h = 212, 140
     b = ""
-    b += R(8, 10, 200, 124, INK, rx=4, sw=0, op=0.22)
     b += R(4, 4, 200, 124, "#c9a77a", rx=4)
     b += R(4, 4, 200, 124, "none", rx=4, sw=0)
     for i in range(10):
@@ -208,7 +203,7 @@ def tool_rack():
 def magpie_figure():
     w, h = 92, 100
     d = lg("teal", [(0, "#2f6f73", 1), (1, "#1c3e45", 1)])
-    b = shadow_ellipse(50, 96, 36, 4)
+    b = ""
     # base
     b += P("M16,84 L76,84 L80,96 L12,96 Z", "#8a5a3b")
     b += L(18, 86, 74, 86, "#b07a52", 2)
@@ -239,7 +234,7 @@ def magpie_figure():
 def ship_bottle():
     w, h = 134, 84
     d = lg("glass", [(0, "#d8efe8", 0.55), (0.5, "#a6d1c8", 0.35), (1, "#6fa69a", 0.55)])
-    b = shadow_ellipse(68, 80, 56, 4)
+    b = ""
     # stand
     b += P("M22,64 L40,64 L36,80 L26,80 Z", "#8a5a3b")
     b += P("M94,64 L112,64 L108,80 L98,80 Z", "#8a5a3b")
@@ -266,7 +261,7 @@ def ship_bottle():
 def brass_bell():
     w, h = 74, 80
     d = lg("brass", [(0, "#f0d58a", 1), (0.45, "#c9a24a", 1), (1, "#8a6a2a", 1)], 0, 0, 1, 0)
-    b = shadow_ellipse(38, 76, 30, 3.5)
+    b = ""
     b += P("M6,64 L68,64 L66,74 L8,74 Z", "#5e3b26")
     b += L(8, 66, 66, 66, "#8a5a3b", 2)
     b += R(33, 12, 8, 14, "#9a958e", rx=2, sw=2.5)
@@ -281,7 +276,7 @@ def brass_bell():
 # ------------------------------------------------------------------------------------------ window sill
 def geranium():
     w, h = 112, 112
-    b = shadow_ellipse(58, 108, 38, 4)
+    b = ""
     # leaves
     leaves = [(28, 52, 18), (80, 50, 18), (54, 44, 16), (38, 66, 15), (72, 66, 15), (20, 64, 12), (92, 62, 12)]
     for x, y, r in leaves:
@@ -308,7 +303,7 @@ def geranium():
 
 def sun_bottles():
     w, h = 150, 92
-    b = shadow_ellipse(76, 88, 64, 4)
+    b = ""
     specs = [(36, "#2f5fa8", "#6f96d8", 30, 62), (78, "#3f8a4e", "#7ac08a", 26, 80), (118, "#c9862a", "#f0b85a", 28, 52)]
     for cx, c1, c2, bw, bh in specs:
         top = 88 - bh
@@ -328,7 +323,7 @@ def sun_bottles():
 def radio():
     w, h = 150, 116
     d = lg("wal", [(0, "#a8704a", 1), (1, "#6a4028", 1)], 0, 0, 1, 0)
-    b = shadow_ellipse(80, 112, 66, 4.5)
+    b = ""
     b += P("M12,110 L12,52 Q12,6 75,6 Q138,6 138,52 L138,110 Z", "url(#wal)")
     b += P("M24,106 L24,54 Q24,20 75,20 Q126,20 126,54 L126,106 Z", "#5e3b26", sw=2.5)
     # grille cloth
@@ -353,7 +348,7 @@ def radio():
 def percolator():
     w, h = 92, 124
     d = lg("chrome", [(0, "#f4f2ee", 1), (0.25, "#c9cdd0", 1), (0.6, "#8f979c", 1), (1, "#5f666a", 1)], 0, 0, 1, 0)
-    b = shadow_ellipse(46, 120, 34, 4)
+    b = ""
     # handle
     b += P("M66,40 Q90,42 86,72 Q84,92 66,96 L66,86 Q76,82 76,70 Q78,52 66,50 Z", "#2a2522")
     # spout
@@ -377,7 +372,7 @@ def percolator():
 def magnifier_lamp():
     w, h = 134, 150
     d = rg("lens", [(0, "#ffffff", 0.75), (0.6, "#cfe6ea", 0.45), (1, "#8fb7bf", 0.6)], 0.4, 0.35, 0.6)
-    b = shadow_ellipse(40, 146, 34, 4)
+    b = ""
     # weighted base
     b += P("M10,146 L70,146 L64,132 L16,132 Z", "#2f6f73")
     b += R(14, 128, 52, 6, "#25585b", rx=2, sw=2.5)
@@ -402,7 +397,7 @@ def magnifier_lamp():
 # ------------------------------------------------------------------------------------------ floor
 def fern():
     w, h = 200, 290
-    b = shadow_ellipse(104, 284, 60, 6)
+    b = ""
     # plant stand
     b += R(64, 150, 76, 12, "#8a5a3b", rx=3)
     for x1, x2 in [(70, 58), (134, 146), (102, 102)]:
@@ -413,28 +408,28 @@ def fern():
     b += P("M66,112 L138,112 L130,152 L74,152 Z", "#c46a4a")
     b += P("M108,112 L138,112 L130,152 L108,152 Z", "#9c4f36", sw=0, op=0.6)
     b += R(60, 104, 84, 14, "#d47a5a", rx=3)
-    # fronds
-    fronds = [(-2.6, 92), (-2.3, 98), (-2.0, 86), (-1.7, 90), (-1.4, 80), (-1.15, 74), (-0.9, 70),
-              (-0.4, 88), (0.0, 84), (0.35, 76), (0.7, 80), (1.0, 72), (-2.9, 70), (0.25, 66), (-0.2, 60)]
-    base = (102, 108)
-    for i, (ang, ln) in enumerate(fronds):
-        a = ang - math.pi / 2 * 0.0
-        dx, dy = math.cos(a - math.pi / 2 + math.pi / 2), math.sin(a)
-        ex = base[0] + math.cos(ang) * ln * 1.05
-        ey = base[1] + math.sin(ang) * ln * 0.9 - 10
-        droop = 26 if abs(math.cos(ang)) > 0.6 else 6
-        cx = base[0] + math.cos(ang) * ln * 0.5
-        cy = base[1] + math.sin(ang) * ln * 0.6 - 22
-        ey += droop
+    # fronds: every one springs from the pot, arches up and out, and droops over the rim; back ones first
+    base = (102, 106)
+    fronds = [(-26, 80), (30, 76), (-6, 90), (12, 84), (-54, 62), (58, 58), (-80, 40), (82, 36),
+              (-96, 4), (96, 0), (-78, -26), (80, -30), (-56, -30), (58, -24), (-40, 30), (44, 34), (-18, 54), (22, 50)]
+    for i, (rx, ry) in enumerate(fronds):      # tip = rx across, ry above the rim (outer ones hang lower)
+        ex, ey = base[0] + rx, base[1] - ry + (18 if abs(rx) > 60 else 0)
+        cx, cy = base[0] + rx * 0.55, base[1] - max(ry, 44) * 1.12 - 14
         col = "#4f8a4b" if i % 2 else "#5f9a55"
-        # leaflets along the frond
-        for k in range(1, 9):
-            t = k / 9
+        for k in range(1, 12):
+            t = k / 12
             px = (1 - t) ** 2 * base[0] + 2 * (1 - t) * t * cx + t * t * ex
-            py = (1 - t) ** 2 * (base[1] - 4) + 2 * (1 - t) * t * cy + t * t * ey
-            s = 9 * (1 - t * 0.7)
-            b += E(px, py, s, s * 0.45, col, sw=1.2, stroke="#2f5a30")
-        b += P(f"M{base[0]},{base[1] - 4} Q{cx},{cy} {ex},{ey}", "none", sw=2, stroke="#3f6a3a")
+            py = (1 - t) ** 2 * base[1] + 2 * (1 - t) * t * cy + t * t * ey
+            tx = 2 * (1 - t) * (cx - base[0]) + 2 * t * (ex - cx)
+            ty = 2 * (1 - t) * (cy - base[1]) + 2 * t * (ey - cy)
+            deg = math.degrees(math.atan2(ty, tx))
+            s = 10.5 * (1 - t * 0.6)
+            for side in (-1, 1):
+                a = math.radians(deg + side * 62)
+                qx, qy = px + math.cos(a) * s * 0.8, py + math.sin(a) * s * 0.8
+                b += (f'<ellipse cx="{qx:.1f}" cy="{qy:.1f}" rx="{s:.1f}" ry="{s * 0.36:.1f}" fill="{col}" stroke="#2f5a30" '
+                      f'stroke-width="1" transform="rotate({deg + side * 62:.0f} {qx:.1f} {qy:.1f})"/>')
+        b += P(f"M{base[0]},{base[1]} Q{cx:.1f},{cy:.1f} {ex:.1f},{ey:.1f}", "none", sw=2, stroke="#3f6a3a")
     b += P("M62,108 Q70,96 90,100", "none", sw=2, stroke=RIM, op=0.4)
     return w, h, svg(w, h, b)
 
@@ -442,7 +437,7 @@ def fern():
 def floor_lamp():
     w, h = 150, 300
     d = lg("shade", [(0, "#f6d8a0", 1), (1, "#e2a560", 1)], 0, 0, 1, 0)
-    b = shadow_ellipse(76, 294, 50, 5)
+    b = ""
     # tripod
     b += P("M75,250 L44,292 L50,294 L75,262 L100,294 L106,292 Z", "#8a6a2a")
     b += L(75, 70, 75, 280, INK, 8)
@@ -467,7 +462,7 @@ def floor_lamp():
 def armchair():
     w, h = 214, 206
     d = lg("vel", [(0, "#d27a6a", 1), (1, "#a8443a", 1)], 0, 0, 1, 0)
-    b = shadow_ellipse(108, 200, 96, 7)
+    b = ""
     # legs
     for x in (36, 176):
         b += P(f"M{x},{182} L{x + 6},{182} L{x + 4},{200} L{x + 2},{200} Z", "#5e3b26")
@@ -501,7 +496,7 @@ def gramophone():
     w, h = 194, 270
     d = lg("horn", [(0, "#f6dc8e", 1), (0.5, "#c9a24a", 1), (1, "#8a6a2a", 1)], 0, 0, 1, 1)
     d += lg("mah", [(0, "#8a4a32", 1), (1, "#5a2c1c", 1)], 0, 0, 1, 0)
-    b = shadow_ellipse(96, 264, 82, 6)
+    b = ""
     # cabinet table
     b += R(30, 150, 132, 70, "url(#mah)")
     b += R(40, 160, 112, 50, "#4a2418", rx=2, sw=2)
@@ -517,8 +512,9 @@ def gramophone():
     b += E(96, 138, 46, 6, "#2a2522", sw=0)
     b += E(96, 138, 12, 2, "#c46a5a", sw=0)
     # crank
-    b += L(162, 168, 182, 176, INK, 4)
-    b += C(184, 177, 4, "#c9a24a", sw=2)
+    b += P("M162,170 L180,170 L180,188", "none", sw=8)
+    b += P("M162,170 L180,170 L180,188", "none", sw=4, stroke="#c9a24a")
+    b += R(175, 186, 10, 14, "#8a4a32", rx=3, sw=2.5)
     # tone arm & neck
     b += P("M130,134 Q136,112 120,104", "none", sw=6, stroke=INK)
     b += P("M130,134 Q136,112 120,104", "none", sw=3, stroke="#c9a24a")

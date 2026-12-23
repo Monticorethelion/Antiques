@@ -10,19 +10,31 @@ const DecorPicker := preload("res://scenes/office/decor_picker.gd")
 const PerkTree := preload("res://scenes/office/perk_tree.gd")
 const LedgerBoard := preload("res://scenes/office/ledger_board.gd")
 
-## Placement per slot: anchor point and how the art sits on it.
-##   "center": centred on the point (wall);  "bottom": bottom-centre on the point (shelves, floor)
+## Placement per slot, in the room picture's own 1280x720 pixels (art/backgrounds/office.svg). On wide phones
+## the picture is enlarged and loses its top and bottom, so every slot keeps inside y 146..634 (what a 21:9
+## screen still shows below the top bar).
+##   at: wall = the middle of the piece; elsewhere = the point on the surface its foot stands on.
+##   light: how the room's light falls there (the art is drawn in full light).
+##   shade: where its shadow lands on the wall behind it (away from the window); zero = none.
 const SLOTS := {
-	"wall_left": {"at": Vector2(412, 176), "anchor": "center", "hit": Rect2(300, 86, 224, 180)},
-	"shelf_top": {"at": Vector2(1182, 262), "anchor": "bottom", "hit": Rect2(1104, 160, 160, 104)},
-	"window_sill": {"at": Vector2(936, 352), "anchor": "bottom", "hit": Rect2(840, 262, 196, 92)},
-	"desk_left": {"at": Vector2(500, 470), "anchor": "bottom", "hit": Rect2(388, 330, 230, 142)},
-	"floor_right": {"at": Vector2(1166, 684), "anchor": "bottom", "hit": Rect2(1062, 380, 210, 306)},
+	"wall_left": {"at": Vector2(430, 234), "on": "wall", "hit": Rect2(316, 142, 228, 186), "light": Color(0.84, 0.78, 0.7), "shade": Vector2(-6, 5)},
+	"shelf_top": {"at": Vector2(1182, 261), "on": "shelf", "hit": Rect2(1098, 154, 168, 110), "light": Color(0.93, 0.87, 0.78), "shade": Vector2(9, -2)},
+	"window_sill": {"at": Vector2(935, 357), "on": "sill", "hit": Rect2(806, 238, 258, 138), "light": Color(0.96, 0.9, 0.8), "shade": Vector2.ZERO},
+	"desk_left": {"at": Vector2(446, 465), "on": "desk", "hit": Rect2(352, 330, 190, 142), "light": Color(0.86, 0.79, 0.71), "shade": Vector2(-12, -6)},
+	"floor_right": {"at": Vector2(1164, 622), "on": "floor", "hit": Rect2(1050, 326, 226, 306), "light": Color(0.84, 0.76, 0.68), "shade": Vector2.ZERO},
 }
+const ROOM := Vector2(1280, 720)
+## The picture rail along the top of the wall: wall pieces with a wire hang from it.
+const RAIL_Y := 82.0
+const WIRED := ["travel_poster", "tool_rack"]
 
 var editing := false
 var top: TopBar
+## Everything that is part of the room (picture, decor, light, tap areas) lives in here and is enlarged together.
+var _room: Control
 var _bg: TextureRect
+var _outside: Control
+var _shadows: Control
 var _decor_layer: Control
 var _fx: Control
 var _slot_btns := {}
@@ -39,30 +51,35 @@ var _radio_on := false
 
 func _ready() -> void:
 	set_anchors_preset(Control.PRESET_FULL_RECT)
+	clip_contents = true
+	_room = Control.new()
+	_room.size = ROOM
+	_room.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(_room)
 	_bg = TextureRect.new()
 	if ResourceLoader.exists("res://art/backgrounds/office.svg"):
 		_bg.texture = load("res://art/backgrounds/office.svg")
-	_bg.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_bg.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	_bg.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
-	_bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(_bg)
+	_bg.stretch_mode = TextureRect.STRETCH_SCALE
+	_add_to_room(_bg)
+	_outside = Control.new()
+	_outside.draw.connect(_draw_outside)
+	_add_to_room(_outside)
+	_shadows = Control.new()
+	_shadows.draw.connect(_draw_shadows)
+	_add_to_room(_shadows)
 	_decor_layer = Control.new()
-	_decor_layer.set_anchors_preset(Control.PRESET_FULL_RECT)
-	_decor_layer.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(_decor_layer)
+	_add_to_room(_decor_layer)
 	_tint = ColorRect.new()
-	_tint.set_anchors_preset(Control.PRESET_FULL_RECT)
-	_tint.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var mat := CanvasItemMaterial.new()
 	mat.blend_mode = CanvasItemMaterial.BLEND_MODE_MUL
 	_tint.material = mat
-	add_child(_tint)
+	_add_to_room(_tint)
 	_fx = Control.new()
-	_fx.set_anchors_preset(Control.PRESET_FULL_RECT)
-	_fx.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_fx.draw.connect(_draw_fx)
-	add_child(_fx)
+	_add_to_room(_fx)
+	_fit_room()
+	resized.connect(_fit_room)
 	_build_hotspots()
 	_build_slots()
 	_build_bar()
@@ -88,6 +105,18 @@ func _ready() -> void:
 		_:
 			if not GameState.flag("office_intro_done") and not p.get("no_intro", false):
 				_intro.call_deferred()
+
+func _add_to_room(c: Control) -> void:
+	c.size = ROOM
+	c.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_room.add_child(c)
+
+## Fill the screen with the room, whatever its shape. A wide phone loses a little of the top and bottom; a
+## squarer tablet loses the left (door and bookcase), because every decor spot is right of x 316.
+func _fit_room() -> void:
+	var s := maxf(size.x / ROOM.x, size.y / ROOM.y)
+	_room.scale = Vector2(s, s)
+	_room.position = Vector2(size.x - ROOM.x * s, (size.y - ROOM.y * s) * 0.5)
 
 func _exit_tree() -> void:
 	if _music_on:
@@ -139,7 +168,7 @@ func _build_hotspots() -> void:
 				_open_perks()
 			else:
 				_open_ledger())
-		add_child(b)
+		_room.add_child(b)
 
 func _build_slots() -> void:
 	for s in SLOTS:
@@ -155,7 +184,7 @@ func _build_slots() -> void:
 		b.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 		var slot: String = s
 		b.pressed.connect(func(): _on_slot(slot))
-		add_child(b)
+		_room.add_child(b)
 		_slot_btns[s] = b
 
 func _build_bar() -> void:
@@ -229,17 +258,25 @@ func _rebuild_decor() -> void:
 		tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		tr.stretch_mode = TextureRect.STRETCH_SCALE
 		var sz := Vector2(d.size[0], d.size[1])
-		if s == "shelf_top" and sz.y > 72.0:
-			sz *= 72.0 / sz.y
+		var slot: Dictionary = SLOTS[s]
+		var foot := sz.y if slot.on != "wall" else sz.y * 0.5
 		tr.size = sz
-		var at: Vector2 = SLOTS[s].at
-		tr.position = (at - sz * 0.5) if SLOTS[s].anchor == "center" else (at - Vector2(sz.x * 0.5, sz.y))
-		tr.pivot_offset = Vector2(sz.x * 0.5, sz.y)
+		if d.has("stand"):
+			foot = float(d.stand[2]) * _art_scale(tr)
+		tr.position = (slot.at as Vector2) - Vector2(sz.x * 0.5, foot)
+		tr.pivot_offset = Vector2(sz.x * 0.5, foot)
+		tr.modulate = slot.light
 		tr.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		_decor_layer.add_child(tr)
 		_pieces[s] = tr
+	_outside.queue_redraw()
+	_shadows.queue_redraw()
 	_fx.queue_redraw()
 	_update_hint()
+
+## Placed size over the size it was drawn at (the svgs are exported at 2x).
+func _art_scale(p: TextureRect) -> float:
+	return p.size.x * 2.0 / maxf(1.0, p.texture.get_width())
 
 # ------------------------------------------------------------------------------------------ input
 func _on_bar(key: String) -> void:
@@ -346,19 +383,36 @@ func _process(d: float) -> void:
 	_t += d
 	if _tint:
 		_tint.color = _tint_color()
+		_outside.queue_redraw()
 	if _bell_t >= 0.0:
 		_bell_t += d
 		if _bell_t > 1.2:
 			_bell_t = -1.0
 	_fx.queue_redraw()
 
-func _draw_fx() -> void:
+## How dark it is: dusk and night 0..1, and how far the painted daylight beam has faded.
+func _dusk() -> float:
+	return clampf((float(GameState.minute) - 1050.0) / 120.0, 0.0, 1.0)
+
+func _night() -> float:
+	return clampf((float(GameState.minute) - 1170.0) / 90.0, 0.0, 1.0)
+
+func _beam_off() -> float:
 	var m := float(GameState.minute)
-	# dusk and night outside the window: the panes go amber, then blue-black with a lamp-lit reflection
-	var dusk := clampf((m - 1050.0) / 120.0, 0.0, 1.0)
-	var night := clampf((m - 1170.0) / 90.0, 0.0, 1.0)
+	return maxf(clampf((m - 1080.0) / 120.0, 0.0, 1.0), clampf((510.0 - m) / 60.0, 0.0, 1.0))
+
+func _lamps_lit() -> bool:
+	for sl in GameState.decor:
+		if str(GameState.decor[sl]) in ["floor_lamp", "magnifier_lamp"]:
+			return _lamp_on
+	return true
+
+## Behind the decor: the sunbeam fading out, and the window panes at dusk and night.
+func _draw_outside() -> void:
+	var dusk := _dusk()
+	var night := _night()
 	# the painted sunbeam (window -> desk -> floor) is daylight: it fades out through dusk, and early morning
-	var beam_off := maxf(clampf((m - 1080.0) / 120.0, 0.0, 1.0), clampf((510.0 - m) / 60.0, 0.0, 1.0))
+	var beam_off := _beam_off()
 	if beam_off > 0.01:
 		var shaft := PackedVector2Array([Vector2(816, 96), Vector2(1062, 96), Vector2(1062, 362), Vector2(1280, 500), Vector2(1280, 720),
 			Vector2(1100, 720), Vector2(900, 470), Vector2(816, 364)])
@@ -368,23 +422,52 @@ func _draw_fx() -> void:
 			var pts := PackedVector2Array()
 			for pt in shaft:
 				pts.append(c + (pt - c) * k)
-			_fx.draw_colored_polygon(pts, Color(0.1, 0.07, 0.13, 0.13 * beam_off))
-	var lamp_placed := false
-	for sl in GameState.decor:
-		if str(GameState.decor[sl]) in ["floor_lamp", "magnifier_lamp"]:
-			lamp_placed = true
-	var lamps_lit := _lamp_on or not lamp_placed
-	if not lamps_lit and dusk > 0.0:
-		# lamp switched off after dark: the room drops to moonlight
-		_fx.draw_rect(Rect2(0, 0, 1280, 720), Color(0.04, 0.05, 0.12, 0.38 * dusk))
+			_outside.draw_colored_polygon(pts, Color(0.1, 0.07, 0.13, 0.13 * beam_off))
+	# the panes go amber, then blue-black with a few stars
 	if dusk > 0.0:
-		var wr := Rect2(828, 108, 214, 238)
-		_fx.draw_rect(wr, Color(0.95, 0.45, 0.25, 0.18 * dusk * (1.0 - night)))
-		_fx.draw_rect(wr, Color(0.07, 0.09, 0.2, 0.72 * night))
+		var wr := Rect2(828, 108, 214, 234)
+		_outside.draw_rect(wr, Color(0.95, 0.45, 0.25, 0.18 * dusk * (1.0 - night)))
+		_outside.draw_rect(wr, Color(0.07, 0.09, 0.2, 0.72 * night))
 		if night > 0.2:
 			for i in 9:
 				var sp := wr.position + Vector2(fmod(i * 61.0, wr.size.x - 10) + 5, fmod(i * 37.0, 120.0) + 10)
-				_fx.draw_circle(sp, 1.4, Color(1, 0.95, 0.8, 0.7 * night))
+				_outside.draw_circle(sp, 1.6, Color(1, 0.98, 0.9, night))
+
+## Every piece's shadow, on the thing it stands on or hangs from.
+func _draw_shadows() -> void:
+	for s in _pieces:
+		var p: TextureRect = _pieces[s]
+		var d := GameState.decor_def(str(GameState.decor.get(s, "")))
+		var slot: Dictionary = SLOTS[s]
+		if slot.shade != Vector2.ZERO:
+			_shadows.draw_texture_rect(p.texture, Rect2(p.position + slot.shade, p.size), false, Color(0.1, 0.06, 0.04, 0.3))
+		if not d.has("stand"):
+			continue
+		var k := _art_scale(p)
+		var x0 := p.position.x + float(d.stand[0]) * k
+		var x1 := p.position.x + float(d.stand[1]) * k
+		var half := (x1 - x0) * 0.5
+		var c := Vector2(x0 + half, (slot.at as Vector2).y)
+		if slot.on == "floor":
+			# a wide soft pool on the boards, drawn out to the right (away from the window), and a dark core
+			_blob(c + Vector2(half * 0.3, 2), Vector2(half * 1.5, 18), 0.6)
+			_blob(c + Vector2(0, -2), Vector2(half * 1.1, 9), 0.8)
+		else:
+			_blob(c + Vector2(slot.shade.x * 0.5, 0), Vector2(half * 1.2, 6), 0.95)
+
+func _blob(c: Vector2, r: Vector2, a: float) -> void:
+	_shadows.draw_set_transform(c, 0.0, Vector2(1.0, r.y / r.x))
+	Palette.draw_glow(_shadows, Vector2.ZERO, r.x, Color(0.1, 0.06, 0.04, a), 8)
+	_shadows.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+
+func _draw_fx() -> void:
+	var m := float(GameState.minute)
+	var dusk := _dusk()
+	var beam_off := _beam_off()
+	var lamps_lit := _lamps_lit()
+	if not lamps_lit and dusk > 0.0:
+		# lamp switched off after dark: the room drops to moonlight
+		_fx.draw_rect(Rect2(Vector2.ZERO, ROOM), Color(0.04, 0.05, 0.12, 0.38 * dusk))
 	# the painted desk lamp comes on at dusk (and goes off with the lamp switch)
 	if dusk > 0.05 and lamps_lit:
 		Palette.draw_glow(_fx, Vector2(948, 432), 220, Color(1.0, 0.78, 0.4, 0.32 * dusk), 24)
@@ -402,15 +485,14 @@ func _draw_fx() -> void:
 		var id := str(GameState.decor.get(s, ""))
 		var p: TextureRect = _pieces[s]
 		var r := Rect2(p.position, p.size)
+		var k0 := _art_scale(p)   # the offsets below are in the art's own px
 		if s == "wall_left":
-			# picture wire up to the brass hook
-			var hook := Vector2(410, 96)
-			var a := r.position + Vector2(r.size.x * 0.22, 8)
-			var b := r.position + Vector2(r.size.x * 0.78, 8)
-			if hook.y < r.position.y - 2:
-				_fx.draw_line(a, hook, Color(Palette.INK, 0.7), 1.5, true)
-				_fx.draw_line(b, hook, Color(Palette.INK, 0.7), 1.5, true)
-				_fx.draw_circle(hook, 3.5, Palette.BRASS_DARK)
+			# framed things hang on a wire from a brass hook over the picture rail; the clock has its own nail
+			if id in WIRED:
+				var hook := Vector2(r.get_center().x, RAIL_Y)
+				for fx in [0.2, 0.8]:
+					_fx.draw_line(Vector2(r.position.x + r.size.x * fx, r.position.y + 2), hook, Color(Palette.INK, 0.75), 1.6, true)
+				_fx.draw_line(hook + Vector2(0, -6), hook + Vector2(0, 2), Palette.BRASS_DARK, 4.0, true)
 		match id:
 			"floor_lamp":
 				if _lamp_on:
@@ -418,7 +500,7 @@ func _draw_fx() -> void:
 					Palette.draw_glow(_fx, r.position + Vector2(r.size.x * 0.5, 70), 70, Color(1, 0.95, 0.7, 0.6), 8)
 			"magnifier_lamp":
 				if _lamp_on:
-					Palette.draw_glow(_fx, r.position + Vector2(100, 38), 46, Color(0.8, 0.95, 1.0, 0.3), 8)
+					Palette.draw_glow(_fx, r.position + Vector2(100, 38) * k0, 46, Color(0.8, 0.95, 1.0, 0.3), 8)
 			"percolator":
 				for k in 3:
 					var ph := fmod(_t * 0.5 + k * 0.33, 1.0)
@@ -426,17 +508,17 @@ func _draw_fx() -> void:
 					_fx.draw_circle(sp, 5 + ph * 8, Color(1, 1, 1, 0.22 * (1.0 - ph)))
 			"radio":
 				var glow_a := 0.55 if _radio_on else 0.18
-				Palette.draw_glow(_fx, r.position + Vector2(75, 92), 30, Color(1, 0.8, 0.4, glow_a), 6)
+				Palette.draw_glow(_fx, r.position + Vector2(75, 92) * k0, 30, Color(1, 0.8, 0.4, glow_a), 6)
 				if _radio_on:
-					_notes(r.position + Vector2(130, 20))
+					_notes(r.position + Vector2(130, 20) * k0)
 			"gramophone":
 				if _music_on:
-					_notes(r.position + Vector2(30, 20))
+					_notes(r.position + Vector2(30, 20) * k0)
 			"brass_bell":
 				if _bell_t >= 0.0:
 					var a := 1.0 - _bell_t / 1.2
 					for k in 3:
-						_fx.draw_arc(r.position + Vector2(37, 40), 30 + _bell_t * 40 + k * 10, -PI * 0.9, -PI * 0.1, 16, Color(Palette.GLOW, a * 0.6), 2.0, true)
+						_fx.draw_arc(r.position + Vector2(37, 40) * k0, 30 + _bell_t * 40 + k * 10, -PI * 0.9, -PI * 0.1, 16, Color(Palette.GLOW, a * 0.6), 2.0, true)
 			"geranium", "fern":
 				pass
 	# edit mode: show slots
