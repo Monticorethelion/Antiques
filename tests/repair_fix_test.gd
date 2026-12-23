@@ -37,6 +37,8 @@ func run() -> void:
 		await _all_items()
 	if part in ["", "damage"]:
 		_damage_on_piece()
+	if part in ["", "before"]:
+		await _before()
 	if part in ["", "shop"]:
 		await _workshop()
 	GameState.autosave_enabled = true
@@ -327,6 +329,26 @@ func _damage_on_piece() -> void:
 			off += spots.filter(func(uv): return WS.alpha_at(img, uv) < 0.5).size()
 			g.free()
 		eq(off, 0, "%s: damage drawn beside the piece" % iid)
+
+## Notes where the broken pieces are when the "before" picture is taken.
+class Photo extends "res://scenes/workshop/ws_repair.gd":
+	var taken := false
+	var falling := 0
+	func capture_before() -> void:
+		taken = true
+		falling = pieces.filter(func(pc): return pc.pos.distance_to(pc.rest) > 1.0).size()
+
+func _before() -> void:
+	fresh(0)
+	for id in ["glue", "epoxy"]:
+		var g := Photo.new()
+		g.method = id
+		g.setup({"id": PIECE[id], "uid": "b", "condition": 45, "dirt": 0})
+		tree.root.add_child(g)
+		await wait(1.5)
+		check(g.taken and g.falling == 0, "%s: the pieces lie still for the before picture (%d falling)" % [id, g.falling])
+		g.queue_free()
+	await frames(1)
 
 func _workshop() -> void:
 	fresh(0)

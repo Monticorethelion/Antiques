@@ -254,7 +254,7 @@ func _build() -> void:
 			_setup_stitch()
 		"restring":
 			_setup_restring()
-	get_tree().create_timer(1.25 if method == "glue" else 0.55).timeout.connect(capture_before)
+	get_tree().create_timer(0.55 if pieces.is_empty() else 1.25).timeout.connect(capture_before)
 
 func _score(v: float, word: String, at: Vector2) -> void:
 	scores.append(clampf(v, 0, 1))
