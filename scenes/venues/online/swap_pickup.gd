@@ -259,7 +259,7 @@ func choose(opts: Array) -> int:
 		b.idx = i
 		b.seed = 300 + i * 17
 		b.text = str(opts[i])
-		b.custom_minimum_size = Vector2(_choices.size.x, 70)
+		b.custom_minimum_size = Vector2(_choices.size.x, b.height_at(_choices.size.x))
 		b.pressed.connect(func():
 			if _choices.has_meta("busy"):
 				return
@@ -301,7 +301,7 @@ func _build_box() -> void:
 	_text.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_text.add_theme_color_override("default_color", Palette.INK)
 	for k in ["normal_font_size", "italics_font_size", "bold_font_size"]:
-		_text.add_theme_font_size_override(k, 26)
+		_text.add_theme_font_size_override(k, PatinaSettings.story_size(26))
 	_text.add_theme_font_override("normal_font", Palette.font_body)
 	_text.add_theme_font_override("italics_font", Palette.font_body_italic)
 	_box.add_child(_text)

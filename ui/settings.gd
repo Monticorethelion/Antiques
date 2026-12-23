@@ -2,6 +2,7 @@ class_name PatinaSettings
 extends RefCounted
 ## Player settings persisted in user://settings.cfg. Static API — no instance needed.
 ##   PatinaSettings.text_speed  (0..1, 1 = instant)    PatinaSettings.chars_per_second()
+##   PatinaSettings.large_text  (Larger story text)  PatinaSettings.story_size(27)  -> the size to draw story text at
 ##   PatinaSettings.music_volume / sfx_volume (0..1)   PatinaSettings.save()  (also applies + emits Palette.settings_changed)
 ##   Comfort: less_motion -> loop_time(t), relaxed_timers -> extra_time(), vibration -> vibrate(ms)
 
@@ -10,6 +11,7 @@ const RELAXED := 1.75                  # Relaxed timers: this many times longer
 
 static var text_speed: float = 0.55
 static var auto_delay: float = 0.5      # 0 = quick, 1 = leisurely
+static var large_text := false
 static var music_volume: float = 0.8
 static var sfx_volume: float = 0.8
 static var less_motion := false
@@ -25,6 +27,7 @@ static func ensure_loaded() -> void:
 	if cf.load(PATH) == OK:
 		text_speed = clampf(float(cf.get_value("text", "speed", text_speed)), 0.0, 1.0)
 		auto_delay = clampf(float(cf.get_value("text", "auto_delay", auto_delay)), 0.0, 1.0)
+		large_text = bool(cf.get_value("text", "large", large_text))
 		music_volume = clampf(float(cf.get_value("audio", "music", music_volume)), 0.0, 1.0)
 		sfx_volume = clampf(float(cf.get_value("audio", "sfx", sfx_volume)), 0.0, 1.0)
 		less_motion = cf.get_value("comfort", "less_motion", less_motion) == true
@@ -35,6 +38,7 @@ static func save() -> void:
 	var cf := ConfigFile.new()
 	cf.set_value("text", "speed", text_speed)
 	cf.set_value("text", "auto_delay", auto_delay)
+	cf.set_value("text", "large", large_text)
 	cf.set_value("audio", "music", music_volume)
 	cf.set_value("audio", "sfx", sfx_volume)
 	cf.set_value("comfort", "less_motion", less_motion)
@@ -58,6 +62,12 @@ static func speed_label() -> String:
 	if text_speed > 0.3:
 		return "Normal"
 	return "Slow"
+
+## Font size for story text (dialogue, choices, the Log, what friends say): `base` as designed, or a
+## quarter larger with "Larger story text" on. Palette.settings_changed fires when that changes.
+static func story_size(base: int) -> int:
+	ensure_loaded()
+	return roundi(base * 1.25) if large_text else base
 
 ## Seconds Auto mode waits after a line, given its length.
 static func auto_wait(chars: int) -> float:

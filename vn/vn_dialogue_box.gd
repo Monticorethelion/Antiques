@@ -65,8 +65,8 @@ func _ready() -> void:
 	text_label.bbcode_enabled = true
 	text_label.scroll_active = false
 	text_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	for k in ["normal_font_size", "italics_font_size", "bold_font_size", "bold_italics_font_size"]:
-		text_label.add_theme_font_size_override(k, FONT_SIZE)
+	_size_text()
+	Palette.settings_changed.connect(_size_text)
 	text_label.add_theme_font_override("normal_font", Palette.font_body)
 	text_label.add_theme_font_override("italics_font", Palette.font_body_italic)
 	text_label.add_theme_font_override("bold_font", Palette.font_body_bold)
@@ -133,6 +133,19 @@ func _center_text() -> void:
 	text_label.offset_top = top
 	if h > 0.0 and h < avail * 0.7:
 		text_label.offset_top = top + roundf((avail - h) * 0.42)
+
+## "Larger story text" was switched: the line on show changes size where it stands.
+func _size_text() -> void:
+	var fs := PatinaSettings.story_size(FONT_SIZE)
+	if text_label.get_theme_font_size("normal_font_size") == fs:
+		return
+	for k in ["normal_font_size", "italics_font_size", "bold_font_size", "bold_italics_font_size"]:
+		text_label.add_theme_font_size_override(k, fs)
+	if extra > 0.0:
+		extra = 0.0
+		extra_changed.emit(extra)
+	if _plain != "":
+		_center_text()
 
 func finish() -> void:
 	text_label.visible_characters = -1

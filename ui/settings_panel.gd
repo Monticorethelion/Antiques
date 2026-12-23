@@ -1,6 +1,7 @@
 class_name SettingsPanel
 extends PModal
-## Settings pop-up (text speed with live preview, auto-play pace, music & sound volume, comfort switches).
+## Settings pop-up (text speed with live preview, auto-play pace, music & sound volume; beside them the switches:
+## larger story text and the comfort ones).
 ## Values persist to user://settings.cfg via PatinaSettings.
 ##   await SettingsPanel.open()                 from the title and from a conversation
 ##   await SettingsPanel.open_in_game()         from the hub and the Office: "Title screen" is in here too
@@ -53,7 +54,7 @@ func _build() -> void:
 	# typing and the card never changes size (tracker #3)
 	_preview.visible_characters_behavior = TextServer.VC_CHARS_AFTER_SHAPING
 	_preview.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_preview.add_theme_font_size_override("normal_font_size", 21)
+	_preview.add_theme_font_size_override("normal_font_size", PatinaSettings.story_size(21))
 	pv.add_child(_preview)
 	_left.add_child(pv)
 	_row("Auto-play pace", PatinaSettings.auto_delay, func(v): PatinaSettings.auto_delay = v, Palette.label("quick ↔ unhurried", Palette.font_ui_bold, 18, Palette.INK_SOFT))
@@ -63,7 +64,7 @@ func _build() -> void:
 	_left.add_child(vol)
 	_row("Music", PatinaSettings.music_volume, _on_music, null, vol)
 	_row("Sound effects", PatinaSettings.sfx_volume, _on_sfx, null, vol)
-	# the comfort switches stand beside the sliders, so the card fits a 720-high screen at full size
+	# the switches stand beside the sliders, so the card fits a 720-high screen at full size
 	var cols := HBoxContainer.new()
 	cols.add_theme_constant_override("separation", 36)
 	body.add_child(cols)
@@ -74,6 +75,7 @@ func _build() -> void:
 	comfort.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	comfort.add_theme_constant_override("separation", 14)
 	cols.add_child(comfort)
+	comfort.add_child(ComfortSwitch.make("Larger story text", "Dialogue, choices and what friends say", PatinaSettings.large_text, _on_large))
 	comfort.add_child(ComfortSwitch.make("Less motion", "No shaking, zooming or pulsing", PatinaSettings.less_motion, func(on): PatinaSettings.less_motion = on))
 	comfort.add_child(ComfortSwitch.make("Relaxed timers", "More time at auctions, sales and the workbench", PatinaSettings.relaxed_timers, func(on): PatinaSettings.relaxed_timers = on))
 	comfort.add_child(ComfortSwitch.make("Vibration", "A short buzz on a special find", PatinaSettings.vibration, func(on): PatinaSettings.vibration = on))
@@ -97,6 +99,11 @@ func _on_speed(v: float) -> void:
 	PatinaSettings.text_speed = v
 	_speed_word.text = PatinaSettings.speed_label()
 	_chars = 0.0
+
+func _on_large(on: bool) -> void:
+	PatinaSettings.large_text = on
+	PatinaSettings.apply()
+	_preview.add_theme_font_size_override("normal_font_size", PatinaSettings.story_size(21))
 
 func _on_music(v: float) -> void:
 	PatinaSettings.music_volume = v

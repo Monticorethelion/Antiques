@@ -21,7 +21,7 @@ class ChoiceCard extends FaceButton:
 	func _init() -> void:
 		super._init()
 		add_theme_font_override("font", Palette.font_body_medium)
-		add_theme_font_size_override("font_size", 23)
+		add_theme_font_size_override("font_size", PatinaSettings.story_size(23))
 		for k in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color", "font_hover_pressed_color"]:
 			add_theme_color_override(k, Palette.INK)
 		var pad := StyleBoxEmpty.new()
@@ -32,6 +32,13 @@ class ChoiceCard extends FaceButton:
 		alignment = HORIZONTAL_ALIGNMENT_LEFT
 		autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		custom_minimum_size = Vector2(CARD_W, CARD_H)
+	## The height its text needs on a card `w` wide. A button only knows that once it has been drawn, and
+	## larger text on two rows is taller than the usual card.
+	func height_at(w: float) -> float:
+		if not PatinaSettings.large_text:
+			return CARD_H
+		var words := get_theme_font("font").get_multiline_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, w - 128.0, get_theme_font_size("font_size"))
+		return maxf(CARD_H, ceilf(words.y) + 16.0)
 	func _draw_face(f: Control, r: Rect2, state: String) -> void:
 		var down := state == "pressed" or picked
 		var col := Palette.PAPER_LIGHT if not down else Palette.MANILA
@@ -89,6 +96,14 @@ func _init() -> void:
 func _set_dim(v: float) -> void:
 	_dim = v
 	queue_redraw()
+
+func _ready() -> void:
+	Palette.settings_changed.connect(_on_settings)
+
+## "Larger story text" was switched with cards up: deal them again at their new size.
+func _on_settings() -> void:
+	if not _cards.is_empty() and not _busy and _cards[0].get_theme_font_size("font_size") != PatinaSettings.story_size(23):
+		open(_cards.map(func(c): return c.text))
 
 static var _vig_tex: GradientTexture2D
 
@@ -155,7 +170,7 @@ func open(options: Array) -> void:
 		card.text = str(options[i])
 		card.idx = i
 		card.seed = 300 + i * 17
-		card.custom_minimum_size = Vector2(cw, CARD_H)
+		card.custom_minimum_size = Vector2(cw, card.height_at(cw))
 		card.pressed.connect(_on_pick.bind(i))
 		add_child(card)
 		card.size = Vector2(cw, CARD_H)
