@@ -5,6 +5,7 @@ extends PModal
 
 const WS := preload("res://scenes/workshop/ws_common.gd")
 const Look := preload("res://scenes/workshop/ws_look.gd")
+const Fix := preload("res://scenes/workshop/ws_fix.gd")
 const STAGE := Vector2(420, 350)
 const ART_PX := 300.0
 const GLEAM := preload("res://scenes/workshop/shaders/gleam.gdshader")
@@ -50,6 +51,8 @@ func _quality_band() -> String:
 	if res.get("botched", false):
 		return "botched"
 	var q := float(res.get("quality", 0.0))
+	if Fix.tier(str(res.get("method", ""))) == "quick":
+		return "good"
 	if q >= 0.9:
 		return "superb"
 	if q >= 0.72:
@@ -435,6 +438,8 @@ func _no_change_reason() -> String:
 	if int(after.condition) == int(before.condition) and int(after.dirt) == int(before.dirt):
 		return "It was already as good as your kit can make it."
 	if str(res.get("kind", "")) == "repair" and int(after.condition) >= int(res.get("cap", 100)):
+		if Fix.tier(str(res.get("method", ""))) == "quick":
+			return "That's as far as a quick fix goes. The better one can take it further."
 		return "Your kit's limit: a better repair kit gets closer to mint."
 	return "The change is too small to move a buyer on a piece at this price."
 
@@ -497,6 +502,12 @@ func _build_dot(band: String) -> Control:
 		lines["superb"] = ["laugh", "Every pearl sitting pretty, every knot snug. Rosalind's own hands."]
 	elif band == "superb" and m == "mend":
 		lines["superb"] = ["laugh", "Ha! You'd need a lamp and a grudge to find that tear."]
+	elif band == "superb" and m == "tissue":
+		lines["superb"] = ["laugh", "Ha! I've read that page twice and I still can't tell you where it tore."]
+	if band == "good" and Fix.tier(m) == "quick":
+		lines["good"] = ["neutral", {"mend": "Taped is taped. It'll sell, just not to a fusspot.", "iron": "It covers the hole. Somebody'll call it character.",
+			"glue": "It holds water, near enough. Turn the seam to the wall.", "wax": "From across the booth? Lovely. From up close? Stay across the booth.",
+			"rub": "Brighter. Still a few shadows in it, but it looks cared for."}.get(m, "Serviceable. It'll sell, just not to a fusspot.")]
 	if m == "pro":
 		lines[band] = ["smile", "Money well spent on a piece like that. Fenwick's never sent me back a bad job."]
 	var pick: Array = lines.get(band, lines["good"])
@@ -559,7 +570,17 @@ func _build_slip() -> Control:
 		"polish":
 			why = "the wax to set"
 		"mend":
+			why = "the tape to bed down"
+		"tissue":
 			why = "the paste to dry under weights"
+		"iron":
+			why = "the patch to cool flat"
+		"wax":
+			why = "the wax to go hard"
+		"rub":
+			why = "the polish to haze off"
+		"epoxy":
+			why = "the epoxy to cure in its clamps"
 		"stitch":
 			why = "the thread to settle"
 		"restring":
