@@ -310,7 +310,7 @@ Tuning players live in `tests/lib/econ_sim.gd`; the main checks are `tests/integ
 | VN engine, UI kit, theme, title/save | `autoload/vn.gd`, `autoload/palette.gd`, `vn/`, `ui/` (see `ui/README.md`), `scenes/title/`, `data/cast.json` |
 | Cast and backgrounds art | `art/characters/`, `art/backgrounds/` (generators in `_src/`, see their READMEs) |
 | Items, sets, stacks, item art, notebook | `autoload/item_db.gd`, `data/items.json`, `data/sets.json`, `data/stacks.json`, `art/items/` (generators in `_src/`: `python3 build.py [ids]`; `stack/` holds the few pieces drawn differently in a stack), `scenes/notebook/` |
-| Workshop | `scenes/workshop/` |
+| Workshop | `scenes/workshop/` (where each sewn piece splits: `ws_seams.gd`; a new textile item needs a seam there) |
 | Venues | `scenes/venues/` (thrift, antique_store, estate, online, auction, society, hartwells, riverbank) |
 | Booth, customers, haggling, Swapline selling, Dot minding | `scenes/booth/`, `data/customers.json`, `art/customers/` |
 | Hub, day loop, story, perks, office, game state | `autoload/game_state.gd`, `scenes/hub/`, `scenes/office/`, `data/story/`, `data/perks.json`, `data/decor.json` |

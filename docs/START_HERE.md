@@ -17,7 +17,7 @@
 
 ## Next steps (Monti agreed 19 Dec)
 1. Play a full season on a phone to answer the open question "is the late game too easy?" ([BACKLOG](BACKLOG.md)).
-2. Visual work Monti reopened on 22 Dec: the character art (#5, new model and poses to Monti first) and the sewing repairs (#25). The rest stays on hold ([BACKLOG](BACKLOG.md)).
+2. Visual work has reopened (22 Dec, [DECISIONS](DECISIONS.md)). Sewing repairs now line up with their items and the office decorations sit in the room; the character art is next ([BACKLOG](BACKLOG.md)).
 
 ## Where everything is
 - [DESIGN.md](../DESIGN.md): how the game works now, plus the tech contract and art direction.
