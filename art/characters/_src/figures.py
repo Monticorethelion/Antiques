@@ -231,12 +231,18 @@ def benny_torso(d, C, pose):
     line(d, [(640, 762), (612, 776), (582, 770)], 2.3, 0.4)
 
 
+CAP = ("#2f6f73", "#24565a", "#1b4245", "#4a8d8f")
+
+
 def benny_cap(d, C, expr=None):
+    ball_cap(d, C)
+
+
+def ball_cap(d, C, t=CAP, hair="#33231b", rim="#9fd0c2", patch=True, cloth=None):
     """Ball cap in the same 3/4 view as the face: the front seam sits on the face's centre line and the curved
     brim wraps the forehead and points where Benny is looking (head-local coordinates, face.py)."""
-    t = ("#2f6f73", "#24565a", "#1b4245", "#4a8d8f")
     # close-cropped hair: a neat edge above and in front of the ear, all of it under the cap
-    d.path(smooth([(206, 280, 'c'), (240, 276, 'c'), (237, 310), (231, 342, 'c'), (223, 340, 'c'), (217, 316), (206, 308, 'c')]), "#33231b")
+    d.path(smooth([(206, 280, 'c'), (240, 276, 'c'), (237, 310), (231, 342, 'c'), (223, 340, 'c'), (217, 316), (206, 308, 'c')]), hair)
     d.begin(transform="translate(0 -9)")
     # shade the brim throws on the forehead
     d.path(smooth([(236, 286), (300, 282), (392, 278), (394, 304), (330, 312), (262, 308), (232, 304)]), C["skin"][1], op=0.75)
@@ -247,21 +253,27 @@ def benny_cap(d, C, expr=None):
         (smooth([(236, 188), (252, 184), (250, 240), (262, 286), (240, 296), (232, 240)]), t[1], 0.5),
         (smooth([(330, 172), (368, 184), (392, 214), (398, 244), (380, 226), (356, 200)]), t[3], 0.9),
         (smooth([(236, 290), (278, 270), (330, 258), (406, 262), (408, 284), (240, 306)]), t[2], 0.45),
-    ], rim=("#9fd0c2", 0.55, -6, 4, 8))
+    ], rim=(rim, 0.55, -6, 4, 8))
+    if cloth:
+        d.begin(clip=d.clip(crown))
+        cloth(d)
+        d.end()
+        d.path(crown, "none", INK, 4)
     for p in ([(304, 166), (326, 196), (337, 232), (338, 268)], [(298, 167), (266, 194), (250, 236), (254, 288)], [(310, 167), (356, 186), (384, 222), (392, 270)]):
         line(d, p, 2.2, 0.5)
     d.circle(284, 208, 3.4, t[2], INK, 1.5)
     d.circle(362, 208, 3, t[2], INK, 1.5)
     d.ellipse(304, 166, 10, 4.5, t[2], INK, 2.6)
     # feather patch, centred on the front seam
-    d.path(smooth([(318, 206), (340, 203), (362, 207), (368, 228), (362, 249), (340, 253), (318, 250), (312, 228)]), "#f4ead7", INK, 3)
-    d.path("M324 242C330 226 342 216 358 212C354 228 344 240 324 242Z", "#c46a5a", INK, 2)
-    d.line("M324 243L345 227", 1.6)
+    if patch:
+        d.path(smooth([(318, 206), (340, 203), (362, 207), (368, 228), (362, 249), (340, 253), (318, 250), (312, 228)]), "#f4ead7", INK, 3)
+        d.path("M324 242C330 226 342 216 358 212C354 228 344 240 324 242Z", "#c46a5a", INK, 2)
+        d.line("M324 243L345 227", 1.6)
     # brim: a curved crescent, widest at the front
     brim = smooth([(240, 294, 'c'), (278, 278), (326, 267), (372, 267), (405, 275, 'c'), (434, 280), (450, 292), (446, 304), (420, 311), (372, 313), (316, 311), (268, 304)])
     d.shaded(brim, t[1], [
         (smooth([(240, 298), (300, 303), (372, 304), (430, 301), (452, 292), (450, 320), (300, 322), (236, 308)]), t[2]),
-        (smooth([(340, 272), (400, 276), (436, 286), (410, 292), (360, 288)]), t[0], 0.9)], rim=("#9fd0c2", 0.35, -3, 3, 5))
+        (smooth([(340, 272), (400, 276), (436, 286), (410, 292), (360, 288)]), t[0], 0.9)], rim=(rim, 0.35, -3, 3, 5))
     line(d, [(262, 293), (318, 291), (374, 291), (420, 293), (438, 294)], 1.6, 0.4)
     line(d, [(276, 285), (326, 280), (374, 280), (414, 285)], 1.6, 0.3)
     d.end()
@@ -371,7 +383,10 @@ def pose_rest(d, C, A):
     """Easy standing: hands loosely folded in front (or in the pockets for Benny)."""
     ns, fs = P(C, "rest")
     b = C["build"]["sh"]
-    if C["id"] == "benny":
+    kind = C.get("rest", "folded")
+    if kind in REST:
+        return REST[kind](d, C, A)
+    if kind == "pockets":
         # both hands pushed into the jacket pockets: the sleeves vanish at the welts
         for (a, region, w0, w1) in (
                 (A(fs, (700, 822), (586, 900)), [(900, 0), (0, 0), (520, 760), (612, 838), (578, 944), (578, 1400), (900, 1400)], (612, 838), (578, 944)),
@@ -381,9 +396,9 @@ def pose_rest(d, C, A):
             a.draw(d, dict(C["arm"], cuff=None))
             d.end()
             line(d, [w0, w1], 9)
-            line(d, [w0, w1], 3, None, BJ[3])
+            line(d, [w0, w1], 3, None, C["arm"]["sleeve"][3])
         return
-    if C["id"] == "vivian":
+    if kind == "belt":
         # one hand low on the lapel edge, the other arm easy at her side
         fa = A(fs, (650, 846), (636, 1086))
         R.hand(d, C, (636, 1080), 96, "back", curl=15, flip=True)
@@ -403,14 +418,15 @@ def pose_talk(d, C, A):
     """Explaining, hand open and turned up toward the listener. Each of them does it their own way."""
     ns, fs = P(C, "talk")
     x = C["build"]["sh"]
-    if C["id"] == "vivian":
+    kind = C.get("talk", "one")
+    if kind == "belt":
         fa = A(fs, (650, 824), (752, 654))
         R.hand(d, C, (755, 648), -40, "open", bend=-9, spread=0.8, thumb=(-58, -34))
         fa.draw(d, C["arm"])
         na = A(ns, (262, 838), (424, 880))
         R.hand(d, C, (430, 882), -2, "back", curl=18)
         return na.draw(d, C["arm"])
-    if C["id"] == "benny":
+    if kind == "both":
         na = A(ns, (238, 836), (178, 668))
         R.hand(d, C, (176, 662), -122, "open", bend=9, spread=0.9, flip=True, thumb=(-58, -34))
         na.draw(d, C["arm"])
@@ -418,6 +434,97 @@ def pose_talk(d, C, A):
         near_side(d, C, A)
     fa = A(fs, (650 + x, 822), (742 - x * 0.6, 620 + x))
     R.hand(d, C, (745 - x * 0.6, 614 + x), -52 - x * 0.3, "open", bend=-7, spread=0.9, thumb=(-58, -34))
+    fa.draw(d, C["arm"])
+
+
+def far_side(d, C, A):
+    ns, fs = P(C, "")
+    x = C["build"]["sh"]
+    R.hand(d, C, (630 + x, 1080), 96, "back", curl=15, flip=True)
+    A(fs, (648 + x, 846), (630 + x, 1086)).draw(d, C["arm"])
+
+
+def near_hip(d, C, A):
+    ns, fs = P(C, "")
+    x = C["build"]["sh"]
+    na = A(ns, (184 - x, 796), (316 - x * 0.7, 914))
+    R.hand(d, C, (312 - x * 0.7, 910), 28, "back", curl=20)
+    na.draw(d, C["arm"])
+
+
+def rest_sides(d, C, A):
+    far_side(d, C, A)
+    near_side(d, C, A)
+
+
+def rest_hip(d, C, A):
+    far_side(d, C, A)
+    near_hip(d, C, A)
+
+
+def rest_carry(d, C, A):
+    """Something flat (clipboard, book) held against the body in the crook of the near arm."""
+    far_side(d, C, A)
+    carry(d, C, A)
+
+
+def carry(d, C, A):
+    ns, fs = P(C, "")
+    x = C["build"]["sh"]
+    draw, k = C["carried"]
+    d.begin(transform="translate(%s 800) rotate(-9) scale(%s)" % (f(452 - x * 0.4), k))
+    draw(d)
+    d.end()
+    na = A(ns, (258 - x, 848), (428, 880))
+    R.hand(d, C, (433, 881), -6, "back", curl=16)
+    na.draw(d, C["arm"])
+
+
+REST = {"sides": rest_sides, "hip": rest_hip, "carry": rest_carry}
+
+
+def near_rest(d, C, A):
+    """The near arm while the far hand is busy."""
+    {"side": near_side, "hip": near_hip, "carry": carry}[C.get("near", "side")](d, C, A)
+
+
+def hold(d, C, A, kind, item, ang=0):
+    """The far hand holding something: gripped upright in front of the chest, or up between finger and thumb."""
+    ns, fs = P(C, "special")
+    x = C["build"]["sh"]
+    if kind == "phone":
+        near_rest(d, C, A)
+        fa = A(fs, (650 + x, 830), (690 + x, 616))
+        phone_hand(d, C, (692 + x, 606))
+        return fa.draw(d, C["arm"])
+    if kind in ("pinch", "drop"):
+        near_rest(d, C, A)
+        a, s = -94, C.get("hand_s", 1.0)
+        W0 = (716 + x * 0.6, 594)
+        fa = A(fs, (656 + x, 822), W0)
+
+        def held(d):
+            d.begin(transform="translate(122 -58) rotate(%s) scale(%s)" % (f(-a + ang), f(round(1 / s, 2))))
+            item(d)
+            d.end()
+        R.hand(d, C, (W0[0] + 2, W0[1] - 6), a, "pinch", held=held if kind == "pinch" else None)
+        fa.draw(d, C["arm"])
+        if kind == "drop":      # hangs in front of the hand
+            d.begin(transform="translate(%s %s) rotate(%s) scale(%s)" % (f(W0[0] + 2), f(W0[1] - 6), a, s))
+            held(d)
+            d.end()
+        return
+    # grip: forearm across the body, the thing upright in the fist, thumb on top
+    near_rest(d, C, A)
+    a, s = 196, C.get("hand_s", 1.0)
+    W0 = (546 + x, 744)
+    fa = A(fs, (662 + x, 836), W0)
+
+    def held(d):
+        d.begin(transform="translate(62 0) scale(1 -1) rotate(%s) scale(%s)" % (f(-a + ang), f(round(1 / s, 2))))
+        item(d)
+        d.end()
+    R.hand(d, C, (W0[0] - 4, W0[1] - 2), a, "grip", flip=True, held=held)
     fa.draw(d, C["arm"])
 
 
@@ -482,6 +589,8 @@ def pose_think(d, C, A):
 def pose_special(d, C, A):
     ns, fs = P(C, "special")
     x = C["build"]["sh"]
+    if C.get("prop"):
+        return hold(d, C, A, *C["prop"])
     if C["id"] == "vivian":
         # hand on hip, the other raised with a price tag between her fingers
         na = A(ns, (184, 796), (316, 914))
@@ -544,18 +653,23 @@ BENNY_BROWS = {"laugh": dict(brow=(1, -2, 3)), "surprised": dict(brow=(-2, -5, 0
                "thinking": dict(fbrow=(-3, -5, 1)), "smile": dict(brow=(1, -2, 2)), "neutral": dict(brow=(2, 1, 2))}
 
 SPEC = {
-    "dot": dict(src=DOT, back=dot_back, torso=dot_torso, front=dot_front, build=dict(sh=0), hand_s=0.94, caps=([(372, 482), (318, 500), (290, 517)], [(556, 482), (596, 496), (625, 515)]), k=0.95,
+    "dot": dict(src=DOT, rest="folded", back=dot_back, torso=dot_torso, front=dot_front, build=dict(sh=0), hand_s=0.94, caps=([(372, 482), (318, 500), (290, 517)], [(556, 482), (596, 496), (625, 515)]), k=0.95,
                 aw=(100, 88, 82, 74, 56), arm=dict(sleeve=CARD, cuff=dict(col=(CARD[1], CARD[2]), len=28, rib=True))),
-    "benny": dict(src=dict(BENNY, extras=benny_cap, hairshadow=None, hair_back=None, expr_override=BENNY_BROWS), back=benny_back, torso=benny_torso, front=benny_front, build=dict(sh=26, dy=4), hand_s=1.08, caps=([(352, 486), (290, 504), (259, 523)], [(582, 486), (630, 502), (658, 521)]), k=1.03, neckw=6,
+    "benny": dict(src=dict(BENNY, extras=benny_cap, hairshadow=None, hair_back=None, expr_override=BENNY_BROWS), rest="pockets", talk="both", back=benny_back, torso=benny_torso, front=benny_front, build=dict(sh=26, dy=4), hand_s=1.08, caps=([(352, 486), (290, 504), (259, 523)], [(582, 486), (630, 502), (658, 521)]), k=1.03, neckw=6,
                   aw=(116, 108, 100, 92, 66), arm=dict(sleeve=BJ, cuff=dict(col=NAVY, len=32, rib=True))),
-    "vivian": dict(src=VIVIAN, back=vivian_back, torso=vivian_torso, front=vivian_front, build=dict(sh=8), hand_s=0.96, caps=([(362, 482), (312, 498), (282, 515)], [(566, 484), (606, 498), (633, 515)]), k=1.0, neckw=-9,
+    "vivian": dict(src=VIVIAN, rest="belt", talk="belt", back=vivian_back, torso=vivian_torso, front=vivian_front, build=dict(sh=8), hand_s=0.96, caps=([(362, 482), (312, 498), (282, 515)], [(566, 484), (606, 498), (633, 515)]), k=1.0, neckw=-9,
                    aw=(100, 88, 84, 80, 68), arm=dict(sleeve=CAMEL, cuff=dict(col=(CAMEL[3], CAMEL[0]), len=34, puff=8, button=CAMEL[2]))),
 }
 
 
-def build(cid, pose, expr):
+def build(cid, pose, expr, head=True, body=True):
+    """One person, one pose, one mood, as a single flat SVG. head / body=False leave that half out (used to tell
+    clothes colours from face colours when a design is recoloured)."""
     S = SPEC[cid]
-    C = dict(S["src"], id=cid, build=S["build"], hand_s=S["hand_s"], arm=S["arm"], _pose=pose, _expr=expr)
+    C = dict(S["src"], id=cid, build=S["build"], hand_s=S["hand_s"], arm=dict(S["arm"], skin=S["src"]["skin"], hs=S["hand_s"]), _pose=pose, _expr=expr, full=True)
+    for key in ("rest", "talk", "prop", "near", "carried"):
+        if key in S:
+            C[key] = S[key]
     d = Doc(W, H)
     k = S["k"]
     d.begin(transform="translate(%s %s) scale(%s)" % (f(round(460 * (1 - k), 1)), f(round(1400 * (1 - k), 1)), k)) if k < 1 else \
@@ -563,25 +677,35 @@ def build(cid, pose, expr):
     tilt, hx, hy, _ = F.POSE[expr]
     hs = F.H_SCALE.get(cid, (1, 1))
     ox, oy = F.HS_ORIGIN
-    head = "translate(%s %s) scale(%s) translate(%s %s) rotate(%s %d %d) translate(%s %s) scale(%s %s)" % (
+    head_tr = "translate(%s %s) scale(%s) translate(%s %s) rotate(%s %d %d) translate(%s %s) scale(%s %s)" % (
         f(round(HX, 1)), f(round(HY, 1)), HK, f(hx * SHIFT), f(hy * SHIFT), f(tilt * TILT), *F.PIVOT,
         f(round(ox * (1 - hs[0]), 2)), f(round(oy * (1 - hs[1]), 2)), hs[0], hs[1])
 
     def A(s, e, w):
         near = s[0] < 460
         return Arm(s, e, w, S["aw"], side=-1 if near else 1, cap=S["caps"][0 if near else 1])
-    if C.get("hair_back"):
-        d.begin(transform=head)
+    if C.get("hair_back") and head:
+        d.begin(transform=head_tr)
         C["hair_back"](d, C)
         d.end()
+    if not body:
+        S = dict(S, back=lambda d, C: None, torso=lambda d, C, p: None, front=lambda d, C, p: None, last=None)
     S["back"](d, C)
     neck(d, C, S.get("neckw", 0))
     S["torso"](d, C, pose)
     S["front"](d, C, pose)
     late = pose in ("think",)
+    pose_fn = POSES[pose] if body else (lambda d, C, A: None)
     if not late:
-        POSES[pose](d, C, A)
-    d.begin(transform=head)
+        pose_fn(d, C, A)
+    if S.get("last"):
+        S["last"](d, C, pose)
+    if not head:
+        if late:
+            pose_fn(d, C, A)
+        d.end()
+        return d.svg()
+    d.begin(transform=head_tr)
     if C.get("show_ear", True):
         F.ear(d, C)
         if C.get("earring"):
@@ -594,16 +718,18 @@ def build(cid, pose, expr):
         C["extras"](d, C, expr)
     d.end()
     if late:
-        POSES[pose](d, C, A)
+        pose_fn(d, C, A)
     d.end()
     return d.svg()
 
 
 if __name__ == "__main__":
     import sys
+    import figures
+    import people
     out = sys.argv[1]
-    for cid in sys.argv[2:] or SPEC:
+    for cid in sys.argv[2:] or people.EVERYONE:
         for p, e in (("rest", "neutral"), ("talk", "smile"), ("fold", "annoyed"), ("worry", "worried"), ("think", "thinking"), ("special", "smile")):
-            s = build(cid, p, e)
+            s = people.build(cid, p, e)
             open("%s/%s_%s.svg" % (out, cid, p), "w").write(s)
-            print(cid, p, len(s))
+        print(cid, len(s))

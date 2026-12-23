@@ -144,7 +144,8 @@ def rhonda_glasses(d, C):
     d.line("M300 364C310 358 324 358 334 360", 3.2)
     d.line("M236 362L214 352", 3.2)
     d.line("M248 372L262 368", 2, col="#ffffff", op=0.8)
-    d.path("M214 352C200 390 206 430 222 470", "none", "#c9a24a", 2, extra=' stroke-dasharray="2 4"')
+    chain = "M214 352C196 400 204 456 250 512" if C.get("full") else "M214 352C200 390 206 430 222 470"
+    d.path(chain, "none", "#c9a24a", 2, extra=' stroke-dasharray="2 4"')
 
 
 def rhonda_earring(d, C):
@@ -231,7 +232,8 @@ def skye_hair_front(d, C):
     d.path("M262 150C280 120 320 112 344 134M272 170C300 150 330 150 352 166M300 96C292 110 290 130 300 146",
            "none", INK, 2, op=0.55)
     # stray wisps
-    d.path("M346 104C364 84 384 90 386 72M262 110C248 92 236 96 226 84M370 160C392 160 400 176 412 172", "none", INK, 2.2)
+    if not C.get("full"):
+        d.path("M346 104C364 84 384 90 386 72M262 110C248 92 236 96 226 84M370 160C392 160 400 176 412 172", "none", INK, 2.2)
     # scrunchie
     d.path(smooth([(252, 180), (290, 194), (336, 188), (360, 172), (352, 196), (300, 208), (256, 198)]), "#8fa58a", INK, 2.6)
 

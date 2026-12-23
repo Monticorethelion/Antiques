@@ -1038,10 +1038,14 @@ def hazel_glasses(d, C, expr):
     d.line("M248 %sL258 %s" % (380 + dy, 374 + dy), 2.6, col="#ffffff", op=0.8)
     d.line("M344 %sL352 %s" % (378 + dy, 373 + dy), 2.2, col="#ffffff", op=0.75)
     # the beaded chain, from the near arm down behind the jaw
+    if C.get("full"):
+        d.path(smooth([(206 - 58 * t + 98 * t * t, 360 + dy + 150 * t) for t in (0, 0.25, 0.5, 0.75, 1)], False), "none", INK, 1.8, op=0.7)
     for i in range(9):
         t = i / 8.0
         x = 206 - 6 * t + 10 * t * t
         y = 360 + dy + 150 * t
+        if C.get("full"):       # full figures: it loops back behind the collar
+            x = 206 - 58 * t + 98 * t * t
         d.circle(x, y, 3.0, "#c9a24a" if i % 2 else "#a8c4c8", INK, 1.2)
 
 

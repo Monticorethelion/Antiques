@@ -355,8 +355,8 @@ class Arm:
                 # split at the bisector of the elbow
                 k = -1 if h == 0 else 1
                 bi = unit((0, 0), (self.u1[0] + self.u2[0], self.u1[1] + self.u2[1])) if self.bend < 170 else self.u2
-                m1, m2 = add(self.E, ln, 220), add(self.E, ln, -220)
-                d.begin(clip=d.clip(poly_([m1, m2, add(m2, bi, k * 420), add(m1, bi, k * 420)])))
+                m1, m2 = add(self.E, ln, 600), add(self.E, ln, -600)
+                d.begin(clip=d.clip(poly_([m1, m2, add(m2, bi, k * 900), add(m1, bi, k * 900)])))
             L = math.hypot(q[0] - p[0], q[1] - p[1])
             d.begin(transform="translate(%s %s) rotate(%s)" % (f(round(p[0], 1)), f(round(p[1], 1)), f(round(math.degrees(math.atan2(u[1], u[0])), 1))))
             pat(d, L, wd)
@@ -399,6 +399,10 @@ class Arm:
         """Form shadow on the side of each half that turns away from the light (up and right), plus a soft sheen."""
         base, sh, deep, lt = st["sleeve"]
         a, b, c, e, g = self.w
+        lop = 0.5
+        if st.get("pattern"):       # a woven pattern has to stay visible in the shade: darken it instead of painting over
+            sh, lop = "#2a1a20", 0.22
+            st = dict(st, shop=0.2)
         for h in halves:
             p, q, n, wd = ((add(self.S, self.u1, -a * 0.1), self.E, self.n1, (a + b) / 2), (self.E, self.W, self.n2, e))[h]
             side = 1 if n[0] * -0.62 + n[1] * 0.78 > 0 else -1
@@ -406,7 +410,7 @@ class Arm:
                    add(lerp(p, q, 0.75), n, side * wd * 0.25), add(q, n, side * wd * 0.2), add(q, n, side * wd * 0.9)]
             d.path(smooth(pts), sh, op=st.get("shop", 0.9))
             ls = [add(lerp(p, q, 0.16), n, -side * wd * 0.3), add(lerp(p, q, 0.45), n, -side * wd * 0.33), add(lerp(p, q, 0.72), n, -side * wd * 0.3)]
-            d.path(smooth(ls, False), "none", lt, wd * 0.13, op=0.5)
+            d.path(smooth(ls, False), "none", lt, wd * 0.13, op=lop)
 
     def draw_folded(self, d, st):
         """Arm folded back on itself: the forearm passes in front of the upper arm with its own clean edge."""

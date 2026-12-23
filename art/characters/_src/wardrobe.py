@@ -96,14 +96,16 @@ def trousers(d, B, c, top=980, crease=False, belt=None, pockets=True):
 
 def skirt(d, B, c, top=980, flare=16, pleats=True, pattern=None):
     L, R = B["L"], B["R"]
-    l, r = cut(L, top, 1400, flare), cut(R, top, 1400, flare)
+    def out(o, pts):
+        return [(x + o * (flare * max(0.0, min(1.0, (y - 1100) / 300.0)) - 6 * max(0.0, min(1.0, (1130 - y) / 60.0))), y) for x, y in pts]
+    l, r = out(-1, cut(L, top, 1400)), out(1, cut(R, top, 1400))
     l[-1], r[-1] = (l[-1][0], 1410), (r[-1][0], 1410)
     s = smooth([corner(l[0])] + l[1:-1] + [corner(l[-1]), corner(r[-1])] + r[1:-1][::-1] + [corner(r[0])])
     lx, rx = l[-1][0], r[-1][0]
     d.path(s, c[0])
     if pattern:
         clipped(d, s, pattern)
-    op = 0.55 if pattern else 1
+    c, op = over_pattern(c) if pattern else (c, 1)
     d.shaded(s, "none", [(smooth([(lx - 30, top), (lx + 84, top), (lx + 80, 1200), (lx + 78, 1420), (lx - 30, 1420)]), c[1], op),
                          (smooth([(476, 1080), (498, 1200), (508, 1420), (468, 1420), (472, 1240)]), c[1], 0.7 * op),
                          (smooth([(rx - 80, 1090), (rx - 50, 1200), (rx - 42, 1420), (rx - 74, 1420), (rx - 76, 1240)]), c[3], 0.5)])
@@ -111,6 +113,11 @@ def skirt(d, B, c, top=980, flare=16, pleats=True, pattern=None):
         for t in (0.28, 0.52, 0.76):
             x0, x1 = l[0][0] + (r[0][0] - l[0][0]) * t, lx + (rx - lx) * t
             line(d, [(x0, max(top + 20, 1090)), ((x0 + x1) / 2, 1240), (x1, 1400)], 2.6, 0.5)
+
+
+def over_pattern(c):
+    """Shade for patterned cloth: a thin dark wash, so stripes and checks stay crisp in the shadow."""
+    return (c[0], "#2a1a20", c[2], c[3]), 0.22
 
 
 def clipped(d, path, fn):
@@ -130,10 +137,11 @@ def plaid(a, b, step=52, w=15, op=0.5):
             d.rect(180, y + step / 2.0 + 5, 540, 3.5, b, op=op + 0.1)
 
     def sleeve(d, L, wd):
-        for y in (-wd * 0.5 + 6, -wd * 0.5 + 6 + step):
-            d.rect(-60, y, L + 160, w, a, op=op)
-        d.rect(-60, -wd * 0.5 + 6 + step / 2.0 + 5, L + 160, 3.5, b, op=op + 0.1)
-        for x in range(-40, int(L) + 80, step):
+        for i in range(-1, 3):
+            y = -wd * 0.5 + 6 + i * step
+            d.rect(-150, y, L + 250, w, a, op=op)
+            d.rect(-150, y + step / 2.0 + 5, L + 250, 3.5, b, op=op + 0.1)
+        for x in range(-40 - 2 * step, int(L) + 80, step):
             d.rect(x, -120, w, 240, a, op=op)
             d.rect(x + step / 2.0 + 5, -120, 3.5, 240, b, op=op + 0.1)
     return torso, sleeve
@@ -145,8 +153,8 @@ def stripes(col, step=36, w=13, op=1):
             d.path("M200 %dC320 %d 400 %d 470 %dC560 %d 640 %d 720 %d" % (y - 8, y + 4, y + 9, y + 9, y + 9, y + 4, y - 8), "none", col, w, op)
 
     def sleeve(d, L, wd):
-        for x in range(-34, int(L) + 60, step):
-            d.path("M%d -80Q%d 0 %d 80" % (x, x + 9, x), "none", col, w, op)
+        for x in range(-34 - 3 * step, int(L) + 60, step):
+            d.path("M%d -110Q%d 0 %d 110" % (x, x + 9, x), "none", col, w, op)
     return torso, sleeve
 
 
@@ -237,12 +245,12 @@ def top(d, B, c, hem=1040, pattern=None, rib=None, grow=0, rim="#fff0c8", tail=F
     d.path(s, c[0])
     if pattern:
         clipped(d, s, pattern)
-    k = 0.5 if pattern else 1
+    c, k = over_pattern(c) if pattern else (c, 1)
     lx, rx = at(L, 850), at(R, 850)
     d.shaded(s, "none", [
         (smooth([(220, 560), (at(L, 640) + 34, 610), (lx + 44, 760), (lx + 46, 900), (lx + 40, hem + 40), (220, hem + 40)]), c[1], k),
         (smooth([(rx - 14, 660), (rx + 60, 640), (rx + 60, hem + 40), (rx - 6, hem + 40), (rx - 22, 850)]), c[1], 0.7 * k),
-        (smooth([(at(R, 490) - 20, 494), (at(R, 500), 506), (at(R, 540) - 8, 544), (at(R, 540) - 36, 562), (at(R, 490) - 16, 540)]), c[3], 0.8)],
+        (smooth([(at(R, 490) - 20, 494), (at(R, 500), 506), (at(R, 540) - 8, 544), (at(R, 540) - 36, 562), (at(R, 490) - 16, 540)]), c[3], 0.25 if pattern else 0.8)],
         rim=(rim, 0.5, -6, 3, 8))
     if rib:
         band = smooth([(l[-1][0], hem - 26, 'c'), (470, hem - 12), (r[-1][0], hem - 26, 'c'), (r[-1][0] - 6, hem + 6, 'c'), (470, hem + 20), (l[-1][0] + 6, hem + 6, 'c')])
@@ -299,19 +307,24 @@ def layer(d, B, c, hem=1100, kind="open", pattern=None, rib=None, grow=0, rim="#
         d.path(s, c[0])
         if pattern:
             clipped(d, s, pattern)
-        k = 0.5 if pattern else 1
+        c0 = c
+        if pattern:
+            c, k = over_pattern(c)
+        else:
+            k = 1
         if near:
             lx = at(L, 850)
             sh = [(smooth([(220, 560), (at(L, 640) + 34, 610), (lx + 38, 760), (lx + 40, 900), (lx + 36, hem + 40), (220, hem + 40)]), c[1], k),
                   (smooth([(e[1][0] - 10, 640), (e[2][0] + 6, 760), (e[3][0] + 10, hem + 20), (e[3][0] - 26, hem + 20), (e[3][0] - 24, 830), (e[1][0] - 22, 690)]), c[1], 0.8 * k),
-                  (smooth([(at(L, 500), 506), (at(L, 486), 486), (at(L, 480) + 18, 520), (at(L, 500) + 14, 548)]), c[3], 0.6)]
+                  (smooth([(at(L, 500), 506), (at(L, 486), 486), (at(L, 480) + 18, 520), (at(L, 500) + 14, 548)]), c[3], 0.2 if pattern else 0.6)]
             d.shaded(s, "none", sh, sw=4)
         else:
             rx = at(R, 850)
             sh = [(smooth([(e[2][0] - 6, 660), (e[2][0] + 20, 720), (e[3][0] + 26, hem + 20), (e[3][0] - 8, hem + 20)]), c[1], 0.75 * k),
                   (smooth([(rx - 14, 680), (rx + 60, 650), (rx + 60, hem + 40), (rx - 6, hem + 40), (rx - 22, 850)]), c[1], 0.65 * k),
-                  (smooth([(at(R, 490) - 10, 494), (at(R, 500), 506), (at(R, 540) - 8, 544), (at(R, 540) - 34, 562), (at(R, 490) - 8, 540)]), c[3], 0.8)]
+                  (smooth([(at(R, 490) - 10, 494), (at(R, 500), 506), (at(R, 540) - 8, 544), (at(R, 540) - 34, 562), (at(R, 490) - 8, 540)]), c[3], 0.25 if pattern else 0.8)]
             d.shaded(s, "none", sh, sw=4, rim=(rim, 0.55, -6, 3, 8))
+        c = c0
         if quilt:
             def q(d, near=near, o=o, e=e):
                 for y in range(560, hem, 58):
@@ -425,8 +438,9 @@ def jacket_collar(d, c, w=0):
     """Turned-down collar of a denim or chore jacket, lying open on the shoulders."""
     a = smooth([(398 - w, 446), (376 - w, 466), (356 - w, 510), (356 - w, 552, 'c'), (398, 566, 'c'), (412, 540), (410, 500), (404, 466)])
     b = smooth([(534 + w, 446), (556 + w, 466), (576 + w, 508), (578 + w, 548, 'c'), (546, 564, 'c'), (536, 538), (538, 500), (535, 466)])
-    d.shaded(a, c[0], [(poly([(330, 530), (420, 540), (420, 580), (330, 580)]), c[1])], sw=3.6)
-    d.shaded(b, c[3], [(poly([(530, 530), (600, 520), (600, 580), (530, 580)]), c[0])], sw=3.6)
+    base = mix(c[0], c[3], 0.45)
+    d.shaded(a, base, [(smooth([(340, 500), (372, 536), (416, 548), (420, 590), (340, 590)]), c[0]), (smooth([(394, 450), (404, 500), (404, 580), (424, 580), (424, 450)]), c[1], 0.7)], sw=3.6)
+    d.shaded(b, c[3], [(smooth([(530, 520), (560, 536), (590, 520), (600, 580), (530, 580)]), base)], sw=3.6)
 
 
 def rib_collar(d, c):
@@ -619,18 +633,17 @@ def vest_shoulder(c, B, quilt=False, pattern=None, col=None):
         S = arm.S
         i = min(arm.cap, key=lambda q: abs(q[0] - 470))
         o = arm.side
-        neckx = i[0] - o * 34
         sx, sy = S[0] - o * 6, S[1] - arm.w[0] * 0.43
-        hole = [(sx, sy + 2, 'c'), (S[0] - o * 20, S[1] - 10), (S[0] - o * 24, S[1] + 42), (p[0] - o * 2, p[1] + 6, 'c')]
-        shoulder = [(neckx, i[1] - 16, 'c'), (i[0], i[1]), (sx, sy + 2, 'c')]
-        s = smooth(shoulder + hole[1:] + [(p[0] - o * 34, p[1] + 14, 'c'), (neckx, p[1] - 20, 'c')])
+        hole = [(sx, sy + 2, 'c'), (S[0] - o * 20, S[1] - 10), (p[0] * 0.7 + (S[0] - o * 24) * 0.3, S[1] + 40), (p[0], p[1] + 8, 'c')]
+        shoulder = [(i[0] - o * 2, i[1] - 1, 'c'), ((i[0] + sx) / 2, (i[1] + sy) / 2 - 1), (sx, sy + 2, 'c')]
+        s = smooth(shoulder + hole[1:] + [(p[0] - o * 12, p[1] - 6, 'c'), ((min(i[0], p[0]) - 16) if o > 0 else (max(i[0], p[0]) + 16), S[1] + 20), (i[0] - o * 12, i[1] + 16), (i[0] - o * 2, i[1] + 1, 'c')])
         d.path(s, c[0])
 
         def deco(d):
             if quilt:
                 for y in (502, 560, 618):
-                    d.path("M%s %sQ%s %s %s %s" % tuple(f(v) for v in (S[0], y, S[0] - o * 40, y + 10, neckx - o * 10, y + 4)), "none", c[2], 4, 0.9)
-                    d.path("M%s %sQ%s %s %s %s" % tuple(f(v) for v in (S[0], y + 7, S[0] - o * 40, y + 17, neckx - o * 10, y + 11)), "none", c[3], 2.4, 0.5)
+                    d.path("M%s %sQ%s %s %s %s" % tuple(f(v) for v in (S[0], y, S[0] - o * 40, y + 10, S[0] - o * 90, y + 4)), "none", c[2], 4, 0.9)
+                    d.path("M%s %sQ%s %s %s %s" % tuple(f(v) for v in (S[0], y + 7, S[0] - o * 40, y + 17, S[0] - o * 90, y + 11)), "none", c[3], 2.4, 0.5)
             if near:
                 d.path(smooth([(S[0] - 10, 480), (S[0] + 40, 500), (S[0] + 34, 640), (S[0], 660)]), c[1], op=0.55)
             else:
@@ -695,6 +708,15 @@ def shawl_front(d, c):
 
 # --------------------------------------------------------------------------- things people hold
 # Drawn upright: (0, 0) is where the hand closes round it (grip) or the tip of finger and thumb (pinch).
+def held_by_handle(cup, x, y):
+    """A cup whose handle sits at the pinch point: finger and thumb go through the handle."""
+    def draw(d):
+        d.begin(transform="translate(%d %d) scale(1.12)" % (x, y))
+        cup(d)
+        d.end()
+    return draw
+
+
 def mug(col="#f4ead7", band_=None, steam=True):
     def draw(d):
         c = pal(col)
