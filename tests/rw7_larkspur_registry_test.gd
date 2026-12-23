@@ -168,6 +168,11 @@ func june_back_room() -> void:
 	GameState.add_item(inst)
 	eq(LK.state("larkspur_teapot"), "yours", "bought from June: yours")
 	eq(LK.june_piece(), "", "June no longer holds it")
+	# how she names the pieces you're missing: the pattern's name keeps its capital
+	var store = load("res://scenes/venues/antique_store/antique_store.gd")
+	eq(store._piece_name("larkspur_teapot"), "'Falls' teapot", "June: the 'Falls' teapot")
+	eq(store._piece_name("larkspur_cake_stand"), "'Falls' cake stand", "June: the 'Falls' cake stand")
+	eq(store._piece_name("larkspur_vase"), "iris-neck vase", "June: the iris-neck vase")
 
 func story_paths() -> void:
 	GameState.new_game()
