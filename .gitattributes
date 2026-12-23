@@ -1,0 +1,3 @@
+# The same line endings on every computer: Windows would otherwise check text out with CRLF,
+# and the tests that look for "label x" and a newline in the story scripts miss.
+* text=auto eol=lf

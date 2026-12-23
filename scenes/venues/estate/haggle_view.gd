@@ -95,7 +95,7 @@ func _first_attached() -> Dictionary:
 	return {}
 
 func _piece_name(e: Dictionary) -> String:
-	return ItemDB.display_name(e.inst).to_lower()
+	return ItemDB.display_name(e.inst)
 
 ## Marisol names the family piece she's guarding, and why.
 func _attached_line() -> String:

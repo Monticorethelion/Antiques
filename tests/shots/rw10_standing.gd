@@ -19,6 +19,9 @@ const DotLedger := preload("res://scenes/booth/dot_ledger.gd")
 const StandingCard := preload("res://scenes/hub/standing_card.gd")
 const StandingFeature := preload("res://scenes/hub/standing_feature.gd")
 const TrendCard := preload("res://scenes/hub/trend_card.gd")
+const HS := preload("res://autoload/society.gd")
+const HW := preload("res://autoload/hartwells.gd")
+const RB := preload("res://autoload/riverbank.gd")
 
 var W := 1280
 
@@ -54,6 +57,10 @@ func _quiet_morning(keep_cards := false) -> void:
 	GameState.set_flag("dot_offer_seen", true)
 	for b in SD.beats():
 		GameState.set_flag("beat_" + str(b.id), true)
+	# these came later (steps 19-21), each with a morning scene of its own: already open, so none plays over ours
+	for venue in [HS, HW, RB]:
+		venue.open_now()
+	HW.data()["intro"] = GameState.day
 	# the week's Gazette and Thursday's word were read already (only this step's cards show)
 	if not keep_cards:
 		MT.mark_card_seen()
@@ -195,22 +202,25 @@ func _tier_morning(t: int, trend_due := false) -> void:
 
 ## Destination: Dot minds the booth with Pearl on the afternoon till; her toast and ledger name Pearl.
 func _pearl_ledger() -> void:
-	_quiet_morning()
-	GameState.minute = 480
-	DM.set_on(true)
-	for u in BL.booth_uids():
-		var it := GameState.get_item(u)
-		it["ask_price"] = maxi(1, int(ItemDB.market_value(it) * 0.85))
-	for k in 18:
-		GameState.advance_time(30)
-	GameState.dot_catch_up(true)
+	var pearl_rows := 0
+	# most afternoons sell something, not every one: give her up to a week
+	for d in 7:
+		_quiet_morning()
+		GameState.minute = 480
+		DM.set_on(true)
+		for u in BL.booth_uids():
+			var it := GameState.get_item(u)
+			it["ask_price"] = maxi(1, int(ItemDB.market_value(it) * 0.85))
+		for k in 18:
+			GameState.advance_time(30)
+		GameState.dot_catch_up(true)
+		pearl_rows = (DM._log().get("sales", []) as Array).filter(DotLedger.pearl_sale).size()
+		if pearl_rows > 0:
+			break
+		GameState.day += 1
 	check(DM.has_news(), "Dot (and Pearl) have news after a day out")
 	var lg: Dictionary = DM._log()
 	lg["told_walks"] = (lg.get("walkouts", []) as Array).size()
-	var pearl_rows := 0
-	for s in lg.get("sales", []):
-		if DotLedger.pearl_sale(s):
-			pearl_rows += 1
 	check(pearl_rows > 0, "some sales were Pearl's, in the afternoon (%d)" % pearl_rows)
 	await goto("hub", {"skip_flow": true})
 	await wait(0.6)

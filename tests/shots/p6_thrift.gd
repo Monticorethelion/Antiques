@@ -195,8 +195,12 @@ func run() -> void:
 	await shot("bag_day_floor")
 	s.open_station("bin")
 	await wait(0.6)
-	for e in s._free("bin").slice(0, 4):
+	# small pieces that come to more than the bag's flat price, or Ike has no reason to offer it
+	var smalls: Array = s._free("bin").filter(func(e): return str(ItemDB.get_def(str(e.inst.id)).size) == "s")
+	smalls.sort_custom(func(a, b): return int(a.price) > int(b.price))
+	for e in smalls.slice(0, 5):
 		s.add_to_basket(e)
+	check(not (load("res://scenes/venues/thrift/thrift_data.gd").checkout_plan(s.basket, s.deal).bag as Array).is_empty(), "the bag saves money on this basket")
 	await wait(0.6)
 	await shot("bag_day_basket")
 	s.checkout()

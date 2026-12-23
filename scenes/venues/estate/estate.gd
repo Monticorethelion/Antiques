@@ -420,13 +420,13 @@ func _ask_about(e: Dictionary) -> void:
 	var nm := ItemDB.display_name(e.inst)
 	var prov := str(e.inst.get("provenance", ""))
 	var story := str(e.get("story", prov))
-	await VN.say("marisol", "The %s? Oh, sit down a second. That one has a story." % nm.to_lower(), "smile")
+	await VN.say("marisol", "The %s? Oh, sit down a second. That one has a story." % nm, "smile")
 	if story != "":
 		await VN.say("marisol", story, "thinking")
 	if str(e.get("detail", "")) != "":
 		await VN.say("marisol", "You have to understand about %s. %s" % [str(fam.first), str(e.detail)], "smile")
 	if bool(e.attached):
-		await VN.say("marisol", "Between you and me, the family's attached to the %s. I can sell it, but I can't sell it cheap." % nm.to_lower(), "worried")
+		await VN.say("marisol", "Between you and me, the family's attached to the %s. I can sell it, but I can't sell it cheap." % nm, "worried")
 	elif rng.randf() < 0.5:
 		await VN.say("marisol", "Tag's a suggestion. Bring it up to the table and we'll talk.", "laugh")
 	await VN.finish()
@@ -487,14 +487,14 @@ func snatch(e: Dictionary) -> void:
 		e.state = "sold"
 		room_views[rid].refresh(e)
 		snatched.append(e)
-		Toast.show_toast("Someone in the %s just bought the %s." % [str(EData.ROOMS[rid].name).to_lower(), ItemDB.display_name(e.inst).to_lower()], "info")
+		Toast.show_toast("Someone in the %s just bought the %s." % [str(EData.ROOMS[rid].name).to_lower(), ItemDB.display_name(e.inst)], "info")
 		_refresh_basket()
 
 func _on_snatch_done(e: Dictionary, got: bool, who: String, rid: String) -> void:
 	if got:
 		snatched.append(e)
 		if rid == current_room and _browsing:
-			Toast.show_toast("%s walks off with the %s." % [who, ItemDB.display_name(e.inst).to_lower()], "bad")
+			Toast.show_toast("%s walks off with the %s." % [who, ItemDB.display_name(e.inst)], "bad")
 	elif rid == current_room and _browsing:
 		Toast.show_toast("%s reaches for it... and finds your name on it." % who, "good", "bag")
 	# a snatch (or a near miss) stirs the room up: the next one comes a little sooner

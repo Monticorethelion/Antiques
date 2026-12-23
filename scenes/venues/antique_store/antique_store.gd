@@ -549,6 +549,10 @@ func _talk_june() -> void:
 	busy = false
 	_check_time()
 
+## A Larkspur piece's name in the middle of a sentence: lower case, but 'Falls' is the pattern's name.
+static func _piece_name(id) -> String:
+	return str(ItemDB.get_def(str(id)).get("name", "")).replace("Larkspur ", "").to_lower().replace("'falls'", "'Falls'")
+
 ## Following up the Larkspur hint: what June knows about the set, which pieces you still lack, and one lead
 ## (rotating by relationship) on where a piece might turn up. The lead is remembered in flags["p6_larkspur_leads"].
 func _larkspur_talk() -> void:
@@ -559,10 +563,7 @@ func _larkspur_talk() -> void:
 	if missing.is_empty():
 		await VN.say("june", "And you've... got all of it? Well. She'd have cried. I may yet.", "surprised")
 		return
-	var names: Array = []
-	for id in missing:
-		names.append(str(ItemDB.get_def(str(id)).get("name", "")).replace("Larkspur ", "").to_lower())
-	await VN.say("june", "By my count you're still missing the %s." % ", ".join(names), "neutral")
+	await VN.say("june", "By my count you're still missing the %s." % ", ".join(missing.map(_piece_name)), "neutral")
 	await VN.say("june", "And mind: there's only ever one of each. Anything else with violets on it is a later copy, however pretty.", "thinking")
 	# rw7: each lead is about one piece (the one-of-one rule: no dig bin turns up a genuine piece). A
 	# lead on a piece nobody has traced yet goes in the registry as a rumour.

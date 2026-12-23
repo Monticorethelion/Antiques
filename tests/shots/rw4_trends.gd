@@ -43,8 +43,8 @@ func _setup(w: int, d: int) -> void:
 ## Last week's tags: every other piece on show carries a market tag (Fill the shelves) at last week's
 ## (neutral) price; the rest keep the preset's hand-set tags.
 func _last_weeks_tags() -> void:
-	# this week (the preset's booth): trinkets hot, glass & ceramics cold
-	GameState.flags["trend_force"] = {"3": {"up": "trinkets", "down": "glass_ceramics", "up_reason": 1, "down_reason": 0}}
+	# this week: clocks & tech hot, glass & ceramics cold (the preset's booth shows a dear and a cheap piece of each)
+	GameState.flags["trend_force"] = {"3": {"up": "clocks_tech", "down": "glass_ceramics", "up_reason": 1, "down_reason": 0}}
 	GameState.market["weeks"] = {}
 	# in the news: the priciest piece of each keeps its hand-set tag, the rest were Fill-the-shelves tags
 	var top := {}
