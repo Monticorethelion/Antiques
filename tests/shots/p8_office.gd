@@ -28,7 +28,7 @@ func run() -> void:
 	await wait(0.5)
 	await shot("office_decorate_mode")
 	# open the wall slot picker
-	await tap(Vector2(412, 176))
+	await tap(Vector2(430, 220))
 	await wait(0.8)
 	await shot("decor_picker_wall")
 	press_button("Buy $120")

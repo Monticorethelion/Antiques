@@ -103,7 +103,8 @@ func _build() -> void:
 	var gclip := Control.new()
 	gclip.clip_contents = true
 	gclip.position = Vector2(948, 150)
-	gclip.size = Vector2(332, 570)
+	# (runs past 1280, so a wider phone shows his hat brim and shoulder whole)
+	gclip.size = Vector2(400, 570)
 	# (Gus stands a little lower than the clip top so his whole hat is in frame; his patter sits above it)
 	gclip.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(gclip)
