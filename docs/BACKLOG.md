@@ -13,8 +13,6 @@ Ideas, open questions and plans that are not built and not decided. Nothing here
 ## On hold (visual work paused by Monti)
 - #5 Character art should extend past the screen edge; hands and arms look odd.
 - #21 Left- and right-handed UI.
-- #23 Office decorations float or overlap the background.
-- #25 Sewing repairs don't line up with the item sprite.
 - #28 Isometric view for indoor places (the office; the booth got its straight-on realistic view on 22 Dec instead), in the spirit of the app "Focus Friend".
 - #4 Replace with human art (skipped: a note for a human artist).
 
