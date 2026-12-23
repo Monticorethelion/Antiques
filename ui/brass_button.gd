@@ -4,11 +4,15 @@ extends FaceButton
 ##   var b := BrassButton.make("Buy", "teal", 220); b.pressed.connect(...)
 ## variant: "wood" (default) | "teal" | "rose" | "sage" | "plum" | "money" | "danger" | "paper"
 
+## The faces cream text sits on stay dark enough to read it by (tests/button_contrast_test.gd), so rose, sage,
+## money and danger are deeper here than the Palette colors of the same name.
 const FACES := {
-	"wood": Color("#8a5a3b"), "teal": Color("#2f6f73"), "rose": Color("#c46a5a"), "sage": Color("#6f8a6a"),
-	"plum": Color("#6b4a6e"), "money": Color("#4f8a4b"), "danger": Color("#b84a3a"), "paper": Color("#f4ead7"),
+	"wood": Color("#8a5a3b"), "teal": Color("#2f6f73"), "rose": Color("#a24d3e"), "sage": Color("#576b53"),
+	"plum": Color("#6b4a6e"), "money": Color("#397235"), "danger": Color("#ba3523"), "paper": Color("#f4ead7"),
 	"night": Color("#24303f"),
 }
+
+const GLOSS := 0.12   # white over the top third of the face
 
 @export var variant: String = "wood":
 	set(v):
@@ -59,6 +63,21 @@ func _apply_variant() -> void:
 	if _face:
 		_face.queue_redraw()
 
+## Where the face is painted on a button of this size, and the gloss on that face.
+static func enamel_rect(r: Rect2, down: bool) -> Rect2:
+	var fr := _body_rect(r, down).grow(-7)
+	fr.size.y -= 1
+	return fr
+
+static func gloss_rect(fr: Rect2) -> Rect2:
+	return Rect2(fr.position + Vector2(5, 3), Vector2(fr.size.x - 10, fr.size.y * 0.36))
+
+static func face_color(face: Color, down: bool) -> Color:
+	return face.darkened(0.12) if down else face
+
+static func _body_rect(r: Rect2, down: bool) -> Rect2:
+	return Rect2(r.position + Vector2(0, 3.0 if down else 0.0), r.size - Vector2(0, 4))
+
 func _draw_face(f: Control, r: Rect2, state: String) -> void:
 	var face: Color = FACES.get(variant, FACES.wood)
 	var rim := Palette.BRASS
@@ -72,7 +91,7 @@ func _draw_face(f: Control, r: Rect2, state: String) -> void:
 		rim_lo = Color("#857a66")
 	var rad := minf(16.0, r.size.y * 0.3)
 	var lift := 0.0 if down else 3.0
-	var body := Rect2(r.position + Vector2(0, 3.0 - lift), r.size - Vector2(0, 4))
+	var body := _body_rect(r, down)
 	# drop shadow
 	Palette.draw_round_rect(f, Rect2(body.position + Vector2(0, lift + 2), body.size), rad + 2, Color(Palette.INK, 0.28))
 	# ink outline + brass rim (light top, dark bottom)
@@ -81,14 +100,12 @@ func _draw_face(f: Control, r: Rect2, state: String) -> void:
 	Palette.draw_round_rect(f, Rect2(body.position + Vector2(2, 2), body.size - Vector2(4, 6)), rad, rim)
 	Palette.draw_round_rect(f, Rect2(body.position + Vector2(4, 3), Vector2(body.size.x - 8, 5)), 3, Color(rim_hi, 0.8))
 	# enamel face
-	var fr := body.grow(-7)
-	fr.size.y -= 1
-	var fc := face.darkened(0.12) if down else face
+	var fr := enamel_rect(r, down)
+	var fc := face_color(face, down)
 	Palette.draw_round_rect(f, fr, maxf(rad - 6, 4), Color(Palette.INK, 0.55))
 	Palette.draw_round_rect(f, fr.grow(-1.5), maxf(rad - 7, 3), fc)
 	# glossy top band + soft bottom shade
-	var gloss := Rect2(fr.position + Vector2(5, 3), Vector2(fr.size.x - 10, fr.size.y * 0.36))
-	Palette.draw_round_rect(f, gloss, maxf(rad - 9, 3), Color(1, 1, 1, 0.12 if variant != "paper" else 0.4))
+	Palette.draw_round_rect(f, gloss_rect(fr), maxf(rad - 9, 3), Color(1, 1, 1, GLOSS if variant != "paper" else 0.4))
 	f.draw_line(fr.position + Vector2(8, fr.size.y - 3), fr.end - Vector2(8, 3), Color(0, 0, 0, 0.14), 2.0, true)
 	# rivets
 	for p in [body.position + Vector2(9, body.size.y * 0.5), Vector2(body.end.x - 9, body.position.y + body.size.y * 0.5)]:
