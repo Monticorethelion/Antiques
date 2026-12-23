@@ -1544,6 +1544,14 @@ func _build_back() -> void:
 		back = str(Router.params.get("back"))
 	b.pressed.connect(func(): Router.goto(back))
 	add_child(b)
+	var gear := SettingsGear.new()
+	gear.position = Vector2(3, 110)
+	gear.custom_minimum_size = Vector2(84, 88)
+	gear.show_caption = true
+	gear.diameter = 58
+	gear.face_color = Palette.WOOD_DARK
+	gear.caption_color = Palette.PAPER
+	add_child(gear)
 
 # ============================================================================================
 # Drawing: desk, cover, pages, tabs

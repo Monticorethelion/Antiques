@@ -34,6 +34,8 @@ var close_note := ""
 var _title_l: Label
 var _spacer: Control
 var _back: BrassButton
+## Opens Settings, next to Back. A screen with its own Settings button hides it.
+var gear: SettingsGear
 var _money_chip: _Chip
 var _day_chip: _Chip
 var _clock_chip: _Chip
@@ -135,6 +137,8 @@ func _ready() -> void:
 	_back.visible = show_back
 	_back.pressed.connect(func(): back_pressed.emit())
 	row.add_child(_back)
+	gear = SettingsGear.new()
+	row.add_child(gear)
 	_title_l = Palette.label(title, Palette.font_title_bold, 30, Palette.PAPER)
 	_title_l.add_theme_color_override("font_shadow_color", Color(Palette.INK, 0.8))
 	_title_l.add_theme_constant_override("shadow_offset_y", 2)

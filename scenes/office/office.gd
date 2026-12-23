@@ -75,6 +75,7 @@ func _ready() -> void:
 	top.show_back = true
 	top.back_pressed.connect(func(): Router.goto("hub"))
 	add_child(top)
+	top.gear.hide()   # Settings is on the row of buttons below
 	GameState.decor_changed.connect(_rebuild_decor)
 	_rebuild_decor()
 	var p: Dictionary = Router.params if Router.current_key == "office" else {}
