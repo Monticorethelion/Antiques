@@ -11,7 +11,17 @@ extends CanvasLayer
 signal finished(result: Dictionary)
 
 const BL := preload("res://scenes/booth/booth_logic.gd")
+const BOX := Rect2(14, 548, 764, 166)
 const StackArt := preload("res://scenes/booth/stack_art.gd")
+
+const HOWTO := """Each price you ask uses up one brass dot of patience. With none left, their next offer is the last. Ask far too much and they may leave.
+
+[b]Its story[/b] wins over collectors, decorators and the nostalgic. Bargain hunters don't care.
+[b]Condition[/b] helps when the piece is clean and sound. If it isn't, their price drops.
+[b]Rival[/b] can push them higher, or cost you patience.
+[b]Read them[/b] shows about how high they'd go.
+
+Each of the four works once per haggle."""
 
 var cid := ""
 var inst: Dictionary = {}
@@ -24,6 +34,7 @@ var history: Array = []     # [{who:"them"|"you", p:int}]
 var _portrait: VNPortrait
 var _box: VNDialogueBox
 var _root: Control
+var _desk: Control
 var _card: PaperPanel
 var _track: Control
 var _counter_l: Label
@@ -54,6 +65,7 @@ func setup(c: String, it: Dictionary, n: Dictionary, seed_v: int = 0) -> void:
 
 func _ready() -> void:
 	layer = 60
+	add_to_group("chat_quiet")
 	_root = Control.new()
 	_root.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_root.mouse_filter = Control.MOUSE_FILTER_STOP
@@ -69,6 +81,11 @@ func _ready() -> void:
 	dim.set_anchors_preset(Control.PRESET_FULL_RECT)
 	dim.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_root.add_child(dim)
+	# the customer, what they say and the card: a 1280x720 board, in the middle of any screen
+	_desk = Control.new()
+	_desk.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_root.add_child(_desk)
+	ScreenFit.centre(_desk, true)
 	var vign := Control.new()
 	vign.set_anchors_preset(Control.PRESET_FULL_RECT)
 	vign.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -80,10 +97,10 @@ func _ready() -> void:
 			var a := PI + PI * i / 24.0
 			floor_pts.append(Vector2(260, 720) + Vector2(cos(a) * 300, sin(a) * 40))
 		vign.draw_colored_polygon(floor_pts, Color(0, 0, 0, 0.25)))
-	_root.add_child(vign)
+	_desk.add_child(vign)
 	_portrait = VNPortrait.new()
 	_portrait.setup(cid, "neutral")
-	_root.add_child(_portrait)
+	_desk.add_child(_portrait)
 	_portrait.stage_scale = 1.04
 	_portrait.base_x = 30.0
 	_portrait.position.x = 30.0
@@ -91,9 +108,14 @@ func _ready() -> void:
 	_portrait.set_focus("speaking", true)
 	_portrait.modulate.a = 0.0
 	_box = VNDialogueBox.new()
-	_box.position = Vector2(14, 548)
-	_box.size = Vector2(764, 166)
-	_root.add_child(_box)
+	_box.base_h = BOX.size.y
+	_box.position = BOX.position
+	_box.size = BOX.size
+	# a long line: the paper grows upward
+	_box.extra_changed.connect(func(extra: float):
+		_box.position.y = BOX.position.y - extra
+		_box.size.y = BOX.size.y + extra)
+	_desk.add_child(_box)
 	_build_card()
 	var tw := create_tween().set_parallel(true)
 	tw.tween_property(dim, "color:a", 0.62, 0.25)
@@ -114,7 +136,7 @@ func _build_card() -> void:
 	_card.position = Vector2(794, 94)
 	_card.size = Vector2(474, 622)
 	_card.custom_minimum_size = Vector2(474, 622)
-	_root.add_child(_card)
+	_desk.add_child(_card)
 	var v := VBoxContainer.new()
 	v.add_theme_constant_override("separation", 8)
 	_card.add_child(v)
@@ -124,6 +146,10 @@ func _build_card() -> void:
 	var ht := Palette.label("HAGGLING WITH %s" % BL.cname(cid).to_upper(), Palette.font_ui_black, 16, BL.ccolor(cid).darkened(0.1))
 	ht.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	hrow.add_child(ht)
+	var help := BrassButton.make("?", "paper", 48, 44)
+	help.custom_minimum_size = Vector2(48, 44)
+	help.pressed.connect(func(): ConfirmDialog.ask("How haggling goes", HOWTO, "Got it", ""))
+	hrow.add_child(help)
 	v.add_child(hrow)
 	var chips := HFlowContainer.new()
 	chips.add_theme_constant_override("h_separation", 6)
@@ -391,7 +417,7 @@ func _refresh() -> void:
 	for t in _tactic_btns:
 		var b: BrassButton = _tactic_btns[t]
 		var why := BL.tactic_available(neg, t, inst)
-		b.disabled = busy or not open or why != ""
+		b.disabled = busy or not open   # a move that's spent is dimmed, and a tap says why
 		b.modulate.a = 0.5 if why != "" else 1.0
 		b.visible = not final and str(neg.state) != "instant"
 	_crow.visible = str(neg.state) != "instant" and not _done
@@ -501,6 +527,14 @@ func _on_counter() -> void:
 
 func _on_tactic(t: String) -> void:
 	if busy or _done:
+		return
+	var why := BL.tactic_available(neg, t, inst)
+	if why != "":
+		busy = true
+		_refresh()
+		await _say("narr", "You've already tried that one." if why == "used" else "You don't know this piece's story, so there's nothing to tell.")
+		busy = false
+		_refresh()
 		return
 	busy = true
 	_refresh()

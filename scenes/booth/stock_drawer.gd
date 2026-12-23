@@ -8,18 +8,24 @@ const CHP := preload("res://autoload/chapters.gd")
 const SA := preload("res://scenes/booth/stock_age.gd")
 const BE := preload("res://scenes/booth/beauty.gd")
 const StackArt := preload("res://scenes/booth/stack_art.gd")
-const TILE := Vector2(118, 146)
-const GAP := 8.0
-const HEAD := 64.0
-const FOOT := 212.0
-const ROW := 66.0
+const TILE_H := 122.0
+const ART := 62.0
+const GAP := 6.0
+const HEAD := 76.0
+const FOOT := 154.0
+const ROW := 72.0
+const BTN_H := 66.0
+## Two columns of cards, three where the screen has room (booth.gd sets the width).
+var cols := 2
+var TILE := Vector2(118, TILE_H)
 
 signal fill_pressed
 ## rw3: "Rest N stale" (shown over the cards while stale pieces are on show); right after resting
 ## them, the same spot offers "Fill N gaps with new stock" (booth.gd sets refill_n).
 signal rotate_pressed
 signal refill_pressed
-## The three rows under the cards: what you can do with the piece you've picked, and with the whole booth.
+## Undo and Done sit in the header; the two rows under the cards are what you can do with the piece
+## you've picked, or with the whole booth.
 signal undo_pressed
 signal done_pressed
 signal arrange_pressed
@@ -71,13 +77,13 @@ func _ready() -> void:
 	content.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	clip.add_child(content)
 	var qw := 86.0
-	fill_btn = BrassButton.make("New stock", "teal", size.x - 26 - qw, 62)
+	fill_btn = BrassButton.make("New stock", "teal", size.x - 26 - qw, BTN_H)
 	fill_btn.icon_name = "sparkle"
 	fill_btn.font_size = 18
 	fill_btn.position = Vector2(10, size.y - FOOT + 10)
 	fill_btn.pressed.connect(func(): fill_pressed.emit())
 	add_child(fill_btn)
-	qual_btn = BrassButton.make(fill_level_label(), "paper", qw, 62)
+	qual_btn = BrassButton.make(fill_level_label(), "paper", qw, BTN_H)
 	qual_btn.font_size = 16
 	qual_btn.position = Vector2(size.x - 10 - qw, size.y - FOOT + 10)
 	qual_btn.tooltip_text = "Lowest condition Put out new stock will use"
@@ -90,9 +96,9 @@ func _ready() -> void:
 	only_btn = _foot_btn("Display only", "paper", 10, y1 + ROW, hw, only_pressed)
 	away_btn = _foot_btn("Put away", "paper", 16 + hw, y1 + ROW, hw, away_pressed)
 	arrange_btn = _foot_btn("Rearrange everything", "paper", 10, y1 + ROW, size.x - 20, arrange_pressed)
-	undo_btn = _foot_btn("Undo", "paper", 10, y1 + ROW * 2, hw, undo_pressed)
+	undo_btn = _foot_btn("Undo", "paper", size.x - 174, 5, 80, undo_pressed)
 	undo_btn.disabled = true
-	done_btn = _foot_btn("Done", "money", 16 + hw, y1 + ROW * 2, hw, done_pressed)
+	done_btn = _foot_btn("Done", "money", size.x - 90, 5, 84, done_pressed)
 	rotate_btn = BrassButton.make("Rest stale", "paper", size.x - 20, ROTATE_H)
 	rotate_btn.icon_name = "stow"
 	rotate_btn.font_size = 18
@@ -107,10 +113,34 @@ func _ready() -> void:
 	refill_btn.visible = false
 	refill_btn.pressed.connect(func(): refill_pressed.emit())
 	add_child(refill_btn)
+	_place()
 	refresh()
 
+## New size (the screen changed shape): the crate, its buttons and the columns of cards follow.
+func fit_to(sz: Vector2) -> void:
+	if sz == size and clip != null:
+		return
+	size = sz
+	if clip != null:
+		_place()
+		refresh()
+
+func _place() -> void:
+	cols = 3 if size.x >= 400.0 else 2
+	TILE = Vector2(floorf((size.x - 26.0 - GAP * (cols - 1)) / cols), TILE_H)
+	clip.size = Vector2(size.x - 16, size.y - clip.position.y - FOOT)
+	var y1 := size.y - FOOT + 10.0
+	var hw := (size.x - 26.0) * 0.5
+	for b in [[fill_btn, 10.0, y1, size.x - 112.0], [qual_btn, size.x - 96.0, y1, 86.0], [turn_btn, 10.0, y1, hw], [tag_btn, 16.0 + hw, y1, hw],
+			[only_btn, 10.0, y1 + ROW, hw], [away_btn, 16.0 + hw, y1 + ROW, hw], [arrange_btn, 10.0, y1 + ROW, size.x - 20.0],
+			[undo_btn, size.x - 164.0, 5.0, 76.0], [done_btn, size.x - 86.0, 5.0, 80.0], [rotate_btn, 10.0, HEAD - 2.0, size.x - 20.0], [refill_btn, 10.0, HEAD - 2.0, size.x - 20.0]]:
+		var btn: BrassButton = b[0]
+		btn.position = Vector2(b[1], b[2])
+		btn.custom_minimum_size.x = b[3]
+		btn.size = Vector2(b[3], btn.custom_minimum_size.y)
+
 func _foot_btn(txt: String, variant: String, x: float, y: float, w: float, sig: Signal) -> BrassButton:
-	var b := BrassButton.make(txt, variant, w, 62)
+	var b := BrassButton.make(txt, variant, w, BTN_H)
 	b.font_size = 17
 	b.position = Vector2(x, y)
 	b.pressed.connect(func(): sig.emit())
@@ -200,11 +230,11 @@ func refresh() -> void:
 	var i := 0
 	for it in list:
 		var n := _make_tile(it)
-		n.position = Vector2((i % 2) * (TILE.x + GAP) + 2, int(i / 2) * (TILE.y + GAP) + 4)
+		n.position = Vector2((i % cols) * (TILE.x + GAP) + 2, int(i / cols) * (TILE.y + GAP) + 4)
 		content.add_child(n)
 		tiles.append({"uid": str(it.uid), "node": n})
 		i += 1
-	var rows := int(ceil(list.size() / 2.0))
+	var rows := ceili(list.size() / float(cols))
 	max_scroll = maxf(0.0, rows * (TILE.y + GAP) + 8 - clip.size.y)
 	scroll = clampf(scroll, 0.0, max_scroll)
 	content.position.y = -scroll
@@ -253,8 +283,8 @@ func _make_tile(it: Dictionary) -> Control:
 		badge_col = Color("#8a7d6c")
 	var on: Array = BL.ST.uids_at(BL.slot_of(uid)) if BL.slot_of(uid) >= 0 else []
 	var stacked := on.size() > 1
-	var art: Control = StackArt.fit(on.map(func(u): return GameState.get_item(str(u))), 76) if stacked else BL.art(it, 76)
-	art.position = Vector2((TILE.x - 76) * 0.5, 14)
+	var art: Control = StackArt.fit(on.map(func(u): return GameState.get_item(str(u))), ART) if stacked else BL.art(it, ART)
+	art.position = Vector2((TILE.x - ART) * 0.5, 6)
 	if faded:
 		# rw14: a gift set aside stays clearly visible (it's the piece you chose); the rest fade back
 		art.modulate = Color(1, 1, 1, 0.85 if aside != "" or held else 0.55)
@@ -281,22 +311,20 @@ func _make_tile(it: Dictionary) -> Control:
 		Palette.draw_round_rect(c, r, 9, Palette.PAPER_LIGHT if not faded else Palette.PAPER_DARK, Palette.BRASS_DARK if sel else Color(Palette.INK, 0.55), 3.5 if sel else 2.0)
 		if sel:
 			Palette.draw_round_rect(c, r.grow(4), 12, Color(0, 0, 0, 0), Color(Palette.GLOW, 0.9), 3.0)
-		# condition / grime dots (rw14: a gift's wider "FOR MARISOL" tag takes their place)
-		if aside == "":
-			var cc := _cond_col(int(it.get("condition", 100)))
-			c.draw_circle(Vector2(14, 14), 6, cc)
-			c.draw_arc(Vector2(14, 14), 6, 0, TAU, 14, Palette.INK, 1.4, true)
-			var dcol := Color("#7a5a3a") if int(it.get("dirt", 0)) > 45 else (Color("#b8a070") if int(it.get("dirt", 0)) > 15 else Color("#e8f0ec"))
-			c.draw_circle(Vector2(30, 14), 6, dcol)
-			c.draw_arc(Vector2(30, 14), 6, 0, TAU, 14, Palette.INK, 1.4, true)
+		# what state it's in, in the workshop drawer's words and colours: condition beside the price, and
+		# grime (when it needs a clean) in the corner, under the badge if that's there
+		var cw := _word(c, Vector2(TILE.x - 7.0, TILE.y - 13.0), {"Excellent": "Fine"}.get(ItemDB.condition_label(it), ItemDB.condition_label(it)), ItemDB.condition_color(it), true)
+		if int(it.get("dirt", 0)) > 25 and not held:
+			_word(c, Vector2(7.0, 38.0 if badge != "" else 15.0), ItemDB.dirt_label(it), ItemDB.dirt_color(it), false)
 		# its color tags, for finding things that go together
 		if not stacked:
-			BE.draw_dots(c, str(it.id), TILE.x - 8.0, 80.0)
+			BE.draw_dots(c, str(it.id), TILE.x - 8.0, 61.0)
 		var nm := str(def.get("name", "?")) if not stacked else BL.ST.title(on)
 		var f: Font = Palette.font_ui_bold
-		# the full name on up to two lines (phone-readable 15 px), only the second line ever trimmed
-		var nl := wrap2(f, nm, 15, TILE.x - 14)
-		var ny := 120.0 if nl.size() == 1 else 104.0
+		# the full name on up to two lines (phone-readable 15 px). Too long: the front goes, not the end,
+		# so "...Bluebird Teacup" and "...Bluebird Teapot" still differ
+		var nl := wrap2_tail(f, nm, 15, TILE.x - 14)
+		var ny := 95.0 if nl.size() == 1 else 82.0
 		for ln in nl:
 			c.draw_string(f, Vector2(8, ny), ln, HORIZONTAL_ALIGNMENT_LEFT, -1, 15, Palette.INK)
 			ny += 16.0
@@ -311,7 +339,7 @@ func _make_tile(it: Dictionary) -> Control:
 			# a ribbon round the parcel: the card's edge in their colour (clear of the art)
 			Palette.draw_round_rect(c, r.grow(-4), 7, Color(0, 0, 0, 0), Color(badge_col, 0.9), 3.0)
 		if badge != "":
-			var bfs := 13 if aside != "" else 11
+			var bfs := 13
 			var bw := Palette.font_ui_black.get_string_size(badge, HORIZONTAL_ALIGNMENT_LEFT, -1, bfs).x + 14
 			var br := Rect2(Vector2(TILE.x - bw - 6, 6), Vector2(bw, bfs + 7))
 			Palette.draw_round_rect(c, br, 9, badge_col)
@@ -335,21 +363,30 @@ static func wrap2(f: Font, t: String, fs: int, w: float) -> Array:
 		return [fit(f, first, fs, w)]
 	return [fit(f, first, fs, w), fit(f, " ".join(words.slice(i)), fs, w)]
 
+## The same, but a name too long for two lines loses its first words instead of its last.
+static func wrap2_tail(f: Font, t: String, fs: int, w: float) -> Array:
+	var words := t.split(" ")
+	for k in words.size():
+		var out := wrap2(f, ("…" if k > 0 else "") + " ".join(words.slice(k)), fs, w)
+		if not str(out[-1]).ends_with("…"):
+			return out
+	return wrap2(f, t, fs, w)
+
+## A little coloured word ("Good", "Grimy"), its middle at y: right-aligned to at.x, or starting there.
+## Returns its width.
+static func _word(c: CanvasItem, at: Vector2, txt: String, col: Color, right: bool) -> float:
+	var w := Palette.font_ui_black.get_string_size(txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x + 12.0
+	var r := Rect2(at.x - w if right else at.x, at.y - 9.0, w, 18.0)
+	Palette.draw_round_rect(c, r, 8, col.darkened(0.22))
+	c.draw_string(Palette.font_ui_black, r.position + Vector2(6, 14), txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Palette.PAPER_LIGHT)
+	return w
+
 static func fit(f: Font, t: String, fs: int, w: float) -> String:
 	if f.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x <= w:
 		return t
 	while t.length() > 1 and f.get_string_size(t + "…", HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x > w:
 		t = t.substr(0, t.length() - 1)
 	return t.strip_edges() + "…"
-
-static func _cond_col(c: int) -> Color:
-	if c >= 80:
-		return Palette.MONEY
-	if c >= 55:
-		return Palette.BRASS
-	if c >= 30:
-		return Palette.ROSE
-	return Palette.DANGER
 
 func set_selected(uid: String) -> void:
 	selected = uid
@@ -408,16 +445,13 @@ func _draw() -> void:
 	draw_rect(Rect2(r.position + Vector2(-4, 6), r.size), Color(0, 0, 0, 0.25))
 	Palette.draw_round_rect(self, r, 12, Palette.WOOD_DARK, Palette.INK, 3.0)
 	Palette.draw_round_rect(self, Rect2(6, HEAD - 6, size.x - 12, size.y - HEAD - FOOT + 12), 8, Color("#4a2f1f"), Color(Palette.INK, 0.6), 2.0)
-	for i in 4:
+	for i in 5:
 		var y := 8.0 + i * 13.0
 		draw_line(Vector2(10, y + 4), Vector2(size.x - 10, y + 2), Color(Palette.WOOD, 0.45), 2.0)
 	# stencilled header
-	draw_string(Palette.font_title_bold, Vector2(16, 38), "Stockroom", HORIZONTAL_ALIGNMENT_LEFT, -1, 26, Palette.PAPER)
+	draw_string(Palette.font_title_bold, Vector2(12, 34), "Stockroom", HORIZONTAL_ALIGNMENT_LEFT, -1, 23, Palette.PAPER)
 	var n := GameState.inventory.size()
-	var sub := "%d piece%s · %d on show" % [n, "" if n == 1 else "s", count_on_display]
-	if count_on_display == 0 and n > 0:
-		sub = "tap a piece, then tap where it goes"
-	draw_string(Palette.font_ui_semibold, Vector2(17, 56), sub, HORIZONTAL_ALIGNMENT_LEFT, size.x - 24, 13, Color(Palette.PAPER, 0.75))
+	draw_string(Palette.font_ui_semibold, Vector2(13, 57), "%d · %d on show" % [n, count_on_display], HORIZONTAL_ALIGNMENT_LEFT, size.x - 178, 16, Color(Palette.PAPER, 0.85))
 	# scroll indicator
 	if max_scroll > 0:
 		var track_h := clip.size.y - 8

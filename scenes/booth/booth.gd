@@ -46,6 +46,8 @@ const MS := preload("res://autoload/mall_standing.gd")
 const RG := preload("res://autoload/regulars.gd")
 
 const PANEL_W := 264.0
+const DRAWER_W := 300.0
+const DRAWER_WIDE := 414.0   # three cards across, where the screen has room
 const COL_W := 196.0
 const DRAG_START := 14.0
 
@@ -233,7 +235,7 @@ func _build() -> void:
 	btn_lean_stock = _nav_btn("Stock", "wood", 150, func(): open_panel("stock"))
 	# right-hand panels
 	drawer = StockDrawer.new()
-	drawer.size = Vector2(PANEL_W, 616)
+	drawer.size = Vector2(DRAWER_W, 616)
 	drawer.visible = false
 	add_child(drawer)
 	drawer.fill_pressed.connect(fill_shelves)
@@ -349,7 +351,7 @@ func _layout(instant := false) -> void:
 	elif panel == "dress":
 		right = dress_panel.position.x - 8.0
 	elif panel != "":
-		right = drawer.position.x - 10.0
+		right = (drawer if panel == "stock" else find_panel).position.x - 10.0
 	elif not leaned:
 		right = column.position.x - 8.0
 	stage.frame = Rect2(left, 90, right - left, bottom - 90.0)
@@ -457,8 +459,10 @@ func _draw_hint() -> void:
 		return
 	var f: Font = Palette.font_hand
 	var w := minf(stage.frame.size.x - 20.0, f.get_string_size(_hint_text, HORIZONTAL_ALIGNMENT_LEFT, -1, 25).x + 40.0)
-	# (clear of the friend's cameo, which waits at the top left)
-	var r := Rect2(maxf((hint.size.x - w) * 0.5, 296.0 - hint.position.x), 0, w, 42)
+	# clear of the friend's cameo at the top left, and of its "Chat with" tag where there's room for both
+	var cut := ScreenFit.safe_sides().x
+	var left := maxf(296.0 + cut, minf(428.0 + cut, stage.frame.end.x - w - 8.0)) - hint.position.x
+	var r := Rect2(maxf((hint.size.x - w) * 0.5, left), 0, w, 42)
 	Palette.draw_paper(hint, r, 12, Palette.PAPER_LIGHT, {"amp": 1.5})
 	hint.draw_string(f, r.position + Vector2(0, 30), _hint_text, HORIZONTAL_ALIGNMENT_CENTER, w, 25, Palette.INK)
 
@@ -1741,7 +1745,7 @@ func _enter(cid: String) -> void:
 	_cust.stage_scale = 0.8
 	_cust.set_facing(-1.0, true)
 	# stands in the aisle at the right, whole head in frame and below their name card
-	_cust.base_y = 720.0 + 110.0 - _cust.size.y
+	_cust.base_y = get_viewport_rect().size.y + 110.0 - _cust.size.y
 	var vw := get_viewport_rect().size.x
 	_cust.base_x = vw + 40.0
 	_cust.position = Vector2(vw + 40.0, _cust.base_y)

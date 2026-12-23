@@ -35,6 +35,7 @@ var cur_thread: Dictionary = {}
 var compose_price := 0
 var counter_amt := 0
 var _root: Control
+var _desk: Control   # the phone and Benny's rules, on a 1280x720 board in the middle of any screen
 var _screen: Control
 var _content: Control
 var _tabs: Control
@@ -56,13 +57,17 @@ func _ready() -> void:
 		if e is InputEventMouseButton and e.pressed:
 			close())
 	_root.add_child(_dim)
+	_desk = Control.new()
+	_desk.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_root.add_child(_desk)
+	ScreenFit.centre(_desk, true)
 	_build_side_notes()
 	_phone_node = Control.new()
 	_phone_node.position = Vector2.ZERO
 	_phone_node.size = Vector2(1280, 720)
 	_phone_node.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_phone_node.draw.connect(_draw_phone)
-	_root.add_child(_phone_node)
+	_desk.add_child(_phone_node)
 	_screen = Control.new()
 	_screen.position = SCREEN.position
 	_screen.size = SCREEN.size
@@ -108,12 +113,12 @@ func _build_side_notes() -> void:
 			"4. Lowballers gonna lowball.", "5. Counter! Most folks budge.", "6. Offers expire after a day.", "7. Can't list what's on a shelf."]
 		for k in lines.size():
 			note.draw_string(Palette.font_hand, Vector2(18, 92 + k * 30), lines[k], HORIZONTAL_ALIGNMENT_LEFT, -1, 22, Color("#2b4a7a")))
-	_root.add_child(note)
+	_desk.add_child(note)
 	var close_b := BrassButton.make("Back to browsing" if from_buy else "Put phone away", "wood", 250, 68)
 	close_b.icon_name = "close"
 	close_b.position = Vector2(920, 620)
 	close_b.pressed.connect(close)
-	_root.add_child(close_b)
+	_desk.add_child(close_b)
 
 func close() -> void:
 	if _closing:
@@ -122,7 +127,7 @@ func close() -> void:
 	var tw := create_tween().set_parallel(true)
 	tw.tween_property(_dim, "color:a", 0.0, 0.2)
 	tw.tween_property(_phone_node, "position:y", 760.0, 0.3).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN)
-	for c in _root.get_children():
+	for c in _desk.get_children():
 		if c != _dim and c != _phone_node:
 			tw.tween_property(c, "modulate:a", 0.0, 0.2)
 	await tw.finished

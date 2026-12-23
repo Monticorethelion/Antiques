@@ -5,6 +5,7 @@ extends Control
 ## finish(result) or cancel(). The overlay frees itself after emitting `done`.
 
 signal done(result: Dictionary)
+signal howto_asked()
 
 const WS := preload("res://scenes/workshop/ws_common.gd")
 const Look := preload("res://scenes/workshop/ws_look.gd")
@@ -34,6 +35,7 @@ var note_text: RichTextLabel
 var note_extra: VBoxContainer
 var btn_primary: BrassButton
 var btn_cancel: BrassButton
+var btn_help: BrassButton     # the how-to card again (workshop.gd shows it)
 var alpha_img: Image
 var item_bounds := Rect2(0.2, 0.2, 0.6, 0.6)
 var t := 0.0
@@ -212,8 +214,16 @@ func _build_note() -> void:
 	note.add_child(note_box)
 	note_title = Palette.label(title_text, Palette.font_title_bold, 26, Palette.INK)
 	note_title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	note_title.custom_minimum_size.x = NOTE.size.x - 44
-	note_box.add_child(note_title)
+	note_title.custom_minimum_size.x = NOTE.size.x - 44 - 54
+	note_title.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	var head := HBoxContainer.new()
+	head.add_theme_constant_override("separation", 6)
+	note_box.add_child(head)
+	head.add_child(note_title)
+	btn_help = BrassButton.make("?", "paper", 48, 48)
+	btn_help.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	btn_help.pressed.connect(func(): if not _closing: howto_asked.emit())
+	head.add_child(btn_help)
 	note_text = RichTextLabel.new()
 	note_text.bbcode_enabled = true
 	note_text.fit_content = true

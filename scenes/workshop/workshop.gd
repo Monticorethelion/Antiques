@@ -534,11 +534,15 @@ func open_game(kind: String) -> Control:
 	overlay_host.add_child(g)
 	last_overlay = g
 	g.done.connect(_on_game_done.bind(kind), CONNECT_ONE_SHOT)
+	var how := kind if kind != "repair" else WS.repair_kind(inst)
+	g.btn_help.visible = HOWTO.has(how)
+	g.howto_asked.connect(_show_howto.bind(how))
 	_first_time_howto(kind, inst)
 	return g
 
 ## Tracker #13 / #20: the first time you try each kind of job, a short how-to card explains it
-## before you start (the job waits underneath). Each card shows once per save.
+## before you start (the job waits underneath). Each card shows by itself once per save; the "?" on the note
+## brings it back.
 const HOWTO := {
 	"appraise": ["How to appraise", "1. Drag the loupe slowly across the piece.\n2. Hold it still where something glints: that's a tell (a mark, wear, a repair).\n3. More tells, a tighter estimate. The UV torch and reference books help once you own them."],
 	"clean": ["How to clean", "1. Pick a cleaner on the left. How well it works depends on the material.\n2. Scrub back and forth over the grime with your finger.\n3. The wrong cleaner can do damage: if you get a warning, switch."],
@@ -558,6 +562,9 @@ func _first_time_howto(kind: String, inst: Dictionary) -> void:
 		return
 	GameState.set_flag("ws_tut_" + key)
 	await get_tree().create_timer(0.35).timeout
+	await _show_howto(key)
+
+func _show_howto(key: String) -> void:
 	var h: Array = HOWTO[key]
 	await ConfirmDialog.ask(str(h[0]), str(h[1]), "Got it", "")
 
