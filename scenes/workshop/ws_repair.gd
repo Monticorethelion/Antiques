@@ -14,16 +14,44 @@ extends "res://scenes/workshop/ws_game.gd"
 ##                              is drawn shut and sewn. Where each piece splits is set in ws_seams.gd.
 ##   restring (beads & pearls)  the snapped run is cut out of the art: drag each loose bead home in
 ##                              order, then hold to pull the knot behind it and let go in the green.
+## Each material has a quick fix and a better one; which are which, how hard and how good is in ws_fix.gd. The jobs
+## above are drawn and judged here; the newer ones (iron, wax, rub, tissue, epoxy) live in fixes/, run through `job`.
+## Better fixes get a do-over from repair kit 2 and a finishing pass from kit 3.
 ## Valuable pieces can be sent out to a restorer instead (money + days, no botch risk).
-## Quality 0..1 drives the new condition; a botched job lowers it. steady_hands & the repair kit help.
-## Result: {kind:"repair", quality, cond_new, botched, method}
+## Quality 0..1 drives the new condition; a botched better fix lowers it. steady_hands & the repair kit help.
+## Set `method` before adding it to the tree (default: the piece's older job, WS.repair_kind).
+## Result: {kind:"repair", quality, cond_new, botched, method, cap}
 
 const ToolCard := preload("res://scenes/workshop/ws_tool_card.gd")
 const Seams := preload("res://scenes/workshop/ws_seams.gd")
+const Fix := preload("res://scenes/workshop/ws_fix.gd")
+const WSIcons := preload("res://scenes/workshop/ws_icons.gd")
+const JOBS := {
+	"iron": preload("res://scenes/workshop/fixes/iron.gd"), "wax": preload("res://scenes/workshop/fixes/wax.gd"),
+	"rub": preload("res://scenes/workshop/fixes/rub.gd"), "tissue": preload("res://scenes/workshop/fixes/tissue.gd"),
+	"epoxy": preload("res://scenes/workshop/fixes/epoxy.gd")}
 const WEAR_K := 0.3        # generic wear (random chips/scratches) is muted here: the authored damage is what you fix
 
-var method := "glue"
+## The how-to card was asked for again.
+signal howto_asked
+
+var method := ""
+var job = null                # fixes/fix_job.gd for the newer jobs
 var ez := 1.0
+var undo_fn: Callable         # puts the last scored step back
+var do_over_used := false
+var btn_over: BrassButton
+var show_hand := false        # the tutorial hand shows each gesture until you make it
+var _idle := 0.0
+# the finishing pass: keep the cloth under a gleam as it runs along the mend
+const PASS_SEC := 3.6
+const PASS_R := 46.0
+var pass_on := false
+var pass_t := 0.0
+var pass_hit := 0.0
+var pass_q := -1.0
+var pass_line: PackedVector2Array
+var pass_at := Vector2.INF
 var scores: Array = []
 var stage := 0
 var complete := false
@@ -71,12 +99,12 @@ var sand_bad := 0.0
 var sand_total := 0.0
 var dust: Array = []
 var fill_q := 1.0
+var gouge_hints := true
 
 # polish
 var spots: Array = []         # {c, r, uv, idx:PackedInt32Array, init, left, done}
-var swirl: Array = []         # [centre, radius, a0]
-var band_good := 0.0
-var band_total := 0.0
+var swirl: Array = []         # [centre, radius, a0, patch]
+var tarnish0: Image           # the work mask as found, for a do-over
 var speed_meter
 var _ang_last := 0.0
 var _ang_spot := -1
@@ -104,6 +132,7 @@ var seam_len := 0.0
 var seam_lips: Array = []     # per seam point: [normal, half gap, upper fray, lower fray]
 var seam_in := Color.BLACK    # what shows through the split
 var seam_lip := Color.WHITE   # the raw edge of the cloth
+var cloth_col := Color.WHITE
 var thread_col := Color.WHITE
 var stitch_idx := 0
 var ring_t := 0.0
@@ -142,9 +171,11 @@ func _after_art() -> void:
 	add_child(shard_root)
 
 func _build() -> void:
-	method = WS.repair_kind(inst)
-	var rl := WS.tool_level("repair")
-	ez = 1.0 + 0.15 * rl + (0.3 if GameState.has_perk("steady_hands") else 0.0) + GameState.bonus("repair_ease")
+	if method == "":
+		method = WS.repair_kind(inst)
+	var rl := Fix.kit()
+	ez = Fix.ease_of(method)
+	show_hand = not GameState.flag("ws_learned_" + method)
 	chip_col = ItemDB.art_layers(inst).chip
 	inside_px = Look.silhouette(alpha_img, MASK_N)
 	# mute the generic random wear so the damage you see is the damage you fix
@@ -153,22 +184,38 @@ func _build() -> void:
 	title_text = str(info.title)
 	note_title.text = str(info.title)
 	rail_header("On the bench")
-	var glyphs := {"glue": ["glue", "Two-part glue"], "fill": ["filler", "Filler & paper"], "polish": ["polishcloth", "Polishing cloth"],
-		"mend": ["tape", "Archival tape"], "stitch": ["needle", "Needle & thread"], "restring": ["needle", "Beading silk & awl"]}
-	var g: Array = glyphs[method]
-	var c1 = ToolCard.make(g[0], g[1], WS.tool_def("repair").levels[rl])
+	var c1 = ToolCard.make(str(Fix.INFO[method].glyph), str(Fix.INFO[method].name), WS.tool_def("repair").levels[rl])
 	c1.selected = true
 	rail.add_child(c1)
-	var c2 = ToolCard.make("bench", "Steady hands", "Perk: less wobble, wider sweet spots" if GameState.has_perk("steady_hands") else "Perk not taken")
-	c2.locked = not GameState.has_perk("steady_hands")
-	rail.add_child(c2)
-	if pro_available(inst):
+	if Fix.steady():
+		rail.add_child(ToolCard.make("bench", "Steady hands", "Perk: less wobble, wider sweet spots"))
+	if Fix.tier(method) == "better" and rl >= Fix.DO_OVER_KIT:
+		btn_over = BrassButton.make("Do that over (1)", "teal", 262, 64)
+		btn_over.icon_name = "back"
+		btn_over.font_size = 18
+		btn_over.disabled = true
+		btn_over.pressed.connect(do_over)
+		rail.add_child(btn_over)
+	var hb := BrassButton.make("How it works", "paper", 262, 64)
+	hb.icon_name = "info"
+	hb.font_size = 18
+	hb.pressed.connect(func():
+		show_hand = true
+		howto_asked.emit())
+	rail.add_child(hb)
+	# (every other piece is offered the restorer on the choice card)
+	if WS.is_beads(inst) and pro_available(inst):
 		var pb := BrassButton.make("Send to a restorer", "plum", 262, 64)
 		pb.icon_name = "coin"
 		pb.font_size = 18
 		pb.pressed.connect(_send_out)
 		rail.add_child(pb)
-	dot_tip({"glue": "\"Glue's forgiving for about four seconds. After that it remembers every mistake.\"",
+	dot_tip({"iron": "\"Cover the hole, press it, done. Nobody ever framed an iron-on patch, mind.\"",
+		"wax": "\"Wax stick's a fib, love, but a polite one. Stay on the scratch.\"",
+		"rub": "\"One pass, edge to edge. That cloth dries out faster than Gus at a wedding.\"",
+		"tissue": "\"Thin as breath, that tissue. Lay it like you're tucking it in.\"",
+		"epoxy": "\"True first, tidy second, pretty last. Epoxy doesn't take apologies.\"",
+		"glue": "\"Glue's forgiving for about four seconds. After that it remembers every mistake.\"",
 		"fill": "\"Little at a time, then sand with the grain. You're not planing a door.\"",
 		"polish": "\"Small circles, slow and even. Rush it and you'll see every swirl in the light.\"",
 		"mend": "\"Paper forgives nothing. Breathe out before you lay the tape.\"",
@@ -187,9 +234,13 @@ func _build() -> void:
 	info_lbl.add_theme_font_size_override("normal_font_size", 19)
 	info_lbl.add_theme_color_override("default_color", Palette.INK_SOFT)
 	note_extra.add_child(info_lbl)
-	btn_primary.text = "Finish" if WS.INSTANT_METHODS.has(method) else "Set it to cure"
+	btn_primary.text = "Leave it to set" if Fix.tier(method) == "quick" else "Finish" if WS.INSTANT_METHODS.has(method) else "Set it to cure"
 	btn_primary.icon_name = "clock"
 	btn_primary.disabled = true
+	if JOBS.has(method):
+		job = JOBS[method].new()
+		job.g = self
+		job.setup()
 	match method:
 		"glue":
 			_setup_glue()
@@ -210,6 +261,11 @@ func _score(v: float, word: String, at: Vector2) -> void:
 	var col := Palette.MONEY.lightened(0.35) if v >= 0.85 else (Palette.BRASS_LIGHT if v >= 0.55 else Palette.ROSE.lightened(0.2))
 	float_text(word, at + Vector2(0, -46), col, 26)
 	_update_grade()
+	_idle = 0.0
+	undo_fn = Callable()   # (the step's own code sets it after this)
+	_offer_over.call_deferred()
+	if Fix.tier(method) == "quick":
+		return
 	if v < 0.3:
 		dot_tip("\"Ooh. That one'll show. Steady, love.\"", "worried")
 	elif v >= 0.95 and scores.size() == 1:
@@ -226,9 +282,165 @@ func _quality() -> float:
 func _update_grade() -> void:
 	var q := _quality()
 	grade_meter.value = q
-	grade_meter.word = _grade_word(q)
+	grade_meter.word = _word(q)
 	grade_meter.col = Palette.MONEY if q >= 0.7 else (Palette.BRASS if q >= 0.45 else Palette.DANGER)
 	grade_meter.queue_redraw()
+
+## A quick fix can't be botched, and is never invisible.
+func _word(q: float) -> String:
+	if Fix.tier(method) == "quick":
+		return "Tidy" if q >= 0.8 else ("Holds" if q >= 0.5 else "Rough")
+	return _grade_word(q)
+
+# ---- do-over (repair kit 2) -----------------------------------------------------------------
+func _offer_over() -> void:
+	if btn_over == null or do_over_used:
+		return
+	var can := undo_fn.is_valid() and not scores.is_empty() and float(scores[-1]) < 0.95 and not pass_on
+	if can and btn_over.disabled and float(scores[-1]) < 0.6:
+		float_text("You can do that one over", ITEM_C + Vector2(0, -210), Palette.BRASS_LIGHT, 22)
+		if not GameState.flag("ws_learned_over"):
+			GameState.set_flag("ws_learned_over")
+			dot_tip("\"That new kit buys you a second go. One a job, so spend it on the worst of it.\"", "smile")
+	btn_over.disabled = not can
+
+func do_over() -> void:
+	if do_over_used or not undo_fn.is_valid() or scores.is_empty() or _finishing or pass_on:
+		return
+	do_over_used = true
+	scores.pop_back()
+	complete = false
+	pass_q = -1.0
+	btn_primary.disabled = true
+	after_tex = null
+	fresh_tex = null
+	fx.modulate.a = 1.0
+	var f := undo_fn
+	undo_fn = Callable()
+	f.call()
+	btn_over.text = "Do-over used"
+	btn_over.disabled = true
+	PSfx.play("page", 0.9, -8.0)
+	if scores.is_empty():
+		grade_meter.value = 0.0
+		grade_meter.word = "—"
+		grade_meter.queue_redraw()
+	else:
+		_update_grade()
+	dot_tip("\"Everyone gets one. Rosalind took two, but don't tell her I said.\"", "smile")
+
+# ---- the finishing pass (repair kit 3) ------------------------------------------------------
+func _mend_line() -> PackedVector2Array:
+	match method:
+		"stitch":
+			return seam_pts
+		"fill":
+			var a: Vector2 = gouges[0].c
+			var b: Vector2 = gouges[gouges.size() - 1].c
+			var d := (b - a).normalized() * 50.0
+			return PackedVector2Array([a - d, b + d])
+		"polish":
+			var out := PackedVector2Array()
+			var c := uv_to_screen(item_bounds.get_center())
+			for i in 29:
+				out.append(c + Vector2.from_angle(TAU * i / 28.0 - PI) * item_bounds.size * ITEM_PX * 0.27)
+			return out
+	return job.mend_line() if job != null else PackedVector2Array()
+
+func _start_pass() -> void:
+	pass_line = _mend_line()
+	if pass_line.size() < 2:
+		return
+	pass_on = true
+	pass_t = 0.0
+	pass_hit = 0.0
+	set_note("One last thing: the finishing pass. Put the cloth on the gleam and stay with it as it runs along the mend. It can only help.")
+	_set_info("Touch the gleam to start.")
+	if not GameState.flag("ws_learned_pass"):
+		dot_tip("\"This is the bit you pay a restorer for. Follow the light, and the mend goes quiet.\"", "smile")
+
+func _pass_point() -> Vector2:
+	# it eases off, hurries and lingers, so you have to watch it
+	var k := clampf(pass_t / PASS_SEC, 0.0, 1.0)
+	return Seams.at(pass_line, Seams.length(pass_line) * clampf(k + 0.045 * sin(k * TAU * 2.0), 0.0, 1.0))
+
+func _pass_tick(d: float) -> void:
+	if pass_t <= 0.0:
+		if pass_at == Vector2.INF or pass_at.distance_to(_pass_point()) > PASS_R + 20.0:
+			return
+		_set_info("Stay with it.")
+	pass_t += d
+	if pass_at != Vector2.INF and pass_at.distance_to(_pass_point()) <= PASS_R:
+		pass_hit += d
+	if pass_t >= PASS_SEC:
+		_end_pass()
+
+func _end_pass() -> void:
+	pass_on = false
+	pass_q = clampf((pass_hit / PASS_SEC - 0.25) / 0.65, 0.0, 1.0)
+	GameState.set_flag("ws_learned_pass")
+	float_text("It's gone" if pass_q >= 0.85 else ("Hard to find now" if pass_q >= 0.45 else "A little better"), pass_line[pass_line.size() - 1] + Vector2(0, -46), Palette.BRASS_LIGHT, 26)
+	PSfx.play("chime", 1.3, -6.0)
+	set_note("That's as far as a pair of hands can take it.")
+	_set_info("")
+	create_tween().tween_property(fx, "modulate:a", 1.0 - 0.85 * pass_q, 0.6)
+	pop_art()
+	_offer_over()
+
+func _snap_draw_fx(c: Control) -> void:
+	c.modulate.a = 1.0 - 0.85 * maxf(pass_q, 0.0)
+	super._snap_draw_fx(c)
+
+# ---- the tutorial hand ----------------------------------------------------------------------
+func _demo() -> Dictionary:
+	if pass_on:
+		return {"path": pass_line, "hold": false} if pass_t <= 0.0 else {}
+	if complete:
+		return {}
+	if job != null:
+		return job.demo()
+	match method:
+		"glue":
+			for pc in pieces:
+				if not pc.placed:
+					return {"path": PackedVector2Array([pc.rest, pc.target]), "hold": false}
+		"mend":
+			return {"path": tear, "hold": false}
+		"fill":
+			for g in gouges:
+				if not sand_phase and not g.done:
+					return {"path": PackedVector2Array([g.c]), "hold": true}
+				if sand_phase and g.sand < 1.0:
+					var d: Vector2 = Vector2.from_angle(g.a) * g.len * 0.7
+					return {"path": PackedVector2Array([g.c - d, g.c + d, g.c - d, g.c + d]), "hold": false}
+		"polish":
+			for sp in spots:
+				if not sp.done:
+					var ring := PackedVector2Array()
+					for i in 37:
+						ring.append(sp.c + Vector2.from_angle(TAU * i / 18.0) * sp.r * 0.6)
+					return {"path": ring, "hold": false}
+		"stitch":
+			if not stitch_armed:
+				return {"path": PackedVector2Array([stitch_pts[0]]), "hold": true}
+	return {}
+
+func _draw_top() -> void:
+	if not show_hand or _pressing or _idle < 0.7:
+		return
+	var dm := _demo()
+	if dm.is_empty():
+		return
+	var path: PackedVector2Array = dm.path
+	var cyc := fmod(_idle - 0.7, 2.6)
+	var k := clampf(cyc / 2.0, 0.0, 1.0)
+	var p: Vector2 = path[0]
+	if path.size() > 1:
+		p = Seams.at(path, Seams.length(path) * smoothstep(0.0, 1.0, k))
+	var a := clampf(minf(cyc / 0.25, (2.6 - cyc) / 0.4), 0.0, 1.0)
+	if bool(dm.hold):
+		top_fx.draw_arc(p, 26.0 + 10.0 * k, 0, TAU, 32, Color(1, 1, 1, 0.7 * a * (1.0 - k * 0.5)), 4.0, true)
+	WSIcons.draw(top_fx, "finger", p + Vector2(14, 28), 84, Color(1, 1, 1, a))
 
 static func _grade_word(q: float) -> String:
 	if q >= 0.9: return "Invisible"
@@ -240,17 +452,23 @@ static func _grade_word(q: float) -> String:
 func _complete(msg: String) -> void:
 	complete = true
 	btn_primary.disabled = false
+	GameState.set_flag("ws_learned_" + method)
 	set_note(msg)
+	_set_info("")
 	PSfx.play("chime", 1.1, -6.0)
 	var q := _quality()
-	if q >= 0.72:
+	if Fix.tier(method) == "quick":
+		dot_tip("\"That'll hold. Nobody's going to write home about it, but it'll sell.\"", "neutral")
+	elif q >= 0.72:
 		dot_tip("\"Now that's tidy work. Rosalind would've nodded at that.\"", "smile")
 	elif q >= 0.45:
 		dot_tip("\"Honest job. A sharp eye'll spot it, but most won't.\"", "neutral")
 	else:
 		dot_tip("\"Well. We've all had one of those days. Price it honestly.\"", "worried")
-	if method != "glue":
+	if method != "glue" and method != "epoxy":
 		pop_art()
+	if Fix.tier(method) == "better" and Fix.kit() >= Fix.PASS_KIT and q >= Fix.BOTCH_BELOW and pass_q < 0.0:
+		_start_pass()
 	get_tree().create_timer(1.05).timeout.connect(capture_after)
 
 func _set_info(s: String) -> void:
@@ -260,20 +478,11 @@ func _primary() -> void:
 	if not complete or _finishing:
 		return
 	_finishing = true
-	if after_tex == null:
-		await capture_after()
+	pass_on = false
+	await capture_after()   # (again: a do-over or the finishing pass may have changed it since)
 	var q := _quality()
-	var c0 := int(inst.get("condition", 100))
-	var rl := WS.tool_level("repair")
-	var cap := mini(98, 90 + 2 * rl + (3 if GameState.has_perk("steady_hands") else 0))
-	var botched := q < 0.32
-	var c1 := c0
-	if botched:
-		c1 = maxi(1, c0 - (6 + int((0.32 - q) * 30.0)))
-	else:
-		var k := pow(clampf((q - 0.32) / 0.68, 0, 1), 0.8)
-		c1 = maxi(c0, int(round(lerpf(float(c0), float(maxi(cap, c0)), 0.35 + 0.65 * k))))
-	var out := {"kind": "repair", "quality": q, "cond_new": c1, "botched": botched, "method": method, "cap": cap}
+	var r := Fix.outcome(method, int(inst.get("condition", 100)), q, maxf(pass_q, 0.0))
+	var out := {"kind": "repair", "quality": q, "cond_new": int(r.cond), "botched": bool(r.botched), "method": method, "cap": Fix.cap(method)}
 	if fresh_tex != null:
 		out["after_fresh_tex"] = fresh_tex
 	finish(out)
@@ -285,7 +494,7 @@ func capture_after() -> void:
 	if tex == null:
 		return
 	after_tex = tex
-	if method == "glue":
+	if method == "glue" or method == "epoxy":
 		fresh_tex = tex
 		cure_k = 1.0
 		var t2 := await _snap()
@@ -300,7 +509,7 @@ func _snap_draw_under(c: Control) -> void:
 	under_fx = keep
 
 func _snap_extra(parent: Node) -> void:
-	if method == "glue" and shard_root != null:
+	if (method == "glue" or method == "epoxy") and shard_root != null:
 		parent.add_child(shard_root.duplicate())
 
 func uv_list_to_screen(a: PackedVector2Array) -> PackedVector2Array:
@@ -452,7 +661,7 @@ func _setup_glue() -> void:
 			pc.rot = rr * tt
 			_sync_piece(pc), 0.0, 1.0, 0.45).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
 		tw.tween_callback(func(): PSfx.play("pop", 1.5 + 0.1 * i, -12.0))
-	trem_amp = 8.0 / ez
+	trem_amp = Fix.tremble(method, ez)
 	_set_info("Three pieces. Drag each one back into the gap.")
 
 func _sync_piece(pc: Dictionary) -> void:
@@ -476,7 +685,7 @@ func _glue_tick(_d: float) -> void:
 	_sync_piece(pc)
 
 func _glue_tol() -> float:
-	return 40.0 * ez
+	return Fix.place_tol(method, ez)
 
 func _glue_press(p: Vector2) -> void:
 	var best := -1
@@ -528,7 +737,7 @@ func _glue_release() -> void:
 		if d < tol * 3.0:
 			float_text("Not quite. Line it up with the gap", pc.target + Vector2(0, -30), Palette.PAPER, 20)
 		return
-	var v := clampf(1.15 - 1.3 * d / tol, 0.05, 1.0)
+	var v := Fix.score_place(d, tol)
 	var word := "Perfect fit!" if v >= 0.85 else ("Snug" if v >= 0.6 else ("Off a bit" if v >= 0.35 else "Crooked!"))
 	pc.placed = true
 	pc.v = v
@@ -545,12 +754,28 @@ func _glue_release() -> void:
 		_sync_piece(pc), 0.0, 1.0, 0.14).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
 	PSfx.play("pop", 0.8 + v * 0.4, -4.0)
 	_score(v, word, pc.target)
+	undo_fn = func():
+		tw2.kill()
+		stage -= 1
+		pc.placed = false
+		pc.v = 0.0
+		pc.pos = pc.rest
+		pc.rot = pc.rest_rot
+		for ln in pc.lines:
+			ln.visible = true
+		_sync_piece(pc)
+		set_note(str(WS.REPAIRS[method].blurb))
+		_set_info("%d of %d pieces in." % [stage, pieces.size()])
+		if job != null:
+			job.unfit()
 	if v < 0.35:
 		shake_art(3.0)
 	stage += 1
-	if stage >= pieces.size():
+	if stage >= pieces.size() and job != null:
+		job.fitted()
+	elif stage >= pieces.size():
 		_complete("All the pieces are back in. Clamp it and let the glue cure on the bench.")
-		_set_info("Glue lines: %s." % _grade_word(_quality()).to_lower())
+		_set_info("Glue lines: %s." % _word(_quality()).to_lower())
 	else:
 		_set_info("%d of %d pieces in." % [stage, pieces.size()])
 
@@ -584,13 +809,15 @@ func _glue_draw() -> void:
 				if WS.alpha_at(alpha_img, q) > 0.5:
 					pts.append(_piece_xform(pc, q))
 			if pts.size() > 1:
-				if v < 0.6:
+				if v < 0.6 and method == "glue":
 					# dried glue squeezed out of a gappy joint
 					var ooze := PackedVector2Array()
 					for q2 in pts:
 						ooze.append(q2 + Vector2(0, 1.5))
 					fx.draw_polyline(ooze, Color(0.86, 0.72, 0.4, 0.5), 2.0 + 6.0 * (0.6 - v), true)
 				var fade := 1.0 - cure_k * (0.35 + 0.6 * v)
+				if job != null:
+					fade *= 1.0 - 0.85 * job.hidden
 				fx.draw_polyline(pts, Color(Palette.INK, (0.1 + 0.7 * (1.0 - v)) * fade), 0.8 + 2.2 * (1.0 - v), true)
 	if capturing:
 		return
@@ -663,8 +890,7 @@ func _gpoly(g: Dictionary, sx := 1.0, sy := 1.0, dy := 0.0) -> PackedVector2Arra
 	return out
 
 func _fill_band() -> Vector2:
-	var w := 0.09 * ez
-	return Vector2(1.0, 1.0 + w)
+	return Fix.fill_band(ez)
 
 func _fill_tick(d: float) -> void:
 	if filling >= 0:
@@ -697,18 +923,23 @@ func _fill_release() -> void:
 	var band := _fill_band()
 	var v := 0.0
 	var word := ""
-	if g.fill >= band.x and g.fill <= band.y:
-		v = 1.0
+	v = Fix.score_hold(g.fill, band.x, band.y)
+	if v >= 1.0:
 		word = "Just right"
 	elif g.fill < band.x:
-		v = clampf(g.fill / band.x, 0, 1) * 0.75
 		word = "Underfilled" if g.fill < 0.8 else "Bit shy"
 	else:
-		v = clampf(1.0 - (g.fill - band.y) * 1.6, 0.25, 0.85)
 		word = "Too much!"
 		g.proud = g.fill - band.y
 	g["fq"] = v
 	_score(v, word, g.c)
+	undo_fn = func():
+		g.done = false
+		g.fill = 0.0
+		g.proud = 0.0
+		sand_phase = false
+		set_note(str(WS.REPAIRS.fill.blurb))
+		_set_info("Fill that one again.")
 	PSfx.play("pop", 0.7, -6.0)
 	var all_done := true
 	for gg in gouges:
@@ -731,6 +962,9 @@ func _fill_drag(p: Vector2, rel: Vector2) -> void:
 	var spd := rel.length() / maxf(get_process_delta_time(), 0.001)
 	var L := rel.length()
 	sand_total += L
+	undo_fn = Callable()   # sanding has started: the fill stays as it is
+	if btn_over != null:
+		btn_over.disabled = true
 	var too_fast := spd > 2600.0 * ez
 	if too_fast:
 		sand_bad += L
@@ -751,6 +985,13 @@ func _fill_drag(p: Vector2, rel: Vector2) -> void:
 		var smooth := clampf(1.0 - sand_bad / maxf(1.0, sand_total) * 1.6, 0.15, 1.0)
 		_score(smooth, "Flush" if smooth > 0.8 else ("Rough" if smooth > 0.5 else "Gouged"), gouges[0].c)
 		fill_q = _quality()
+		undo_fn = func():
+			sand_bad = 0.0
+			sand_total = 0.0
+			fill_q = 1.0
+			for g in gouges:
+				g.sand = 0.0
+			set_note("Sand it again. Drag back and forth across the filler, along the grain. Easy pressure.")
 		_complete("Filled and sanded. A wipe of finish and it needs time to harden on the bench.")
 
 func _sand_progress() -> float:
@@ -844,7 +1085,7 @@ func _fill_draw() -> void:
 				var e: Vector2 = g.c + Vector2(sgn * g.len * 0.5, 0).rotated(g.a)
 				fx.draw_line(e, e + Vector2(sgn * 7, -3).rotated(g.a), Color(Palette.INK, 0.7), 1.5, true)
 				fx.draw_line(e, e + Vector2(sgn * 6, 4).rotated(g.a), Color(chip_col, 0.9), 1.5, true)
-		if capturing:
+		if capturing or not gouge_hints:
 			continue
 		if not g.done and not sand_phase:
 			# fill gauge beside the gouge
@@ -912,8 +1153,9 @@ func _setup_polish() -> void:
 				if d < 0.85:
 					idx.append(i2)
 					init += 1.0 - c.r
-		spots.append({"c": uv_to_screen(p), "r": r_px, "uv": p, "idx": idx, "init": maxf(init, 1.0), "left": 1.0, "done": false, "work": 0.0, "time": 0.0})
+		spots.append({"good": 0.0, "total": 0.0, "c": uv_to_screen(p), "r": r_px, "uv": p, "idx": idx, "init": maxf(init, 1.0), "left": 1.0, "done": false, "work": 0.0, "time": 0.0})
 	wm.dirty = true
+	tarnish0 = wm.img.duplicate()
 	speed_meter = add_meter("Rubbing speed", Palette.TEAL)
 	speed_meter.marks = [[0.3, 0.7, Color(Palette.MONEY, 0.45)]]
 	note_extra.move_child(speed_meter, 0)
@@ -975,13 +1217,13 @@ func _polish_drag(p: Vector2, _rel: Vector2) -> void:
 	_ang_idle = 0.0
 	_ang_speed = lerpf(_ang_speed, absf(da) / dt, 0.35)
 	var lo := 2.5
-	var hi := 11.0 * ez
-	band_total += dt
+	var hi := Fix.polish_hi(ez)
+	s2.total += dt
 	var good := _ang_speed >= lo and _ang_speed <= hi
 	if good:
-		band_good += dt
+		s2.good += dt
 	elif _ang_speed > hi and randf() < 0.25:
-		swirl.append([s2.c + Vector2(randf_range(-10, 10), randf_range(-10, 10)), randf_range(8, s2.r), randf() * TAU])
+		swirl.append([s2.c + Vector2(randf_range(-10, 10), randf_range(-10, 10)), randf_range(8, s2.r), randf() * TAU, best])
 		if swirl.size() > 50:
 			swirl.pop_front()
 	# effort on this patch: full credit in the band, partial when rushing or dawdling
@@ -1006,16 +1248,16 @@ func _polish_drag(p: Vector2, _rel: Vector2) -> void:
 		wf.brush(s2.uv, s2.r * 1.1 / ITEM_PX, 0, 0.6, 0.35, inside_px)
 		PSfx.play("chime", 1.2 + 0.1 * best, -8.0)
 		_ang_spot = -1
+		var bad := swirl.filter(func(w): return int(w[3]) == best).size()
+		var pq := Fix.score_polish(float(s2.good) / maxf(0.01, float(s2.total)), bad)
+		_score(pq, "Mirror finish" if pq > 0.8 else ("Bright" if pq > 0.5 else "Swirly"), s2.c)
+		undo_fn = _polish_undo.bind(best)
 		var left := 0
 		for ss in spots:
 			if not ss.done:
 				left += 1
-		if left > 0:
-			float_text("Shining", s2.c, Palette.BRASS_LIGHT, 22)
 		if left == 0:
-			var q := clampf(band_good / maxf(0.01, band_total), 0, 1)
-			q = clampf(q * 1.15 - float(swirl.size()) * 0.008, 0.05, 1.0)
-			_score(q, "Mirror finish" if q > 0.8 else ("Bright" if q > 0.5 else "Swirly"), item_rect.get_center())
+			var q := _quality()
 			# buff the whole piece: the dull film lifts everywhere, sheen to match the workmanship
 			var sheen := 0.3 + 0.5 * q
 			for y in MASK_N:
@@ -1039,17 +1281,39 @@ func _polish_drag(p: Vector2, _rel: Vector2) -> void:
 	else:
 		_set_info("This patch: %d%% bright" % int(round(prog * 100.0)))
 
+## A do-over brings the tarnish back on that patch and takes its swirls away.
+func _polish_undo(i: int) -> void:
+	var s: Dictionary = spots[i]
+	s.done = false
+	s.left = 1.0
+	s.work = 0.0
+	s.time = 0.0
+	s.good = 0.0
+	s.total = 0.0
+	swirl = swirl.filter(func(w): return int(w[3]) != i)
+	var c: Vector2 = s.uv * MASK_N
+	var r: float = s.r * 1.3 / ITEM_PX * MASK_N
+	for y in range(maxi(0, int(c.y - r)), mini(MASK_N - 1, int(c.y + r)) + 1):
+		for x in range(maxi(0, int(c.x - r)), mini(MASK_N - 1, int(c.x + r)) + 1):
+			if Vector2(x, y).distance_to(c) <= r:
+				var px: Color = wm.img.get_pixel(x, y)
+				px.r = tarnish0.get_pixel(x, y).r
+				wm.img.set_pixel(x, y, px)
+	wm.dirty = true
+	set_note(str(WS.REPAIRS.polish.blurb))
+	_set_info("That patch again, slow and even.")
+
 func _polish_tick(d: float) -> void:
 	# the needle only falls back once the cloth actually stops moving
 	_ang_idle += d
 	if _ang_idle > 0.18:
 		_ang_speed = maxf(0.0, _ang_speed - d * 14.0)
 	if speed_meter:
-		speed_meter.value = clampf(_ang_speed / (11.0 * ez / 0.7), 0, 1)
+		speed_meter.value = clampf(_ang_speed / (Fix.polish_hi(ez) / 0.7), 0, 1)
 		var w := "Steady"
 		if _ang_speed < 2.5:
 			w = "Slow"
-		elif _ang_speed > 11.0 * ez:
+		elif _ang_speed > Fix.polish_hi(ez):
 			w = "Too fast!"
 		speed_meter.word = w
 		speed_meter.col = Palette.DANGER if w == "Too fast!" else Palette.TEAL
@@ -1111,7 +1375,7 @@ func _setup_mend() -> void:
 	_set_info("Start at the green dot and drag along the tear.")
 
 func _mend_tol() -> float:
-	return 14.0 * ez
+	return Fix.trace_tol("mend", ez)
 
 ## distance from p to the tear and arc-length position of the closest point
 func _tear_proj(p: Vector2) -> Vector2:
@@ -1170,9 +1434,15 @@ func _mend_drag(p: Vector2, _rel: Vector2) -> void:
 		_set_info("Taped %d%%" % int(tape_prog / tear_len * 100))
 		if tape_prog >= tear_len - 6.0:
 			var avg := dev_sum / maxf(1.0, float(dev_n))
-			var q := clampf(1.05 - avg * 0.75, 0.05, 1.0)
-			_score(q, "Invisible" if q > 0.85 else ("Neat" if q > 0.6 else "Wrinkly"), tear[tear.size() - 1])
+			var q := Fix.score_trace(avg)
+			_score(q, "Dead straight" if q > 0.85 else ("Neat" if q > 0.6 else "Wrinkly"), tear[tear.size() - 1])
 			_complete("Taped along the whole tear. It needs pressing under weights on the bench.")
+
+## Fibres along the open part of the tear, from `from` on.
+func _draw_fibres(from: float) -> void:
+	for f in fibres:
+		if _tear_proj(f[0]).y >= from:
+			fx.draw_line(f[0], f[0] + f[1] * f[2], Color(0.98, 0.95, 0.86, 0.85), 1.2, true)
 
 func _mend_draw() -> void:
 	if tear.size() < 2:
@@ -1181,13 +1451,8 @@ func _mend_draw() -> void:
 		# where the tape is going down (it sits above the finger on a phone)
 		fx.draw_arc(mend_cursor, 14, 0, TAU, 24, Palette.PAPER, 3.0, true)
 		fx.draw_circle(mend_cursor, 3.5, Palette.ROSE)
-	# fibres along the open part of the tear
-	for f in fibres:
-		var pr := _tear_proj(f[0])
-		if pr.y < closed_upto:
-			continue
-		fx.draw_line(f[0], f[0] + f[1] * f[2], Color(0.98, 0.95, 0.86, 0.85), 1.2, true)
-	if capturing:
+	_draw_fibres(closed_upto)
+	if capturing and not complete:
 		return
 	# guide dots ahead
 	var s := tape_prog + 18.0
@@ -1246,11 +1511,17 @@ func _setup_stitch() -> void:
 	var cloth := Color(acc.r / n, acc.g / n, acc.b / n)
 	seam_in = Color(str(sd.inside)) if sd.has("inside") else cloth.darkened(0.68)
 	seam_lip = cloth.lightened(0.45)
+	cloth_col = cloth
 	thread_col = Color(str(sd.thread)) if sd.has("thread") else Seams.thread_for(cloth)
-	ring_period = 1.5 * (1.0 + 0.3 * (ez - 1.0))
+	_next_period()
 	ring_t = -0.6
 	stitch_armed = false
 	_set_info("Tap anywhere when you're ready. Then tap each point as the ring closes on it.")
+
+## The needle's pace: an unsteady hand never keeps quite the same one.
+func _next_period() -> void:
+	var uneven := clampf(0.3 * (1.35 - ez), 0.0, 0.2)
+	ring_period = 1.5 * (1.0 + 0.3 * (ez - 1.0)) * randf_range(1.0 - uneven, 1.0 + uneven)
 
 func _stitch_tick(d: float) -> void:
 	if complete or stitch_idx >= stitch_pts.size() or not stitch_armed:
@@ -1273,19 +1544,8 @@ func _stitch_press(p: Vector2) -> void:
 	var target: Vector2 = stitch_pts[stitch_idx]
 	if p.distance_to(target) > 70.0:
 		return
-	var err := absf(ring_t - 1.0)
-	var tol := 0.12 * ez
-	var v := 0.0
-	var word := ""
-	if err <= tol:
-		v = 1.0
-		word = "Perfect"
-	elif err <= tol * 2.4:
-		v = 0.7
-		word = "Good"
-	else:
-		v = 0.3
-		word = "Loose"
+	var v := Fix.score_tap(absf(ring_t - 1.0) * ring_period, ez)
+	var word := "Perfect" if v >= 1.0 else ("Good" if v >= 0.6 else "Loose")
 	stitch_res.append(v)
 	PSfx.play("pop", 0.9 + v * 0.4, -6.0)
 	_score(v, word, target)
@@ -1294,6 +1554,12 @@ func _stitch_press(p: Vector2) -> void:
 func _stitch_next() -> void:
 	stitch_idx += 1
 	ring_t = -0.15
+	_next_period()
+	undo_fn = func():
+		stitch_idx -= 1
+		stitch_res.pop_back()
+		ring_t = -0.9
+		_set_info("Unpicked. Stitch %d again." % (stitch_idx + 1))
 	if stitch_idx >= stitch_pts.size():
 		_complete("All stitched. Knot it off and it's ready.")
 	else:
@@ -1319,6 +1585,11 @@ func _follow_art() -> void:
 
 func _stitch_draw() -> void:
 	_follow_art()
+	_draw_split()
+	_draw_stitches()
+
+## The split as far as it's still open: what's behind the cloth, two raw edges, frayed threads.
+func _draw_split() -> void:
 	var k := ITEM_PX / Seams.ART
 	# the split: what's behind the cloth, then the two raw edges
 	var up := PackedVector2Array()
@@ -1349,6 +1620,8 @@ func _stitch_draw() -> void:
 			fx.draw_line(up[i], up[i] - (lip2[0] + along * lip2[2] * 1.5).normalized() * l, seam_lip, 1.4, true)
 		else:
 			fx.draw_line(dn[i], dn[i] + (lip2[0] + along * lip2[3] * 1.5).normalized() * l, seam_lip, 1.4, true)
+func _draw_stitches() -> void:
+	var k := ITEM_PX / Seams.ART
 	# the sewing: short slanted stitches across the join, neat or not as you made them
 	var stretch := seam_len / STITCHES
 	for i in mini(stitch_idx, stitch_res.size()):
@@ -1378,11 +1651,10 @@ func _stitch_draw() -> void:
 		var p2: Vector2 = stitch_pts[stitch_idx]
 		var rt := clampf(ring_t, 0.0, 1.2)
 		var rad := lerpf(90.0, 14.0, minf(rt, 1.0))
-		var tol := 0.12 * ez
+		var tol := Fix.tap_tol(ez) / ring_period
 		fx.draw_arc(p2, 14.0, 0, TAU, 28, Color(Palette.MONEY, 0.85), 3.0 + 6.0 * tol, true)
 		if ring_t >= 0.0:
 			fx.draw_arc(p2, rad, 0, TAU, 40, Color(Palette.GLOW, 0.95), 4.0, true)
-		var WSIcons := preload("res://scenes/workshop/ws_icons.gd")
 		WSIcons.draw(fx, "needle", p2 + Vector2(36, -36), 44)
 
 # =============================================================================================
@@ -1390,6 +1662,15 @@ func _stitch_draw() -> void:
 # =============================================================================================
 func _tick(d: float) -> void:
 	_t2 += d
+	_idle = 0.0 if _pressing else _idle + d
+	if pass_on:
+		_pass_tick(d)
+	if job != null:
+		job.tick(d)
+		if method == "epoxy":
+			_glue_tick(d)
+		if method == "wax":
+			_fill_tick(d)
 	match method:
 		"glue":
 			_glue_tick(d)
@@ -1404,6 +1685,15 @@ func _tick(d: float) -> void:
 	under_fx.queue_redraw()
 
 func _press(p: Vector2) -> void:
+	_idle = 0.0
+	if pass_on:
+		pass_at = p
+		return
+	if complete:
+		return
+	if job != null:
+		job.press(p)
+		return
 	match method:
 		"glue":
 			_glue_press(p)
@@ -1421,6 +1711,14 @@ func _press(p: Vector2) -> void:
 			_rs_press(p)
 
 func _drag(p: Vector2, rel: Vector2) -> void:
+	if pass_on:
+		pass_at = p
+		return
+	if complete:
+		return
+	if job != null:
+		job.drag(p, rel)
+		return
 	match method:
 		"glue":
 			_glue_drag(p)
@@ -1435,6 +1733,10 @@ func _drag(p: Vector2, rel: Vector2) -> void:
 			_rs_drag(p)
 
 func _release(_p: Vector2) -> void:
+	pass_at = Vector2.INF
+	if job != null:
+		job.release(_p)
+		return
 	mend_cursor = Vector2.INF
 	if method == "restring":
 		_rs_release(_p)
@@ -1445,10 +1747,14 @@ func _release(_p: Vector2) -> void:
 	_ang_spot = -1
 
 func _draw_under() -> void:
+	if job != null:
+		job.draw_under()
 	if method == "glue":
 		_glue_draw_under()
 
 func _draw_fx() -> void:
+	if job != null:
+		job.draw()
 	match method:
 		"glue":
 			_glue_draw()
@@ -1462,6 +1768,16 @@ func _draw_fx() -> void:
 			_stitch_draw()
 		"restring":
 			_rs_draw()
+	if pass_on and not capturing:
+		fx.draw_set_transform(Vector2.ZERO)
+		fx.draw_polyline(pass_line, Color(Palette.GLOW, 0.28), 3.0, true)
+		var p := _pass_point()
+		var on := pass_at != Vector2.INF and pass_at.distance_to(p) <= PASS_R
+		Palette.draw_glow(fx, p, 62.0, Color(Palette.GLOW, 0.55 if on else 0.3), 7)
+		fx.draw_arc(p, PASS_R, 0, TAU, 36, Color(Palette.MONEY.lightened(0.3) if on else Palette.PAPER, 0.8), 3.0, true)
+		PIcons.draw(fx, "sparkle", p, 30.0 + 5.0 * sin(_t2 * 7.0), Palette.BRASS_LIGHT)
+		if pass_at != Vector2.INF:
+			WSIcons.draw(fx, "polishcloth", pass_at + Vector2(0, 34), 56)
 
 # =============================================================================================
 # RE-STRING — the strand snapped and the beads are loose on the mat: thread them home in order,
@@ -1659,8 +1975,7 @@ func _rs_draw() -> void:
 			var tcol := Palette.DANGER if tension > band.y else Palette.GLOW
 			if tension > 0.0:
 				fx.draw_arc(h, 34, a0, a0 + span * clampf(tension, 0, 1.15) / 1.15, 32, tcol, 4.0, true)
-			var WSIcons := preload("res://scenes/workshop/ws_icons.gd")
-			WSIcons.draw(fx, "needle", h + Vector2(44, -44), 44)
+				WSIcons.draw(fx, "needle", h + Vector2(44, -44), 44)
 
 # =============================================================================================
 # SEND IT OUT — valuable pieces (scarce and up) can go to a professional restorer instead:
@@ -1680,20 +1995,26 @@ static func pro_cost(i: Dictionary) -> int:
 static func pro_minutes(i: Dictionary) -> int:
 	return maxi(1440 * 2, WS.bench_minutes(i, "repair") * 3)
 
-func _send_out() -> void:
-	if complete or _finishing:
-		return
-	var cost := pro_cost(inst)
-	var mins := pro_minutes(inst)
+## The restorer's terms, put to the player. Pays and returns the finished job, or {} if it's a no.
+static func pro_offer(i: Dictionary) -> Dictionary:
+	var cost := pro_cost(i)
+	var mins := pro_minutes(i)
 	var ok := await ConfirmDialog.ask("Send it to a restorer?",
 		"%s will do it properly: back in [b]Fine[/b] condition with no risk of a botch.\nIt costs [b]%s[/b] and the piece is away for [b]%s[/b]. Your own hands would be cheaper, and quicker." % [RESTORER, Palette.money_str(cost), ItemDB.duration_label(mins)],
 		"Send it (%s)" % Palette.money_str(cost), "I'll do it myself", "plum")
-	if not ok or not is_inside_tree():
-		return
+	if not ok:
+		return {}
 	if not GameState.spend(cost, "Restorer"):
 		PSfx.play("error", 1.0, -6.0)
-		dot_tip("\"Not with what's in the till, love. Roll your sleeves up.\"", "worried")
+		WS.toast("Not with what's in the till. Roll your sleeves up.", "bad")
+		return {}
+	return {"kind": "repair", "pro": true, "quality": 0.93, "cond_new": maxi(int(i.get("condition", 100)), 93), "botched": false, "method": "pro", "cap": 98, "cost": cost, "minutes": mins}
+
+func _send_out() -> void:
+	if complete or _finishing:
+		return
+	var r := await pro_offer(inst)
+	if r.is_empty() or not is_inside_tree():
 		return
 	_finishing = true
-	var c0 := int(inst.get("condition", 100))
-	finish({"kind": "repair", "pro": true, "quality": 0.93, "cond_new": maxi(c0, 93), "botched": false, "method": "pro", "cap": 98, "cost": cost, "minutes": mins})
+	finish(r)

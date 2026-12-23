@@ -16,7 +16,7 @@ func run():
 	ws.select(str(inst.uid))
 	await wait(0.6)
 	await shot("bench_time_hint")
-	await press_button("Repair")
+	ws.open_game("repair", "stitch")
 	await wait(1.4)
 	await shot("howto_stitch")
 	check(find_button("Got it") != null, "how-to card shows the first time")

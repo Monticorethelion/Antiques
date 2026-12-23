@@ -8,7 +8,7 @@ func open_repair(uid: String):
 	ws._refresh_tray()
 	ws.select(uid)
 	await wait(0.4)
-	await press_button("Repair")
+	ws.open_game("repair", WS.repair_kind(GameState.get_item(uid)))   # (past the choice card: repair_fixes.gd shoots that)
 	await wait(0.9)
 	return ws.last_overlay
 
@@ -40,6 +40,8 @@ func cure_and_result(name: String, mid := false) -> void:
 	await wait(0.8)
 	if find_button("Set it to cure") != null:
 		await press_button("Set it to cure")
+	elif find_button("Leave it to set") != null:
+		await press_button("Leave it to set")   # a quick fix
 	else:
 		await press_button("Finish")   # sewing / restringing: no cure time (#30)
 	if mid:
@@ -204,8 +206,11 @@ func run() -> void:
 	GameState.workshop_jobs.clear()
 	ws._after_jobs_changed()
 	var heron := give("bronze_heron", 36, 22, "auction")
-	g = await open_repair(heron.uid)
+	ws._refresh_tray()
+	ws.select(str(heron.uid))
 	await wait(0.4)
+	await press_button("Repair")
+	await wait(0.9)
 	await shot("pro_restorer_option")
 	await press_button("Send to a restorer")
 	await wait(0.6)
