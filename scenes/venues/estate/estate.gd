@@ -84,6 +84,11 @@ func _ready() -> void:
 	stock = EData.stock(GameState.day, fam)
 	# rw17: what Marisol held for you on preview day isn't out on the floor
 	load("res://autoload/favours.gd").estate_filter(stock, GameState.day)
+	# nor what you bought here earlier today (the app was closed in the middle of the sale)
+	var mine := _bought_today()
+	stock.all = (stock.all as Array).filter(func(e): return not mine.has(int(e.eid)))
+	for rid in stock.rooms:
+		stock.rooms[rid] = (stock.rooms[rid] as Array).filter(func(e): return not mine.has(int(e.eid)))
 	start_abs = GameState.abs_minute()
 	# closed (no sale today / night / already done) or the story's Reyes sale takes over
 	if await VenueGate.gate(self, "estate"):
@@ -92,6 +97,14 @@ func _ready() -> void:
 		GameState.advance_time(TRAVEL_MIN)
 		_top.refresh()
 	_intro()
+
+## The eids of what you've bought at today's sale, kept in the save.
+func _bought_today() -> Array:
+	var s = GameState.flags.get("p5_estate_bought", null)
+	if not s is Dictionary or int(s.get("day", -1)) != GameState.day:
+		s = {"day": GameState.day, "eids": []}
+		GameState.flags["p5_estate_bought"] = s
+	return s.eids
 
 # ------------------------------------------------------------------------------------------- intro
 func _intro() -> void:
@@ -145,6 +158,9 @@ func _closed_today() -> void:
 
 # ------------------------------------------------------------------------------------------- browsing
 func _open_house() -> void:
+	if stock.all.is_empty():
+		_wrap_up()
+		return
 	rooms = []
 	for rid in EData.ROOM_ORDER:
 		if stock.rooms.has(rid) and not (stock.rooms[rid] as Array).is_empty():
@@ -598,6 +614,7 @@ func _pay(list: Array, price: int) -> void:
 		inst.erase("ask_price")
 		GameState.add_item(inst)
 		bought.append(inst)
+		_bought_today().append(int(e.eid))
 		# the same gut feel the auction uses: fakes fool it, just like they fooled the tag
 		bought_values[str(inst.uid)] = AData.gut_value(inst)
 		e.state = "bought"
@@ -639,7 +656,7 @@ func _wrap_up() -> void:
 	await get_tree().create_timer(0.3).timeout
 	VN.begin()
 	VN.show_char("marisol", "smile", "center")
-	if bought.is_empty():
+	if _bought_today().is_empty():
 		await VN.say("marisol", "Nothing caught you today? That's alright. Next house will. I'll save you a lemon bar.", "smile")
 	else:
 		await VN.say("marisol", "Take good care of them, hon. %s would be glad they're not going to the dump." % str(fam.who).split(" and ")[0].split(" ")[0], "smile")
