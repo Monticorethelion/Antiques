@@ -5,7 +5,11 @@ extends "res://tools/shot_script_base.gd"
 
 const WS := preload("res://scenes/workshop/ws_common.gd")
 
+## Where the bench view's own top left corner is on the screen (it stands centred on a wide phone).
+var aim := Vector2.ZERO
+
 func mouse_down(p: Vector2) -> void:
+	p += aim
 	var ev := InputEventMouseButton.new()
 	ev.button_index = MOUSE_BUTTON_LEFT
 	ev.pressed = true
@@ -15,6 +19,7 @@ func mouse_down(p: Vector2) -> void:
 	await tree.process_frame
 
 func mouse_up(p: Vector2) -> void:
+	p += aim
 	var ev := InputEventMouseButton.new()
 	ev.button_index = MOUSE_BUTTON_LEFT
 	ev.pressed = false
@@ -24,6 +29,7 @@ func mouse_up(p: Vector2) -> void:
 	await tree.process_frame
 
 func mouse_move(p: Vector2, rel: Vector2 = Vector2.ZERO) -> void:
+	p += aim
 	var mv := InputEventMouseMotion.new()
 	mv.position = p
 	mv.global_position = p

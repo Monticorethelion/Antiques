@@ -427,9 +427,11 @@ func _workshop_booth_office() -> void:
 		await btn("Appraise")
 		await wait(0.9)
 		var g = ws.last_overlay
+		aim = g.global_position
 		await sweep_spots(g, 1)
 		await shot("workshop_appraise_loupe")
 		await sweep_spots(g, 4)
+		aim = Vector2.ZERO
 		await btn("Write it up")
 		await wait(2.6)
 		await shot("workshop_valuation_card")
@@ -451,9 +453,11 @@ func _workshop_booth_office() -> void:
 			if int(WS.CLEANERS[k].lvl) == 0 and WS.cleaner_fit(WS.CLEANERS[k], gi) == "best":
 				ci = k
 				break
-		await tap(Vector2(148, 178 + 94 * ci))
+		await tap(g.global_position + Vector2(148, 178 + 94 * ci))
 		await wait(0.2)
+		aim = g.global_position
 		await _scrub(g, 3)
+		aim = Vector2.ZERO
 		await wait(0.3)
 		await shot("workshop_cleaning")
 		await btn("Done")
@@ -475,7 +479,9 @@ func _workshop_booth_office() -> void:
 		ws.open_game("repair", WS.repair_kind(ti))
 		await wait(1.0)
 		var g = ws.last_overlay
+		aim = g.global_position
 		await _repair(g, WS.repair_kind(ti))
+		aim = Vector2.ZERO
 		await wait(0.6)
 		await shot("workshop_repair_done")
 		await btn("Leave it to set" if find_button("Leave it to set") else "Set it to cure")
