@@ -5,6 +5,7 @@ extends "res://tools/test_base.gd"
 ##   bidding     the same auction and the same Hartwell's lot, bid by bid, with and without Relaxed timers:
 ##               same rivals, same bids, same price, about 1.75 times as long
 ##   clocks      flashlight look, stitching ring, a shopper reaching at an estate sale
+##   repairs     setting epoxy, the iron, the tissue press and the finishing pass; what pulses there holds still
 ##   vibration   one call in the whole game, and the Android export asks for the permission
 const AData := preload("res://scenes/venues/auction/auction_data.gd")
 const BidView := preload("res://scenes/venues/auction/bid_view.gd")
@@ -25,6 +26,7 @@ func run() -> void:
 	await bidding()
 	await hartwells()
 	clocks()
+	repairs()
 	vibration()
 	switches(false, false)
 
@@ -205,6 +207,7 @@ func clocks() -> void:
 		g.set_process(false)
 		eq(g.method, "stitch", "a seam to stitch")
 		g._stitch_press(Vector2.ZERO)
+		g.ring_period = 1.5   # (every ring closes at its own speed)
 		n = 0
 		while g.stitch_res.is_empty() and n < 6000:
 			g._tick(STEP)
@@ -216,6 +219,57 @@ func clocks() -> void:
 	near(float(ring[1]) / ring[0], "stitching: the ring")
 	print("estate grab %.1f s -> %.1f s, stitch ring %.1f s -> %.1f s" % [grab[0] * STEP, grab[1] * STEP, ring[0] * STEP, ring[1] * STEP])
 	switches(false, false)
+
+## One repair job with its clock running: how far it gets in half a second.
+func job_speed(method: String, id: String, start: Callable, value: Callable) -> float:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 5
+	var it := ItemDB.make_instance(id, "estate", rng)
+	it.condition = 42
+	var g = Repair.new()
+	g.method = method
+	g.setup(it)
+	tree.root.add_child(g)
+	g.set_process(false)
+	start.call(g)
+	var a: float = value.call(g)
+	for i in 30:
+		g._tick(STEP)
+	var got := absf(float(value.call(g)) - a)
+	g.queue_free()
+	return got
+
+func repairs() -> void:
+	var start_pass := func(g):
+		g._start_pass()
+		g.pass_t = 0.01
+	var pass_time := func(g): return g.pass_t
+	var jobs := {
+		"epoxy: until it sets": ["epoxy", "hollis_bluebird_teacup", func(g):
+			g.job._start_wipe()
+			g.job.running = true, func(g): return g.job.clock],
+		"ironing: the heat": ["iron", "teddy_bear", func(g):
+			g.job.phase = "iron"
+			g.job.ironing = true, func(g): return g.job.heat],
+		"tissue: the press": ["tissue", "merriweather_vol1", func(g):
+			g.job.phase = "press"
+			g.job.pressing = true, func(g): return g.job.level],
+		"finishing pass on a sewn seam": ["stitch", "teddy_bear", start_pass, pass_time],
+		"finishing pass on polished copper": ["polish", "copper_jelly_mould", start_pass, pass_time],
+	}
+	for what in jobs:
+		var j: Array = jobs[what]
+		var speed := []
+		for relaxed in [false, true]:
+			switches(false, relaxed)
+			speed.append(job_speed(j[0], j[1], j[2], j[3]))
+		check(speed[1] > 0.0, "%s: its clock runs" % what)
+		near(speed[0] / maxf(speed[1], 0.0001), what)
+	switches(false, false)
+	# everything that pulses in them runs on the overlay's _pulse_t, which stands still with Less motion
+	var own_clock := RegEx.create_from_string("fx\\.draw.*sin\\((t|_t2) ")
+	for f in scripts_in("res://scenes/workshop/fixes") + ["res://scenes/workshop/ws_repair.gd"]:
+		eq(own_clock.search(FileAccess.get_file_as_string(f)), null, "%s: pulses follow Less motion" % f.get_file())
 
 # ---------------------------------------------------------------------------------------- vibration
 func scripts_in(dir: String) -> Array:

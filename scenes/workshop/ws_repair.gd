@@ -1663,7 +1663,7 @@ func _draw_stitches() -> void:
 # =============================================================================================
 func _tick(d: float) -> void:
 	_pulse_t = PatinaSettings.loop_time(_pulse_t + d)
-	if method != "polish":   # (judged on your speed, not against a clock)
+	if method != "polish" or pass_on:   # (polishing is judged on your speed, not against a clock; its finishing pass has one)
 		d /= PatinaSettings.extra_time()
 	_t2 += d
 	_idle = 0.0 if _pressing else _idle + d
@@ -1779,7 +1779,7 @@ func _draw_fx() -> void:
 		var on := pass_at != Vector2.INF and pass_at.distance_to(p) <= PASS_R
 		Palette.draw_glow(fx, p, 62.0, Color(Palette.GLOW, 0.55 if on else 0.3), 7)
 		fx.draw_arc(p, PASS_R, 0, TAU, 36, Color(Palette.MONEY.lightened(0.3) if on else Palette.PAPER, 0.8), 3.0, true)
-		PIcons.draw(fx, "sparkle", p, 30.0 + 5.0 * sin(_t2 * 7.0), Palette.BRASS_LIGHT)
+		PIcons.draw(fx, "sparkle", p, 30.0 + 5.0 * sin(_pulse_t * 7.0), Palette.BRASS_LIGHT)
 		if pass_at != Vector2.INF:
 			WSIcons.draw(fx, "polishcloth", pass_at + Vector2(0, 34), 56)
 
