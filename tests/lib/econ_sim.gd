@@ -35,6 +35,8 @@ const FRf := preload("res://autoload/friendship.gd")
 const HS := preload("res://autoload/society.gd")
 const HW := preload("res://autoload/hartwells.gd")
 const RB := preload("res://autoload/riverbank.gd")
+const WSc := preload("res://scenes/workshop/ws_common.gd")
+const Fix := preload("res://scenes/workshop/ws_fix.gd")
 
 const ROUTINES := ["naive", "careless", "average", "expert", "old_loop", "june_only", "swap_only", "dot_only", "mixed",
 	"mixed_racks", "mixed_june_gus", "planner_avg", "trip"]
@@ -177,6 +179,22 @@ var reads_ledger := true
 var eye_override := ""
 ## A rush shift is skipped (Dot minds instead) with fewer than this many pieces on show (planners only).
 var min_show := 0
+## Repairs (off by default: the older checks were tuned with players who only clean). repair_rules "" = never
+## repairs; "new" = today's quick and better fixes, judged by ws_fix.gd's own scoring; "old" = the one-way repairs
+## as they were before 23 Dec 2026, kept here to compare against. repair_hand sets the size of the player's slips.
+## Up to REPAIRS_A_VISIT pieces a workshop visit, most to gain first; they cure on the real bench.
+## fix_buys: "never" | "steady" (a tool once the till holds it and FIX_CUSHION rents) | "eager" (as soon as the till
+## holds it over the player's usual reserve).
+var repair_rules := ""
+var repair_hand := "average"
+var fix_buys := "steady"
+const HANDS := {"careful": {"px": 4.0, "sec": 0.04, "rush": 0.08}, "average": {"px": 7.0, "sec": 0.07, "rush": 0.2},
+	"clumsy": {"px": 12.0, "sec": 0.12, "rush": 0.4}}
+const REPAIRS_A_VISIT := 3
+const REPAIR_MIN_GAIN := 6.0
+const BETTER_WORTH := 8.0
+const FIX_CUSHION := 2.0
+var rpt := {"quick": 0, "better": 0, "botched": 0, "gain": 0.0, "better_gain": {}, "bought": {}, "spent": 0, "q": 0.0, "hours": 0.0}
 ## -1: the eye's FAKE_SPOT; else this player's own share of reproductions seen through.
 var fake_spot := -1.0
 var scams := 0
@@ -510,6 +528,234 @@ func workshop() -> void:
 			it["dirt"] = 8
 			n += 1
 	go(20 * n, "workshop")
+	if repair_rules != "":
+		repair_visit()
+
+func repair_visit() -> void:
+	dice("repair")
+	if fix_buys != "never":
+		_buy_fixes()
+	var cand: Array = []
+	for it in GameState.inventory:
+		var u := str(it.uid)
+		if BL.slot_of(u) >= 0 or BL.is_listed(u) or BL.on_bench(u) or bool(it.get("story", false)) or GameState.not_for_sale(it) or RB.is_mw(it):
+			continue
+		var best := _best_fix(it)
+		if not best.is_empty():
+			cand.append([float(best.gain), it, str(best.id)])
+	cand.sort_custom(func(a, b): return a[0] > b[0])
+	for c in cand.slice(0, REPAIRS_A_VISIT):
+		if GameState.minute + 40 > GameState.DAY_END:
+			break
+		var it: Dictionary = c[1]
+		var id := str(c[2])
+		if WSc.free_slots() <= 0 and not WSc.INSTANT_METHODS.has(id):
+			continue
+		_do_repair(it, id)
+
+## What a fix would add by this player's eye, expecting a fair job of it. {} = nothing worth doing.
+func _best_fix(it: Dictionary) -> Dictionary:
+	var c0 := int(it.get("condition", 100))
+	var v0 := float(BL.known_value(it).value)
+	var out := {}
+	if repair_rules == "old":
+		if c0 >= 85 or bool(it.get("repaired", false)):
+			return {}
+		var g := v0 * (ItemDB.condition_factor(_old_outcome(c0, 0.8)) / ItemDB.condition_factor(c0) - 1.0)
+		return {"id": WSc.repair_kind(it), "gain": g} if g >= REPAIR_MIN_GAIN else {}
+	for id in [Fix.quick_for(it), Fix.better_for(it)]:
+		if not Fix.owns(id) or Fix.blocked(it, id) != "":
+			continue
+		var g2 := v0 * (ItemDB.condition_factor(float(Fix.outcome(id, c0, 0.8, 0.7).cond)) / ItemDB.condition_factor(c0) - 1.0)
+		# the longer job has to be worth the extra time
+		if g2 >= REPAIR_MIN_GAIN and (out.is_empty() or g2 > float(out.gain) + BETTER_WORTH):
+			out = {"id": id, "gain": g2}
+	return out
+
+func _do_repair(it: Dictionary, id: String) -> void:
+	var c0 := int(it.get("condition", 100))
+	var mv0 := ItemDB.market_value(it)
+	var q := 0.0
+	var cond := c0
+	var work := 20
+	var mins := 0
+	var botched := false
+	if repair_rules == "old":
+		var ez := 1.0 + 0.15 * WSc.tool_level("repair")
+		q = _old_quality(id, ez)
+		botched = q < 0.32
+		cond = _old_outcome(c0, q)
+		mins = 0 if WSc.INSTANT_METHODS.has(id) else WSc.bench_minutes(it, "repair")
+	else:
+		q = repair_quality(id, Fix.ease_of(id))
+		var r := Fix.outcome(id, c0, q, clampf(rng.randfn(0.75, 0.2) - float(HANDS[repair_hand].rush) * 0.5, 0.0, 1.0))
+		cond = int(r.cond)
+		botched = bool(r.botched)
+		work = Fix.work_minutes(id)
+		mins = Fix.bench_minutes(it, id)
+		if not botched:
+			Fix.log_done(it, id)
+	it["condition"] = cond
+	it["repaired"] = true
+	go(work, "workshop")
+	if mins > 0:
+		WSc.add_job(it, "repair", mins)
+	var gain := float(ItemDB.market_value(it) - mv0)
+	var t := "better" if Fix.tier(id) == "better" else "quick"
+	rpt[t] = int(rpt[t]) + 1
+	rpt.botched = int(rpt.botched) + (1 if botched else 0)
+	rpt.gain = float(rpt.gain) + gain
+	rpt.q = float(rpt.q) + q
+	rpt.hours = float(rpt.hours) + work / 60.0
+	if repair_rules == "new" and t == "better":
+		# what it added over the quick fix you could have done instead (for the pay-back check)
+		var qk := it.duplicate()
+		qk["condition"] = maxi(c0, int(Fix.outcome(Fix.quick_for(it), c0, 0.8).cond))
+		var log: Array = rpt.better_gain.get(id, [])
+		log.append([GameState.day, float(ItemDB.market_value(it) - ItemDB.market_value(qk))])
+		rpt.better_gain[id] = log
+
+## One job's workmanship: the mean of its steps, each with this hand's slips, scored as the minigame scores it.
+func repair_quality(id: String, ez: float) -> float:
+	var h: Dictionary = HANDS[repair_hand]
+	var s: Array = []
+	match id:
+		"mend":
+			s = [Fix.score_trace(_dev(id, ez))]
+		"iron":
+			s = [Fix.score_place(_slip(id, ez), Fix.place_tol(id, ez)), _hold(Fix.press_band(ez), 0.8)]
+		"glue":
+			s = [_place(id, ez), _place(id, ez), _place(id, ez)]
+		"wax":
+			s = [clampf(1.0 - absf(rng.randfn(0.0, float(h.px) * 0.03)), 0.4, 1.0), clampf(1.0 - absf(rng.randfn(0.0, float(h.px) * 0.03)), 0.4, 1.0)]
+		"rub":
+			s = [clampf(1.0 - absf(rng.randfn(0.0, float(h.rush))), 0.4, 1.0)]
+		"tissue":
+			for i in 4:
+				s.append(_place(id, ez))
+			s.append(Fix.score_trace(_dev(id, ez)))
+			s.append(_hold(Fix.press_band(ez), 0.6))
+		"stitch":
+			for i in 7:
+				s.append(Fix.score_tap(absf(rng.randfn(0.0, float(h.sec) * (1.0 + 0.4 * maxf(0.0, 1.2 - ez)))), ez))
+		"epoxy":
+			for i in 3:
+				s.append(_place(id, ez))
+			s.append(clampf(1.0 - absf(rng.randfn(0.0, float(h.rush) * 0.9 / ez)), 0.05, 1.0))
+			s.append(Fix.score_trace(_dev(id, ez)))
+		"fill":
+			for i in 2:
+				s.append(_hold(Fix.fill_band(ez), 0.55))
+			s.append(clampf(1.0 - absf(rng.randfn(0.0, float(h.rush) * 0.9 / ez)), 0.15, 1.0))
+		"polish":
+			for i in 3:
+				var share := clampf(1.0 - absf(rng.randfn(float(h.rush), float(h.rush) * 0.6)) * 11.0 / Fix.polish_hi(ez), 0.0, 1.0)
+				s.append(Fix.score_polish(share, int((1.0 - share) * 12.0)))
+		_:
+			return _old_quality(id, ez)
+	return _mean(s)
+
+func _slip(id: String, ez: float) -> float:
+	var h := float(HANDS[repair_hand].px)
+	var a := Fix.tremble(id, ez) * 0.79
+	return Vector2(rng.randfn(0.0, h) + rng.randfn(0.0, a), rng.randfn(0.0, h) + rng.randfn(0.0, a)).length()
+
+## A piece let go outside the tolerance goes back on the mat and is tried again.
+func _place(id: String, ez: float) -> float:
+	var tol := Fix.place_tol(id, ez)
+	for i in 6:
+		var off := _slip(id, ez)
+		if off <= tol:
+			return Fix.score_place(off, tol)
+	return Fix.score_place(tol * 0.9, tol)
+
+func _dev(id: String, ez: float) -> float:
+	var h := float(HANDS[repair_hand].px)
+	var acc := 0.0
+	for i in 24:
+		acc += minf(2.0, absf(rng.randfn(0.0, h * 1.15)) / Fix.trace_tol(id, ez))
+	return acc / 24.0
+
+func _hold(band: Vector2, per_sec: float) -> float:
+	return Fix.score_hold((band.x + band.y) * 0.5 + rng.randfn(0.0, float(HANDS[repair_hand].sec)) * per_sec, band.x, band.y)
+
+func _mean(a: Array) -> float:
+	var t := 0.0
+	for v in a:
+		t += float(v)
+	return t / maxf(1.0, a.size())
+
+## The repairs as they were: one way each, generous from the start (scores and limits from main before 23 Dec 2026).
+func _old_quality(id: String, ez: float) -> float:
+	var h: Dictionary = HANDS[repair_hand]
+	var s: Array = []
+	match id:
+		"glue":
+			for i in 3:
+				s.append(_place("glue", ez))
+		"fill":
+			for i in 2:
+				var hi := 1.0 + 0.09 * ez
+				var f := (1.0 + hi) * 0.5 + rng.randfn(0.0, float(h.sec)) * 0.55
+				s.append(1.0 if f >= 1.0 and f <= hi else (f * 0.75 if f < 1.0 else clampf(1.0 - (f - hi) * 1.6, 0.25, 0.85)))
+			s.append(clampf(1.0 - absf(rng.randfn(0.0, float(h.rush) * 0.5)), 0.15, 1.0))
+		"polish":
+			s.append(clampf((1.0 - absf(rng.randfn(float(h.rush), float(h.rush) * 0.6)) / ez) * 1.15, 0.05, 1.0))
+		"mend":
+			s.append(Fix.score_trace(_dev("mend", ez)))
+		_:
+			for i in 7:
+				var e := absf(rng.randfn(0.0, float(h.sec))) / 1.5
+				s.append(1.0 if e <= 0.12 * ez else (0.7 if e <= 0.288 * ez else 0.3))
+	return _mean(s)
+
+func _old_outcome(c0: int, q: float) -> int:
+	if q < 0.32:
+		return maxi(1, c0 - (6 + int((0.32 - q) * 30.0)))
+	var top := maxi(c0, 90 + 2 * WSc.tool_level("repair"))
+	return maxi(c0, int(round(lerpf(c0, top, 0.35 + 0.65 * pow(clampf((q - 0.32) / 0.68, 0.0, 1.0), 0.8)))))
+
+## One tool a visit at most. New: the better fix for what's most in the stockroom, one kit after every two of
+## them; old: the kit.
+func _buy_fixes() -> void:
+	var want := ""
+	var cost := 0
+	var lvl := WSc.tool_level("repair")
+	var kit_cost := int(WSc.tool_def("repair").cost[lvl]) if lvl < 3 else 0
+	var have := 0
+	if repair_rules == "new":
+		var tally := {}
+		for id in Fix.BETTER:
+			if Fix.owns(id):
+				have += 1
+			else:
+				tally[id] = 0.0
+		for it in GameState.inventory:
+			var id2 := Fix.better_for(it)
+			if tally.has(id2) and int(it.get("condition", 100)) < 80:
+				tally[id2] = float(tally[id2]) + float(BL.known_value(it).value)
+		var top := 0.0
+		for id in tally:
+			if float(tally[id]) > top:
+				top = float(tally[id])
+				want = id
+		if want != "":
+			cost = Fix.price(want)
+	if kit_cost > 0 and (repair_rules == "old" or have >= mini(5, (lvl + 1) * 2)):
+		want = "kit"
+		cost = kit_cost
+	if want == "" or not can_pay(cost):
+		return
+	if fix_buys == "steady" and GameState.money - cost < GameState.next_rent() * FIX_CUSHION:
+		return
+	if want == "kit":
+		GameState.spend(cost, "Workshop: repair")
+		WSc.set_tool_level("repair", lvl + 1)
+		want = "kit%d" % (lvl + 1)
+	else:
+		Fix.buy(want)
+	rpt.bought[want] = GameState.day
+	rpt.spent = int(rpt.spent) + cost
 
 ## Fill the open spots, best value first, never a piece that would go back up stale.
 func stock() -> void:
@@ -1011,6 +1257,9 @@ func play(r: String, days: int, seed_i: int = 99) -> Dictionary:
 		rbt[k] = 0
 	for k in fst:
 		fst[k] = 0
+	rpt = {"quick": 0, "better": 0, "botched": 0, "gain": 0.0, "better_gain": {}, "bought": {}, "spent": 0, "q": 0.0, "hours": 0.0}
+	if repair_rules != "":
+		WSc.tools()   # (a new game owns no better fixes: settled before any kit is bought)
 	_week_mark = _mark()
 	warned = 0
 	_warn_pending = false
@@ -1100,7 +1349,7 @@ func result() -> Dictionary:
 		"loan": int(GameState.flags.get("dot_loan", 0)), "loans": int(GameState.flags.get("dot_loans", 0)),
 		"dot_share": dot_share_of(int(GameState.stats.get("dot_sales", 0)), shift_sold), "warned": warned, "warned_last": 1 if _warn_pending else 0,
 		"benny_n": int(GameState.stats.get("benny_sales", 0)), "benny": int(GameState.stats.get("benny_takings", 0)), "fav": fav.duplicate(),
-		"dot_saved": int(GameState.stats.get("dot_saved", 0)), "soc": soc.duplicate(), "hs_sunk": int(soc.sunk), "hs_docs": int(soc.docs), "hw": hwt.duplicate(), "fd": fdt.duplicate(), "rb": rbt.duplicate(), "fair": fair_worth(), "fest": fst.duplicate(), "rg": rgt.duplicate()}
+		"dot_saved": int(GameState.stats.get("dot_saved", 0)), "soc": soc.duplicate(), "hs_sunk": int(soc.sunk), "hs_docs": int(soc.docs), "hw": hwt.duplicate(), "fd": fdt.duplicate(), "rb": rbt.duplicate(), "fair": fair_worth(), "fest": fst.duplicate(), "rg": rgt.duplicate(), "repair": rpt.duplicate(true)}
 
 ## r2: book worth with held stock valued fairly: each piece you hold (not a keepsake) at FAIR_FRAC of what it's
 ## worth on the street when that's more than what it cost you (a dug find cost nothing; a masterwork, its materials).

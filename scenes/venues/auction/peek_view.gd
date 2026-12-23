@@ -374,19 +374,20 @@ func _draw_door() -> void:
 	if h <= 1.0:
 		return
 	var col := Color("#b3473a")
-	_door.draw_rect(Rect2(0, 0, 1280, h), col.darkened(0.1))
+	var w := maxf(1280.0, _door.size.x)
+	_door.draw_rect(Rect2(0, 0, w, h), col.darkened(0.1))
 	var y := h
 	var i := 0
 	while y > 0:
-		var band := Rect2(0, y - 26, 1280, 26)
+		var band := Rect2(0, y - 26, w, 26)
 		_door.draw_rect(band, col if i % 2 == 0 else col.darkened(0.12))
-		_door.draw_line(Vector2(0, y - 26), Vector2(1280, y - 26), Color(Palette.INK, 0.45), 2.0)
-		_door.draw_line(Vector2(0, y - 22), Vector2(1280, y - 22), Color(1, 0.85, 0.7, 0.18), 2.0)
+		_door.draw_line(Vector2(0, y - 26), Vector2(w, y - 26), Color(Palette.INK, 0.45), 2.0)
+		_door.draw_line(Vector2(0, y - 22), Vector2(w, y - 22), Color(1, 0.85, 0.7, 0.18), 2.0)
 		y -= 26
 		i += 1
 	# bottom bar + handle
-	_door.draw_rect(Rect2(0, h - 18, 1280, 18), Color("#6b6460"))
-	_door.draw_line(Vector2(0, h - 18), Vector2(1280, h - 18), Palette.INK, 3.0)
+	_door.draw_rect(Rect2(0, h - 18, w, 18), Color("#6b6460"))
+	_door.draw_line(Vector2(0, h - 18), Vector2(w, h - 18), Palette.INK, 3.0)
 	_door.draw_rect(Rect2(600, h - 52, 80, 24), Color("#9a948e"))
 	_door.draw_rect(Rect2(600, h - 52, 80, 24), Palette.INK, false, 3.0)
 	_door.draw_string(Palette.font_ui_black, Vector2(70, h - 66), "UNIT " + str(unit.get("label", "")), HORIZONTAL_ALIGNMENT_LEFT, -1, 40, Color(1, 0.95, 0.85, 0.5))
