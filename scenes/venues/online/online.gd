@@ -324,9 +324,6 @@ func start_pickup(l: Dictionary) -> void:
 	var msgs: Array = chat.msgs
 	match str(res.outcome):
 		"bought":
-			chat.status = "done"
-			chat.agreed = int(res.paid)
-			msgs.append({"from": "sys", "text": "Picked up · paid $%d" % int(res.paid)})
 			Toast.show_toast("Bought %s for %s." % [ItemDB.display_name(l.inst), Palette.money_str(int(res.paid))], "good", "tag")
 		"walked":
 			chat.status = "walked"

@@ -174,6 +174,10 @@ func _pay() -> bool:
 	listing.inst["ask_price"] = 0
 	GameState.add_item(listing.inst)
 	ItemDB.record_price(str(listing.inst.id), price, "online")
+	# with the money, not after the goodbye: the app can be closed in between
+	chat.status = "done"
+	chat.agreed = price
+	(chat.msgs as Array).append({"from": "sys", "text": "Picked up · paid $%d" % price})
 	PSfx.play("coin", 1.0, -4.0)
 	_top.refresh()
 	var bye: Array = SData.PICKUP_BYE[listing.persona]

@@ -308,9 +308,7 @@ func _pickup(l: Dictionary) -> void:
 	var msgs: Array = chat.msgs
 	match str(res.outcome):
 		"bought":
-			chat.status = "done"
-			chat.agreed = int(res.paid)
-			msgs.append({"from": "sys", "text": "Picked up · paid $%d" % int(res.paid)})
+			pass   # (the pickup's _pay has it in the chat)
 		"walked":
 			chat.status = "walked"
 			msgs.append({"from": "sys", "text": "You walked away"})
