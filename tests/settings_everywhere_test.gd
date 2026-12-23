@@ -244,7 +244,9 @@ func _bar_fits() -> void:
 		var row: Control = b._back.get_parent()
 		check(row.get_global_rect().position.x + end <= 1280.0 - 13.0, "%s: the chips end on screen (%d)" % [n, end])
 		var l := b._title_l
-		check(n == "" or (l.get_line_count() <= 2 and l.get_line_count() * l.get_line_height(0) <= l.size.y), "%s: the whole name shows" % n)
+		# (a headless run makes up its line heights, so the height only counts in a window)
+		var shown := l.get_line_count() if DisplayServer.get_name() == "headless" else l.get_visible_line_count()
+		check(n == "" or (l.get_line_count() <= 2 and shown == l.get_line_count()), "%s: the whole name shows" % n)
 		var fs := l.get_theme_font_size("font_size")
 		for word in n.split(" ") if l.get_line_count() > 1 else PackedStringArray([n]):
 			check(Palette.font_title_bold.get_string_size(word, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x <= l.size.x, "%s: '%s' isn't cut" % [n, word])
