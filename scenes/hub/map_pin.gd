@@ -116,6 +116,7 @@ func _size_tag() -> void:
 		_tag.position.x = -_tag.size.x - 30
 
 func refresh() -> void:
+	set_process(open)   # only an open place has the moving ring
 	if _tag:
 		_size_tag()
 		_tag.queue_redraw()

@@ -13,8 +13,7 @@ const TOP := 58.0
 
 var _thumbs: Dictionary = {}
 var _rows: Array = []        # [{rect, job|null, kind:"job"|"empty"|"locked"}]
-var _t := 0.0
-var _pulse := {}             # uid -> time of finish pulse
+var _minute := -1            # the clock when it was last drawn
 
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_STOP
@@ -44,9 +43,10 @@ func refresh() -> void:
 			_rows.append({"rect": r, "job": null, "kind": "locked"})
 	queue_redraw()
 
-func _process(delta: float) -> void:
-	_t += delta
-	queue_redraw()
+func _process(_delta: float) -> void:
+	if _minute != GameState.abs_minute():
+		_minute = GameState.abs_minute()
+		queue_redraw()
 
 func _gui_input(e: InputEvent) -> void:
 	if e is InputEventMouseButton and e.button_index == MOUSE_BUTTON_LEFT and not e.pressed:
