@@ -297,6 +297,10 @@ func _layout(instant := false) -> void:
 	column.visible = looking and not leaned
 	appeal_card.visible = looking and not leaned
 	looks_card.visible = appeal_card.visible
+	# next door: beside the top bar, or under the hearts on a screen too narrow for both
+	var roomy := vp.x >= 1360.0
+	neighbour_sign.position = Vector2(vp.x - neighbour_sign.size.x - 6.0, 4) if roomy else Vector2(6, 322)
+	neighbour_sign.visible = roomy or appeal_card.visible
 	btn_sold.position = Vector2(10, vp.y - 78.0)
 	nav.visible = mode == "curate" and leaned
 	btn_lean_stock.visible = panel == ""

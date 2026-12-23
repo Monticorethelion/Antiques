@@ -27,6 +27,7 @@ func tour() -> void:
 	await goto("booth")
 	await settle()
 	await on_screen("booth", none)
+	_sign_clear_of_the_bar()
 	await _shift()
 	await goto("workshop")
 	await on_screen("workshop", func(): return scene()._t)
@@ -54,8 +55,9 @@ func on_screen(name: String, clock: Callable) -> void:
 		return
 	var s := scene()
 	var at := g.get_global_rect().get_center()
-	for d in [Vector2.ZERO, Vector2(-41, 0), Vector2(41, 0), Vector2(0, -40), Vector2(0, 40)]:
-		check(g._has_point(d + g.size * 0.5), "%s: a tap %s from the middle counts" % [name, str(d)])
+	# 84 x 84 units of it take a tap, all on the screen
+	for d in [Vector2(1, 1), Vector2(83, 83)] if g.size.x >= 84.0 else [Vector2(-5, -5), Vector2(77, 77)]:
+		check(g._has_point(d) and tree.root.get_visible_rect().has_point(g.global_position + d), "%s: a tap at %s counts" % [name, str(d)])
 	var before := _state()
 	await tap(at)
 	var p := panel()
@@ -218,12 +220,21 @@ func _scene_change() -> void:
 	check(not tree.paused and panel() == null, "a scene change lets go of the pause")
 
 ## The longest names and the widest chips, on the narrowest screen.
+## The booth's "Next door" sign and the chips don't cover each other.
+func _sign_clear_of_the_bar() -> void:
+	var b = scene()
+	for ch in [b.top_bar._money_chip, b.top_bar._rent_chip]:
+		check(not b.neighbour_sign.get_global_rect().intersects(ch.get_global_rect()), "booth: the sign next door is clear of the chips")
+
+## The widest it gets: rent due tomorrow and six figures of cash.
 func _bar_fits() -> void:
+	GameState.day = 62
+	GameState.money = 128480
 	for n in ["Historical Society", "The Riverbank", "Hartwell's", ""]:
 		var b := TopBar.new()
 		b.title = n
 		b.show_back = true
-		b.close_note = {"Historical Society": "Closes 3 PM", "The Riverbank": "Light till 6 PM", "Hartwell's": "Sale at 2 · desk till 4:30"}.get(n, "")
+		b.close_note = {"Historical Society": "Closes 3 PM", "The Riverbank": "Light till 6 PM", "Hartwell's": "Desk till 4:30"}.get(n, "")
 		var host := Control.new()
 		host.size = Vector2(1280, 720)
 		tree.root.add_child(host)
@@ -232,9 +243,12 @@ func _bar_fits() -> void:
 		var end := b._rent_chip.position.x + b._rent_chip.size.x
 		var row: Control = b._back.get_parent()
 		check(row.get_global_rect().position.x + end <= 1280.0 - 13.0, "%s: the chips end on screen (%d)" % [n, end])
-		var w := Palette.font_title_bold.get_string_size(n, HORIZONTAL_ALIGNMENT_LEFT, -1, b._title_l.get_theme_font_size("font_size")).x
-		check(n == "" or w <= b._title_l.size.x, "%s: the name isn't cut (%d in %d, size %d)" % [n, w, b._title_l.size.x, b._title_l.get_theme_font_size("font_size")])
-		print("bar '%s': name %d px in %d at size %d, chips end at %d" % [n, w, b._title_l.size.x, b._title_l.get_theme_font_size("font_size"), row.get_global_rect().position.x + end])
+		var l := b._title_l
+		check(n == "" or (l.get_line_count() <= 2 and l.get_line_count() * l.get_line_height(0) <= l.size.y), "%s: the whole name shows" % n)
+		var fs := l.get_theme_font_size("font_size")
+		for word in n.split(" ") if l.get_line_count() > 1 else PackedStringArray([n]):
+			check(Palette.font_title_bold.get_string_size(word, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x <= l.size.x, "%s: '%s' isn't cut" % [n, word])
+		print("bar '%s': %d line(s) of %d at size %d, chips end at %d" % [n, l.get_line_count(), l.get_line_height(0), fs, row.get_global_rect().position.x + end])
 		host.free()
 
 # --------------------------------------------------------------------------------------------- helpers
@@ -314,3 +328,15 @@ func settle(ready := Callable()) -> void:
 		await wait(0.05)
 	Toast.clear_all(true)
 	await wait(0.3)
+
+## Headless there's no window to click in, so the tap goes straight to the game.
+func tap(pos: Vector2) -> void:
+	for down in [true, false]:
+		var e := InputEventMouseButton.new()
+		e.button_index = MOUSE_BUTTON_LEFT
+		e.pressed = down
+		e.position = pos
+		e.global_position = pos
+		tree.root.push_input(e, true)
+		await tree.process_frame
+	await tree.process_frame

@@ -10,6 +10,7 @@ func _init() -> void:
 	icon_name = "gear"
 	text = "Settings"
 	show_caption = false
+	clip_text = true   # the word isn't drawn here, so it takes no room
 	diameter = 56.0
 	custom_minimum_size = Vector2(72, 62)
 	size_flags_vertical = Control.SIZE_SHRINK_BEGIN
