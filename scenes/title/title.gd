@@ -13,6 +13,7 @@ var _cloud_tex: Texture2D
 var _cloud_x := 0.0
 var _fg: TextureRect
 var _fx: Control
+var _left: Control
 var _logo: Control
 var _menu: VBoxContainer
 var _t := 0.0
@@ -76,6 +77,7 @@ func _ready() -> void:
 	PSfx.music("title")
 	tree_exiting.connect(func(): PSfx.music(""))
 	_build_cast()
+	_build_left()
 	_build_logo()
 	_build_menu()
 	_intro()
@@ -120,13 +122,20 @@ func _build_cast() -> void:
 		p.position.x = float(row[2]) - p.size.x * 0.5
 		# bottom of the bust sits well below the screen edge, so every head stays under the
 		# mall's sign board (the shop name must read in full)
-		p.base_y = 720.0 + (96.0 if _own_art else 104.0) - p.size.y
+		p.set_meta("low", (96.0 if _own_art else 104.0) - p.size.y)
 		p.set_focus("speaking", true)
 		p._shade = row[5]
 		if row[0] == "vivian":
 			p._desat = 0.2
 		p.modulate.a = 0.0
 		_cast.append(p)
+	_place_cast()
+	resized.connect(_place_cast)
+
+## They stand on the bottom edge of the screen, however tall it is.
+func _place_cast() -> void:
+	for p in _cast:
+		p.base_y = get_viewport_rect().size.y + float(p.get_meta("low"))
 
 func _intro_cast() -> void:
 	var i := 0
@@ -139,24 +148,34 @@ func _intro_cast() -> void:
 		i += 1
 
 # --- logo & menu -------------------------------------------------------------
+## The logo and the menu, one block in the middle of the sheet's height (all of it at 1280x720).
+func _build_left() -> void:
+	_left = Control.new()
+	_left.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_left.set_anchors_preset(Control.PRESET_CENTER_LEFT)
+	_left.offset_right = 640
+	_left.offset_top = -360
+	_left.offset_bottom = 360
+	add_child(_left)
+
 func _build_logo() -> void:
 	_logo = _Logo.new()
 	_logo.on_paper = not _own_art
 	_logo.position = Vector2(64, 46)
 	_logo.size = Vector2(560, 250)
-	add_child(_logo)
+	_left.add_child(_logo)
 
 func _build_menu() -> void:
 	_menu = VBoxContainer.new()
 	_menu.position = Vector2(92, 300)
 	_menu.add_theme_constant_override("separation", 14)
-	add_child(_menu)
+	_left.add_child(_menu)
 	var ng := BrassButton.make("New Game", "teal", 320, 70)
 	ng.icon_name = "play"
 	ng.pressed.connect(_on_new_game)
 	_menu.add_child(ng)
 	_continue_b = BrassButton.make("Continue", "wood", 320, 70)
-	_continue_b.icon_name = "back"
+	_continue_b.icon_name = "play"
 	_continue_b.disabled = not GameState.has_save()
 	_continue_b.pressed.connect(_on_continue)
 	_menu.add_child(_continue_b)
@@ -173,7 +192,7 @@ func _build_menu() -> void:
 		note.add_theme_color_override("font_shadow_color", Color(Palette.INK, 0.7 if _own_art else 0.0))
 		note.add_theme_constant_override("shadow_offset_y", 1)
 		note.position = Vector2(92 + 330, 300 + 84 + 24) if _own_art else Vector2(150, 300 + 84 + 62)
-		add_child(note)
+		_left.add_child(note)
 		note.modulate.a = 0.0
 		create_tween().tween_property(note, "modulate:a", 1.0, 0.4).set_delay(1.2)
 	if not _continue_b.disabled:
@@ -247,25 +266,26 @@ func _process(delta: float) -> void:
 		_clouds.queue_redraw()
 	_fx.queue_redraw()
 
-func _scale() -> Vector2:
-	# art is 1280x720 covered; map art coords to screen
-	var s := maxf(size.x / 1280.0, size.y / 720.0)
-	return Vector2(s, (size.x - 1280.0 * s) * 0.5)
+## The art covers the screen: its scale, and where its top-left corner lands.
+func _art_xf() -> Array:
+	return [ScreenFit.cover_scale(size), ScreenFit.on_art(Vector2.ZERO, size)]
 
 func _draw_clouds() -> void:
 	if _cloud_tex == null:
 		return
-	var sc := _scale()
-	var w := 1600.0 * sc.x
-	var x := -fmod(_cloud_x, 1600.0) * sc.x
+	var xf := _art_xf()
+	var k: float = xf[0]
+	var off: Vector2 = xf[1]
+	var w := 1600.0 * k
+	var x := -fmod(_cloud_x, 1600.0) * k
 	var col := Color(1, 1, 1, 0.9)
-	_clouds.draw_texture_rect(_cloud_tex, Rect2(x + sc.y, -10, w, 420 * sc.x), false, col)
-	_clouds.draw_texture_rect(_cloud_tex, Rect2(x + w + sc.y, -10, w, 420 * sc.x), false, col)
+	_clouds.draw_texture_rect(_cloud_tex, Rect2(x + off.x, off.y - 10, w, 420 * k), false, col)
+	_clouds.draw_texture_rect(_cloud_tex, Rect2(x + w + off.x, off.y - 10, w, 420 * k), false, col)
 
 func _draw_fx() -> void:
-	var sc := _scale()
-	var k := sc.x
-	var off := Vector2(sc.y, 0)
+	var xf := _art_xf()
+	var k: float = xf[0]
+	var off: Vector2 = xf[1]
 	var sun := Vector2(330, 462) * k + off
 	# legibility scrim on the left (behind logo & menu)
 	var w := _fx.size.x
@@ -295,7 +315,7 @@ func _draw_fx() -> void:
 		for i in 14:
 			var t := float(i * 3) / 40.0
 			var bx := (640 + 14 + (1215 - 640 - 28) * t) * k + off.x
-			var by := (466 + 10 * absf(sin(t * PI * 4))) * k
+			var by := (466 + 10 * absf(sin(t * PI * 4))) * k + off.y
 			var tw := 0.35 + 0.3 * sin(_t * 2.4 + i * 1.3)
 			_fx.draw_circle(Vector2(bx, by), 9 * k, Color(1, 0.92, 0.6, 0.18 * tw))
 			_fx.draw_circle(Vector2(bx, by), 5 * k, Color(1, 0.95, 0.75, 0.3 * tw))
@@ -327,15 +347,15 @@ class _SignText extends Control:
 		set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 		resized.connect(queue_redraw)
 	func _draw() -> void:
-		var k := maxf(size.x / 1280.0, size.y / 720.0)
-		var off := (size.x - 1280.0 * k) * 0.5
+		var k := ScreenFit.cover_scale(size)
+		var at := ScreenFit.on_art(Vector2.ZERO, size)   # the art's corner: the letters stay on its board
 		var txt := "THE MAGPIE'S NEST"
 		var f: Font = Palette.font_title_black
 		var fs := int(font_px * k)
 		if fs <= 0:
 			return
 		if plate.size.x > 0.0:
-			var pr := Rect2(Vector2(off, 0) + plate.position * k, plate.size * k)
+			var pr := Rect2(at + plate.position * k, plate.size * k)
 			var c0 := Color("#2f3943")
 			var c1 := Color("#463c46")
 			draw_polygon(PackedVector2Array([pr.position, Vector2(pr.end.x, pr.position.y), pr.end, Vector2(pr.position.x, pr.end.y)]),
@@ -349,8 +369,8 @@ class _SignText extends Control:
 		for ch in txt:
 			total += f.get_string_size(ch, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x + spacing
 		total -= spacing
-		var x := off + cx * k - total * 0.5
-		var y := baseline * k
+		var x := at.x + cx * k - total * 0.5
+		var y := at.y + baseline * k
 		for ch in txt:
 			draw_string(f, Vector2(x + 1.5 * k, y + 2 * k), ch, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color(0, 0, 0, 0.45))
 			draw_string(f, Vector2(x, y), ch, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Palette.BRASS_LIGHT)

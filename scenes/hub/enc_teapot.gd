@@ -52,6 +52,7 @@ var real: Dictionary = {}
 var chats := {}
 var outcome := ""
 var _top: TopBar
+var _side: Control   # the notes either side of the phone, on the same centred board
 var _notes: Control
 var _benny: Control
 var _benny_face: Control
@@ -142,6 +143,10 @@ func _build() -> void:
 	app.time_spent.connect(func(m: int): GameState.advance_time(m); _top.refresh(); _check_time())
 	app.pickup_requested.connect(_pickup)
 	app.sell_pressed.connect(func(): Toast.show_toast("Not now. Teapot first.", "info", "phone"))
+	_side = Control.new()
+	_side.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(_side)
+	ScreenFit.centre(_side, true)
 	_build_notes()
 	_build_benny()
 	_top = TopBar.new()
@@ -150,7 +155,7 @@ func _build() -> void:
 	_done_b = BrassButton.make("Put the phone down", "rose", 290, 66)
 	_done_b.position = Vector2(974, 640)
 	_done_b.pressed.connect(_on_done)
-	add_child(_done_b)
+	_side.add_child(_done_b)
 
 func _build_notes() -> void:
 	_notes = Control.new()
@@ -158,7 +163,7 @@ func _build_notes() -> void:
 	_notes.size = Vector2(304, 430)
 	_notes.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_notes.draw.connect(_draw_notes)
-	add_child(_notes)
+	_side.add_child(_notes)
 
 func _draw_notes() -> void:
 	var c := _notes

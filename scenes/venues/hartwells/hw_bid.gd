@@ -58,6 +58,7 @@ var _bid_btn: BrassButton
 var _jump_btn: BrassButton
 var _drop_btn: BrassButton
 var _strip: PaperPanel
+var _faces := {}
 
 func setup(l: Dictionary) -> void:
 	lot = l
@@ -191,11 +192,16 @@ func _mid() -> Vector2:
 	# the room's middle: between the lot card and Pip
 	return Vector2(16.0 + LEFT_W + 18.0, _W() - PIP_W - 10.0)
 
+## Where the card and the board start: an open foldable's extra height goes above them, so the bid and its
+## buttons stay together.
+func _top() -> float:
+	return 72.0 + maxf(0.0, size.y - 720.0)
+
 func _layout() -> void:
 	var W := _W()
 	var H := maxf(size.y, 720.0)
-	_card.position = Vector2(16, 72)
-	_card.custom_minimum_size = Vector2(LEFT_W, H - 72 - 14)
+	_card.position = Vector2(16, _top())
+	_card.custom_minimum_size = Vector2(LEFT_W, H - _top() - 14)
 	_card.size = _card.custom_minimum_size
 	var pw := PIP_W + 40.0
 	_pip.size = Vector2(pw, pw * 1.5)
@@ -209,7 +215,7 @@ func _layout() -> void:
 ## The rects the room is drawn in (also read by the shots' overlap check).
 func board_rect() -> Rect2:
 	var m := _mid()
-	return Rect2(m.x, 72, m.y - m.x, 132)
+	return Rect2(m.x, _top(), m.y - m.x, 132)
 
 func patter_rect() -> Rect2:
 	var b := board_rect()
@@ -685,6 +691,13 @@ func _draw_room() -> void:
 	var ly := _strip.position.y - 12.0
 	c.draw_string(Palette.font_ui_bold, Vector2(tr.position.x, ly), line, HORIZONTAL_ALIGNMENT_CENTER, tr.size.x, 17, chalk)
 
+## Kept for the whole sale: a texture nobody holds is freed before the frame shows, and the face is blank.
+func _face(art: String, e: String) -> Texture2D:
+	var p := art % e
+	if not _faces.has(p):
+		_faces[p] = load(p) if ResourceLoader.exists(p) else load(art % "neutral")
+	return _faces[p]
+
 func _draw_bidder(c: Control, r: Rect2, id: String) -> void:
 	var st: Dictionary = R[id]
 	var d: Dictionary = st.d
@@ -700,7 +713,7 @@ func _draw_bidder(c: Control, r: Rect2, id: String) -> void:
 	c.draw_circle(face.get_center(), 44, col.darkened(0.2) if not out else Color(col, 0.35))
 	if art != "":
 		var e := "smile" if lead else ("annoyed" if out else ("worried" if str(st.tell) in ["near", "bluff_near"] else "neutral"))
-		var tex: Texture2D = load(art % e) if ResourceLoader.exists(art % e) else load(art % "neutral")
+		var tex := _face(art, e)
 		if tex:
 			var region := Rect2(150, 110, 330, 330)
 			c.draw_texture_rect_region(tex, face, region, Color(1, 1, 1, 0.45 if out else 1.0))

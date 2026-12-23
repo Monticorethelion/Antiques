@@ -45,6 +45,8 @@ var _log: RichTextLabel
 var _bundle_l: Label
 var _tags_l: Label
 var _shake := 0.0
+## Marisol and the checkout card on a 1280x720 board that stays in the middle of any screen.
+var desk: Control
 
 func setup(list: Array) -> void:
 	entries = list.duplicate()
@@ -53,13 +55,14 @@ func setup(list: Array) -> void:
 func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_STOP
+	add_to_group("chat_quiet")
 	max_patience = 4 + (1 if GameState.has_perk("silver_tongue") else 0) + (1 if int(GameState.relationships.get("marisol", 0)) >= 5 else 0) + int(GameState.bonus("haggle_patience"))
 	patience = max_patience
 	var bg := TextureRect.new()
 	bg.texture = load("res://art/backgrounds/estate_house.svg")
 	bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	bg.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	bg.stretch_mode = TextureRect.STRETCH_SCALE
+	bg.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
 	bg.modulate = Color(0.72, 0.66, 0.62)
 	bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(bg)
@@ -68,9 +71,13 @@ func _ready() -> void:
 	wash.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	wash.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(wash)
+	desk = Control.new()
+	desk.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(desk)
+	ScreenFit.centre(desk, true)
 	_portrait = VNPortrait.new()
 	_portrait.setup("marisol", "smile")
-	add_child(_portrait)
+	desk.add_child(_portrait)
 	_portrait.stage_scale = 1.02
 	_portrait.position.x = 10
 	_portrait.base_y = 720.0 + 40.0 - _portrait.size.y
@@ -80,7 +87,7 @@ func _ready() -> void:
 	_bubble.max_w = 250
 	_bubble.font_size = 20
 	_bubble.speed = 120.0
-	add_child(_bubble)
+	desk.add_child(_bubble)
 	_recalc(true)
 	_say(EData.line(rng, "open"), "smile")
 	if _has_attached():
@@ -149,7 +156,7 @@ func _build_card() -> void:
 	card.position = Vector2(520, 92)
 	card.custom_minimum_size = Vector2(744, 620)
 	card.size = card.custom_minimum_size
-	add_child(card)
+	desk.add_child(card)
 	var v := VBoxContainer.new()
 	v.add_theme_constant_override("separation", 4)
 	card.add_child(v)
@@ -413,7 +420,7 @@ func _build_leave_panel(fe: Dictionary, rest: Array) -> void:
 	pn.position = Vector2(22, 506)
 	pn.custom_minimum_size = Vector2(480, 196)
 	pn.size = pn.custom_minimum_size
-	add_child(pn)
+	desk.add_child(pn)
 	_leave_panel = pn
 	var v := VBoxContainer.new()
 	v.add_theme_constant_override("separation", 6)

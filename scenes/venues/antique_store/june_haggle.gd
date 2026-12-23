@@ -39,6 +39,8 @@ var _pat: Control
 var _log: RichTextLabel
 var _points: Dictionary = {}
 var _mood_l: Label
+## June and her card, side by side on a 1280x720 board that stays in the middle of any screen.
+var desk: Control
 
 func setup(e: Dictionary, relationship: int) -> void:
 	entry = e
@@ -58,15 +60,20 @@ func setup(e: Dictionary, relationship: int) -> void:
 func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_STOP
+	add_to_group("chat_quiet")
 	add_child(Kit.bg("res://art/backgrounds/antique_store.svg", Color(0.62, 0.55, 0.6)))
 	var wash := ColorRect.new()
 	wash.color = Color(Palette.NIGHT, 0.3)
 	Kit.full_rect(wash)
 	wash.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(wash)
+	desk = Control.new()
+	desk.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(desk)
+	ScreenFit.centre(desk, true)
 	_portrait = VNPortrait.new()
 	_portrait.setup("june", "neutral")
-	add_child(_portrait)
+	desk.add_child(_portrait)
 	_portrait.stage_scale = 1.02
 	_portrait.position.x = 20
 	_portrait.base_y = 720.0 + 30.0 - _portrait.size.y
@@ -74,7 +81,7 @@ func _ready() -> void:
 	_build_card()
 	_bubble = Bubble.new()
 	_bubble.max_w = 290
-	add_child(_bubble)
+	desk.add_child(_bubble)
 	var l: Array = AData.H_OPEN[rng.randi() % AData.H_OPEN.size()]
 	_say(l[0], l[1])
 	_refresh()
@@ -98,7 +105,7 @@ func _build_card() -> void:
 	card.position = Vector2(524, 92)
 	card.custom_minimum_size = Vector2(744, 620)
 	card.size = card.custom_minimum_size
-	add_child(card)
+	desk.add_child(card)
 	var v := VBoxContainer.new()
 	v.add_theme_constant_override("separation", 5)
 	card.add_child(v)

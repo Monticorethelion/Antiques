@@ -30,6 +30,7 @@ const FOOT_H := 118.0
 var _list: VBoxContainer
 var _scroll: ScrollContainer
 var _tabs: Array = []
+var _done: BrassButton
 
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_STOP
@@ -51,7 +52,7 @@ func _ready() -> void:
 		i += 1
 	_scroll = ScrollContainer.new()
 	_scroll.position = Vector2(12, 112)
-	_scroll.size = Vector2(size.x - 24, size.y - 112 - 82)
+	_scroll.size.x = size.x - 24
 	_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_NEVER
 	add_child(_scroll)
@@ -60,7 +61,6 @@ func _ready() -> void:
 	_list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_scroll.add_child(_list)
 	_foot = Control.new()
-	_foot.position = Vector2(10, size.y - 82.0 - FOOT_H)
 	_foot.size = Vector2(size.x - 20, FOOT_H)
 	_foot.mouse_filter = Control.MOUSE_FILTER_STOP
 	_foot.visible = false
@@ -71,11 +71,19 @@ func _ready() -> void:
 	_buy.position = Vector2(10, FOOT_H - 66)
 	_buy.pressed.connect(_buy_it)
 	_foot.add_child(_buy)
-	var b := BrassButton.make("Done", "money", size.x - 20, 64)
-	b.icon_name = "check"
-	b.position = Vector2(10, size.y - 74)
-	b.pressed.connect(func(): done.emit())
-	add_child(b)
+	_done = BrassButton.make("Done", "money", size.x - 20, 64)
+	_done.icon_name = "check"
+	_done.pressed.connect(func(): done.emit())
+	add_child(_done)
+	resized.connect(_place)
+	_place()
+
+## The list gets whatever height the screen has.
+func _place() -> void:
+	_foot.position = Vector2(10, size.y - 82.0 - FOOT_H)
+	_done.position = Vector2(10, size.y - 74)
+	_scroll.size.y = size.y - 112 - 82 - (FOOT_H + 4.0 if _foot.visible else 0.0)
+	queue_redraw()
 
 func select(fid: String) -> void:
 	selected = fid
@@ -103,7 +111,7 @@ func refresh() -> void:
 		_things()
 	var e := DC.by_key(wanted)
 	_foot.visible = not e.is_empty()
-	_scroll.size.y = size.y - 112 - 82 - (FOOT_H + 4.0 if _foot.visible else 0.0)
+	_place()
 	if _foot.visible:
 		var cost := int((e["get"] as Dictionary).get("buy", 0))
 		_buy.visible = cost > 0
@@ -315,7 +323,7 @@ func _swatches(kind: String, cur: String, what: Callable, many: Array = []) -> v
 			if own.is_empty():
 				_paint(b, Rect2(7, 7, w - 14, 42), kind, e)
 			var nm := str(own.get("short", e[1]))
-			var fs := 13 if Palette.font_ui_bold.get_string_size(nm, HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x <= w - 6 else 12
+			var fs := ScreenFit.text_size(Palette.font_ui_bold, nm, w - 6, 16)
 			b.draw_string(Palette.font_ui_bold, Vector2(3, 67), nm, HORIZONTAL_ALIGNMENT_CENTER, w - 6, fs, Palette.INK if mine else Palette.INK_SOFT))
 		if not mine:
 			var tick := Control.new()
@@ -324,9 +332,9 @@ func _swatches(kind: String, cur: String, what: Callable, many: Array = []) -> v
 			tick.draw.connect(func():
 				if cost > 0:
 					var t := Palette.money_str(cost)
-					var tw := Palette.font_ui_black.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x + 10.0
-					Palette.draw_round_rect(tick, Rect2(w - tw - 3, 4, tw, 19), 9, Palette.MONEY.darkened(0.15), Palette.PAPER_LIGHT, 1)
-					tick.draw_string(Palette.font_ui_black, Vector2(w - tw + 2, 18), t, HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Palette.PAPER_LIGHT)
+					var tw := Palette.font_ui_black.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x + 12.0
+					Palette.draw_round_rect(tick, Rect2(w - tw - 3, 3, tw, 23), 11, Palette.MONEY.darkened(0.15), Palette.PAPER_LIGHT, 1)
+					tick.draw_string(Palette.font_ui_black, Vector2(w - tw + 3, 20), t, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Palette.PAPER_LIGHT)
 				else:
 					tick.draw_circle(Vector2(w - 14, 14), 11, Palette.WOOD_DARK)
 					tick.draw_arc(Vector2(w - 14, 11), 3.6, PI, TAU, 10, Palette.BRASS_LIGHT, 2.0, true)

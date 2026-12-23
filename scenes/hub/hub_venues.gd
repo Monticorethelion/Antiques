@@ -22,7 +22,7 @@ const VENUES := {
 		"bg": "mall_interior", "pin": Vector2(640, 312), "tag": Vector2(34, 18), "color": Color("#c46a5a"),
 		"blurb": "Rosalind's booth, now yours. Stock the shelves, set the tags, and charm the regulars."},
 	"antique": {"name": "Albright's Antiques", "kind": "Antique store", "owner": "june", "travel": 30, "route": "venue_antique",
-		"bg": "antique_store", "pin": Vector2(930, 198), "tag": Vector2(32, 8), "color": Color("#6b4a6e"),
+		"bg": "antique_store", "pin": Vector2(930, 198), "tag": Vector2(-22, 12), "tag_exact": true, "tag_w": 288, "color": Color("#6b4a6e"),
 		"blurb": "The finest stock in the county, at prices to match. June Albright haggles like it's a blood sport."},
 	"auction": {"name": "Pellerin Storage", "kind": "Storage-unit auction", "owner": "gus", "travel": 60, "route": "venue_auction",
 		"bg": "storage_facility", "pin": Vector2(1060, 480), "tag": Vector2(-206, 4), "color": Color("#2f6f73"),

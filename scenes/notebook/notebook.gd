@@ -174,9 +174,10 @@ func select_person(id: String) -> void:
 	_swap_right()
 	_highlight_rows()
 
-## rw12: on a screen wider than 1280 the book (and its desk props) sit in the middle.
+## rw12: on a screen wider (or, unfolded, taller) than 1280x720 the book (and its desk props) sit in the
+## middle.
 func _props_off() -> Vector2:
-	return Vector2(maxf(0.0, (get_viewport_rect().size.x - 1280.0) * 0.5), 0)
+	return ScreenFit.margin(get_viewport_rect().size)
 
 func _layout() -> void:
 	if stage:
@@ -1544,6 +1545,7 @@ func _build_back() -> void:
 		back = str(Router.params.get("back"))
 	b.pressed.connect(func(): Router.goto(back))
 	add_child(b)
+	ScreenFit.to_left(b)
 
 # ============================================================================================
 # Drawing: desk, cover, pages, tabs

@@ -67,6 +67,7 @@ var _hint_warn_t := 0.0
 var _t := 0.0
 var _spot: Dictionary = {}         # slow-mo state {inst, art, val, shown, a}
 var _load_panel: Control
+var _bg: RoomArt
 
 func setup(u: Dictionary, paid: int, viv := false) -> void:
 	unit = u
@@ -85,15 +86,11 @@ func _insts(ob: Dictionary) -> Array:
 	return out
 
 func _ready() -> void:
-	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	ScreenFit.centre(self, true)
+	add_to_group("chat_quiet")
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var bg := TextureRect.new()
-	bg.texture = load("res://art/backgrounds/storage_unit.svg")
-	bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	bg.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	bg.stretch_mode = TextureRect.STRETCH_SCALE
-	bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(bg)
+	_bg = RoomArt.make("res://art/backgrounds/storage_unit.svg", 500.0)   # 500: the foot of the back wall
+	add_child(_bg)
 	_pile = Control.new()
 	_pile.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_pile.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -145,7 +142,6 @@ func _ready() -> void:
 	_load_btn.visible = false
 	add_child(_load_btn)
 	_dimmer = ColorRect.new()
-	_dimmer.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_dimmer.color = Color(0.05, 0.035, 0.03, 0.0)
 	_dimmer.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_dimmer)
@@ -165,8 +161,18 @@ func _ready() -> void:
 	_bubble.font_size = 20
 	_bubble.speed = 90.0
 	add_child(_bubble)
+	_fill_screen()
+	get_viewport().size_changed.connect(_fill_screen)
 	_refresh_blocked(false)
 	_hint("Start on top and up front. Tap a box, a tarp, a bag to open it.")
+
+## The unit and the slow-motion dimmer reach every edge of the screen; the pile and the tray keep their places.
+func _fill_screen() -> void:
+	var w := ScreenFit.whole(self)
+	for c in [_bg, _dimmer]:
+		c.set_anchors_preset(Control.PRESET_TOP_LEFT)
+		c.position = w.position
+		c.size = w.size
 
 func _process(delta: float) -> void:
 	_t += delta
@@ -783,8 +789,13 @@ class LoadPanel extends Control:
 				truck.append(str(it.uid))
 		var dim := ColorRect.new()
 		dim.color = Color(Palette.NIGHT, 0.55)
-		dim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 		add_child(dim)
+		var fill := func():
+			var w := ScreenFit.whole(view)
+			dim.position = w.position
+			dim.size = w.size
+		fill.call()
+		get_viewport().size_changed.connect(fill)
 		var card := PaperPanel.new()
 		card.look = "card"
 		card.padding = 20

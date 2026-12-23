@@ -37,6 +37,19 @@ func _ready() -> void:
 	_fade.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_fade)
 
+var _cut := Vector2.ZERO
+var _cut_wait := 0.0
+
+func _process(dt: float) -> void:
+	_cut_wait -= dt
+	if _cut_wait > 0.0:
+		return
+	_cut_wait = 0.5
+	var cut := ScreenFit.safe_sides()
+	if cut != _cut:
+		_cut = cut
+		ScreenFit.cut_moved(get_tree())
+
 func goto(key: String, p: Dictionary = {}) -> void:
 	if not SCENES.has(key):
 		push_error("Router: unknown scene key " + key)

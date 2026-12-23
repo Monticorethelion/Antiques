@@ -190,6 +190,7 @@ func _build_hud() -> void:
 		b.pressed.connect(func(): _go(r))
 		tabs.add_child(b)
 		_room_btns[rid] = b
+	ScreenFit.to_bottom(tabs)
 	var card := PaperPanel.new()
 	card.look = "card"
 	card.padding = 12
@@ -198,6 +199,8 @@ func _build_hud() -> void:
 	card.custom_minimum_size = Vector2(472, 100)
 	card.size = card.custom_minimum_size
 	_hud.add_child(card)
+	ScreenFit.to_bottom(card)
+	ScreenFit.to_right(card)
 	var h := HBoxContainer.new()
 	h.add_theme_constant_override("separation", 10)
 	card.add_child(h)

@@ -31,6 +31,7 @@ var close_note := ""
 		if _back:
 			_back.visible = v
 
+var _row: HBoxContainer
 var _title_l: Label
 var _spacer: Control
 var _back: BrassButton
@@ -122,8 +123,9 @@ func _ready() -> void:
 	offset_bottom = H
 	var row := HBoxContainer.new()
 	row.set_anchors_preset(Control.PRESET_FULL_RECT)
-	row.offset_left = 14
-	row.offset_right = -14
+	_row = row
+	refit()
+	add_to_group("patina_refit")
 	row.offset_top = 6
 	row.offset_bottom = -10
 	row.add_theme_constant_override("separation", 10)
@@ -138,6 +140,9 @@ func _ready() -> void:
 	_title_l = Palette.label(title, Palette.font_title_bold, 30, Palette.PAPER)
 	_title_l.add_theme_color_override("font_shadow_color", Color(Palette.INK, 0.8))
 	_title_l.add_theme_constant_override("shadow_offset_y", 2)
+	# some places have a pale sky behind the bar
+	_title_l.add_theme_constant_override("outline_size", 10)
+	_title_l.add_theme_color_override("font_outline_color", Palette.INK)
 	_title_l.visible = title != ""
 	_title_l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	_title_l.size_flags_vertical = Control.SIZE_FILL
@@ -175,6 +180,12 @@ func _ready() -> void:
 		GameState.connect("reputation_changed", func(_v): refresh())
 	_shown_money = GameState.money
 	refresh()
+
+## The strip runs to both edges; Back and the chips clear a camera.
+func refit() -> void:
+	var cut := ScreenFit.safe_sides()
+	_row.offset_left = 14 + cut.x
+	_row.offset_right = -14 - cut.y
 
 ## Shrink the title type (30 -> 22 px) before it would need an ellipsis.
 func _fit_title() -> void:

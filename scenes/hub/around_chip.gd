@@ -83,7 +83,7 @@ func _draw() -> void:
 		var it: Dictionary = rows[i]
 		var npc := str(it.npc)
 		var cx := PAD + 4 + CELL * 0.5 + i * CELL
-		var c := Vector2(cx, 59)
+		var c := Vector2(cx, 56)
 		var away := str(it.venue) == ""
 		if not away:
 			draw_circle(c + Vector2(0, 3), 27, Color(Palette.BRASS, 0.35))
@@ -93,14 +93,14 @@ func _draw() -> void:
 		var col := Color(PA.PENCIL, 0.85) if away else Palette.INK
 		# the place: one line, or two (split at a space) rather than a smaller size
 		var lines := _two_lines(str(it.short), CELL - 4.0)
-		var ly := 102.0 if lines.size() == 1 else 96.0
+		var ly := 99.0 if lines.size() == 1 else 92.0
 		for ln in lines:
 			var lw := Palette.font_ui_black.get_string_size(ln, HORIZONTAL_ALIGNMENT_LEFT, -1, LBL_FS).x
 			draw_string(Palette.font_ui_black, Vector2(cx - lw * 0.5, ly), ln, HORIZONTAL_ALIGNMENT_LEFT, -1, LBL_FS, col)
-			ly += 15.0
+			ly += 14.0
 	var ft := foot()
 	if ft != "":
-		draw_string(Palette.font_hand, Vector2(PAD + 4, H - 6), ft, HORIZONTAL_ALIGNMENT_LEFT, size.x - 30, FOOT_FS, Color("#34527a"))
+		draw_string(Palette.font_hand, Vector2(PAD + 4, H - 11), ft, HORIZONTAL_ALIGNMENT_LEFT, size.x - 30, FOOT_FS, Color("#34527a"))
 
 ## Splits a label at its middle space when it's wider than w (one line otherwise).
 func _two_lines(t: String, w: float) -> Array:

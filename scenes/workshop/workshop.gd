@@ -27,7 +27,9 @@ const STAGE_PX := 300.0
 const BENCH_Y := 462.0
 
 var sel_uid := ""
-var bg: TextureRect
+var bg: RoomArt
+## Holds the piece on show: it stays on the painted bench top on every screen shape.
+var spot: Control
 var stage: Control
 var art: TextureRect
 var stage_fx: Control
@@ -51,36 +53,38 @@ func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	WS.tools()
-	bg = TextureRect.new()
-	bg.texture = load("res://art/backgrounds/workshop.svg")
-	bg.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	bg.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
-	bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	bg = RoomArt.make("res://art/backgrounds/workshop.svg")
+	bg.off_top = 0.5
 	add_child(bg)
+	spot = Control.new()
+	spot.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	spot.size = ScreenFit.BASE
+	add_child(spot)
+	_place_spot()
+	resized.connect(_place_spot)
 	stage = Control.new()
 	stage.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	stage.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	stage.draw.connect(_draw_stage)
-	add_child(stage)
+	spot.add_child(stage)
 	art = TextureRect.new()
 	art.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	art.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	art.size = Vector2(STAGE_PX, STAGE_PX)
 	art.pivot_offset = Vector2(STAGE_PX * 0.5, STAGE_PX)
 	art.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(art)
+	spot.add_child(art)
 	stage_fx = Control.new()
 	stage_fx.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	stage_fx.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	stage_fx.draw.connect(_draw_stage_fx)
-	add_child(stage_fx)
+	spot.add_child(stage_fx)
 	_build_actions()
 	_build_bench()
 	_build_info()
 	tray = Tray.new()
-	tray.position = Vector2(0, 606)
-	tray.size = Vector2(1280, 114)
+	tray.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
+	tray.offset_top = -114
 	tray.picked.connect(_on_pick)
 	add_child(tray)
 	overlay_host = Control.new()
@@ -117,6 +121,11 @@ func _process(delta: float) -> void:
 	_t += delta
 	stage_fx.queue_redraw()
 
+func _place_spot() -> void:
+	var r := ScreenFit.room(get_viewport_rect().size, bg.off_top)
+	var at := Vector2(STAGE_C.x, BENCH_Y)
+	spot.position = (r.position + at * r.size.x / ScreenFit.BASE.x - at).round()
+
 # =============================================================================================
 # Layout
 # =============================================================================================
@@ -127,15 +136,20 @@ func _build_actions() -> void:
 	row.add_theme_constant_override("separation", 14)
 	row.alignment = BoxContainer.ALIGNMENT_CENTER
 	add_child(row)
-	btn_appraise = BrassButton.make("Appraise", "plum", 202, 68)
+	ScreenFit.to_bottom(row)
+	ScreenFit.to_middle(row)
+	# midway between the bench and the info card, which a camera cutout pushes inward
+	ScreenFit.to_between(row)
+	var bw := 202.0 - ScreenFit.squeeze(3, 40)
+	btn_appraise = BrassButton.make("Appraise", "plum", bw, 68)
 	btn_appraise.icon_name = "search"
 	btn_appraise.pressed.connect(func(): open_game("appraise"))
 	row.add_child(btn_appraise)
-	btn_clean = BrassButton.make("Clean", "teal", 202, 68)
+	btn_clean = BrassButton.make("Clean", "teal", bw, 68)
 	btn_clean.icon_name = "sparkle"
 	btn_clean.pressed.connect(func(): open_game("clean"))
 	row.add_child(btn_clean)
-	btn_repair = BrassButton.make("Repair", "rose", 202, 68)
+	btn_repair = BrassButton.make("Repair", "rose", bw, 68)
 	btn_repair.icon_name = "plus"
 	btn_repair.pressed.connect(func(): open_game("repair"))
 	row.add_child(btn_repair)
@@ -148,12 +162,16 @@ func _build_bench() -> void:
 	bench.locked_tapped.connect(open_shop)
 	bench.empty_tapped.connect(func(): WS.toast("Clean or repair something and it'll sit here while it sets.", "info", "info"))
 	add_child(bench)
+	ScreenFit.to_bottom(bench)
+	ScreenFit.to_left(bench)
 	btn_tools = BrassButton.make("Tools & Upgrades", "wood", 252, 66)
 	btn_tools.icon_name = "gear"
 	btn_tools.font_size = 19
 	btn_tools.position = Vector2(12, 528)
 	btn_tools.pressed.connect(open_shop)
 	add_child(btn_tools)
+	ScreenFit.to_bottom(btn_tools)
+	ScreenFit.to_left(btn_tools)
 
 func _build_info() -> void:
 	info = PaperPanel.new()

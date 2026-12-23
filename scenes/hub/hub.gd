@@ -92,6 +92,8 @@ func _ready() -> void:
 	# edge, clear of the hint line)
 	around_chip.position = Vector2(HV.MAP_ORIGIN.x + 404, HV.MAP_ORIGIN.y + 442)
 	add_child(around_chip)
+	# behind the pins' tags, so Pellerin's third line (when the units open) stays readable
+	move_child(around_chip, (pins[HV.order()[0]] as Node).get_index())
 	fest_flyer = FestivalFlyer.new()
 	# over the compass rose on the map's top right: clear of the title ribbon, Albright's pin and its badge
 	fest_flyer.position = Vector2(HV.MAP_ORIGIN.x + 818, HV.MAP_ORIGIN.y + 6)
@@ -100,6 +102,17 @@ func _ready() -> void:
 	top = TopBar.new()
 	top.title = ""
 	add_child(top)
+	# Settings, where Back sits on every other screen (there's nowhere to go back to from the map)
+	var gear := IconButton.make("gear", "Settings", 56)
+	gear.show_caption = false
+	gear.face_color = Palette.WOOD
+	gear.position = Vector2(12, 2)
+	gear.size = Vector2(76, 70)
+	gear.pressed.connect(func():
+		if not busy and not VN.active:
+			SettingsPanel.open_in_game())
+	top.add_child(gear)
+	ScreenFit.to_left(gear)
 	_center_on_wide_screens.call_deferred()
 	GameState.time_changed.connect(_on_time_changed)
 	_refresh_all()
@@ -116,31 +129,40 @@ func _build_desk() -> void:
 	add_child(desk)
 
 ## Tracker #9: the map desk is laid out on a 1280-wide stage. On wider phones (Pixel 6, Galaxy S24:
-## about 1560-1600 px at this height) centre the stage and let the desk run to both screen edges.
-func _stage_offset() -> float:
-	return maxf(0.0, floorf((get_viewport().get_visible_rect().size.x - 1280.0) * 0.5))
+## about 1560-1600 px at this height) and taller ones (an open foldable) centre the stage and let the
+## desk run to every screen edge.
+func _stage_offset() -> Vector2:
+	return ScreenFit.margin(get_viewport().get_visible_rect().size)
 
 func _center_on_wide_screens() -> void:
 	var off := _stage_offset()
-	offset_left = off
-	offset_right = off
+	offset_left = off.x
+	offset_right = off.x
+	offset_top = off.y
+	offset_bottom = off.y
 	# toasts land over the map, clear of the day planner column, wherever the stage sits
 	Toast.set_right_inset(262.0 + off)
 	if top:
 		# the HUD strip stays full width, like on every other screen
-		top.offset_left = -off
-		top.offset_right = -off
+		top.offset_left = -off.x
+		top.offset_right = -off.x
+		top.offset_top = -off.y
+		top.offset_bottom = TopBar.H - off.y
 	if desk:
 		desk.queue_redraw()
 
 func _draw_desk() -> void:
 	var off := _stage_offset()
-	var dx := -off - 4.0
-	var dw := get_viewport().get_visible_rect().size.x + 8.0
-	desk.draw_rect(Rect2(dx, 0, dw, 720), Color("#5a3a26"))
+	var vs := get_viewport().get_visible_rect().size
+	var dx := -off.x - 4.0
+	var dw := vs.x + 8.0
+	desk.draw_rect(Rect2(dx, -off.y, dw, vs.y), Color("#5a3a26"))
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 9
-	for i in 9:
+	var above := ceili(off.y / 84.0)
+	for n in 9 + above * 2:
+		# the nine planks of the 720 desk first, then the extra ones above and below them
+		var i := n if n < 9 else (8 - n if n < 9 + above else n - above)
 		var y := i * 84.0
 		var c := Color("#6a4630").lerp(Color("#5e3b26"), rng.randf())
 		desk.draw_rect(Rect2(dx, y, dw, 82), c)
@@ -224,6 +246,7 @@ func _add_pin(k: String) -> void:
 	pin.key = k
 	pin.title = str(HV.VENUES[k].name)
 	pin.tag_offset = HV.VENUES[k].get("tag", Vector2(30, -10))
+	pin.tag_max_w = float(HV.VENUES[k].get("tag_w", pin.tag_max_w))
 	# rw21 r2: a tag that makes room for the riverbank's once it's on the map
 	if HV.VENUES[k].has("tag_rb") and load("res://autoload/riverbank.gd").unlocked():
 		pin.tag_offset = HV.VENUES[k].tag_rb
@@ -326,7 +349,7 @@ func _build_phone() -> void:
 	var empty := StyleBoxEmpty.new()
 	for s in ["normal", "hover", "pressed", "hover_pressed", "disabled", "focus"]:
 		phone.add_theme_stylebox_override(s, empty)
-	phone.position = Vector2(30, 548)
+	phone.position = Vector2(30, 534)
 	phone.size = Vector2(110, 160)
 	phone.pivot_offset = Vector2(55, 80)
 	phone.rotation = -0.1

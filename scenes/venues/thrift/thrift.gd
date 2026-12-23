@@ -36,6 +36,7 @@ var _visited: Dictionary = {}
 var _top: TopBar
 var _bg: TextureRect
 var _floor: Control
+var _spots: Array = []
 var _stage: Control
 var _hud: Control
 var _nav: Dictionary = {}
@@ -137,22 +138,26 @@ func _build_floor() -> void:
 	var spots := [
 		["rack", Vector2(262, 330), "Clothes rack", "bag"],
 		["shelves", Vector2(878, 392), "Housewares", "search"],
-		["bin", Vector2(1168, 430), "Dig bin", "sparkle"],
+		["bin", Vector2(365, 528), "Dig bin", "sparkle"],   # the crate of toys by the door
 		["ike", Vector2(640, 352), "Ike's counter", "speech"],
 	]
 	for s in spots:
 		var h = Hotspot.new()
 		h.caption = s[2]
 		h.glyph = s[3]
-		h.position = _bg_point(s[1]) - Vector2(80, 44)
+		h.set_meta("at", s[1])
 		h.pressed.connect(_on_spot.bind(s[0]))
 		_floor.add_child(h)
+		_spots.append(h)
+	_place_spots()
+	resized.connect(_place_spots)
 	# today's deal: a hand-lettered sign taped to the wall
 	var sign := DealSign.new()
 	sign.text = TData.deal_text(deal)
 	sign.kind = str(deal.kind)
 	sign.color = TData.TAG_COLORS.get(str(deal.get("color", "yellow")), Palette.BRASS)
 	sign.position = Vector2(24, 104)
+	ScreenFit.to_left(sign)
 	_floor.add_child(sign)
 	# rw5: the floor's rhythm on a second card (new racks today / picked over / when the next racks go out)
 	var rs := RhythmSign.new()
@@ -161,16 +166,16 @@ func _build_floor() -> void:
 	rs.next_txt = "tomorrow" if nr == GameState.day + 1 else Palette.weekday(nr)
 	rs.since_txt = Palette.weekday(VR.rack_day(GameState.day))
 	rs.position = Vector2(30, 216)
+	ScreenFit.to_left(rs)
 	_floor.add_child(rs)
 
-## A point on the 1280x720 background art, where it lands on screen: the art covers a wider screen
-## (1560 x 720 phones) scaled up and centred, so the hotspots follow the shelves and the bin they mark.
-func _bg_point(p: Vector2) -> Vector2:
+## The markers follow the shelves and the bin they mark on every screen shape; one whose spot is cropped
+## off the side of a tall screen waits at the edge, and none hides its name behind the buttons.
+func _place_spots() -> void:
 	var vs := get_viewport_rect().size
-	if vs.x <= 0.0 or vs.y <= 0.0:
-		return p
-	var k := maxf(vs.x / 1280.0, vs.y / 720.0)
-	return p * k + (vs - Vector2(1280, 720) * k) * 0.5
+	for h in _spots:
+		var p := ScreenFit.on_art(h.get_meta("at"), vs)
+		h.position = Vector2(clampf(p.x, 88.0, vs.x - 88.0), minf(p.y, vs.y - 160.0)) - Vector2(80, 44)
 
 func _on_spot(id: String) -> void:
 	if busy:
@@ -269,8 +274,10 @@ func _build_hud() -> void:
 	row.add_theme_constant_override("separation", 8)
 	row.position = Vector2(14, 638)
 	_hud.add_child(row)
+	ScreenFit.to_bottom(row)
+	ScreenFit.to_left(row)
 	for s in [["floor", "Floor", "home"], ["shelves", "Shelves", ""], ["rack", "Rack", ""], ["bin", "Dig bin", ""]]:
-		var b := BrassButton.make(s[1], "teal" if s[0] == "floor" else "paper", 138 if s[0] != "floor" else 150, 70)
+		var b := BrassButton.make(s[1], "teal" if s[0] == "floor" else "paper", (138 if s[0] != "floor" else 150) - ScreenFit.squeeze(4, 30), 70)
 		b.font_size = 20
 		if s[2] != "":
 			b.icon_name = s[2]
@@ -287,6 +294,8 @@ func _build_hud() -> void:
 	_tray.custom_minimum_size = Vector2(626, 110)
 	_tray.size = _tray.custom_minimum_size
 	_hud.add_child(_tray)
+	ScreenFit.to_bottom(_tray)
+	ScreenFit.to_right(_tray)
 	var h := HBoxContainer.new()
 	h.add_theme_constant_override("separation", 10)
 	_tray.add_child(h)
@@ -517,7 +526,7 @@ func _look_up(list: Array) -> void:
 			if best.is_empty() or ItemDB.market_value(e.inst) > ItemDB.market_value(best.inst):
 				best = e
 	if not best.is_empty():
-		var th = Thrill.play(get_tree(), Rect2(560, 250, 160, 160), best.inst, int(best.inst.get("paid", 0)))
+		var th = Thrill.play(get_tree(), Rect2(size * 0.5 - Vector2(80, 110), Vector2(160, 160)), best.inst, int(best.inst.get("paid", 0)))
 		await th.done
 	await Lookup.present(list, "Head home" if _closing else "Back inside")
 

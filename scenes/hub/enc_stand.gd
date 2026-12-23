@@ -210,7 +210,7 @@ func _build_strip() -> void:
 	_strip.size = Vector2(744, 82)
 	_strip.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_strip.draw.connect(_draw_strip)
-	add_child(_strip)
+	hv.desk.add_child(_strip)
 	_viv_face = SP.medallion("vivian", "smile", 70)
 	_viv_face.position = Vector2(8, 6)
 	_strip.add_child(_viv_face)

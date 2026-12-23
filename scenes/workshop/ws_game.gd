@@ -55,7 +55,7 @@ func setup(instance: Dictionary) -> void:
 	inst = instance
 
 func _ready() -> void:
-	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	ScreenFit.centre(self)
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	alpha_img = WS.alpha_image(str(inst.get("id", "")))
 	item_bounds = WS.bounds(alpha_img)
@@ -65,6 +65,7 @@ func _ready() -> void:
 	back.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	back.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	back.draw.connect(_draw_backdrop.bind(back))
+	get_viewport().size_changed.connect(back.queue_redraw)
 	add_child(back)
 	art = TextureRect.new()
 	art.texture = ItemDB.art(str(inst.get("id", "")))
@@ -118,6 +119,10 @@ func _fit_item() -> void:
 	var pos := centre - item_bounds.get_center() * ITEM_PX
 	item_rect = Rect2(pos, Vector2(ITEM_PX, ITEM_PX))
 
+## Nothing behind the work view takes a tap, wherever the screen's edges are.
+func _has_point(p: Vector2) -> bool:
+	return ScreenFit.whole(self).has_point(p)
+
 func _process(delta: float) -> void:
 	t += delta
 	_tick(delta)
@@ -129,10 +134,14 @@ func _process(delta: float) -> void:
 # ---- layout ---------------------------------------------------------------------------------
 func _draw_backdrop(c: Control) -> void:
 	# opaque: nothing of the workshop behind may ghost through the work view
-	c.draw_rect(Rect2(Vector2.ZERO, Vector2(1280, 720)), Color(0.105, 0.078, 0.058))
-	for i in 9:
-		var y := 96.0 + i * 70.0
-		c.draw_line(Vector2(0, y), Vector2(1280, y), Color(0, 0, 0, 0.18), 2.0)
+	var w := ScreenFit.whole(self)
+	c.draw_rect(w, Color(0.105, 0.078, 0.058))
+	var y0 := 96.0
+	while y0 - 70.0 > w.position.y:
+		y0 -= 70.0
+	while y0 < w.end.y:
+		c.draw_line(Vector2(w.position.x, y0), Vector2(w.end.x, y0), Color(0, 0, 0, 0.18), 2.0)
+		y0 += 70.0
 	Palette.draw_glow(c, Vector2(150, 400), 260, Color(Palette.GLOW, 0.035), 6)
 	Palette.draw_glow(c, Vector2(1130, 400), 260, Color(Palette.GLOW, 0.035), 6)
 	Palette.draw_glow(c, ITEM_C + Vector2(0, -20), 520, Color(Palette.GLOW, 0.10), 12)
@@ -434,7 +443,9 @@ func float_text(txt: String, at: Vector2, col: Color = Palette.PAPER, size := 26
 func flash(col: Color) -> void:
 	var r := ColorRect.new()
 	r.color = Color(col, 0.0)
-	r.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	var w := ScreenFit.whole(self)
+	r.position = w.position
+	r.size = w.size
 	r.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(r)
 	var tw := r.create_tween()

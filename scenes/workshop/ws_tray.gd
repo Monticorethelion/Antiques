@@ -10,7 +10,10 @@ const CELL := Vector2(112, 104)
 const GAP := 10.0
 
 var items: Array = []          # instances
-var selected_uid := ""
+var selected_uid := "":
+	set(v):
+		selected_uid = v
+		_repaint()
 var scroll := 0.0
 var _target := 0.0
 var _arts: Dictionary = {}     # uid -> TextureRect
@@ -23,12 +26,15 @@ var _last_x := 0.0
 var filter := "all"
 var _over: Control
 var _filter_rect := Rect2()
+var _drawn := Vector2(-1, -1)   # where it was scrolled to, and the clock, when it was last drawn
 
 const FILTERS := [["all", "All"], ["value", "Most valuable"], ["dirty", "Needs a clean"], ["damaged", "Needs repair"], ["unappraised", "Unappraised"]]
 
 func _ready() -> void:
 	clip_contents = true
 	mouse_filter = Control.MOUSE_FILTER_STOP
+	resized.connect(_clamp_scroll)
+	add_to_group("patina_refit")
 	_holder = Control.new()
 	_holder.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_holder.position = Vector2(0, 0)
@@ -55,7 +61,13 @@ func set_items(list: Array, sel: String) -> void:
 			tr.modulate = Color(0.75, 0.72, 0.7, 0.75)
 		_arts[str(it.uid)] = tr
 	_clamp_scroll()
-	queue_redraw()
+	_repaint()
+
+func refit() -> void:
+	set_items(items, selected_uid)
+
+func _repaint() -> void:
+	_drawn = Vector2(-1, -1)
 
 func visible_items() -> Array:
 	var out: Array = []
@@ -91,7 +103,7 @@ func visible_items() -> Array:
 	return out
 
 func _list_x0() -> float:
-	return 150.0
+	return 168.0 + ScreenFit.safe_sides().x
 
 func _cell_pos(i: int) -> Vector2:
 	return Vector2(_list_x0() + 14 + i * (CELL.x + GAP), 8)
@@ -123,9 +135,15 @@ func _process(delta: float) -> void:
 		scroll = lerpf(scroll, _target, clampf(delta * 14.0, 0, 1))
 	else:
 		scroll = _target
+	if absf(scroll - _target) < 0.1:
+		scroll = _target
 	_holder.position.x = -scroll
-	queue_redraw()
-	_over.queue_redraw()
+	# only when something moved: the drawer is a lot of drawing to repeat 60 times a second
+	var now := Vector2(scroll, GameState.abs_minute())
+	if now != _drawn:
+		_drawn = now
+		queue_redraw()
+		_over.queue_redraw()
 
 func _gui_input(e: InputEvent) -> void:
 	if e is InputEventMouseButton and e.button_index == MOUSE_BUTTON_LEFT:
@@ -235,7 +253,7 @@ func _draw_over() -> void:
 	var lr := Rect2(0, 6, _list_x0(), size.y - 6)
 	_over.draw_rect(lr, Color("#4a2f1e"))
 	_over.draw_line(Vector2(lr.end.x, 6), Vector2(lr.end.x, size.y), Color(0, 0, 0, 0.5), 3)
-	var pr := Rect2(10, 14, _list_x0() - 20, size.y - 26)
+	var pr := Rect2(_list_x0() - 158.0, 14, 148, size.y - 26)
 	_filter_rect = pr
 	Palette.draw_round_rect(_over, pr, 12, Color("#2c1d13"), Palette.BRASS_DARK, 2)
 	_over.draw_string(Palette.font_ui_black, pr.position + Vector2(12, 24), "YOUR THINGS", HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color(Palette.BRASS_LIGHT, 0.9))

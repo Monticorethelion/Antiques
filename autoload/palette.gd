@@ -31,6 +31,28 @@ const BRASS_DARK := Color("#8c6b26")
 const WOOD_LIGHT := Color("#a8754f")
 const GLOW := Color("#ffd98a")
 
+static var _inks: Dictionary = {}
+
+## An accent colour for words on paper: the same hue, only as much darker as small print needs to be read
+## (4.5 to 1, also on the darker paper). Brass, rose and money green are too pale for that as they are; keep
+## those for shapes, stripes and big faces. Not for words on wood, night or a coloured button.
+static func ink(c: Color) -> Color:
+	var key := c.to_html(false)
+	if not _inks.has(key):
+		var d := Color(c, 1.0)
+		var k := 0.0
+		while k < 0.6 and contrast(d, PAPER_DARK) < 4.5:
+			k += 0.02
+			d = Color(c, 1.0).darkened(k)
+		_inks[key] = d
+	return Color(_inks[key], c.a)
+
+## How far apart two colours are to the eye (WCAG: 1 to 21).
+static func contrast(a: Color, b: Color) -> float:
+	var la := a.srgb_to_linear().get_luminance()
+	var lb := b.srgb_to_linear().get_luminance()
+	return (maxf(la, lb) + 0.05) / (minf(la, lb) + 0.05)
+
 const WEEKDAYS := ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"]
 
 # --- fonts --------------------------------------------------------------------

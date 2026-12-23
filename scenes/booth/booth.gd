@@ -293,34 +293,48 @@ func _layout(instant := false) -> void:
 	var vp := get_viewport_rect().size
 	var looking := mode == "curate" and panel == ""
 	var leaned := stage.view >= 0
-	column.position = Vector2(vp.x - COL_W - 8.0, 96)
+	# the booth itself runs edge to edge; what you tap and read stays clear of a camera cutout
+	var cut := ScreenFit.safe_sides()
+	var rx := vp.x - cut.y
+	column.position = Vector2(rx - COL_W - 8.0, 96)
 	column.visible = looking and not leaned
 	appeal_card.visible = looking and not leaned
 	looks_card.visible = appeal_card.visible
-	btn_sold.position = Vector2(10, vp.y - 78.0)
+	appeal_card.position.x = 6.0 + cut.x
+	looks_card.position.x = 6.0 + cut.x
+	# next door: beside the top bar, or a small card under the hearts when a camera leaves no room there
+	var roomy := rx - cut.x >= 1250.0
+	neighbour_sign.fit(not roomy)
+	neighbour_sign.position = Vector2(rx - neighbour_sign.size.x - 6.0, 4) if roomy else Vector2(6.0 + cut.x, 352)
+	neighbour_sign.visible = roomy or appeal_card.visible
+	btn_sold.position = Vector2(10.0 + cut.x, vp.y - 78.0)
 	nav.visible = mode == "curate" and leaned
 	btn_lean_stock.visible = panel == ""
 	btn_prev.visible = stage.views.size() > 1
 	btn_next.visible = btn_prev.visible
-	btn_prev.position = Vector2(10, vp.y - 82.0)
-	btn_next.position = Vector2(102, vp.y - 82.0)
+	btn_prev.position = Vector2(10.0 + cut.x, vp.y - 82.0)
+	btn_next.position = Vector2(102.0 + cut.x, vp.y - 82.0)
 	if panel == "":
-		btn_back.position = Vector2(vp.x - 196.0, vp.y - 82.0)
-		btn_lean_stock.position = Vector2(vp.x - 356.0, vp.y - 82.0)
+		btn_back.position = Vector2(rx - 196.0, vp.y - 82.0)
+		btn_lean_stock.position = Vector2(rx - 356.0, vp.y - 82.0)
 	else:
-		btn_back.position = Vector2(200, vp.y - 82.0)
-	drawer.position = Vector2(vp.x - PANEL_W - 6.0, 98)
+		btn_back.position = Vector2(200.0 + cut.x, vp.y - 82.0)
+	var dw := DRAWER_WIDE if vp.x >= 1500.0 else DRAWER_W
+	drawer.fit_to(Vector2(dw, vp.y - 104.0))
+	drawer.position = Vector2(rx - dw - 6.0, 98)
 	drawer.visible = mode == "curate" and panel == "stock"
-	find_panel.position = drawer.position
+	find_panel.position = Vector2(rx - PANEL_W - 6.0, 98)
+	find_panel.size.y = vp.y - 104.0
 	find_panel.visible = mode == "curate" and panel == "find"
-	dress_panel.position = Vector2(vp.x - PANEL_W - 46.0, 98)
+	dress_panel.position = Vector2(rx - PANEL_W - 46.0, 98)
+	dress_panel.size.y = vp.y - 104.0
 	dress_panel.visible = mode == "curate" and panel == "dress"
-	shift_bar.position = Vector2(clampf((vp.x - 360.0 - 794.0) * 0.5, 8.0, 400.0), vp.y - 86.0)
+	shift_bar.position = Vector2(clampf((rx + cut.x - 360.0 - 794.0) * 0.5, 8.0 + cut.x, 400.0 + cut.x), vp.y - 86.0)
 	var bottom := vp.y - (92.0 if leaned or mode == "shift" else 6.0)
-	var left := 112.0 if looking and not leaned else 8.0
-	var right := vp.x - 8.0
+	var left := (112.0 if looking and not leaned else 8.0) + cut.x
+	var right := rx - 8.0
 	if mode == "shift":
-		right = vp.x - 350.0
+		right = rx - 350.0
 	elif panel == "dress":
 		right = dress_panel.position.x - 8.0
 	elif panel != "":
@@ -877,7 +891,7 @@ func _input(e: InputEvent) -> void:
 func _covered(p: Vector2) -> bool:
 	if p.y < 90.0:
 		return true
-	for c in [appeal_card, looks_card, btn_sold, find_panel, dress_panel, drawer, btn_prev, btn_next, btn_back, btn_lean_stock]:
+	for c in [appeal_card, looks_card, neighbour_sign, btn_sold, find_panel, dress_panel, drawer, btn_prev, btn_next, btn_back, btn_lean_stock]:
 		if c.is_visible_in_tree() and c.get_global_rect().has_point(p):
 			return true
 	if column.is_visible_in_tree():
@@ -1750,7 +1764,7 @@ func _make_cust_card(cid: String) -> Control:
 	var d := BL.cdef(cid)
 	var st := BL.cstate(cid)
 	var c := Control.new()
-	c.position = Vector2(get_viewport_rect().size.x - 262.0, 98)
+	c.position = Vector2(get_viewport_rect().size.x - ScreenFit.safe_sides().y - 262.0, 98)
 	c.size = Vector2(250, 150)
 	c.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var known := BL.traits_known(cid)
@@ -1876,7 +1890,7 @@ func _lookers_beat(cids: Array) -> void:
 func _lookers_slip(cids: Array, head: String, sub: String, teller := "") -> Control:
 	var c := Control.new()
 	c.name = "LookersSlip"
-	c.position = Vector2(get_viewport_rect().size.x - 314.0, 250)
+	c.position = Vector2(get_viewport_rect().size.x - ScreenFit.safe_sides().y - 314.0, 250)
 	c.size = Vector2(300, 196 if teller == "" else 216)
 	c.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var faces: Array = []

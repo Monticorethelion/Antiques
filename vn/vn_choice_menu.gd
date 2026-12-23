@@ -72,10 +72,19 @@ var _strip := Rect2()
 ## true: dock the cards on the right (VN sets this when characters are on stage).
 var docked := false
 var _dock_x := 0.0
+## Extra room the dialogue box takes for a long prompt (VN keeps this up to date).
+var lift := 0.0:
+	set(v):
+		if is_equal_approx(lift, v):
+			return
+		lift = v
+		_replace()
+var _slides: Array[Tween] = []
 
 func _init() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	visible = false
+	resized.connect(_replace)
 
 func _set_dim(v: float) -> void:
 	_dim = v
@@ -140,10 +149,7 @@ func open(options: Array) -> void:
 	visible = true
 	PSfx.play("page", 1.1, -8.0)
 	create_tween().tween_method(_set_dim, 0.0, 1.0, 0.25)
-	var vs := size
 	var cw := DOCK_W if docked else CARD_W
-	var heights: Array = []
-	var total := 0.0
 	for i in options.size():
 		var card := ChoiceCard.new()
 		card.text = str(options[i])
@@ -156,22 +162,15 @@ func open(options: Array) -> void:
 		card.reset_size()
 		_cards.append(card)
 		var h := maxf(card.get_combined_minimum_size().y, CARD_H)
-		heights.append(h)
-		total += h + GAP
-	total -= GAP
-	# stack upward from just above the dialogue box, so the cards sit at chest height
-	var y := maxf(16.0, vs.y - STACK_BOTTOM - total)
-	_strip = Rect2(0, y - 24.0, vs.x, total)
-	_dock_x = vs.x - DOCK_MARGIN - cw
-	for i in _cards.size():
-		var card: ChoiceCard = _cards[i]
-		var h: float = heights[i]
 		card.custom_minimum_size = Vector2(cw, h)
 		card.size = Vector2(cw, h)
-		card.position = Vector2(roundf(_dock_x if docked else (vs.x - cw) * 0.5), y)
 		card.pivot_offset = card.size * 0.5
+	var spots := _spots()
+	_slides.clear()
+	for i in _cards.size():
+		var card: ChoiceCard = _cards[i]
+		card.position = spots[i]
 		card.modulate.a = 0.0
-		var final_pos := card.position
 		if docked:
 			card.position.x += 40   # docked cards slide in from the right edge
 		else:
@@ -180,9 +179,43 @@ func open(options: Array) -> void:
 		var d := 0.08 + i * 0.09
 		var tw := card.create_tween().set_parallel(true)
 		tw.tween_property(card, "modulate:a", 1.0, 0.18).set_delay(d)
-		tw.tween_property(card, "position", final_pos, 0.34).set_delay(d).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+		tw.tween_property(card, "position", spots[i], 0.34).set_delay(d).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 		tw.tween_property(card, "scale", Vector2.ONE, 0.3).set_delay(d).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-		y += h + GAP
+		_slides.append(tw)
+
+## Where each card belongs for the size the screen has now: stacked upward from just above the
+## dialogue box, so the cards sit at chest height.
+func _spots() -> Array[Vector2]:
+	var out: Array[Vector2] = []
+	if _cards.is_empty():
+		return out
+	var cw: float = _cards[0].size.x
+	var total := -GAP
+	for c in _cards:
+		total += c.size.y + GAP
+	var y := maxf(16.0, size.y - STACK_BOTTOM - lift - total)
+	_strip = Rect2(0, y - 24.0, size.x, total)
+	_dock_x = size.x - DOCK_MARGIN - cw
+	for c in _cards:
+		out.append(Vector2(roundf(_dock_x if docked else (size.x - cw) * 0.5), y))
+		y += c.size.y + GAP
+	return out
+
+## The screen changed shape with cards up (a foldable opening or closing): put them where they
+## belong now. A slide-in still running would pull them back to the old spot, so it ends here.
+func _replace() -> void:
+	if _cards.is_empty() or _busy:
+		return
+	for tw in _slides:
+		if tw and tw.is_valid():
+			tw.kill()
+	_slides.clear()
+	var spots := _spots()
+	for i in _cards.size():
+		_cards[i].position = spots[i]
+		_cards[i].modulate.a = 1.0
+		_cards[i].scale = Vector2.ONE
+	queue_redraw()
 
 func _on_pick(i: int) -> void:
 	if _busy:

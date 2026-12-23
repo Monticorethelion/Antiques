@@ -32,6 +32,11 @@ func _ready() -> void:
 	b.position = Vector2(10, size.y - 74)
 	b.pressed.connect(func(): done.emit())
 	add_child(b)
+	# the list gets whatever height the screen has
+	resized.connect(func():
+		sc.size.y = size.y - 62 - 82
+		b.position.y = size.y - 74
+		queue_redraw())
 
 ## [[wanted (0/1), name, uid, slot]], what's been asked for first, then by name.
 static func rows() -> Array:

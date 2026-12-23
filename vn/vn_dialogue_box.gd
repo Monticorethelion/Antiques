@@ -7,9 +7,14 @@ extends Control
 ## icon-only quick-menu buttons (Auto / Skip / Log / Hide / Options).
 
 signal typing_finished()
+## A line too long for the usual paper needs this many extra pixels of height (0 for most lines).
+signal extra_changed(extra: float)
 
 const PAPER_TOP := 20.0
 const FONT_SIZE := 27
+## Height of the whole box for an ordinary line, and the clear paper kept under the text.
+const BASE_H := 156.0
+const TEXT_FOOT := 4.0
 
 var text_label: RichTextLabel
 var quick_bar: HBoxContainer
@@ -34,6 +39,10 @@ var _seed := 4242
 ## Typewriter blip pitch (set per speaker by the VN runner); 0 = silent.
 var blip_pitch := 1.0
 var _blip_n := 0
+## Height an ordinary line gets here (the booth's haggle box is a little taller).
+var base_h := BASE_H
+## Extra paper height for the line on show (see extra_changed).
+var extra := 0.0
 
 func _init() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -66,7 +75,14 @@ func _ready() -> void:
 	quick_bar.offset_top = PAPER_TOP - 34
 	quick_bar.offset_bottom = PAPER_TOP + 30
 	add_child(quick_bar)
-	resized.connect(queue_redraw)
+	quick_bar.item_rect_changed.connect(queue_redraw)   # the AUTO / SKIP ribbon sits beside it
+	resized.connect(_on_resized)
+
+## A new screen shape can wrap the line differently: measure it again, once the text has its new width.
+func _on_resized() -> void:
+	queue_redraw()
+	if _plain != "":
+		_center_text.call_deferred()
 
 ## cps <= 0 shows the whole line at once.
 func show_line(name: String, col: Color, bbtext: String) -> void:
@@ -91,9 +107,17 @@ func show_line(name: String, col: Color, bbtext: String) -> void:
 		create_tween().tween_property(self, "_ribbon_a", 1.0, 0.18)
 	queue_redraw()
 
-## Short lines sit a little lower so one-liners don't hug the top edge above empty paper.
+## Short lines sit a little lower so one-liners don't hug the top edge above empty paper; a line that
+## needs more room than the usual paper asks for it (extra_changed), so no text is ever cut off.
 func _center_text() -> void:
 	var top := PAPER_TOP + 25.0
+	var h := float(text_label.get_content_height())
+	var need := ceilf(h - (base_h - top - TEXT_FOOT))
+	need = need + 8.0 if need > 0.0 else 0.0   # paper that grows keeps a margin under the last row
+	if not is_equal_approx(need, extra):
+		extra = need
+		extra_changed.emit(extra)
+	var avail := base_h + extra - top - TEXT_FOOT
 	text_label.offset_top = top
 	var avail := size.y - top - 8.0
 	var w := text_label.size.x if text_label.size.x > 10.0 else size.x - 114.0

@@ -28,6 +28,7 @@ var _caption: Label
 var _caption_sub: Label
 var _focus: Dictionary = {}
 var _card: Control
+var _side := 0.0                 # screen left and right of the 1280 the rack is built for
 
 const GARMENTS := ["shirt", "dress", "coat", "sweater", "blouse", "cardigan", "shirt", "coat"]
 const FABRIC := ["#c46a5a", "#2f6f73", "#d9b24a", "#6b4a6e", "#8fa58a", "#e6d5b5", "#4f6b8a", "#b85c38", "#9c8f82", "#e99ab0", "#3f5a78", "#7a8a3a"]
@@ -47,8 +48,12 @@ func setup(list: Array, d: Dictionary, day: int) -> void:
 	_seed = day * 17 + 3
 	keen = GameState.has_perk("keen_eye")
 
+## Taps and swipes land anywhere on the wall, also beside and below the rack.
+func _has_point(p: Vector2) -> bool:
+	return ScreenFit.whole(self).has_point(p)
+
 func _ready() -> void:
-	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	ScreenFit.centre(self)
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	var rng := RandomNumberGenerator.new()
 	rng.seed = _seed
@@ -152,7 +157,7 @@ func _layout() -> void:
 		n.position = Vector2(sx - 120 * sc, RAIL_Y - 14)
 		n.rotation = clampf(-d * 0.0006, -0.06, 0.06) + clampf(_vel * 0.00002, -0.05, 0.05)
 		n.modulate = Color(1, 1, 1).darkened(0.32 * (1.0 - near))
-		n.visible = sx > -200 and sx < 1480
+		n.visible = sx > -200 - _side and sx < 1480 + _side
 		order.append([absf(d), n])
 	order.sort_custom(func(a, b): return a[0] > b[0])
 	for i in order.size():
@@ -269,15 +274,17 @@ func _process(delta: float) -> void:
 
 # ------------------------------------------------------------------------------------------ drawing
 func _draw() -> void:
-	# teal wall with a window glow, baseboard, checker floor
-	draw_rect(Rect2(0, 0, 1280, 720), Color("#8fb5ad"))
+	# teal wall with a window glow, baseboard, checker floor: out to every edge of the screen
+	var w := ScreenFit.whole(self)
+	_side = -w.position.x
+	draw_rect(w, Color("#8fb5ad"))
 	for i in 6:
-		draw_rect(Rect2(0, 88 + i * 70, 1280, 70), Color(1, 1, 1, 0.025 * (6 - i)))
-	draw_colored_polygon(PackedVector2Array([Vector2(0, 90), Vector2(380, 90), Vector2(120, 640), Vector2(0, 640)]), Color(1, 0.93, 0.7, 0.16))
-	draw_rect(Rect2(0, 596, 1280, 124), Color("#c2ccb6"))
-	for i in 14:
-		draw_rect(Rect2(i * 96.0 + (48.0 if i % 2 else 0.0), 596, 48, 124), Color("#a6b59f", 0.55))
-	draw_rect(Rect2(0, 588, 1280, 12), Color("#6e5a44"))
+		draw_rect(Rect2(w.position.x, 88 + i * 70, w.size.x, 70), Color(1, 1, 1, 0.025 * (6 - i)))
+	draw_colored_polygon(PackedVector2Array([Vector2(w.position.x, 90), Vector2(380, 90), Vector2(120, 640), Vector2(w.position.x, 640)]), Color(1, 0.93, 0.7, 0.16))
+	draw_rect(Rect2(w.position.x, 596, w.size.x, w.end.y - 596), Color("#c2ccb6"))
+	for i in range(floori(w.position.x / 96.0), ceili(w.end.x / 96.0) + 1):
+		draw_rect(Rect2(i * 96.0 + (48.0 if posmod(i, 2) else 0.0), 596, 48, w.end.y - 596), Color("#a6b59f", 0.55))
+	draw_rect(Rect2(w.position.x, 588, w.size.x, 12), Color("#6e5a44"))
 	# size divider discs hung on the rail ends
 	# rail + uprights
 	for x in [52.0, 1228.0]:

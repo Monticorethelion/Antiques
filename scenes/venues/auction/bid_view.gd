@@ -63,7 +63,10 @@ func setup(u: Dictionary, rivals: Array, rstate: Dictionary, h: Dictionary) -> v
 	hint = h
 
 func _ready() -> void:
-	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	ScreenFit.centre(self, true)
+	add_to_group("chat_quiet")
+	add_to_group("toasts_wait")   # nor a message over the board while the hammer's coming down
+	Toast.make_way()
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	rng.seed = int(unit.get("seed", 7)) + 31
 	_build()
@@ -75,20 +78,26 @@ func _ready() -> void:
 func _build() -> void:
 	var bg := TextureRect.new()
 	bg.texture = load("res://art/backgrounds/storage_facility.svg")
-	bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	bg.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	bg.stretch_mode = TextureRect.STRETCH_SCALE
+	bg.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
 	bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(bg)
 	var dim := Control.new()
-	dim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	dim.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	# the yard and the dusk fill the screen behind the rope and Gus
+	var fill := func():
+		for c in [bg, dim]:
+			var w := ScreenFit.whole(self)
+			c.position = w.position
+			c.size = w.size
+	fill.call()
+	get_viewport().size_changed.connect(fill)
 	dim.draw.connect(func():
 		# dusk wash so the UI reads: darker at the top and bottom, warm in the middle
 		var c := PackedColorArray([Color(Palette.NIGHT, 0.62), Color(Palette.NIGHT, 0.62), Color(Palette.NIGHT, 0.3), Color(Palette.NIGHT, 0.3)])
-		dim.draw_polygon(PackedVector2Array([Vector2(0, 0), Vector2(1280, 0), Vector2(1280, 400), Vector2(0, 400)]), c)
+		dim.draw_polygon(PackedVector2Array([Vector2(0, 0), Vector2(dim.size.x, 0), Vector2(dim.size.x, dim.size.y - 320), Vector2(0, dim.size.y - 320)]), c)
 		var c2 := PackedColorArray([Color(Palette.NIGHT, 0.3), Color(Palette.NIGHT, 0.3), Color(Palette.NIGHT, 0.7), Color(Palette.NIGHT, 0.7)])
-		dim.draw_polygon(PackedVector2Array([Vector2(0, 400), Vector2(1280, 400), Vector2(1280, 720), Vector2(0, 720)]), c2))
+		dim.draw_polygon(PackedVector2Array([Vector2(0, dim.size.y - 320), Vector2(dim.size.x, dim.size.y - 320), dim.size, Vector2(0, dim.size.y)]), c2))
 	add_child(dim)
 	# Gus on the right, at his podium
 	var gclip := Control.new()
@@ -447,7 +456,7 @@ func _rival_says(id: String, txt: String) -> void:
 	for k in _bubbles:
 		if k != id:
 			_bubbles[k].clear()
-	_bubbles[id].say(txt, b.head_point() + Vector2(-30, -6), 1.8, "down_right", Palette.INK)
+	_bubbles[id].say(txt, b.head_point() - _bubbles[id].global_position + Vector2(-30, -6), 1.8, "down_right", Palette.INK)
 
 # ------------------------------------------------------------------------------------------- bidding
 func _place_bid(who: String, amt: int) -> void:

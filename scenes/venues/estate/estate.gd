@@ -66,7 +66,7 @@ func _ready() -> void:
 	front.texture = load("res://art/backgrounds/estate_house.svg")
 	front.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	front.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	front.stretch_mode = TextureRect.STRETCH_SCALE
+	front.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
 	front.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(front)
 	_stage = Control.new()
@@ -222,11 +222,14 @@ func _build_hud() -> void:
 	_fam_card.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_fam_card.draw.connect(_draw_fam_card)
 	_hud.add_child(_fam_card)
+	ScreenFit.to_left(_fam_card)
 	# room tabs, bottom-left
 	var tabs := HBoxContainer.new()
 	tabs.position = Vector2(16, 638)
 	tabs.add_theme_constant_override("separation", 10)
 	_hud.add_child(tabs)
+	ScreenFit.to_bottom(tabs)
+	ScreenFit.to_left(tabs)
 	for rid in rooms:
 		var b := BrassButton.make(str(EData.ROOMS[rid].name), "paper", 168, 66)
 		var r: String = rid
@@ -242,6 +245,8 @@ func _build_hud() -> void:
 	card.custom_minimum_size = Vector2(472, 100)
 	card.size = card.custom_minimum_size
 	_hud.add_child(card)
+	ScreenFit.to_bottom(card)
+	ScreenFit.to_right(card)
 	var h := HBoxContainer.new()
 	h.add_theme_constant_override("separation", 10)
 	card.add_child(h)

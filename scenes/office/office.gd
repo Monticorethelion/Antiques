@@ -22,7 +22,10 @@ const SLOTS := {
 
 var editing := false
 var top: TopBar
-var _bg: TextureRect
+var _bg: RoomArt
+## Everything that stands in the painted room, in the picture's own 1280x720 space: it scales and moves
+## with the picture (ScreenFit.room), so a radio on the desk stays on the desk on any screen.
+var _room: Control
 var _decor_layer: Control
 var _fx: Control
 var _slot_btns := {}
@@ -39,18 +42,14 @@ var _radio_on := false
 
 func _ready() -> void:
 	set_anchors_preset(Control.PRESET_FULL_RECT)
-	_bg = TextureRect.new()
-	if ResourceLoader.exists("res://art/backgrounds/office.svg"):
-		_bg.texture = load("res://art/backgrounds/office.svg")
-	_bg.set_anchors_preset(Control.PRESET_FULL_RECT)
-	_bg.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	_bg.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
-	_bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_bg = RoomArt.make("res://art/backgrounds/office.svg")
+	_bg.off_top = 0.5
 	add_child(_bg)
+	var decor_room := _room_layer()
 	_decor_layer = Control.new()
 	_decor_layer.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_decor_layer.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(_decor_layer)
+	decor_room.add_child(_decor_layer)
 	_tint = ColorRect.new()
 	_tint.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_tint.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -58,18 +57,20 @@ func _ready() -> void:
 	mat.blend_mode = CanvasItemMaterial.BLEND_MODE_MUL
 	_tint.material = mat
 	add_child(_tint)
+	_room = _room_layer()
 	_fx = Control.new()
 	_fx.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_fx.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_fx.draw.connect(_draw_fx)
-	add_child(_fx)
+	_room.add_child(_fx)
 	_build_hotspots()
 	_build_slots()
 	_build_bar()
 	# rw10: the Mall Standing plaque, left of the bar (tap: the Mall Standing card)
 	var sc = load("res://scenes/hub/standing_chip.gd").new()
-	sc.position = Vector2(56, 604)
+	sc.position = Vector2(maxf(56.0, ScreenFit.safe_sides().x + 10.0), 604)   # clear of a camera
 	add_child(sc)
+	ScreenFit.to_bottom(sc)
 	top = TopBar.new()
 	top.title = ""
 	top.show_back = true
@@ -88,6 +89,20 @@ func _ready() -> void:
 		_:
 			if not GameState.flag("office_intro_done") and not p.get("no_intro", false):
 				_intro.call_deferred()
+
+## A 1280x720 layer that sits exactly on the painted room (one under the evening tint, one over it).
+func _room_layer() -> Control:
+	var c := Control.new()
+	c.size = ScreenFit.BASE
+	c.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(c)
+	var place := func():
+		var r := ScreenFit.room(get_viewport_rect().size, _bg.off_top)
+		c.position = r.position
+		c.scale = Vector2.ONE * r.size.x / ScreenFit.BASE.x
+	place.call()
+	resized.connect(place)
+	return c
 
 func _exit_tree() -> void:
 	if _music_on:
@@ -139,7 +154,7 @@ func _build_hotspots() -> void:
 				_open_perks()
 			else:
 				_open_ledger())
-		add_child(b)
+		_room.add_child(b)
 
 func _build_slots() -> void:
 	for s in SLOTS:
@@ -155,14 +170,17 @@ func _build_slots() -> void:
 		b.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 		var slot: String = s
 		b.pressed.connect(func(): _on_slot(slot))
-		add_child(b)
+		_room.add_child(b)
 		_slot_btns[s] = b
 
 func _build_bar() -> void:
 	var bar := HBoxContainer.new()
 	bar.position = Vector2(330, 586)
 	bar.add_theme_constant_override("separation", 6)
+	bar.size = Vector2(614, 96)
 	add_child(bar)
+	ScreenFit.to_bottom(bar)
+	ScreenFit.to_middle(bar)
 	var defs := [["decorate", "home", "Decorate", Palette.SAGE.darkened(0.15)], ["perks", "perk", "Perks", Palette.PLUM],
 		["ledger", "ledger", "Ledger", Palette.TEAL], ["save", "save", "Save", Palette.WOOD], ["settings", "gear", "Settings", Palette.WOOD_DARK]]
 	for d in defs:
@@ -189,6 +207,8 @@ func _build_bar() -> void:
 	plate.draw.connect(func():
 		Palette.draw_round_rect(plate, Rect2(Vector2.ZERO, plate.size), 22, Color(0.16, 0.1, 0.07, 0.62)))
 	add_child(plate)
+	ScreenFit.to_bottom(plate)
+	ScreenFit.to_middle(plate)
 	move_child(plate, bar.get_index())
 	_hint = Palette.label("", Palette.font_hand, 22, Palette.PAPER)
 	_hint.position = Vector2(318, 548)
@@ -197,6 +217,8 @@ func _build_bar() -> void:
 	_hint.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.7))
 	_hint.add_theme_constant_override("shadow_offset_y", 2)
 	add_child(_hint)
+	ScreenFit.to_bottom(_hint)
+	ScreenFit.to_middle(_hint)
 	_update_hint()
 
 func _on_perks_changed() -> void:
@@ -258,13 +280,7 @@ func _on_bar(key: String) -> void:
 			await _settings()
 
 func _settings() -> void:
-	var r := await ConfirmDialog.ask("Settings", "Adjust text speed and sound, or head back to the title screen. (Your last morning is autosaved.)", "Sound & text", "Title screen", "teal")
-	if r:
-		await SettingsPanel.open()
-	else:
-		if await ConfirmDialog.ask("Back to the title?", "Anything since this morning's autosave is lost unless you save first.", "Save & quit", "Stay", "rose"):
-			GameState.save_game(0)
-			Router.goto("title")
+	await SettingsPanel.open_in_game()
 
 func _set_editing(on: bool) -> void:
 	editing = on
@@ -376,7 +392,7 @@ func _draw_fx() -> void:
 	var lamps_lit := _lamp_on or not lamp_placed
 	if not lamps_lit and dusk > 0.0:
 		# lamp switched off after dark: the room drops to moonlight
-		_fx.draw_rect(Rect2(0, 0, 1280, 720), Color(0.04, 0.05, 0.12, 0.38 * dusk))
+		_fx.draw_rect(_room.get_transform().affine_inverse() * get_rect(), Color(0.04, 0.05, 0.12, 0.38 * dusk))
 	if dusk > 0.0:
 		var wr := Rect2(828, 108, 214, 238)
 		_fx.draw_rect(wr, Color(0.95, 0.45, 0.25, 0.18 * dusk * (1.0 - night)))

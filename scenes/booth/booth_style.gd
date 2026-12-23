@@ -136,7 +136,9 @@ static func draw_room(ci: CanvasItem, W: float) -> void:
 	var a := Color(str(wl[2]))
 	var b := Color(str(wl[3]))
 	# the mall beyond: a dim aisle, a neighbour's partition either side
-	ci.draw_rect(Rect2(-260, -140, W + 520, 200), Color("#5c4636"))
+	# (well past the frame each way: a tall screen sees more of it)
+	ci.draw_rect(Rect2(-260, -400, W + 520, 800), Color("#5c4636"))
+	ci.draw_rect(Rect2(-260, 8, W + 520, 392), Color("#7a5f49"))
 	for sx in [-1.0, 1.0]:
 		var ex := -SIDE if sx < 0.0 else W + SIDE
 		for k in 4:
@@ -144,7 +146,6 @@ static func draw_room(ci: CanvasItem, W: float) -> void:
 			ci.draw_rect(Rect2(minf(x, x + sx * 40.0), -WALL_H + 4.0, 40.0, WALL_H + 4.0), Color("#6d5442") if k % 2 == 0 else Color("#644b3a"))
 			ci.draw_rect(Rect2(minf(x, x + sx * 40.0), -WALL_H + 4.0, 40.0, WALL_H + 4.0), Color(Palette.INK, 0.55), false, 0.5)
 			ci.draw_rect(Rect2(minf(x + sx * 5.0, x + sx * 35.0), -52.0, 30.0, 1.6), Color("#4e3a2c"))
-		ci.draw_rect(Rect2(ex if sx > 0.0 else ex - 240.0, 8.0, 240.0, 40.0), Color("#7a5f49"))
 	# floor
 	var fl := pick("floor", get_style("floor"))
 	_draw_floor(ci, W, Color(str(fl[2])), Color(str(fl[3])), str(fl[4]))

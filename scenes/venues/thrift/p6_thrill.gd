@@ -69,6 +69,10 @@ func _ready() -> void:
 	await get_tree().create_timer(0.55).timeout
 	PSfx.play("coin", 0.9, -6.0)
 
+## Centre stage, a little above the middle of the screen.
+func _middle() -> Vector2:
+	return _c.size * 0.5 - Vector2(0, 30)
+
 func _push() -> float:
 	# 0 -> 1 camera push-in over 0.15 .. 0.75 s, held, released at the end
 	var k := clampf((_t - 0.12) / 0.6, 0.0, 1.0)
@@ -84,7 +88,7 @@ func _process(delta: float) -> void:
 		var side := maxf(src.size.x, src.size.y)
 		var big := 360.0
 		var s := lerpf(side, big, k)
-		var c := src.get_center().lerp(Vector2(640, 330), k)
+		var c := src.get_center().lerp(_middle(), k)
 		c.y += -10.0 * sin(_t * 2.2) * k
 		_art.size = Vector2(s, s)
 		_art.position = c - _art.size * 0.5
@@ -98,9 +102,9 @@ func _process(delta: float) -> void:
 
 func _draw_fx() -> void:
 	var k := _push()
-	var W := 1280.0
-	var H := 720.0
-	var centre := at.lerp(Vector2(640, 330), k)
+	var W := _c.size.x
+	var H := _c.size.y
+	var centre := at.lerp(_middle(), k)
 	# the shop dims to a spotlight on the piece
 	_c.draw_rect(Rect2(0, 0, W, H), Color(0.08, 0.05, 0.03, 0.62 * k))
 	Palette.draw_glow(_c, centre, 330.0 * maxf(k, 0.2), Color(1.0, 0.86, 0.5, 0.35 * k + 0.1))
@@ -130,11 +134,11 @@ func _draw_fx() -> void:
 
 func _draw_over() -> void:
 	var k := _push()
-	var centre := at.lerp(Vector2(640, 330), k)
+	var centre := at.lerp(_middle(), k)
 	# value flash: sticker price scribbled out, guide figure slammed in (handwritten)
 	var va := clampf((_t - 0.95) * 5.0, 0.0, 1.0) * k
 	if va > 0.0 and price > 0:
-		var base := Vector2(640, 560)
+		var base := _middle() + Vector2(0, 230)
 		var pt := "$%d" % price
 		var f := Palette.font_hand
 		var w1 := f.get_string_size(pt, HORIZONTAL_ALIGNMENT_LEFT, -1, 64).x
