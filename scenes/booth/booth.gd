@@ -105,6 +105,9 @@ var _ghost: TextureRect
 var _scrolling := false
 var _last_y := 0.0
 var _undo: Array = []          # layout.gd snapshots, newest last
+var btn_remove: BrassButton    # leaned in on one of the mall's pieces: send it back
+var btn_undo: BrassButton      # right after that, till anything else changes: bring it back
+var _undo_offer := false
 var _drop := {}                # where the piece being dragged would land
 var _phone = null
 var _listed_n := -1
@@ -231,6 +234,14 @@ func _build() -> void:
 	btn_next = _nav_btn("▸", "paper", 84, func(): stage.next_view(1))
 	btn_back = _nav_btn("Step back", "teal", 186, func(): _step_back())
 	btn_lean_stock = _nav_btn("Stock", "wood", 150, func(): open_panel("stock"))
+	btn_remove = _nav_btn("Remove table", "rose", 276, func(): remove_mall(_leaned_mall()))
+	btn_remove.icon_name = "stow"
+	btn_undo = BrassButton.make("Undo", "paper", 170, 66)
+	btn_undo.icon_name = "back"
+	btn_undo.font_size = 20
+	btn_undo.visible = false
+	btn_undo.pressed.connect(undo)
+	add_child(btn_undo)
 	# right-hand panels
 	drawer = StockDrawer.new()
 	drawer.size = Vector2(PANEL_W, 616)
@@ -258,6 +269,7 @@ func _build() -> void:
 	dress_panel.visible = false
 	dress_panel.changed.connect(_on_dressed)
 	dress_panel.more_space.connect(_offer_expand)
+	dress_panel.remove.connect(remove_mall)
 	dress_panel.done.connect(func(): open_panel(""))
 	add_child(dress_panel)
 	_build_shift_bar()
@@ -304,6 +316,11 @@ func _layout(instant := false) -> void:
 	btn_next.visible = btn_prev.visible
 	btn_prev.position = Vector2(10, vp.y - 82.0)
 	btn_next.position = Vector2(102, vp.y - 82.0)
+	var lent := _leaned_mall()
+	btn_remove.visible = lent != ""
+	if lent != "":
+		btn_remove.text = "Remove %s" % LY.mall_noun(lent)
+	btn_remove.position = Vector2(btn_next.position.x + 98.0 if panel == "" else 396.0, vp.y - 82.0)
 	if panel == "":
 		btn_back.position = Vector2(vp.x - 196.0, vp.y - 82.0)
 		btn_lean_stock.position = Vector2(vp.x - 356.0, vp.y - 82.0)
@@ -329,6 +346,8 @@ func _layout(instant := false) -> void:
 		right = column.position.x - 8.0
 	stage.frame = Rect2(left, 90, right - left, bottom - 90.0)
 	stage.aim(instant)
+	btn_undo.visible = _undo_offer and mode == "curate" and not leaned and panel != "stock"
+	btn_undo.position = Vector2(stage.frame.get_center().x - 85.0, vp.y - 76.0)
 	_refresh_hint()
 	_refresh_sold()
 
@@ -348,6 +367,7 @@ func open_panel(which: String) -> void:
 	if dress_panel.put_back():
 		_on_dressed()
 	panel = which
+	_undo_offer = false
 	set_selected("")
 	stage.highlight = -1
 	stage.highlight_fix = ""
@@ -376,6 +396,8 @@ func _refresh_hint() -> void:
 			var it: Dictionary = GameState.get_item(selected_uid)
 			if BL.slot_of(selected_uid) >= 0:
 				t = "Tap a green place to move it, or drag it"
+			elif not stage.swaps.is_empty():
+				t = "Tap a green place, or a mall table to swap it" if not stage.zones.is_empty() else "Tap one of the mall's pieces to swap it for yours"
 			elif stage.zones.is_empty():
 				t = "No room for %s here" % _the(it) if stage.view >= 0 else "No room for %s. Put something away first" % _the(it)
 			else:
@@ -383,7 +405,7 @@ func _refresh_hint() -> void:
 		elif panel == "stock":
 			t = "Tap a piece in the stockroom, or one on show to move it"
 		elif panel == "dress" and dress_panel.tab == "things":
-			t = "Tap one of the mall's pieces to move it or change its cloth"
+			t = "Drag it to move it" if dress_panel.selected != "" else "Tap one of the mall's pieces to change or remove it"
 		elif stage.view >= 0:
 			t = view_words(stage.view)
 	_hint_text = t
@@ -400,7 +422,7 @@ func view_words(i: int) -> String:
 	var who := str(v.who)
 	var name := "On the wall"
 	if who.begins_with("f"):
-		var f: Dictionary = LY.data().fix[who]
+		var f: Dictionary = LY.data().fix.get(who, {"kind": ""})   # (undo may just have taken it away)
 		name = "The mall's table" if bool(f.get("fill", false)) else str(LY.KINDS.get(str(f.kind), {}).get("name", "Stand"))
 	elif who.begins_with("s"):
 		name = str(ItemDB.get_def(str(LY.pos_of(int(who.substr(1))).get("hold", ""))).get("name", ""))
@@ -545,6 +567,7 @@ func _refresh_all(instant := false) -> void:
 	# rw3: what's just gone up is a new arrival; what's come down starts resting
 	DM.stamp_shelf(GameState.day)
 	stage.rebuild()
+	_undo_offer = false
 	if panel == "stock":
 		# rw3: the refill offer after resting stale stock stands while there are gaps it can fill
 		var gaps := refill_count()
@@ -671,6 +694,7 @@ func fill_shelves() -> void:
 
 # ---- undo, and starting over
 func remember() -> void:
+	_undo_offer = false
 	_undo.append(LY.snapshot())
 	if _undo.size() > 25:
 		_undo.pop_front()
@@ -683,6 +707,8 @@ func undo() -> void:
 	set_selected("")
 	PSfx.play("page")
 	_refresh_all()
+	if panel == "dress":
+		dress_panel.refresh()
 	drawer.can_undo = not _undo.is_empty()
 
 ## "Rearrange everything": every piece finds a new place. Undo puts it all back.
@@ -877,7 +903,7 @@ func _input(e: InputEvent) -> void:
 func _covered(p: Vector2) -> bool:
 	if p.y < 90.0:
 		return true
-	for c in [appeal_card, looks_card, btn_sold, find_panel, dress_panel, drawer, btn_prev, btn_next, btn_back, btn_lean_stock]:
+	for c in [appeal_card, looks_card, btn_sold, find_panel, dress_panel, drawer, btn_prev, btn_next, btn_back, btn_lean_stock, btn_remove, btn_undo]:
 		if c.is_visible_in_tree() and c.get_global_rect().has_point(p):
 			return true
 	if column.is_visible_in_tree():
@@ -1112,19 +1138,28 @@ func _moving_ids(uid: String) -> Array:
 	return ST.ids_of(_moving(uid))
 
 ## Where a piece would go if you let go of it (or tapped) here: a place from layout.gd, {join: slot} onto a stack it
-## goes with, {fill: id} in place of one of the mall's stand-ins, or {}.
+## goes with, {fill: id} in place of one of the mall's pieces, or {}.
 func _target_at(p: Vector2, uid: String) -> Dictionary:
 	var ids := _moving_ids(uid)
 	var from := BL.slot_of(uid)
 	var hit := stage.slot_at(p)
 	if hit >= 0 and hit != from and _joins(hit, _moving(uid)):
 		return {"join": hit}
-	if LY.holder_id(ids) != "":
-		var fid := stage.fixture_at(p)
-		if fid != "" and bool(LY.data().fix[fid].get("fill", false)):
-			return {"fill": fid}
 	var skip := [from] if from >= 0 and _moving(uid).size() == ST.uids_at(from).size() else []
+	var fid := stage.fixture_at(p)
+	if fid != "" and _may_swap(fid, ids):
+		var pl := LY.swap_place(fid, ids, skip)
+		# (too wide for a stand-in's place: place() says so; elsewhere, the nearest room will do)
+		if not pl.is_empty() or bool(LY.data().fix[fid].get("fill", false)):
+			pl["fill"] = fid
+			return pl
 	return stage.place_at(p, ids, skip, stage.zones)
+
+## Furniture of yours can take the place of the mall's. What's small enough to stand on the mall's table goes on it
+## instead, unless that's only a stand-in.
+func _may_swap(fid: String, ids: Array) -> bool:
+	var f: Dictionary = LY.data().fix[fid]
+	return LY.holder_id(ids) != "" and str(f.on) == "floor" and not (f.surf as Array).is_empty() and (bool(f.get("fill", false)) or not LY.goes(str(ids[-1]), "top"))
 
 func _joins(slot: int, moving: Array) -> bool:
 	if ST.group_for(ST.ids_of(ST.uids_at(slot) + moving)) == "":
@@ -1134,11 +1169,14 @@ func _joins(slot: int, moving: Array) -> bool:
 ## Lights the places that would take a piece ("" for none).
 func _light_up(uid: String) -> void:
 	stage.zones = []
+	stage.swaps = []
 	stage.highlight = -1
 	if uid != "" and panel == "stock":
 		var from := BL.slot_of(uid)
 		var skip := [from] if from >= 0 and _moving(uid).size() == ST.uids_at(from).size() else []
-		stage.zones = stage.find_zones(_moving_ids(uid), skip)
+		var ids := _moving_ids(uid)
+		stage.zones = stage.find_zones(ids, skip)
+		stage.swaps = LY.data().fix.keys().filter(func(f): return (stage.view < 0 or _leaned_mall() == str(f)) and _may_swap(str(f), ids) and not LY.swap_place(str(f), ids, skip).is_empty())
 		stage.highlight = from
 	stage.redraw_tags()
 	_refresh_hint()
@@ -1201,16 +1239,18 @@ func place(uid: String, where: Dictionary = {}) -> bool:
 		var s2 := from if whole_spot else LY.blank_slot()
 		GameState.booth[s2] = uid
 		if where.has("fill"):
+			var noun := LY.mall_noun(str(where.fill))
+			var have := "have" if noun == "shelves" else "has"
 			var res := LY.replace_filler(str(where.fill), s2)
 			if not bool(res.ok):
 				undo()
 				BL.note("It's too wide to stand there.", "info")
 				return false
 			if (res.back as Array).is_empty():
-				BL.note("The mall's table has gone back.", "good", "sparkle")
+				BL.note("The mall's %s %s gone back." % [noun, have], "good", "sparkle")
 			else:
 				var nm: Array = (res.back as Array).map(func(u): return ItemDB.display_name(GameState.get_item(str(u))))
-				BL.note("The mall's table has gone back. No room on yours for %s: in the stockroom." % ", ".join(nm), "info", "stow", 5.0)
+				BL.note("The mall's %s %s gone back. No room on yours for %s: in the stockroom." % [noun, have, ", ".join(nm)], "info", "stow", 5.0)
 		else:
 			LY.write(s2, where, uid, [str(it.id)])
 	BL.auto_tag(it)
@@ -1264,6 +1304,45 @@ func take_down(uid: String, lot := false) -> void:
 		ST.remove(uid)
 	PSfx.play("page")
 	_refresh_all()
+
+## The mall's piece you're leaned in on, or "".
+func _leaned_mall() -> String:
+	if stage.view < 0 or stage.view >= stage.views.size():
+		return ""
+	var who := str(stage.views[stage.view].who)
+	return who if LY.data().fix.has(who) else ""
+
+## Sends one of the mall's pieces back (or puts one of your show pieces away). What stood on it finds another place, or
+## goes to the stockroom. Undo brings it all back.
+func remove_mall(fid: String) -> void:
+	if mode != "curate" or _blocked() or not LY.data().fix.has(fid):
+		return
+	if stage.view >= 0:
+		stage.step_back()
+	remember()
+	var noun := LY.mall_noun(fid)
+	var yours := str(LY.data().fix[fid].kind).begins_with("prop_")
+	var n := 0
+	for s in LY.on_body(fid):
+		n += ST.uids_at(int(s)).size()
+	var back := LY.remove_fixture(fid).size()
+	set_selected("")
+	dress_panel.selected = ""
+	stage.highlight_fix = ""
+	PSfx.play("page")
+	_refresh_all()
+	if panel == "dress":
+		dress_panel.refresh()
+	var t := "The %s %s." % [noun, "is put away" if yours else ("have gone back" if noun == "shelves" else "has gone back")]
+	if back > 0 and back == n:
+		t += " What was on %s is in the stockroom." % ("them" if noun == "shelves" else "it")
+	elif back > 0:
+		t += " %d of the %d pieces went to the stockroom, the rest found room." % [back, n]
+	elif n > 0:
+		t += " What was on %s has found other places." % ("them" if noun == "shelves" else "it")
+	BL.note(t, "info", "stow", 5.0)
+	_undo_offer = true
+	_layout()
 
 func set_selected(uid: String) -> void:
 	selected_uid = uid
@@ -1545,6 +1624,7 @@ func start_shift(visitors: Array = []) -> void:
 	GameState.dot_catch_up(true)
 	GameState.tending_booth = true
 	mode = "shift"
+	_undo_offer = false
 	set_selected("")
 	_close_req = false
 	_shift_start = GameState.minute

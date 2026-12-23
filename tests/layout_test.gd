@@ -150,6 +150,48 @@ func test_filler() -> void:
 			ST.remove(str(it.uid))
 	check(LY.collect_fillers(true) >= 1 and LY.data().fix.is_empty(), "an empty stand-in goes back")
 
+## Every kind of mall piece can be sent back or swapped for one of yours, loaded or not, and nothing goes missing.
+func test_mall_pieces() -> void:
+	var small := ["tin_robot", "music_box", "railway_lantern", "pocket_watch", "souvenir_mug", "teddy_bear", "hollis_bluebird_teapot"]
+	for kind in LY.KINDS:
+		fresh(16)
+		LY.data().fix.clear()
+		var fid := LY.add_fixture(kind)
+		check(fid != "", "%s: borrowed" % kind)
+		check(LY.mall_noun(fid) != "", "%s has a name" % kind)
+		for id in small:
+			var it := give(id)
+			# (only on this piece: nothing else is lent, so what doesn't fit stays in the stockroom)
+			var p := LY.find([id])
+			if str(p.get("on", "")).begins_with(fid + ":"):
+				var s := LY.blank_slot()
+				GameState.booth[s] = str(it.uid)
+				LY.write(s, p, str(it.uid), [id])
+		var on := LY.on_body(fid).size()
+		check(on > 0 or (LY.KINDS[kind].surf as Array).is_empty(), "%s: holds things (%d)" % [kind, on])
+		var was := BL.booth_uids().size()
+		var snap := LY.snapshot()
+		var back := LY.remove_fixture(fid)
+		check(not LY.data().fix.has(fid), "%s: removed" % kind)
+		check(BL.booth_uids().size() + back.size() == was, "%s: every piece is on show or in the stockroom" % kind)
+		tidy("without the " + kind)
+		LY.restore(snap)
+		check(LY.data().fix.has(fid) and LY.on_body(fid).size() == on, "%s: undo brings it back as it was" % kind)
+		tidy("%s back again" % kind)
+		# your own table in its place
+		var t := give("harrowgate_table_large")
+		var sp := LY.swap_place(fid, ["harrowgate_table_large"])
+		if str(LY.KINDS[kind].on) == "wall" or (LY.KINDS[kind].surf as Array).is_empty():
+			check(sp.is_empty(), "%s: nothing to swap" % kind)
+			continue
+		check(not sp.is_empty(), "%s: a table could stand there" % kind)
+		var ts := LY.blank_slot()
+		GameState.booth[ts] = str(t.uid)
+		var res := LY.replace_filler(fid, ts)
+		check(bool(res.ok) and not LY.data().fix.has(fid), "%s: swapped" % kind)
+		check(BL.booth_uids().size() + (res.back as Array).size() == was + 1, "%s: nothing lost in the swap" % kind)
+		tidy("swapped the " + kind)
+
 func test_old_save() -> void:
 	fresh(10)
 	rng.seed = 9
@@ -216,7 +258,7 @@ func test_speed() -> void:
 
 func run() -> void:
 	rng.seed = 1
-	for t in ["test_sizes", "test_fill", "test_filler", "test_old_save", "test_manual", "test_speed"]:
+	for t in ["test_sizes", "test_fill", "test_filler", "test_mall_pieces", "test_old_save", "test_manual", "test_speed"]:
 		print("- ", t)
 		call(t)
 	print("layout_test: %d failed" % failures)
