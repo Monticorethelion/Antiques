@@ -78,7 +78,7 @@ func _draw() -> void:
 	var r := Rect2(Vector2(3, 4), size - Vector2(6, 8))
 	Palette.draw_paper(self, r, 61, Palette.PAPER_LIGHT, {"amp": 2.2, "shadow": 1.2})
 	draw_rect(Rect2(size.x * 0.5 - 26, -2, 52, 14), Color(Palette.MANILA, 0.8))
-	draw_string(Palette.font_ui_black, Vector2(PAD + 4, 24), kicker(), HORIZONTAL_ALIGNMENT_LEFT, size.x - 30, 16, Palette.INK_SOFT)
+	draw_string(Palette.font_ui_black, Vector2(PAD + 4, 24), kicker(), HORIZONTAL_ALIGNMENT_LEFT, size.x - 30, ScreenFit.text_size(Palette.font_ui_black, kicker(), 186.0, 14), Palette.INK_SOFT)
 	for i in rows.size():
 		var it: Dictionary = rows[i]
 		var npc := str(it.npc)

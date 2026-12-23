@@ -141,7 +141,7 @@ func _center_on_wide_screens() -> void:
 	offset_top = off.y
 	offset_bottom = off.y
 	# toasts land over the map, clear of the day planner column, wherever the stage sits
-	Toast.set_right_inset(262.0 + off)
+	_place_toasts()
 	if top:
 		# the HUD strip stays full width, like on every other screen
 		top.offset_left = -off.x
@@ -150,6 +150,12 @@ func _center_on_wide_screens() -> void:
 		top.offset_bottom = TopBar.H - off.y
 	if desk:
 		desk.queue_redraw()
+
+func _place_toasts() -> void:
+	var off := _stage_offset()
+	# and under the festival flyer while it's up
+	var y: float = off.y + fest_flyer.position.y + fest_flyer.size.y + 4.0 if fest_flyer and fest_flyer.visible else 100.0
+	Toast.set_right_inset(262.0 + off.x, y)
 
 func _draw_desk() -> void:
 	var off := _stage_offset()
@@ -449,6 +455,7 @@ func _refresh_all() -> void:
 		around_chip.refresh()
 	if fest_flyer:
 		fest_flyer.refresh()
+		_place_toasts()
 	dock["office"].badge = GameState.perk_points()
 	dock["office"].queue_redraw()
 	_swap_new = 0

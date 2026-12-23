@@ -116,6 +116,7 @@ func _ready() -> void:
 	BL.register_cast()
 	BL.ensure_booth()
 	_build()
+	Toast.set_right_inset(316.0)   # clear of the buttons and panels down the right side
 	_refresh_all(true)
 	var gone := BL.expire_requests()
 	SW.catch_up()
@@ -286,6 +287,17 @@ func _nav_btn(txt: String, variant: String, w: float, what: Callable) -> BrassBu
 	b.pressed.connect(what)
 	nav.add_child(b)
 	return b
+
+## Friends don't ask for a chat while the booth's open and customers are at the counter (friend_chat.gd).
+func chat_quiet() -> bool:
+	return mode == "shift"
+
+## (scenes/hub/friend_chat.gd) Their "Chat with" tag makes room for the line on what to tap; the cameo stays.
+func chat_tag_folded() -> bool:
+	return hint.visible
+
+func refit() -> void:
+	_layout(true)
 
 ## Puts everything where it goes for this screen: phones run from 16:9 to 20:9.
 func _layout(instant := false) -> void:
@@ -835,6 +847,7 @@ func _on_dot_toggled(on: bool) -> void:
 		BL.note("Dot's off the clock. The booth only sells while you're here.", "info", "clock", 3.0)
 
 func _exit_tree() -> void:
+	Toast.set_right_inset()
 	# leaving mid-shift (app closed, scene changed): you're not behind the counter any more
 	if mode == "shift":
 		GameState.tending_booth = false

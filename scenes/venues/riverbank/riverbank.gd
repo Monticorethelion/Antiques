@@ -102,6 +102,10 @@ func _close_note() -> String:
 	return "Light till 6 PM"
 
 # ---------------------------------------------------------------------------------------- the bank's card
+## Friends don't ask for a chat while you're down in the dig (friend_chat.gd).
+func chat_quiet() -> bool:
+	return _dig != null and _dig.visible
+
 func _build_panel() -> void:
 	_panel = PaperPanel.new()
 	_panel.look = "card"

@@ -66,6 +66,9 @@ func setup(l: Dictionary) -> void:
 func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_STOP
+	add_to_group("chat_quiet")
+	add_to_group("toasts_wait")   # nor a message over the board while the hammer's coming down
+	Toast.make_way()
 	rng.seed = hash("hwbid|%d|%d|%s" % [int(lot.get("sale", 0)), int(lot.get("n", 0)), str(GameState.stats.get("run_id", ""))])
 	_build()
 	_init_rivals()

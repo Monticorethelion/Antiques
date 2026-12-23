@@ -200,11 +200,11 @@ func _draw() -> void:
 	# name ribbon
 	var nm := str(data.get("name", npc.capitalize()))
 	var f: Font = Palette.font_ui_black
-	var nw := f.get_string_size(nm.to_upper(), HORIZONTAL_ALIGNMENT_LEFT, -1, 15).x + 24
+	var nw := f.get_string_size(nm.to_upper(), HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x + 24
 	var rb := Rect2(108, 10, nw, 26)
 	draw_colored_polygon(PackedVector2Array([rb.position, Vector2(rb.end.x + 10, rb.position.y), Vector2(rb.end.x, rb.position.y + 13),
 		Vector2(rb.end.x + 10, rb.end.y), Vector2(rb.position.x, rb.end.y)]), col)
-	draw_string(f, Vector2(rb.position.x + 11, rb.position.y + 19), nm.to_upper(), HORIZONTAL_ALIGNMENT_LEFT, -1, 15, Palette.PAPER_LIGHT)
+	draw_string(f, Vector2(rb.position.x + 11, rb.position.y + 19), nm.to_upper(), HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Palette.PAPER_LIGHT)
 	var y := 58.0
 	for ln in _lines:
 		draw_string(Palette.font_body, Vector2(112, y), str(ln), HORIZONTAL_ALIGNMENT_LEFT, -1, 17, Palette.INK)

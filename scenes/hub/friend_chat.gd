@@ -9,6 +9,8 @@ extends CanvasLayer
 ##     (FR.commit_chat); a slip cut short by a VN leaves the chat for later and the cameo comes back.
 ##   * Placement (ANCHORS): bottom-left just above a venue's nav bar by default; under the top bar at the
 ##     booth (its bottom-left is the Dot toggle); a narrower slip on Swapline (the phone is in the middle).
+##     Never while you're bidding, peeking, digging, loading, haggling or minding the counter: the cameos
+##     go, the clocks above stop and an open slip folds away until you're done (_hands_full).
 ##   * GameState.friendship_tier_up: a celebration card (their laughing cameo, the new tier, the brass
 ##     buttons, a chime) queued until no VN or pop-up is up. From the hub, or the booth between shifts, a
 ##     tap opens their People page (Back returns there); anywhere else it just closes.
@@ -57,6 +59,7 @@ const TAG_SECS := 4.0
 const ANCHORS := {
 	"": {"x": 16.0, "bottom": 90.0, "up": true, "slip": 440.0},
 	"booth": {"x": 212.0, "top": 88.0, "up": false, "slip": 440.0},
+	"venue_auction": {"x": 16.0, "bottom": 206.0, "up": true, "slip": 440.0, "board": true},   # beside Gus's sheet, clear of its buttons
 	"venue_online": {"x": 16.0, "bottom": 96.0, "up": true, "slip": 312.0},
 }
 
@@ -122,18 +125,35 @@ func _scene_calm() -> bool:
 	var sc := get_tree().current_scene
 	if sc and "busy" in sc and bool(sc.get("busy")):
 		return false
-	return true
+	return not _hands_full()
+
+## Bidding, peeking, digging, loading the truck, haggling, minding the counter: no cameo offers a chat
+## over it, and an open slip folds away (its chat isn't used up; the cameo is back afterwards). A view
+## that needs the quiet joins the group "chat_quiet"; a scene that does it all in one place has a
+## chat_quiet() of its own.
+func _hands_full() -> bool:
+	if not get_tree().get_nodes_in_group("chat_quiet").is_empty():
+		return true
+	var sc := get_tree().current_scene
+	return sc != null and sc.has_method("chat_quiet") and bool(sc.call("chat_quiet"))
 
 func _process(dt: float) -> void:
 	_since += dt
 	var calm := _scene_calm()
 	_calm = _calm + dt if calm else 0.0
+	if not calm and _slip != null and is_instance_valid(_slip) and _hands_full():
+		_slip.dismiss()
 	_tick_card(dt, calm)
 	_tick_slip(dt, calm)
 	_tick_prompts(dt, calm)
 
 func _anchor() -> Dictionary:
-	return ANCHORS.get(_key, ANCHORS[""])
+	var a: Dictionary = ANCHORS.get(_key, ANCHORS[""])
+	if bool(a.get("board", false)):
+		# measured on a board that stays in the middle of a tall screen
+		a = a.duplicate()
+		a.bottom += ScreenFit.margin(get_viewport().get_visible_rect().size).y
+	return a
 
 ## The friends waiting for a tap here, right now (none while a slip is open or the scene is busy).
 func waiting() -> Array:
@@ -189,9 +209,13 @@ func _tick_prompts(dt: float, calm: bool) -> void:
 			if not _prompts.has(npc):
 				_prompts[npc] = _make_prompt(str(npc))
 		_layout_prompts()
+	var sc := get_tree().current_scene
+	var folded := sc != null and sc.has_method("chat_tag_folded") and bool(sc.call("chat_tag_folded"))
 	for p in _prompts.values():
-		if is_instance_valid(p) and not p.visible:
-			_reveal(p)
+		if is_instance_valid(p):
+			p.get_node("Tag").visible = not folded
+			if not p.visible:
+				_reveal(p)
 
 func _layout_prompts() -> void:
 	var a := _anchor()
@@ -206,7 +230,7 @@ func _layout_prompts() -> void:
 			p.position = Vector2(float(a.x) + ScreenFit.safe_sides().x, vp.y - float(a.bottom) - PROMPT_SIZE.y - i * (PROMPT_SIZE.y + (58 if under else 10)))
 			p.get_node("Tag").position = Vector2(-12, PROMPT_SIZE.y - 4) if under else Vector2(PROMPT_SIZE.x - 6, 12)
 		else:
-			p.position = Vector2(float(a.x) + i * (PROMPT_SIZE.x + 150), float(a.top))
+			p.position = Vector2(float(a.x) + ScreenFit.safe_sides().x, float(a.top) + i * (PROMPT_SIZE.y + 10))
 		i += 1
 
 ## "chat" while today's chat is still to come, else "sit" (a visit is open), else "gift" (rw14: a piece
@@ -545,12 +569,19 @@ func _tappable() -> bool:
 
 func _tick_card(dt: float, calm: bool) -> void:
 	if _card != null:
+		# your hands are full: the card steps aside, and has its time once they're free
+		_card.visible = not _hands_full()
+		if not _card.visible:
+			return
 		_card_t += dt
 		if _card_t >= CARD_SECS:
 			_close_card()
 		return
 	# rw22: never over the notebook (it sat on the People page's header and the friend's name); it waits for the next scene
 	if _queue.is_empty() or not calm or _key == "title" or _key == "notebook" or _key == "" or _since < 0.6:
+		return
+	# the first morning's map is new enough: the card waits for the first stop instead of covering the pins
+	if _key == "hub" and GameState.day == 1:
 		return
 	var q: Dictionary = _queue.pop_front()
 	_show_card(q)

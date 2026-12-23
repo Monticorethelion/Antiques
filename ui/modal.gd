@@ -26,6 +26,7 @@ func _init() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 
 func _ready() -> void:
+	Toast.make_way()
 	dimmer = ColorRect.new()
 	dimmer.color = Color(Palette.NIGHT, 0.0)
 	dimmer.set_anchors_preset(Control.PRESET_FULL_RECT)

@@ -527,6 +527,7 @@ func _open() -> void:
 	if active and _root.visible and _root.modulate.a > 0.99:
 		return
 	active = true
+	Toast.make_way()   # off the speaker's face
 	_root.visible = true
 	var tw := create_tween()
 	tw.tween_property(_root, "modulate:a", 1.0, 0.2)
