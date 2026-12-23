@@ -438,17 +438,19 @@ func _draw_quip() -> void:
 
 func _draw() -> void:
 	# pegboard back wall (doesn't scroll)
-	draw_rect(Rect2(0, 0, 1280, 720), Color("#d9a877"))
+	# a wider screen (1560 x 720 phones): the background runs to the right edge
+	var w := maxf(1280.0, size.x)
+	draw_rect(Rect2(0, 0, w, 720), Color("#d9a877"))
 	for y in range(100, 640, 26):
-		for x in range(10, 1280, 26):
+		for x in range(10, int(w), 26):
 			draw_circle(Vector2(x + (13 if (y / 26) % 2 else 0), y), 3.2, Color("#9c6a42", 0.55))
 	for i in 8:
-		draw_rect(Rect2(0, 88 + i * 10, 1280, 10), Color(1, 0.95, 0.8, 0.08 - i * 0.01))
-	draw_rect(Rect2(0, 640, 1280, 80), Color("#b9c4ae"))
-	for i in 12:
+		draw_rect(Rect2(0, 88 + i * 10, w, 10), Color(1, 0.95, 0.8, 0.08 - i * 0.01))
+	draw_rect(Rect2(0, 640, w, 80), Color("#b9c4ae"))
+	for i in int(w / 128.0) + 2:
 		var x := i * 128.0 + (0.0 if i % 2 else 64.0)
 		draw_rect(Rect2(x - 64, 640, 64, 80), Color("#9fb09a", 0.6))
-	draw_rect(Rect2(0, 636, 1280, 8), Color("#7a6a55"))
+	draw_rect(Rect2(0, 636, w, 8), Color("#7a6a55"))
 
 
 class Bay extends Control:

@@ -129,10 +129,12 @@ func _process(delta: float) -> void:
 # ---- layout ---------------------------------------------------------------------------------
 func _draw_backdrop(c: Control) -> void:
 	# opaque: nothing of the workshop behind may ghost through the work view
-	c.draw_rect(Rect2(Vector2.ZERO, Vector2(maxf(c.size.x, 1280), maxf(c.size.y, 720))), Color(0.105, 0.078, 0.058))
+	# (to the right edge on phones, which are wider than 1280)
+	var full_w := maxf(1280.0, c.size.x)
+	c.draw_rect(Rect2(0, 0, full_w, 720), Color(0.105, 0.078, 0.058))
 	for i in 9:
 		var y := 96.0 + i * 70.0
-		c.draw_line(Vector2(0, y), Vector2(maxf(c.size.x, 1280), y), Color(0, 0, 0, 0.18), 2.0)
+		c.draw_line(Vector2(0, y), Vector2(full_w, y), Color(0, 0, 0, 0.18), 2.0)
 	Palette.draw_glow(c, Vector2(150, 400), 260, Color(Palette.GLOW, 0.035), 6)
 	Palette.draw_glow(c, Vector2(1130, 400), 260, Color(Palette.GLOW, 0.035), 6)
 	Palette.draw_glow(c, ITEM_C + Vector2(0, -20), 520, Color(Palette.GLOW, 0.10), 12)

@@ -139,18 +139,22 @@ func _process(delta: float) -> void:
 		queue_redraw()
 
 # ------------------------------------------------------------------------------------------ drawing
+## The background fills a wider screen (1560 x 720 phones) to the right edge.
+func _full_w() -> float:
+	return maxf(1280.0, size.x)
+
 func _draw() -> void:
 	match kind:
 		"vitrine":
-			_damask_wall(Rect2(0, 80, 1280, 640))
+			_damask_wall(Rect2(0, 80, _full_w(), 640))
 			_draw_vitrine()
 		"wall":
-			_damask_wall(Rect2(0, 80, 1280, 640))
+			_damask_wall(Rect2(0, 80, _full_w(), 640))
 			_draw_wall()
 		"case":
 			_draw_case()
 		"floor":
-			_damask_wall(Rect2(0, 80, 1280, 420))
+			_damask_wall(Rect2(0, 80, _full_w(), 420))
 			_draw_floor()
 		"back":
 			_draw_back()
@@ -169,7 +173,7 @@ func _damask_wall(r: Rect2) -> void:
 		row += 1
 	# warm light from the left window
 	for i in 10:
-		draw_rect(Rect2(r.position.x, r.position.y, 1280 - i * 110, r.size.y), Color(1, 0.85, 0.55, 0.012))
+		draw_rect(Rect2(r.position.x, r.position.y, r.size.x - i * 110, r.size.y), Color(1, 0.85, 0.55, 0.012))
 
 func _fleur(c: Vector2, col: Color) -> void:
 	draw_colored_polygon(PackedVector2Array([c + Vector2(0, -26), c + Vector2(9, -8), c + Vector2(4, 10), c + Vector2(0, 22),
@@ -239,7 +243,7 @@ func _draw_vitrine() -> void:
 		draw_rect(Rect2(x, 656, 30, 30), Palette.INK)
 		draw_rect(Rect2(x + 3, 656, 24, 27), Color("#5a2f1d"))
 	# floor
-	draw_rect(Rect2(0, 686, 1280, 34), Color("#5e3b26"))
+	draw_rect(Rect2(0, 686, _full_w(), 34), Color("#5e3b26"))
 
 ## The matched pair sits together on a velvet riser under its own little light, with a brass plaque.
 func _draw_pair_riser() -> void:
@@ -266,12 +270,12 @@ func _draw_pair_riser() -> void:
 
 func _draw_wall() -> void:
 	# picture rail + wainscot
-	draw_rect(Rect2(0, 120, 1280, 12), Color("#7a4630"))
-	draw_rect(Rect2(0, 120, 1280, 12), Palette.INK, false, 2)
-	draw_rect(Rect2(0, 124, 1280, 3), Color(Palette.BRASS, 0.7))
-	draw_rect(Rect2(0, 540, 1280, 180), Color("#5a2f1d"))
-	draw_rect(Rect2(0, 536, 1280, 10), Color("#7a4630"))
-	for i in 7:
+	draw_rect(Rect2(0, 120, _full_w(), 12), Color("#7a4630"))
+	draw_rect(Rect2(0, 120, _full_w(), 12), Palette.INK, false, 2)
+	draw_rect(Rect2(0, 124, _full_w(), 3), Color(Palette.BRASS, 0.7))
+	draw_rect(Rect2(0, 540, _full_w(), 180), Color("#5a2f1d"))
+	draw_rect(Rect2(0, 536, _full_w(), 10), Color("#7a4630"))
+	for i in int(_full_w() / 180.0) + 1:
 		draw_rect(Rect2(30 + i * 180, 560, 160, 120), Color("#6a3a24"), false, 3)
 	# wires from the rail to each hung piece
 	var slots: Array = SLOTS.wall
@@ -294,9 +298,9 @@ func _draw_wall() -> void:
 
 func _draw_case() -> void:
 	# counter top in mahogany, glass lid over velvet trays, seen from above
-	draw_rect(Rect2(0, 80, 1280, 640), Color("#3b2418"))
+	draw_rect(Rect2(0, 80, _full_w(), 640), Color("#3b2418"))
 	for i in 20:
-		draw_line(Vector2(0, 90 + i * 32), Vector2(1280, 96 + i * 32), Color(0, 0, 0, 0.18), 2)
+		draw_line(Vector2(0, 90 + i * 32), Vector2(_full_w(), 96 + i * 32), Color(0, 0, 0, 0.18), 2)
 	var frame := Rect2(150, 110, 980, 520)
 	draw_rect(Rect2(frame.position + Vector2(16, 18), frame.size), Color(0, 0, 0, 0.4))
 	_mahogany(frame, Color("#6a3a24"))
@@ -330,14 +334,14 @@ func _draw_glass(g: Control) -> void:
 
 func _draw_floor() -> void:
 	# wainscot, floorboards, rug in perspective, plinths
-	draw_rect(Rect2(0, 380, 1280, 120), Color("#5a2f1d"))
-	for i in 7:
+	draw_rect(Rect2(0, 380, _full_w(), 120), Color("#5a2f1d"))
+	for i in int(_full_w() / 180.0) + 1:
 		draw_rect(Rect2(30 + i * 180, 396, 160, 90), Color("#6a3a24"), false, 3)
-	draw_rect(Rect2(0, 376, 1280, 8), Color("#7a4630"))
-	draw_rect(Rect2(0, 500, 1280, 220), Color("#8a5a3b"))
+	draw_rect(Rect2(0, 376, _full_w(), 8), Color("#7a4630"))
+	draw_rect(Rect2(0, 500, _full_w(), 220), Color("#8a5a3b"))
 	for i in 9:
 		var y := 500.0 + i * i * 3.2
-		draw_line(Vector2(0, y), Vector2(1280, y), Color(0, 0, 0, 0.2), 2)
+		draw_line(Vector2(0, y), Vector2(_full_w(), y), Color(0, 0, 0, 0.2), 2)
 	var rug := PackedVector2Array([Vector2(240, 520), Vector2(1040, 520), Vector2(1220, 712), Vector2(60, 712)])
 	draw_colored_polygon(rug, Color("#8e2f36"))
 	var rug2 := PackedVector2Array([Vector2(280, 536), Vector2(1000, 536), Vector2(1150, 694), Vector2(130, 694)])
@@ -351,8 +355,7 @@ func _draw_floor() -> void:
 	draw_colored_polygon(PackedVector2Array([Vector2(0, 80), Vector2(260, 80), Vector2(760, 720), Vector2(0, 720)]), Color(1, 0.9, 0.62, 0.07))
 
 func _draw_back() -> void:
-	# the room fills a wider screen (1560 x 720 phones): the brick wall runs to the right edge
-	var w := maxf(1280.0, size.x)
+	var w := _full_w()
 	draw_rect(Rect2(0, 80, w, 640), Color("#2c2a30"))
 	# brick back wall
 	for row in 16:

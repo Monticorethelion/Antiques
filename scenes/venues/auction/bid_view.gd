@@ -85,16 +85,18 @@ func _build() -> void:
 	dim.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	dim.draw.connect(func():
 		# dusk wash so the UI reads: darker at the top and bottom, warm in the middle
+		var w := maxf(1280.0, dim.size.x)
 		var c := PackedColorArray([Color(Palette.NIGHT, 0.62), Color(Palette.NIGHT, 0.62), Color(Palette.NIGHT, 0.3), Color(Palette.NIGHT, 0.3)])
-		dim.draw_polygon(PackedVector2Array([Vector2(0, 0), Vector2(1280, 0), Vector2(1280, 400), Vector2(0, 400)]), c)
+		dim.draw_polygon(PackedVector2Array([Vector2(0, 0), Vector2(w, 0), Vector2(w, 400), Vector2(0, 400)]), c)
 		var c2 := PackedColorArray([Color(Palette.NIGHT, 0.3), Color(Palette.NIGHT, 0.3), Color(Palette.NIGHT, 0.7), Color(Palette.NIGHT, 0.7)])
-		dim.draw_polygon(PackedVector2Array([Vector2(0, 400), Vector2(1280, 400), Vector2(1280, 720), Vector2(0, 720)]), c2))
+		dim.draw_polygon(PackedVector2Array([Vector2(0, 400), Vector2(w, 400), Vector2(w, 720), Vector2(0, 720)]), c2))
 	add_child(dim)
 	# Gus on the right, at his podium
 	var gclip := Control.new()
 	gclip.clip_contents = true
 	gclip.position = Vector2(948, 150)
-	gclip.size = Vector2(332, 570)
+	# (runs past 1280, so a wider phone shows his hat brim and shoulder whole)
+	gclip.size = Vector2(400, 570)
 	# (Gus stands a little lower than the clip top so his whole hat is in frame; his patter sits above it)
 	gclip.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(gclip)
