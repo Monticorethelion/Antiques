@@ -16,7 +16,7 @@
 ## Next 3 steps (Monti agreed 19 Dec)
 1. Play a full season on a phone to answer the open question "is the late game too easy?" ([BACKLOG](BACKLOG.md)).
 2. Fix the requests page that shows only 8 requests ([BACKLOG](BACKLOG.md)).
-3. Decide whether visual work reopens (five on-hold art bugs, [BACKLOG](BACKLOG.md)).
+3. Visual work has reopened (22 Dec, [DECISIONS](DECISIONS.md)). Sewing repairs now line up with their items; the character art and the office decorations are next ([BACKLOG](BACKLOG.md)).
 
 ## Where everything is
 - [DESIGN.md](../DESIGN.md): how the game works now, plus the tech contract and art direction.
