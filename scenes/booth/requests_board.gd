@@ -1,9 +1,19 @@
 extends PModal
 ## The requests board: a little corkboard with an index card pinned up for each regular's request —
 ## their face, the piece they want (art), the condition they need, the deadline and the reward, and
-## whether you already have one that fits in stock.
+## whether you already have one that fits in stock. Two rows fit on screen; the cork scrolls for the rest.
 
 const BL := preload("res://scenes/booth/booth_logic.gd")
+const BOARD := Vector2(946, 436)
+## The wooden frame around the cork.
+const FRAME := 12.0
+const COLS := 4
+const PITCH := Vector2(228, 202)
+## Where the first card hangs on the cork (its pin sticks out above it).
+const FIRST := Vector2(10, 14)
+
+var scroll: ScrollContainer
+var cards: Array[Control] = []
 
 func _init() -> void:
 	super()
@@ -36,10 +46,28 @@ func _build() -> void:
 	head.add_child(sub)
 	body.add_child(head)
 	var board := Control.new()
-	board.custom_minimum_size = Vector2(930, 420)
-	board.draw.connect(func(): _draw_cork(board))
+	board.custom_minimum_size = BOARD
+	board.draw.connect(func(): Palette.draw_round_rect(board, Rect2(Vector2.ZERO, BOARD), 10, Palette.WOOD, Palette.INK, 3))
 	body.add_child(board)
 	var reqs := BL.active_requests()
+	var view := BOARD - Vector2.ONE * FRAME * 2.0
+	var rows := ceili(float(reqs.size()) / COLS)
+	scroll = ScrollContainer.new()
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	scroll.scroll_deadzone = 12
+	scroll.position = Vector2.ONE * FRAME
+	scroll.size = view
+	board.add_child(scroll)
+	var cork := Control.new()
+	cork.custom_minimum_size = Vector2(0, maxf(view.y, FIRST.y + rows * PITCH.y - 8.0))
+	cork.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	cork.mouse_filter = Control.MOUSE_FILTER_PASS
+	cork.draw.connect(func(): _draw_cork(cork, Vector2(view.x, cork.custom_minimum_size.y)))
+	scroll.add_child(cork)
+	var edge := Control.new()
+	edge.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	edge.draw.connect(func(): edge.draw_rect(Rect2(scroll.position, view), Color(Palette.INK, 0.6), false, 2))
+	board.add_child(edge)
 	if reqs.is_empty():
 		var note := Control.new()
 		note.position = Vector2(250, 110)
@@ -55,14 +83,15 @@ func _build() -> void:
 			note.draw_string(Palette.font_hand, Vector2(24, 52), "Nothing pinned up yet.", HORIZONTAL_ALIGNMENT_LEFT, -1, 30, Palette.INK)
 			note.draw_multiline_string(Palette.font_hand, Vector2(24, 88), "Sell to someone two or three times and they become a regular. Regulars come in asking you to hunt things down.", HORIZONTAL_ALIGNMENT_LEFT, 390, 23, -1, Color("#2b4a7a")))
 		board.add_child(note)
-	var i := 0
-	for e in reqs:
-		if i >= 8:
-			break
-		var card := _card(str(e.cid), e.req, i)
-		card.position = Vector2(22 + (i % 4) * 228, 18 + int(i / 4) * 202)
-		board.add_child(card)
-		i += 1
+	for i in reqs.size():
+		var card := _card(str(reqs[i].cid), reqs[i].req, i)
+		card.position = FIRST + Vector2(i % COLS, i / COLS) * PITCH
+		cork.add_child(card)
+		cards.append(card)
+	if cork.custom_minimum_size.y > view.y:
+		var more := Palette.label("drag the board up to see all %d requests" % reqs.size(), Palette.font_hand, 19, Palette.INK_SOFT)
+		more.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		body.add_child(more)
 	var ok := BrassButton.make("Close", "teal", 200, 66)
 	ok.icon_name = "check"
 	ok.pressed.connect(func(): close(null))
@@ -70,21 +99,18 @@ func _build() -> void:
 	c.add_child(ok)
 	body.add_child(c)
 
-func _draw_cork(b: Control) -> void:
-	var r := Rect2(Vector2.ZERO, b.custom_minimum_size)
-	Palette.draw_round_rect(b, r, 10, Palette.WOOD, Palette.INK, 3)
-	var inner := r.grow(-12)
-	b.draw_rect(inner, Color("#b98a5a"))
+func _draw_cork(b: Control, sz: Vector2) -> void:
+	b.draw_rect(Rect2(Vector2.ZERO, sz), Color("#b98a5a"))
 	var rr := RandomNumberGenerator.new()
 	rr.seed = 99
-	for k in 700:
-		var p := inner.position + Vector2(rr.randf() * inner.size.x, rr.randf() * inner.size.y)
+	for k in int(700.0 * sz.y / (BOARD.y - FRAME * 2.0)):
+		var p := Vector2(rr.randf() * sz.x, rr.randf() * sz.y)
 		b.draw_circle(p, rr.randf_range(1.0, 2.6), Color("#8e6238") if k % 3 else Color("#d4a878"))
-	b.draw_rect(inner, Color(Palette.INK, 0.6), false, 2)
 
 func _card(cid: String, req: Dictionary, idx: int) -> Control:
 	var c := Control.new()
 	c.size = Vector2(212, 188)
+	c.mouse_filter = Control.MOUSE_FILTER_IGNORE # so a drag that starts on a card scrolls the board
 	c.pivot_offset = c.size * 0.5
 	c.rotation = [-0.035, 0.025, -0.015, 0.03][idx % 4]
 	var have := BL.request_match_uid(req) != ""

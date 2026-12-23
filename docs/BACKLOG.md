@@ -8,8 +8,6 @@ Ideas, open questions and plans that are not built and not decided. Nothing here
 - **Bug #11 (needs more information; Monti: leave as is for now):** "Items at thrift store are not all selectable, some are just set dressing." Question back to Monti: which items look selectable but aren't (for example the table of bears and teapots by the door)?
 
 ## Bugs not yet fixed
-- **Requests page shows only 8** (sheet row added 30 Nov, no status yet): "requests page can accept more than 8 requests, but only 8 are visible at a time. add option to scroll or go to new page". The requests board still has no scrolling.
-
 - **Some economy tests are too noisy for their limits** (22 Dec). They judge a few points' difference on 3 to 12 simulated seasons, and one season swings that much by itself. `rw17_favour_econ_test`, `rw21_riverbank_econ_test` and `rw21_riverbank_econ2_test` already failed a check each before the beautiful booth, and still do, not always the same one. `rw3_rotation_sim_test` now misses its 5% by a hair on its 12 seeds; on 60 seeds, resting stale stock beats only topping up by about 5% (±2), against 7.5% (±2) before. They need more seeds (and then a look at whether the limits still say what we want), as `devotion_pays_test` got.
 
 ## On hold (visual work paused by Monti)

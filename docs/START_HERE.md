@@ -9,14 +9,14 @@
 - Newest change (22 Dec): a beautiful booth. Color tags, hearts for how it looks, 62 decorations to unlock, a booth that becomes known for a theme, and lookers who send someone who'd love it (DESIGN.md §5.4).
 - Also 22 Dec: the realistic booth. Every piece stands at its real size in a room you arrange and dress yourself; a table that sells with things on it is replaced by one of the mall's (DESIGN.md §5.4).
 - Also 22 Dec: 80 new items (209 in all, 11 new sets), the art of 16 older items redrawn so each shows one thing only, and stacks: matching pieces stand as one display and sell one at a time or only as a set, your choice.
+- 23 Dec: the requests board scrolls, so every open request can be read (it used to stop at 8).
 - Close friends and Kindred spirits send buyers to your booth (devotion pays a little).
 - Every merge to `main` builds a debug APK (`.github/workflows/android.yml`); a task on Monti's PC copies it to OneDrive "Game Files" as `Patina-debug.apk`.
 - Test phones: Pixel 6 and Galaxy S24.
 
-## Next 3 steps (Monti agreed 19 Dec)
+## Next steps (Monti agreed 19 Dec)
 1. Play a full season on a phone to answer the open question "is the late game too easy?" ([BACKLOG](BACKLOG.md)).
-2. Fix the requests page that shows only 8 requests ([BACKLOG](BACKLOG.md)).
-3. Visual work has reopened (22 Dec, [DECISIONS](DECISIONS.md)). Sewing repairs now line up with their items; the character art and the office decorations are next ([BACKLOG](BACKLOG.md)).
+2. Visual work has reopened (22 Dec, [DECISIONS](DECISIONS.md)). Sewing repairs now line up with their items; the character art and the office decorations are next ([BACKLOG](BACKLOG.md)).
 
 ## Where everything is
 - [DESIGN.md](../DESIGN.md): how the game works now, plus the tech contract and art direction.
