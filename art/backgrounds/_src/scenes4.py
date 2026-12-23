@@ -2043,7 +2043,7 @@ def pre_office(d):
     d.rect(0, 540, 1280, 180, d.lingrad([(0, L.DEEP, 0.05), (1, L.DEEP, 0.4)]))
     L.motes(d, 31, [(830, 120), (1050, 120), (1000, 470), (560, 460)], 40, "#fff3cf", 0.7)
     # round 8: more lived-in dressing OUTSIDE the decor slots - picture rail + crown shadow, a light switch and
-    # thermostat by the corkboard, a wall calendar and a hat rack peg on the right, a stack of files and a
+    # thermostat by the corkboard, a wall calendar under it (clear of the shelf and the corner), a stack of files and a
     # waste-paper basket on the floor at the left
     d.path("M300 82H1280", "none", "#3a2416", 6)
     d.path("M300 79H1280", "none", "#a8784a", 2, 0.8)
@@ -2051,10 +2051,10 @@ def pre_office(d):
     d.path("M542 306v12", "none", INK, 2.4)
     d.circle(542, 352, 11, "#d8ccb0", INK, 1.6)
     d.circle(542, 352, 4, "#a84a3a")
-    d.path("M1140 292h64v74h-64Z", "#f2ead6", INK, 2)
-    d.path("M1140 304h64", "none", "#b8584a", 10)
-    d.path("".join("M%d %dh8" % (1146 + (i % 6) * 10, 324 + (i // 6) * 10) for i in range(24)), "none", "#7a6a58", 2.4)
-    d.path("M1172 292v-10", "none", INK, 2)
+    d.path("M606 296h64v74h-64Z", "#f2ead6", INK, 2)
+    d.path("M606 308h64", "none", "#b8584a", 10)
+    d.path("".join("M%d %dh8" % (612 + (i % 6) * 10, 328 + (i // 6) * 10) for i in range(24)), "none", "#7a6a58", 2.4)
+    d.path("M638 296v-10", "none", INK, 2)
     for i, (w, c) in enumerate(((84, "#c8a878"), (78, "#8a5a3a"), (88, "#d8c8a0"), (80, "#5a6a7a"))):
         d.rect(176 - w / 2 + i * 3, 674 - i * 14, w, 14, c, INK, 2)
     d.path("M250 690l8 -56h44l8 56Z", "#5a4a3a", INK, 2.5)
