@@ -174,7 +174,7 @@ func _build() -> void:
 	else:
 		right.add_child(_hand("Rent %s%s due in %d day%s (you have %s)." % [Palette.money_str(rent), "" if debt <= 0 else " and Benny's %s" % Palette.money_str(debt), dl, "" if dl == 1 else "s", Palette.money_str(GameState.money)], Palette.INK))
 	var jobs := 0
-	var tomorrow_abs := (GameState.day + 1) * 1440 + GameState.DAY_START
+	var tomorrow_abs := (GameState.day + 1) * 1440 + GameState.day_start_minute()
 	for j in GameState.workshop_jobs:
 		if int(j.get("done_at_abs_minute", 0)) <= tomorrow_abs:
 			jobs += 1
