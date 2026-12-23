@@ -37,6 +37,8 @@ var done := false
 var rng := RandomNumberGenerator.new()
 var R: Dictionary = {}              # id -> runtime rival dict
 var busts: Dictionary = {}
+## Small enough that a raised hand clears the podium and hanging arms stay behind it.
+const GUS_Y := 32.0
 var _gus_tex: TextureRect
 var _gus_expr := ""
 var _gus_bubble
@@ -94,18 +96,19 @@ func _build() -> void:
 	# Gus on the right, at his podium
 	var gclip := Control.new()
 	gclip.clip_contents = true
-	gclip.position = Vector2(948, 150)
-	# (runs past 1280, so a wider phone shows his hat brim and shoulder whole)
-	gclip.size = Vector2(400, 570)
+	gclip.position = Vector2(848, 150)
+	# (starts well left of the podium for his raised hand, and runs past 1280 for his shoulder on a wider phone)
+	gclip.size = Vector2(500, 570)
 	# (Gus stands a little lower than the clip top so his whole hat is in frame; his patter sits above it)
 	gclip.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(gclip)
 	_gus_tex = TextureRect.new()
 	_gus_tex.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	_gus_tex.stretch_mode = TextureRect.STRETCH_SCALE
-	_gus_tex.size = Vector2(600, 900) * 0.62
+	var gr := PersonArt.figure_rect(Vector2(112, GUS_Y), 0.53)
+	_gus_tex.size = gr.size
 	_gus_tex.flip_h = true
-	_gus_tex.position = Vector2(-20, 24)
+	_gus_tex.position = gr.position
 	_gus_tex.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	gclip.add_child(_gus_tex)
 	_set_gus("smile")
@@ -555,7 +558,7 @@ func _process(delta: float) -> void:
 	_flash = maxf(0.0, _flash - delta * 2.5)
 	_reset_a = maxf(0.0, _reset_a - delta * 0.9)
 	_apply_focus()
-	_gus_tex.position.y = 24 + sin(_t_anim * 2.2) * 2.0
+	_gus_tex.position.y = GUS_Y + sin(_t_anim * 2.2) * 2.0
 	if done:
 		_sold_a = minf(1.0, _sold_a + delta * 3.0)
 		_board.queue_redraw()

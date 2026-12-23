@@ -453,12 +453,8 @@ func _medallion(id: String, expr: String, d: float) -> Control:
 	var p := "res://art/characters/%s/%s.svg" % [id, expr]
 	if not ResourceLoader.exists(p):
 		p = "res://art/characters/%s/neutral.svg" % id
-	var hb: Array = Palette.cast_info(id).get("head", [150, 150, 300, 300])
-	var at := AtlasTexture.new()
-	at.atlas = load(p)
-	at.region = Rect2(float(hb[0]), float(hb[1]), float(hb[2]), float(hb[3]))
 	var tr := TextureRect.new()
-	tr.texture = at
+	tr.texture = PersonArt.face(id, load(p))
 	tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	tr.stretch_mode = TextureRect.STRETCH_SCALE
 	tr.size = Vector2(d, d)

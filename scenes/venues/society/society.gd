@@ -51,10 +51,11 @@ func _ready() -> void:
 	_hazel.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_hazel.anchor_top = 1.0
 	_hazel.anchor_bottom = 1.0
-	_hazel.offset_left = 24
-	_hazel.offset_right = 24 + 420
-	_hazel.offset_top = -630
-	_hazel.offset_bottom = 0
+	var fr := PersonArt.figure_rect(Vector2(24, -630), 0.7)
+	_hazel.offset_left = fr.position.x
+	_hazel.offset_right = fr.end.x
+	_hazel.offset_top = fr.position.y
+	_hazel.offset_bottom = fr.end.y
 	add_child(_hazel)
 	_case_view = Control.new()
 	_case_view.mouse_filter = Control.MOUSE_FILTER_IGNORE

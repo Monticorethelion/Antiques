@@ -118,14 +118,8 @@ static func face_medallion(id: String, d: float, expr := "neutral") -> Control:
 	m.clip_children = CanvasItem.CLIP_CHILDREN_AND_DRAW
 	var col: Color = RIVALS.get(id, {}).get("color", Palette.WOOD)
 	m.draw.connect(func(): m.draw_circle(Vector2(d, d) * 0.5, d * 0.5, col.lightened(0.25)))
-	var hb: Array = [150, 150, 300, 300]
-	if RIVALS.get(id, {}).get("cast", false):
-		hb = Palette.cast_info(id).get("head", hb)
-	var at := AtlasTexture.new()
-	at.atlas = rival_tex(id, expr)
-	at.region = Rect2(float(hb[0]), float(hb[1]), float(hb[2]), float(hb[3]))
 	var tr := TextureRect.new()
-	tr.texture = at
+	tr.texture = PersonArt.face(id if RIVALS.get(id, {}).get("cast", false) else "rv_" + id, rival_tex(id, expr))
 	tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	tr.stretch_mode = TextureRect.STRETCH_SCALE
 	tr.size = Vector2(d, d)

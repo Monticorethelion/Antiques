@@ -11,7 +11,6 @@ Ideas, open questions and plans that are not built and not decided. Nothing here
 - **Some economy tests are too noisy for their limits** (22 Dec). They judge a few points' difference on 3 to 12 simulated seasons, and one season swings that much by itself. `rw17_favour_econ_test`, `rw21_riverbank_econ_test` and `rw21_riverbank_econ2_test` already failed a check each before the beautiful booth, and still do, not always the same one. `rw3_rotation_sim_test` now misses its 5% by a hair on its 12 seeds; on 60 seeds, resting stale stock beats only topping up by about 5% (±2), against 7.5% (±2) before. They need more seeds (and then a look at whether the limits still say what we want), as `devotion_pays_test` got.
 
 ## On hold (visual work paused by Monti)
-- #5 Character art should extend past the screen edge; hands and arms look odd.
 - #21 Left- and right-handed UI.
 - #28 Isometric view for indoor places (the office; the booth got its straight-on realistic view on 22 Dec instead), in the spirit of the app "Focus Friend".
 - #4 Replace with human art (skipped: a note for a human artist).

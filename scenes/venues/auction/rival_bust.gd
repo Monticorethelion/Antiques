@@ -29,6 +29,8 @@ var tell_kind := ""
 var focus := true            # only one rival at a time gets the full tell card; the rest show a "!" badge
 const W := 196.0
 const PORTRAIT_H := 252.0
+const SC := 0.4              # screen pixels to a drawing pixel
+const TOP := -14.0
 
 func setup(id: String, paddle_no: int) -> void:
 	rid = id
@@ -46,13 +48,17 @@ func setup(id: String, paddle_no: int) -> void:
 	_tex = TextureRect.new()
 	_tex.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	_tex.stretch_mode = TextureRect.STRETCH_SCALE
-	var sc := 0.38
-	_tex.size = Vector2(600, 900) * sc
-	_tex.position = Vector2((W - _tex.size.x) * 0.5 - 6, -18)
-	_tex.pivot_offset = Vector2(_tex.size.x * 0.5, _tex.size.y * 0.5)
+	_place_tex()
 	_tex.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_clip.add_child(_tex)
 	set_expr("neutral", true)
+
+## The figure behind the rope: head and chest in the clip, the rest hidden by the name plate.
+func _place_tex() -> void:
+	var r := PersonArt.figure_rect(Vector2((W - PersonArt.BUST.size.x * SC) * 0.5 - 4, TOP), SC)
+	_tex.position = r.position
+	_tex.size = r.size
+	_tex.pivot_offset = Vector2(r.size.x * 0.5, PersonArt.BUST.size.y * SC * 0.5)
 
 func set_expr(e: String, instant := false) -> void:
 	if e == expr and not instant:
@@ -112,7 +118,7 @@ func _process(delta: float) -> void:
 			_pop = 0.7
 	var bob := sin(_t * 1.6) * 2.0
 	var shake := sin(_t * 38.0) * 3.0 * _fidget
-	_tex.position.y = -18 + bob - _pop * 6.0
+	_tex.position.y = TOP + bob - _pop * 6.0
 	_tex.position.x = (W - _tex.size.x) * 0.5 - 6 + shake
 	_tex.scale = Vector2.ONE * (1.0 + _pop * 0.03)
 	var g := 1.0 - 0.45 * _out_a

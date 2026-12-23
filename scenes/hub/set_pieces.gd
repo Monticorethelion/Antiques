@@ -109,12 +109,10 @@ static func medallion(id: String, expr: String, size := 84.0) -> Control:
 	if not ResourceLoader.exists(path):
 		path = "res://art/characters/%s/neutral.svg" % id
 	if ResourceLoader.exists(path):
-		tr.texture = load(path)
+		tr.texture = PersonArt.face(id, load(path))
 	tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	tr.stretch_mode = TextureRect.STRETCH_SCALE
-	# portraits are 600x900 bust-ups: the face sits in the top third
-	tr.size = Vector2(size * 2.4, size * 3.6)
-	tr.position = Vector2(-size * 0.7, -size * 0.42)
+	tr.size = Vector2(size, size)
 	tr.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	holder.add_child(tr)
 	return holder
@@ -123,4 +121,4 @@ static func set_medallion_expr(m: Control, id: String, expr: String) -> void:
 	var tr: TextureRect = m.get_node_or_null("face")
 	var path := "res://art/characters/%s/%s.svg" % [id, expr]
 	if tr and ResourceLoader.exists(path):
-		tr.texture = load(path)
+		tr.texture = PersonArt.face(id, load(path))

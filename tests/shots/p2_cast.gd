@@ -39,7 +39,7 @@ func _portrait(id: String, expr: String, pos: Vector2, sc: float, region := Rect
 	check(tex != null, "portrait loads: %s/%s" % [id, expr])
 	if tex == null:
 		return
-	check(tex.get_width() == 600 and tex.get_height() == 900, "portrait 600x900: %s/%s" % [id, expr])
+	check(tex.get_width() == 900 and tex.get_height() == 1400, "portrait 900x1400: %s/%s" % [id, expr])
 	var t := TextureRect.new()
 	t.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	t.stretch_mode = TextureRect.STRETCH_SCALE
@@ -51,30 +51,30 @@ func _portrait(id: String, expr: String, pos: Vector2, sc: float, region := Rect
 		t.size = region.size * sc
 	else:
 		t.texture = tex
-		t.size = Vector2(600, 900) * sc
+		t.size = PersonArt.CANVAS * sc
 	t.position = pos
 	layer.add_child(t)
-	t.size = (region.size if region.size.x > 0 else Vector2(600, 900)) * sc
+	t.size = (region.size if region.size.x > 0 else PersonArt.CANVAS) * sc
 
 func run() -> void:
 	# (a) lineup, bottoms aligned at the screen bottom like the VN stage
 	await _clear()
 	var sc := 0.52
 	for i in CAST.size():
-		_portrait(CAST[i], "neutral", Vector2(-20 + i * 178, 720 - 900 * sc + 30), sc)
+		_portrait(CAST[i], "neutral", Vector2(-98 + i * 178, 720 - 900 * sc + 30), sc)
 	await frames(3)
 	await shot("lineup_neutral")
 	# lineup at VN display scale (0.8), two rows of overlap for head-size/baseline check
 	await _clear(Color("#cdb48e"))
 	for i in CAST.size():
-		_portrait(CAST[i], "neutral", Vector2(-120 + i * 190, 720 - 720 + 70), 0.8)
+		_portrait(CAST[i], "neutral", Vector2(-240 + i * 190, 720 - 720 + 70), 0.8)
 	await frames(3)
 	await shot("lineup_vn_scale")
 	# (b2) lineup in each character's signature gesture (round 4 pose rig)
 	await _clear()
 	var sig := {"dot": "thinking", "benny": "smile", "vivian": "annoyed", "gus": "smile", "marisol": "worried", "ike": "thinking", "june": "thinking"}
 	for i in CAST.size():
-		_portrait(CAST[i], sig[CAST[i]], Vector2(-20 + i * 178, 720 - 900 * sc + 30), sc)
+		_portrait(CAST[i], sig[CAST[i]], Vector2(-98 + i * 178, 720 - 900 * sc + 30), sc)
 	await frames(3)
 	await shot("lineup_gestures")
 	# (c) expression sheets: head-to-waist crop (round 4: gestures/arms live in the torso too), 4 + 3 grid
@@ -86,7 +86,7 @@ func run() -> void:
 			var x := 8 + col * 318 + (159 if row == 1 else 0)
 			var y := 6 + row * 357
 			# round 5 framing: crown ~y110, chin ~y410, gestures above y560 -> show the VN-visible zone
-			_portrait(id, EXPRS[j], Vector2(x + 14, y), 0.5, Rect2(10, 50, 580, 620))
+			_portrait(id, EXPRS[j], Vector2(x + 14, y), 0.5, Rect2(160, 50, 580, 620))
 			_label(EXPRS[j], Vector2(x + 18, y + 306), 20)
 		_label(id.to_upper(), Vector2(1110, 660), 30)
 		await frames(3)

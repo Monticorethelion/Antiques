@@ -1,6 +1,6 @@
-"""Generate every cast portrait: art/characters/<id>/<expr>.svg (600x900).
+"""The first cast portraits, as 600x900 busts. Kept for the helpers and designs the other files import; the art in
+the game comes from people.py.
 
-Run:  python3 art/characters/_src/gen.py [ids...]
 Layering: [head pose] hair_back | [shoulders] neck, body | [head pose] ear, earring, head, face(expr),
 hair_front, extras (all extras are head-attached: hats, glasses, scarves).
 The expression's POSE (face.py) tilts/offsets the head about the neck and raises/lowers the shoulders.
@@ -108,22 +108,5 @@ def sleeve_folds(d):
             d.line(lit, 1.8, col="#ffffff", op=0.22)
 
 
-def main(only=None):
-    for cid, C in CAST.items():
-        if only and cid not in only:
-            continue
-        os.makedirs(os.path.join(OUT, cid), exist_ok=True)
-        big = 0
-        for e in F.EXPRESSIONS:
-            s = build(cid, C, e)
-            p = os.path.join(OUT, cid, e + ".svg")
-            with open(p, "w") as fh:
-                fh.write(s)
-            big = max(big, len(s))
-            if len(s) > 60000:
-                print("WARNING too big", p, len(s))
-        print(cid, "ok max", big)
-
-
 if __name__ == "__main__":
-    main(sys.argv[1:] or None)
+    sys.exit("The art is written by art/characters/_src/people.py (python3 people.py <game folder> [ids]); this file only holds designs it uses.")

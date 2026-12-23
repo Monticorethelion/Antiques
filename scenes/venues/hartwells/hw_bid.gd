@@ -198,8 +198,9 @@ func _layout() -> void:
 	_card.custom_minimum_size = Vector2(LEFT_W, H - 72 - 14)
 	_card.size = _card.custom_minimum_size
 	var pw := PIP_W + 40.0
-	_pip.size = Vector2(pw, pw * 1.5)
-	_pip.position = Vector2(W - pw + 10.0, H - pw * 1.5 + 70.0)
+	var pr := PersonArt.figure_rect(Vector2(W - pw + 10.0, H - pw * 1.5 - 50.0), pw / PersonArt.BUST.size.x)
+	_pip.size = pr.size
+	_pip.position = pr.position
 	var m := _mid()
 	_strip.custom_minimum_size = Vector2(m.y - m.x, 100)
 	_strip.size = _strip.custom_minimum_size
@@ -702,8 +703,7 @@ func _draw_bidder(c: Control, r: Rect2, id: String) -> void:
 		var e := "smile" if lead else ("annoyed" if out else ("worried" if str(st.tell) in ["near", "bluff_near"] else "neutral"))
 		var tex: Texture2D = load(art % e) if ResourceLoader.exists(art % e) else load(art % "neutral")
 		if tex:
-			var region := Rect2(150, 110, 330, 330)
-			c.draw_texture_rect_region(tex, face, region, Color(1, 1, 1, 0.45 if out else 1.0))
+			PersonArt.draw_face(c, "rv_panama" if id == "panama" else id, tex, face.get_center(), 43.0, Color(1, 1, 1, 0.45 if out else 1.0))
 	else:
 		PIcons.draw(c, str(d.get("icon", "people")), face.get_center(), 42, Color(Palette.PAPER_LIGHT, 0.5 if out else 1.0))
 	c.draw_arc(face.get_center(), 44, 0, TAU, 40, ink, 2.0, true)
