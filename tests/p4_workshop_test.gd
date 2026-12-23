@@ -69,6 +69,23 @@ func run() -> void:
 			break
 		VN._advance()
 		await wait(0.1)
+	GameState.minute = 10 * 60
+	await _loupe(ws)
 	ws.queue_free()
 	await frames(2)
 	await wait(1.5)   # let the VN fade and the page sound finish before the test quits
+
+## The glass shows what's under it on every screen, also when a phone is unfolded with the loupe in hand.
+func _loupe(ws) -> void:
+	var size0 := tree.root.size
+	var g = ws.open_game("appraise")
+	await frames(3)
+	for res in [Vector2i(1280, 720), Vector2i(1600, 720), Vector2i(1280, 1153)]:
+		tree.root.size = res
+		await frames(3)
+		var glass: Vector2 = g.lens.get_global_rect().get_center()
+		var shown: Vector2 = g.lens.material.get_shader_parameter("center_uv") * tree.root.get_visible_rect().size
+		check(glass.distance_to(shown) < 1.0, "%s: the loupe is at %s and shows %s" % [res, glass, shown])
+	tree.root.size = size0
+	g.cancel()
+	await wait(0.4)

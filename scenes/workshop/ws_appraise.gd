@@ -138,7 +138,7 @@ func _place_lens() -> void:
 	lens.position = lens_pos - Vector2(lens_r, lens_r)
 	var vs := get_viewport_rect().size
 	var m: ShaderMaterial = lens.material
-	m.set_shader_parameter("center_uv", lens_pos / vs)
+	m.set_shader_parameter("center_uv", (global_position + lens_pos) / vs)   # (of the whole screen: this view is centred on it)
 	m.set_shader_parameter("zoom", zoom)
 
 func _press(p: Vector2) -> void:
@@ -188,6 +188,7 @@ func _scan(at: Vector2) -> void:
 
 func _tick(d: float) -> void:
 	_sparkle_t = PatinaSettings.loop_time(_sparkle_t + d)
+	_place_lens()   # the phone may have been unfolded
 	if mode == "uv":
 		var um: ShaderMaterial = uv_layer.material
 		var r := ScreenFit.whole(self)   # the dark reaches the edges of a wide or tall screen
