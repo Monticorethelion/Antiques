@@ -36,6 +36,9 @@ func _ready() -> void:
 	var cc := CenterContainer.new()
 	cc.set_anchors_preset(Control.PRESET_FULL_RECT)
 	cc.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	# a panel taller than the screen makes this box grow: both ways, or the shrunk panel hangs off the bottom
+	cc.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	cc.grow_vertical = Control.GROW_DIRECTION_BOTH
 	add_child(cc)
 	_wrap = Control.new()
 	_wrap.mouse_filter = Control.MOUSE_FILTER_IGNORE

@@ -3,6 +3,7 @@ extends "res://tools/test_base.gd"
 ## land where they should on a wide phone, an open foldable and beside a camera cutout.
 
 func run() -> void:
+	await _tall_popup()
 	await _touch()
 	await _fold()
 	await _fit()
@@ -102,3 +103,18 @@ func _fit() -> void:
 	c.queue_free()
 	r.queue_free()
 	bar.queue_free()
+
+## A pop-up taller than the screen shrinks to fit and stays in the middle.
+func _tall_popup() -> void:
+	var m := PModal.new()
+	tree.root.add_child(m)
+	var tall := Control.new()
+	var h := tree.root.get_visible_rect().size.y
+	tall.custom_minimum_size = Vector2(300, h + 200.0)
+	m.body.add_child(tall)
+	await wait(0.6)
+	var r := m.panel.get_global_rect()
+	check(r.position.y >= 0.0 and r.end.y <= h, "a tall pop-up is all on screen (%s of %d)" % [r, h])
+	check(absf(r.get_center().y - h * 0.5) < 2.0, "and in the middle")
+	m.close()
+	await wait(0.4)
