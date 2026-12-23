@@ -424,7 +424,7 @@ func _process(delta: float) -> void:
 
 func _on_snatch(e: Dictionary, got: bool, who: String) -> void:
 	if got and browsing:
-		Toast.show_toast("%s walks off with the %s." % [who, ItemDB.display_name(e.inst).to_lower()], "bad")
+		Toast.show_toast("%s walks off with the %s." % [who, ItemDB.display_name(e.inst)], "bad")
 	elif browsing:
 		Toast.show_toast("%s reaches for it... and finds your name on it." % who, "good", "bag")
 	_refresh()
