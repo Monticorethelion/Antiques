@@ -95,6 +95,12 @@ func _ready() -> void:
 	_box.size = Vector2(764, 166)
 	_root.add_child(_box)
 	_build_card()
+	# larger text can need more room: the paper grows upward
+	var paper := Rect2(_box.position, _box.size)
+	_box.base_h = paper.size.y
+	_box.extra_changed.connect(func(extra: float):
+		_box.position.y = paper.position.y - extra
+		_box.size.y = paper.size.y + extra)
 	var tw := create_tween().set_parallel(true)
 	tw.tween_property(dim, "color:a", 0.62, 0.25)
 	tw.tween_property(_portrait, "modulate:a", 1.0, 0.3)

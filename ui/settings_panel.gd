@@ -1,6 +1,6 @@
 class_name SettingsPanel
 extends PModal
-## Settings pop-up (text speed with live preview, auto-play pace, music & sound volume).
+## Settings pop-up (text speed with live preview, larger story text, auto-play pace, music & sound volume).
 ## Values persist to user://settings.cfg via PatinaSettings.
 ##   await SettingsPanel.open()
 
@@ -40,9 +40,14 @@ func _build() -> void:
 	# typing and the card never changes size (tracker #3)
 	_preview.visible_characters_behavior = TextServer.VC_CHARS_AFTER_SHAPING
 	_preview.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_preview.add_theme_font_size_override("normal_font_size", 21)
+	_preview.add_theme_font_size_override("normal_font_size", PatinaSettings.story_size(21))
 	pv.add_child(_preview)
 	body.add_child(pv)
+	var large := Switch.new()
+	large.text = "Larger story text"
+	large.button_pressed = PatinaSettings.large_text
+	large.toggled.connect(_on_large)
+	body.add_child(large)
 	_row("Auto-play pace", PatinaSettings.auto_delay, func(v): PatinaSettings.auto_delay = v, Palette.label("quick ↔ unhurried", Palette.font_ui_bold, 18, Palette.INK_SOFT))
 	# the two volume sliders share a row, which keeps the card's vertical rhythm relaxed
 	var vol := HBoxContainer.new()
@@ -65,6 +70,11 @@ func _on_speed(v: float) -> void:
 	PatinaSettings.text_speed = v
 	_speed_word.text = PatinaSettings.speed_label()
 	_chars = 0.0
+
+func _on_large(on: bool) -> void:
+	PatinaSettings.large_text = on
+	PatinaSettings.apply()
+	_preview.add_theme_font_size_override("normal_font_size", PatinaSettings.story_size(21))
 
 func _on_music(v: float) -> void:
 	PatinaSettings.music_volume = v
@@ -116,3 +126,28 @@ func _process(delta: float) -> void:
 func close(result: Variant = null) -> void:
 	PatinaSettings.save()
 	super.close(result)
+
+## An on/off row: its name on the left, a pill switch on the right. The whole row takes the tap, and so
+## does the gap above and below it, which makes 84 units.
+class Switch extends FaceButton:
+	const PILL := Vector2(92, 36)
+	func _init() -> void:
+		super._init()
+		hide_text = true
+		toggle_mode = true
+		custom_minimum_size = Vector2(0, 56)
+	func _has_point(p: Vector2) -> bool:
+		return Rect2(Vector2.ZERO, size).grow_individual(0, 14, 0, 14).has_point(p)
+	func _draw_face(f: Control, r: Rect2, _state: String) -> void:
+		var on := button_pressed
+		var mid := r.size.y * 0.5
+		f.draw_string(Palette.font_ui_bold, Vector2(0, mid + 7), text, HORIZONTAL_ALIGNMENT_LEFT, -1, 20, Palette.INK)
+		var pill := Rect2(Vector2(r.size.x - PILL.x, mid - PILL.y * 0.5), PILL)
+		Palette.draw_round_rect(f, pill, PILL.y * 0.5, Palette.TEAL if on else Palette.PAPER_DARK, Palette.INK_SOFT, 2)
+		var fnt: Font = Palette.font_ui_black
+		var word := "ON" if on else "OFF"
+		var w := fnt.get_string_size(word, HORIZONTAL_ALIGNMENT_LEFT, -1, 17).x
+		f.draw_string(fnt, Vector2(pill.position.x + 15 if on else pill.end.x - 13 - w, mid + 6), word, HORIZONTAL_ALIGNMENT_LEFT, -1, 17, Palette.PAPER_LIGHT if on else Palette.INK)
+		var knob := Vector2(pill.end.x - 18 if on else pill.position.x + 18, mid)
+		f.draw_circle(knob, 20, Palette.INK)
+		f.draw_circle(knob, 17, Palette.BRASS_LIGHT)

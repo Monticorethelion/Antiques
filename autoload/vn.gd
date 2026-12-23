@@ -33,7 +33,7 @@ const POSITIONS := {"farleft": 0.14, "left": 0.3, "center": 0.5, "right": 0.7, "
 ## Bust scale by number of characters on stage (crowded scenes shrink a touch to stay apart).
 const CROWD_SCALE := [1.0, 1.0, 1.0, 0.92, 0.84, 0.78]
 ## Dialogue box geometry at 1280x720 (paper is BOX_H - VNDialogueBox.PAPER_TOP tall).
-const BOX_H := 156.0
+const BOX_H := VNDialogueBox.BASE_H
 const BOX_MARGIN_X := 118.0
 ## How far a bust's bottom edge tucks under the top of the dialogue paper.
 const BUST_TUCK := 36.0
@@ -116,6 +116,10 @@ func _ready() -> void:
 	_box.offset_right = -BOX_MARGIN_X
 	_box.offset_top = -BOX_H - 10
 	_box.offset_bottom = -10
+	# larger text can make the paper taller; the choice cards above it move up by as much
+	_box.extra_changed.connect(func(extra: float):
+		_box.offset_top = -BOX_H - 10 - extra
+		_choice.lift = extra)
 	_box.modulate.a = 0.0
 	_root.add_child(_box)
 	_box.typing_finished.connect(_on_typing_done)

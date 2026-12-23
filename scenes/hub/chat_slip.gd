@@ -41,6 +41,8 @@ var _gift_lines: Array = []
 var _btn: Control
 var _gbtn: Control
 var _lines: Array = []
+var _fs := 17
+var _lh := 23.0
 var _t := 0.0
 var _gone := false
 var _h := 110.0
@@ -54,8 +56,8 @@ static func make(d: Dictionary, width := 440.0):
 
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_lines = _wrap(str(data.get("text", "")), W - 128.0)
-	_h = maxf(108.0, 52.0 + _lines.size() * 23.0 + 30.0)
+	var words := _measure(PatinaSettings.story_size(17))
+	_h = words
 	if visit_txt != "":
 		if visit_note != "":
 			_note_lines = _wrap(visit_note, W - 128.0, Palette.font_hand, NOTE_FS).slice(0, 2)
@@ -64,6 +66,9 @@ func _ready() -> void:
 		if gift_note != "":
 			_gift_lines = _wrap(gift_note, W - 128.0, Palette.font_hand, NOTE_FS).slice(0, 3)
 		_h += _gift_h()
+	# larger text on a narrow slip with both buttons can be too tall for the screen: the usual size, then
+	if _h > get_viewport_rect().size.y - 190.0:
+		_h += _measure(17) - words
 	size = Vector2(W, _h)
 	custom_minimum_size = size
 	if grow_up:
@@ -101,6 +106,13 @@ func _ready() -> void:
 	var tw := create_tween().set_parallel(true)
 	tw.tween_property(self, "modulate:a", 1.0, 0.22)
 	tw.tween_property(self, "position:x", position.x + 24.0, 0.28).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+
+## Lays out what they said at that font size; returns the height of the words part.
+func _measure(fs: int) -> float:
+	_fs = fs
+	_lh = fs + 6.0
+	_lines = _wrap(str(data.get("text", "")), W - 128.0, null, fs)
+	return maxf(108.0, 52.0 + _lines.size() * _lh + 30.0)
 
 ## The visit part's height: the pencilled note (if any) and the button.
 ## rw14 UI: with a gift part above, a dashed rule and a little room keep the two apart.
@@ -207,8 +219,8 @@ func _draw() -> void:
 	draw_string(f, Vector2(rb.position.x + 11, rb.position.y + 19), nm.to_upper(), HORIZONTAL_ALIGNMENT_LEFT, -1, 15, Palette.PAPER_LIGHT)
 	var y := 58.0
 	for ln in _lines:
-		draw_string(Palette.font_body, Vector2(112, y), str(ln), HORIZONTAL_ALIGNMENT_LEFT, -1, 17, Palette.INK)
-		y += 23.0
+		draw_string(Palette.font_body, Vector2(112, y), str(ln), HORIZONTAL_ALIGNMENT_LEFT, -1, _fs, Palette.INK)
+		y += _lh
 	# the pencilled foot
 	var foot := foot_text(data)
 	var fcol := Color(PA.PENCIL, 0.9)

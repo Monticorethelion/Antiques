@@ -7,9 +7,14 @@ extends Control
 ## icon-only quick-menu buttons (Auto / Skip / Log / Hide / Options).
 
 signal typing_finished()
+## A line too long for the usual paper needs this many extra pixels of height (0 for most lines).
+signal extra_changed(extra: float)
 
 const PAPER_TOP := 20.0
 const FONT_SIZE := 27
+## Height of the whole box for an ordinary line, and the clear paper kept under the text.
+const BASE_H := 156.0
+const TEXT_FOOT := 4.0
 
 var text_label: RichTextLabel
 var quick_bar: HBoxContainer
@@ -34,6 +39,10 @@ var _seed := 4242
 ## Typewriter blip pitch (set per speaker by the VN runner); 0 = silent.
 var blip_pitch := 1.0
 var _blip_n := 0
+## Height an ordinary line gets here (the booth's haggle box is a little taller).
+var base_h := BASE_H
+## Extra paper height for the line on show (see extra_changed).
+var extra := 0.0
 
 func _init() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -44,8 +53,9 @@ func _ready() -> void:
 	text_label.bbcode_enabled = true
 	text_label.scroll_active = false
 	text_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	for k in ["normal_font_size", "italics_font_size", "bold_font_size", "bold_italics_font_size"]:
-		text_label.add_theme_font_size_override(k, FONT_SIZE)
+	_size_text()
+	Palette.settings_changed.connect(_size_text)
+	resized.connect(func(): _fit_large.call_deferred())
 	text_label.add_theme_font_override("normal_font", Palette.font_body)
 	text_label.add_theme_font_override("italics_font", Palette.font_body_italic)
 	text_label.add_theme_font_override("bold_font", Palette.font_body_bold)
@@ -84,6 +94,7 @@ func show_line(name: String, col: Color, bbtext: String) -> void:
 	typing = true
 	text_label.visible_characters = 0
 	_center_text()
+	_fit_large()
 	if PatinaSettings.chars_per_second() <= 0.0:
 		finish()
 	if name != "":
@@ -100,6 +111,34 @@ func _center_text() -> void:
 	var h := Palette.font_body.get_multiline_string_size(_plain, HORIZONTAL_ALIGNMENT_LEFT, w, FONT_SIZE).y
 	if h > 0.0 and h < avail * 0.7:
 		text_label.offset_top = top + roundf((avail - h) * 0.42)
+
+## "Larger story text" was switched: the line on show changes size where it stands.
+func _size_text() -> void:
+	var fs := PatinaSettings.story_size(FONT_SIZE)
+	if text_label.get_theme_font_size("normal_font_size") == fs:
+		return
+	for k in ["normal_font_size", "italics_font_size", "bold_font_size", "bold_italics_font_size"]:
+		text_label.add_theme_font_size_override(k, fs)
+	if extra > 0.0:
+		extra = 0.0
+		extra_changed.emit(extra)
+	if _plain != "":
+		_center_text()
+		_fit_large()
+
+## Larger text can need more room than the usual paper has: it asks for it (extra_changed), so no text
+## is ever cut off.
+func _fit_large() -> void:
+	if not PatinaSettings.large_text or _plain == "":
+		return
+	var top := PAPER_TOP + 25.0
+	var h := float(text_label.get_content_height())
+	var need := maxf(0.0, ceilf(h - (base_h - top - TEXT_FOOT)))
+	if not is_equal_approx(need, extra):
+		extra = need
+		extra_changed.emit(extra)
+	var avail := base_h + extra - top - TEXT_FOOT
+	text_label.offset_top = top + (roundf((avail - h) * 0.42) if h < avail * 0.7 else 0.0)
 
 func finish() -> void:
 	text_label.visible_characters = -1
