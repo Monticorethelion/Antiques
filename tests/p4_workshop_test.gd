@@ -71,6 +71,7 @@ func run() -> void:
 		await wait(0.1)
 	GameState.minute = 10 * 60
 	await _loupe(ws)
+	await _copy(ws)
 	ws.queue_free()
 	await frames(2)
 	await wait(1.5)   # let the VN fade and the page sound finish before the test quits
@@ -89,3 +90,39 @@ func _loupe(ws) -> void:
 	tree.root.size = size0
 	g.cancel()
 	await wait(0.4)
+
+## A copy keeps a copy's price when it's appraised again, whatever you find the second time.
+func _copy(ws) -> void:
+	var cup := _piece("hollis_bluebird_teacup", 80)
+	cup.authentic = false
+	cup.repro_known = false
+	ws.select(str(cup.uid))
+	var real := cup.duplicate(true)
+	real.authentic = true
+	var mv := ItemDB.market_value(real)
+	for caught in [true, false]:
+		ws._finish_appraise(cup, {"found": [], "n_found": 0, "caught_fake": caught, "minutes": 15})
+		await _close_cards()
+		check(cup.repro_known and int(cup.est_high) < mv, "a known copy (red flag found: %s) is $%d-%d, the real thing $%d" % [caught, cup.est_low, cup.est_high, mv])
+	cup.repro_known = false
+	ws._finish_appraise(cup, {"found": [], "n_found": 0, "caught_fake": false, "minutes": 15})
+	await _close_cards()
+	check(not cup.repro_known and int(cup.est_high) > mv / 2, "one you've never caught still passes for the real thing")
+
+func _piece(id: String, cond: int) -> Dictionary:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 5
+	var it := ItemDB.make_instance(id, "thrift", rng)
+	it.merge({"condition": cond, "dirt": 0, "authentic": true}, true)
+	GameState.add_item(it)
+	return it
+
+func _close_cards() -> void:
+	for i in 60:
+		await wait(0.1)
+		for m in tree.get_nodes_in_group("patina_modal"):
+			m.close(true)
+		if VN.active:
+			VN._advance()
+		elif i > 4 and tree.get_nodes_in_group("patina_modal").is_empty():
+			return

@@ -666,7 +666,7 @@ func _finish_appraise(inst: Dictionary, r: Dictionary) -> void:
 	var tools_n := mini(3, 1 + (1 if r.get("used_uv", false) else 0) + (1 if books > 0 else 0))
 	var fake := not bool(inst.get("authentic", true))
 	var res: Dictionary
-	if fake and r.get("caught_fake", false):
+	if fake and (r.get("caught_fake", false) or inst.get("repro_known", false)):
 		inst["repro_known"] = true
 		res = ItemDB.appraise(inst, skill, tools_n)
 	elif fake:
