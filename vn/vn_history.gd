@@ -187,7 +187,7 @@ func _choice_entry(text: String) -> Control:
 		ic.draw_circle(Vector2(14, 14), 13, Palette.TEAL)
 		PIcons.draw(ic, "check", Vector2(14, 14), 16, Palette.PAPER_LIGHT))
 	h.add_child(ic)
-	var l := Palette.label("YOU CHOSE", Palette.font_ui_black, 14, Palette.TEAL)
+	var l := Palette.label("YOU CHOSE", Palette.font_ui_black, 16, Palette.TEAL)
 	h.add_child(l)
 	var r := RichTextLabel.new()
 	r.bbcode_enabled = true
@@ -250,7 +250,7 @@ class _Avatar extends Control:
 			return
 		var f: Font = Palette.font_title_bold
 		var s := "You" if who == "you" else Palette.cast_name(who).substr(0, 1)
-		var fs := 15 if who == "you" else 22
+		var fs := 16 if who == "you" else 22
 		var w := f.get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
 		draw_circle(c, r, col)
 		draw_string(f, c + Vector2(-w * 0.5, fs * 0.36), s, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Palette.PAPER_LIGHT)

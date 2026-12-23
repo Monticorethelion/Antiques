@@ -113,13 +113,13 @@ func _masthead() -> Control:
 			TrendCard._flourish(c, Vector2(W * 0.5 + sx * (tw * 0.5 + 34.0), 36), sx)
 		c.draw_line(Vector2(0, 62), Vector2(W, 62), ink, 1.0)
 		var f: Font = Palette.font_ui_black
-		c.draw_string(f, Vector2(4, 80), "%s, %s" % [Palette.weekday(GameState.day).to_upper(), str(load("res://scenes/hub/season_end.gd").week_name()).to_upper()], HORIZONTAL_ALIGNMENT_LEFT, -1, 15, Palette.INK_SOFT)
+		c.draw_string(f, Vector2(4, 80), "%s, %s" % [Palette.weekday(GameState.day).to_upper(), str(load("res://scenes/hub/season_end.gd").week_name()).to_upper()], HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Palette.INK_SOFT)
 		var mid := "WEEKEND FEATURE"
-		var mw := f.get_string_size(mid, HORIZONTAL_ALIGNMENT_LEFT, -1, 15).x
-		c.draw_string(f, Vector2((W - mw) * 0.5, 80), mid, HORIZONTAL_ALIGNMENT_LEFT, -1, 15, Palette.INK_SOFT)
+		var mw := f.get_string_size(mid, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x
+		c.draw_string(f, Vector2((W - mw) * 0.5, 80), mid, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Palette.INK_SOFT)
 		var rt := "FIVE CENTS"
-		var rw := f.get_string_size(rt, HORIZONTAL_ALIGNMENT_LEFT, -1, 15).x
-		c.draw_string(f, Vector2(W - rw - 4, 80), rt, HORIZONTAL_ALIGNMENT_LEFT, -1, 15, Palette.INK_SOFT)
+		var rw := f.get_string_size(rt, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x
+		c.draw_string(f, Vector2(W - rw - 4, 80), rt, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Palette.INK_SOFT)
 		c.draw_line(Vector2(0, 88), Vector2(W, 88), ink, 1.0)
 		c.draw_line(Vector2(0, 92), Vector2(W, 92), ink, 2.5))
 	return c

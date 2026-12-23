@@ -53,7 +53,7 @@ func _build() -> void:
 			Palette.draw_round_rect(row, br, 6, Color(Palette.INK, 0.12), Color(Palette.INK, 0.4), 1.2)
 			if v > 0.01:
 				Palette.draw_round_rect(row, Rect2(br.position, Vector2(br.size.x * v, br.size.y)), 6, AppealCard._score_col(int(v * 100)))
-			row.draw_multiline_string(Palette.font_ui_semibold, Vector2(324, 20), str(info[1]), HORIZONTAL_ALIGNMENT_LEFT, 390, 13, 2, Palette.INK_SOFT))
+			row.draw_multiline_string(Palette.font_ui_semibold, Vector2(324, 20), str(info[1]), HORIZONTAL_ALIGNMENT_LEFT, 404, 15, 2, Palette.INK_SOFT))
 		col.add_child(row)
 	# rw3: new arrivals and stale stock
 	var fr: Dictionary = a.get("fresh", {})
@@ -64,15 +64,15 @@ func _build() -> void:
 		frow.draw_string(Palette.font_ui_bold, Vector2(0, 22), "New & stale", HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Palette.INK)
 		var x := 130.0
 		if chips.is_empty():
-			frow.draw_string(Palette.font_ui_semibold, Vector2(x, 22), "Nothing new, nothing stale", HORIZONTAL_ALIGNMENT_LEFT, -1, 15, Palette.INK_SOFT)
+			frow.draw_string(Palette.font_ui_semibold, Vector2(x, 22), "Nothing new, nothing stale", HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Palette.INK_SOFT)
 		var yy := 6.0
 		for ch in chips:
 			var cr := Rect2(x, yy, 180, 20)
 			Palette.draw_round_rect(frow, cr, 10, ch[2], Color(Palette.INK, 0.35), 1.2)
-			frow.draw_string(Palette.font_ui_black, Vector2(cr.position.x + 10, cr.position.y + 15), str(ch[0]), HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Palette.PAPER_LIGHT)
-			frow.draw_string(Palette.font_ui_black, Vector2(cr.position.x, cr.position.y + 15), str(ch[1]), HORIZONTAL_ALIGNMENT_RIGHT, cr.size.x - 10, 14, Palette.PAPER_LIGHT)
+			frow.draw_string(Palette.font_ui_black, Vector2(cr.position.x + 10, cr.position.y + 15), str(ch[0]), HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Palette.PAPER_LIGHT)
+			frow.draw_string(Palette.font_ui_black, Vector2(cr.position.x, cr.position.y + 15), str(ch[1]), HORIZONTAL_ALIGNMENT_RIGHT, cr.size.x - 10, 16, Palette.PAPER_LIGHT)
 			yy += 23.0
-		frow.draw_multiline_string(Palette.font_ui_semibold, Vector2(324, 18), "Out 2 days or less: new, a lift.\nA week or more: stale, a drag.", HORIZONTAL_ALIGNMENT_LEFT, 390, 13, 2, Palette.INK_SOFT))
+		frow.draw_multiline_string(Palette.font_ui_semibold, Vector2(324, 18), "Out 2 days or less: new, a lift.\nA week or more: stale, a drag.", HORIZONTAL_ALIGNMENT_LEFT, 404, 15, 2, Palette.INK_SOFT))
 	col.add_child(frow)
 	body.add_child(ornament())
 	var tips: Array = a.tips
@@ -84,7 +84,7 @@ func _build() -> void:
 	var nv := VBoxContainer.new()
 	nv.add_theme_constant_override("separation", 2)
 	note.add_child(nv)
-	nv.add_child(Palette.label("Dot's two cents", Palette.font_hand, 26, Palette.ROSE.darkened(0.2)))
+	nv.add_child(Palette.label("Dot's two cents", Palette.font_hand, 26, Palette.ink(Palette.ROSE)))
 	if tips.is_empty():
 		tips = ["Honestly? I wouldn't change a thing. Rosalind would be jealous."]
 	for t in tips:

@@ -35,7 +35,7 @@ func _pre() -> bool:
 func _build() -> void:
 	panel.padding = 26
 	body.add_theme_constant_override("separation", 10)
-	body.add_child(Palette.label("HARTWELL & SONS, AUCTIONEERS  ·  %s, DAY %d" % [Palette.weekday(day).to_upper(), day], Palette.font_ui_black, 15, Palette.BRASS_DARK))
+	body.add_child(Palette.label("HARTWELL & SONS, AUCTIONEERS  ·  %s, DAY %d" % [Palette.weekday(day).to_upper(), day], Palette.font_ui_black, 16, Palette.ink(Palette.BRASS_DARK)))
 	_list = VBoxContainer.new()
 	(_list as VBoxContainer).add_theme_constant_override("separation", 10)
 	body.add_child(_list)
@@ -133,15 +133,15 @@ func _cell(l: Dictionary, rows: Array) -> Control:
 		var x := 94.0
 		var w := CELL.x - x - 12
 		var head := "%d." % int(l.n)
-		c.draw_string(Palette.font_ui_black, Vector2(x, 26), head, HORIZONTAL_ALIGNMENT_LEFT, -1, 18, Palette.BRASS_DARK)
+		c.draw_string(Palette.font_ui_black, Vector2(x, 26), head, HORIZONTAL_ALIGNMENT_LEFT, -1, 18, Palette.ink(Palette.BRASS_DARK))
 		var hx := x + Palette.font_ui_black.get_string_size(head, HORIZONTAL_ALIGNMENT_LEFT, -1, 18).x + 8
 		var tw := 0.0
 		if tag != "":
-			tw = Palette.font_ui_black.get_string_size(tag, HORIZONTAL_ALIGNMENT_LEFT, -1, 11).x + 14
-			var tr := Rect2(CELL.x - tw - 10, 10, tw, 18)
+			tw = Palette.font_ui_black.get_string_size(tag, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x + 14
+			var tr := Rect2(CELL.x - tw - 10, 37, tw, 18)   # beside the estimate: the name has the whole first line
 			Palette.draw_round_rect(c, tr, 9, Color("#a3383a") if kind == "star" else (Color("#5d8a6a") if kind == "lark" else Color("#6b4a6e")))
-			c.draw_string(Palette.font_ui_black, tr.position + Vector2(7, 13), tag, HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Palette.PAPER_LIGHT)
-		var nmw := CELL.x - hx - tw - 18
+			c.draw_string(Palette.font_ui_black, tr.position + Vector2(7, 13), tag, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Palette.PAPER_LIGHT)
+		var nmw := CELL.x - hx - 12
 		var nm := str(l.name)
 		c.draw_string(Palette.font_ui_black, Vector2(hx, 26), nm, HORIZONTAL_ALIGNMENT_LEFT, nmw, _fs(Palette.font_ui_black, nm, nmw, 18), Palette.INK)
 		var est := "Estimate %s–%s" % [Palette.money_str(int(l.lo)), Palette.money_str(int(l.hi))]
@@ -187,7 +187,7 @@ func _show(n: int) -> void:
 	v.add_theme_constant_override("separation", 8)
 	v.custom_minimum_size.x = 560
 	row.add_child(v)
-	v.add_child(Palette.label("LOT %d%s" % [n, {"star": "  ·  A STAR LOT", "set": "  ·  A WHOLE SET", "lark": "  ·  LARKSPUR", "yours": "  ·  YOUR CONSIGNMENT", "wreck": "  ·  A RESTORER'S LOT"}.get(kind, "")], Palette.font_ui_black, 15, Palette.ROSE.darkened(0.1)))
+	v.add_child(Palette.label("LOT %d%s" % [n, {"star": "  ·  A STAR LOT", "set": "  ·  A WHOLE SET", "lark": "  ·  LARKSPUR", "yours": "  ·  YOUR CONSIGNMENT", "wreck": "  ·  A RESTORER'S LOT"}.get(kind, "")], Palette.font_ui_black, 16, Palette.ink(Palette.ROSE)))
 	var nm := Palette.label(str(l.name), Palette.font_title_bold, 28, Palette.INK)
 	nm.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	nm.custom_minimum_size.x = 560

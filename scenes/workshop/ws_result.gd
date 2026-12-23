@@ -218,7 +218,7 @@ func _draw_stage_over(c: Control) -> void:
 	_tag(c, Vector2(14, 14), "AFTER", Palette.MONEY, la)
 	var lb := 1.0 if wipe_x < STAGE.x - 100 else (STAGE.x - wipe_x) / 100.0
 	if lb > 0.01:
-		var w := f.get_string_size("BEFORE", HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x + 22
+		var w := f.get_string_size("BEFORE", HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x + 22
 		_tag(c, Vector2(STAGE.x - w - 14, 14), "BEFORE", Palette.INK_SOFT, lb)
 	# brass divider with a grab handle
 	var x := clampf(wipe_x, 3.0, STAGE.x - 3.0)
@@ -243,9 +243,9 @@ func _draw_stage_over(c: Control) -> void:
 
 func _tag(c: Control, at: Vector2, txt: String, col: Color, a: float) -> void:
 	var f: Font = Palette.font_ui_black
-	var w := f.get_string_size(txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x + 22
+	var w := f.get_string_size(txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x + 22
 	Palette.draw_round_rect(c, Rect2(at, Vector2(w, 26)), 13, Color(col, 0.92 * a), Color(Palette.INK, a), 2)
-	c.draw_string(f, at + Vector2(11, 18.5), txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Color(Palette.PAPER, a))
+	c.draw_string(f, at + Vector2(11, 18.5), txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Color(Palette.PAPER, a))
 
 func _sting() -> void:
 	if _quality_band() == "botched":
@@ -342,7 +342,7 @@ func _build_value() -> Control:
 	var d := v1 - v0
 	var head := HBoxContainer.new()
 	v.add_child(head)
-	var cap := Palette.label("YOUR ESTIMATE" if not _fig.eye else "WHAT IT'S WORTH  ·  BY EYE", Palette.font_ui_black, 13, Palette.INK_SOFT)
+	var cap := Palette.label("YOUR ESTIMATE" if not _fig.eye else "WHAT IT'S WORTH  ·  BY EYE", Palette.font_ui_black, 16, Palette.INK_SOFT)
 	cap.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	head.add_child(cap)
 	delta_pill = Palette.label("", Palette.font_ui_black, 17, Palette.PAPER)
@@ -365,13 +365,13 @@ func _build_value() -> Control:
 	from_lbl = Palette.label(pre + Palette.money_str(v0), Palette.font_title_black, 28, Color(Palette.INK_SOFT, 0.8))
 	from_lbl.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	hb.add_child(from_lbl)
-	arrow_lbl = Palette.label("→", Palette.font_ui_black, 28, Palette.BRASS_DARK)
+	arrow_lbl = Palette.label("→", Palette.font_ui_black, 28, Palette.ink(Palette.BRASS_DARK))
 	arrow_lbl.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	hb.add_child(arrow_lbl)
-	value_lbl = Palette.label(pre + Palette.money_str(v0), Palette.font_title_black, 44, Palette.MONEY.darkened(0.15))
+	value_lbl = Palette.label(pre + Palette.money_str(v0), Palette.font_title_black, 44, Palette.ink(Palette.MONEY))
 	hb.add_child(value_lbl)
 	if d < 0:
-		value_lbl.add_theme_color_override("font_color", Palette.DANGER)
+		value_lbl.add_theme_color_override("font_color", Palette.ink(Palette.DANGER))
 	elif d == 0:
 		value_lbl.add_theme_color_override("font_color", Palette.INK)
 	value_sub = RichTextLabel.new()
@@ -382,7 +382,7 @@ func _build_value() -> Control:
 	value_sub.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	value_sub.add_theme_font_size_override("normal_font_size", 16)
 	value_sub.add_theme_font_size_override("bold_font_size", 16)
-	value_sub.add_theme_font_size_override("italics_font_size", 15)
+	value_sub.add_theme_font_size_override("italics_font_size", 16)
 	value_sub.add_theme_color_override("default_color", Palette.INK_SOFT)
 	v.add_child(value_sub)
 	value_sub.text = _value_note(d)

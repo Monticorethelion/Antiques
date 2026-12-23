@@ -56,7 +56,7 @@ func _build() -> void:
 	hc.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	head.add_child(hc)
 	var col := Color(str(Palette.cast_info(npc).get("color", "#6b4a6e")))
-	hc.add_child(Palette.label(str(o.get("cap", "")).to_upper(), Palette.font_ui_black, 15, col.darkened(0.2)))
+	hc.add_child(Palette.label(str(o.get("cap", "")).to_upper(), Palette.font_ui_black, 16, col.darkened(0.2)))
 	var tl := Palette.label(str(o.get("title", "")), Palette.font_title_bold, 28, Palette.INK)
 	tl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	tl.custom_minimum_size.x = panel_size.x - 170
@@ -75,6 +75,7 @@ func _build() -> void:
 	grid.add_theme_constant_override("h_separation", 12)
 	grid.add_theme_constant_override("v_separation", 10)
 	sc.add_child(grid)
+	preload("res://ui/scroll_fade.gd").on(sc)
 	for i in entries.size():
 		var c := _card(entries[i], i)
 		grid.add_child(c)
@@ -184,7 +185,7 @@ func _refresh() -> void:
 			_sum.text = ("Pick up to %d" % mx) if mx > 1 else ("Pick one" if entries.size() > 1 else "")
 		else:
 			_sum.text = "%d of %d · %s%s" % [picked.size(), mx, Palette.money_str(tot), ("  (you've %s)" % Palette.money_str(GameState.money)) if short else ""]
-		_sum.add_theme_color_override("font_color", Palette.DANGER if short else Palette.INK_SOFT)
+		_sum.add_theme_color_override("font_color", Palette.ink(Palette.DANGER) if short else Palette.INK_SOFT)
 	if _ok:
 		_ok.disabled = picked.is_empty() or short
 	for c in cards:

@@ -13,6 +13,7 @@ signal spot_checked(spot: Dictionary)
 signal action(kind: String)
 
 const Kit := preload("res://scenes/venues/thrift/p6_kit.gd")
+const StockDrawer := preload("res://scenes/booth/stock_drawer.gd")
 const ItemNode := preload("res://scenes/venues/thrift/p6_item.gd")
 const Photo := preload("res://scenes/venues/online/swap_photo.gd")
 
@@ -246,7 +247,7 @@ func _draw() -> void:
 	PIcons.draw(self, "search", tab.position + Vector2(28, 22), 24, Palette.TEAL)
 	draw_string(Palette.font_ui_black, tab.position + Vector2(52, 31), "LOOK IT OVER", HORIZONTAL_ALIGNMENT_LEFT, -1, 23, Palette.INK)
 	if minutes > 0:
-		draw_string(Palette.font_ui_black, tab.position + Vector2(246, 31), "%d min" % minutes, HORIZONTAL_ALIGNMENT_LEFT, -1, 21, Palette.ROSE)
+		draw_string(Palette.font_ui_black, tab.position + Vector2(246, 31), "%d min" % minutes, HORIZONTAL_ALIGNMENT_LEFT, -1, 21, Palette.ink(Palette.ROSE))
 	# progress pips (n of 4 checked)
 	for i in spots.size():
 		var c := Vector2(MAT.end.x - 30 - (spots.size() - 1 - i) * 26, MAT.position.y + 26)
@@ -358,10 +359,10 @@ func _build_side() -> void:
 		var r := Rect2(Vector2.ZERO, _side.size)
 		Palette.draw_paper(_side, r, 91, Palette.PAPER_LIGHT, {"amp": 3.0, "shadow": 1.4})
 		_side.draw_string(Palette.font_ui_black, Vector2(20, 34), "LISTING PHOTO", HORIZONTAL_ALIGNMENT_LEFT, -1, 17, Color("#c95a43"))
-		_side.draw_string(Palette.font_ui_black, Vector2(196, 34), "IN PERSON", HORIZONTAL_ALIGNMENT_LEFT, -1, 17, Palette.TEAL)
+		_side.draw_string(Palette.font_ui_black, Vector2(196, 34), "IN PERSON", HORIZONTAL_ALIGNMENT_LEFT, -1, 17, Palette.ink(Palette.TEAL))
 		_side.draw_string(Palette.font_title_bold, Vector2(172, 120), "vs", HORIZONTAL_ALIGNMENT_LEFT, -1, 20, Color(Palette.INK, 0.5))
 		var title := str(listing.title)
-		_side.draw_string(Palette.font_body_italic, Vector2(20, 214), "“%s”" % title, HORIZONTAL_ALIGNMENT_LEFT, _side.size.x - 40, 18, Color(Palette.INK, 0.75))
+		_side.draw_string(Palette.font_body_italic, Vector2(20, 214), "“%s”" % StockDrawer.fit(Palette.font_body_italic, title, 18, _side.size.x - 56), HORIZONTAL_ALIGNMENT_LEFT, -1, 18, Color(Palette.INK, 0.75))
 		_side.draw_line(Vector2(20, 228), Vector2(_side.size.x - 20, 228), Color(Palette.INK, 0.2), 2)
 		_side.draw_string(Palette.font_ui_black, Vector2(20, 254), "WHAT YOU FOUND", HORIZONTAL_ALIGNMENT_LEFT, -1, 17, Palette.INK)
 		if checked.is_empty():
@@ -434,7 +435,7 @@ func _add_row(s: Dictionary) -> void:
 		else:
 			ic.draw_string(Palette.font_ui_black, Vector2(11, 23), "!", HORIZONTAL_ALIGNMENT_LEFT, -1, 19, Color.WHITE))
 	row.add_child(ic)
-	var t := Kit.rich("[b]%s[/b] [color=#8a7e72](%d min)[/color]  %s" % [str(s.label), int(s.min), str(s.text)], 17, _rows.size.x - 40)
+	var t := Kit.rich("[b]%s[/b] [color=#6e5646](%d min)[/color]  %s" % [str(s.label), int(s.min), str(s.text)], 17, _rows.size.x - 40)
 	t.add_theme_font_override("normal_font", Palette.font_ui_semibold)
 	t.add_theme_font_override("bold_font", Palette.font_ui_black)
 	t.custom_minimum_size.x = _rows.size.x - 40
@@ -442,6 +443,18 @@ func _add_row(s: Dictionary) -> void:
 	row.modulate.a = 0.0
 	_rows.add_child(row)
 	create_tween().tween_property(row, "modulate:a", 1.0, 0.25)
+	_fit_rows()
+
+## Four long findings still end above the card's edge.
+func _fit_rows() -> void:
+	for fs in [17, 16, 15, 14]:
+		for r in _rows.get_children():
+			var t: Control = r.get_child(1)
+			t.add_theme_font_size_override("normal_font_size", fs)
+			t.add_theme_font_size_override("bold_font_size", fs)
+		await get_tree().process_frame
+		if not is_inside_tree() or _rows.position.y + _rows.get_combined_minimum_size().y <= SIDE.size.y - 16.0:
+			return
 
 # ------------------------------------------------------------------------------------------ ring
 class _Ring extends Control:

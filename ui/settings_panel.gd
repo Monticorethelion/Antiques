@@ -2,29 +2,41 @@ class_name SettingsPanel
 extends PModal
 ## Settings pop-up (text speed with live preview, auto-play pace, music & sound volume).
 ## Values persist to user://settings.cfg via PatinaSettings.
-##   await SettingsPanel.open()
+##   await SettingsPanel.open()                 from the title and from a conversation
+##   await SettingsPanel.open_in_game()         from the hub and the Office: "Title screen" is in here too
 
 const SAMPLE := "The bell over the door gives a small, polite cough as you step inside."
 
+var can_leave := false
 var _preview: RichTextLabel
 var _speed_word: Label
 var _t := 0.0
 var _chars := 0.0
 
-static func open() -> void:
+static func open(can_leave := false) -> Variant:
 	var p := SettingsPanel.new()
+	p.can_leave = can_leave
 	PModal.root_add(p)
-	await p.closed
+	return await p.closed
+
+## The same panel with a way back to the title screen (asked first, and saved on the way out). Done,
+## Back or a tap outside just closes it.
+static func open_in_game() -> void:
+	if str(await open(true)) != "title":
+		return
+	if await ConfirmDialog.ask("Back to the title?", "The day's saved just as it stands, and Continue picks it up from there.", "Save & quit", "Stay", "rose"):
+		GameState.save_game(0)
+		Router.goto("title")
 
 func _build() -> void:
 	PatinaSettings.ensure_loaded()
 	panel_size = Vector2(680, 0)
 	panel.custom_minimum_size = panel_size
 	panel.padding = 28
-	body.add_theme_constant_override("separation", 14)
+	body.add_theme_constant_override("separation", 8)
 	body.add_child(heading("Settings", 36))
 	body.add_child(ornament())
-	_speed_word = Palette.label(PatinaSettings.speed_label(), Palette.font_ui_bold, 17, Palette.TEAL)
+	_speed_word = Palette.label(PatinaSettings.speed_label(), Palette.font_ui_bold, 17, Palette.ink(Palette.TEAL))
 	_row("Text speed", PatinaSettings.text_speed, _on_speed, _speed_word)
 	var pv := PaperPanel.new()
 	pv.paper_color = Palette.PAPER_LIGHT
@@ -55,7 +67,12 @@ func _build() -> void:
 	body.add_child(gap)
 	var row := HBoxContainer.new()
 	row.alignment = BoxContainer.ALIGNMENT_CENTER
+	row.add_theme_constant_override("separation", 22)
 	body.add_child(row)
+	if can_leave:
+		var leave := BrassButton.make("Title screen", "paper", 220)
+		leave.pressed.connect(func(): close("title"))
+		row.add_child(leave)
 	var done := BrassButton.make("Done", "teal", 220)
 	done.icon_name = "check"
 	done.pressed.connect(func(): close(true))
@@ -90,7 +107,7 @@ func _row(cap: String, v: float, on_change: Callable, extra: Control = null, par
 	s.max_value = 1.0
 	s.step = 0.01
 	s.value = v
-	s.custom_minimum_size = Vector2(0, 44)
+	s.custom_minimum_size = Vector2(0, 72)   # the whole height takes the finger
 	s.focus_mode = Control.FOCUS_NONE
 	s.value_changed.connect(on_change)
 	box.add_child(s)

@@ -39,7 +39,7 @@ func _build() -> void:
 	panel.padding = 26
 	body.add_theme_constant_override("separation", 10)
 	var night := "TONIGHT" if dl == 0 else "TOMORROW NIGHT"
-	var kick := Palette.label("A NOTE FROM DOT  ·  RENT %s" % night, Palette.font_ui_black, 16, Palette.DANGER)
+	var kick := Palette.label("A NOTE FROM DOT  ·  RENT %s" % night, Palette.font_ui_black, 16, Palette.ink(Palette.DANGER))
 	kick.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	body.add_child(kick)
 	body.add_child(heading("The rent's due %s" % ("tonight" if dl == 0 else "tomorrow night"), 32))
@@ -72,6 +72,6 @@ func _strip() -> Control:
 			var r := Rect2(Vector2(i * w + 6, 4), Vector2(w - 12, c.size.y - 8))
 			var col: Color = cells[i][2]
 			Palette.draw_round_rect(c, r, 10, Color(col, 0.07), Color(col, 0.45), 2)
-			c.draw_string(Palette.font_ui_black, r.position + Vector2(0, 28), str(cells[i][0]), HORIZONTAL_ALIGNMENT_CENTER, r.size.x, 14, Palette.INK_SOFT)
+			c.draw_string(Palette.font_ui_black, r.position + Vector2(0, 28), str(cells[i][0]), HORIZONTAL_ALIGNMENT_CENTER, r.size.x, 16, Palette.INK_SOFT)
 			c.draw_string(Palette.font_ui_black, r.position + Vector2(0, 68), str(cells[i][1]), HORIZONTAL_ALIGNMENT_CENTER, r.size.x, 30, col))
 	return c

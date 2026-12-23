@@ -31,6 +31,7 @@ var close_note := ""
 		if _back:
 			_back.visible = v
 
+var _row: HBoxContainer
 var _title_l: Label
 var _spacer: Control
 var _back: BrassButton
@@ -64,8 +65,8 @@ class _Chip extends Control:
 		for m in samples_main:
 			w = maxf(w, f.get_string_size(str(m), HORIZONTAL_ALIGNMENT_LEFT, -1, 22).x)
 		for t in samples_sub:
-			w = maxf(w, Palette.font_ui_bold.get_string_size(str(t).to_upper(), HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x)
-		reserve_w = ceilf(w + 74)
+			w = maxf(w, Palette.font_ui_bold.get_string_size(str(t).to_upper(), HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x)
+		reserve_w = ceilf(w + 60)
 		custom_minimum_size.x = maxf(custom_minimum_size.x, reserve_w)
 
 	func _init() -> void:
@@ -77,8 +78,8 @@ class _Chip extends Control:
 		sub = s
 		var f: Font = Palette.font_ui_black
 		var w := f.get_string_size(m, HORIZONTAL_ALIGNMENT_LEFT, -1, 22).x
-		var w2 := Palette.font_ui_bold.get_string_size(s.to_upper(), HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x
-		var need := ceilf(maxf(w, w2) + 74)
+		var w2 := Palette.font_ui_bold.get_string_size(s.to_upper(), HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x
+		var need := ceilf(maxf(w, w2) + 60)
 		if need > custom_minimum_size.x or custom_minimum_size.x > maxf(need, reserve_w):
 			custom_minimum_size.x = maxf(need, reserve_w)
 		queue_redraw()
@@ -97,14 +98,14 @@ class _Chip extends Control:
 		# brass tack
 		draw_circle(Vector2(size.x * 0.5, 6), 3.5, Palette.BRASS_DARK)
 		draw_circle(Vector2(size.x * 0.5 - 0.8, 5.2), 1.8, Palette.BRASS_LIGHT)
-		var c := Vector2(30, size.y * 0.5 + 1)
+		var c := Vector2(26, size.y * 0.5 + 1)
 		draw_circle(c, 19, Color(accent, 0.15))
 		PIcons.draw(self, icon, c, 24, accent)
-		var x := 56.0
+		var x := 48.0
 		var f: Font = Palette.font_ui_black
 		if sub != "":
-			draw_string(Palette.font_ui_bold, Vector2(x, 25), sub.to_upper(), HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Palette.INK_SOFT.darkened(0.15))
-			draw_string(f, Vector2(x, 48), main, HORIZONTAL_ALIGNMENT_LEFT, -1, 22, Palette.DANGER if urgent else Palette.INK)
+			draw_string(Palette.font_ui_bold, Vector2(x, 25), sub.to_upper(), HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Palette.INK_SOFT.darkened(0.15))
+			draw_string(f, Vector2(x, 48), main, HORIZONTAL_ALIGNMENT_LEFT, -1, 22, Palette.ink(Palette.DANGER) if urgent else Palette.INK)
 		else:
 			draw_string(f, Vector2(x, size.y * 0.5 + 8), main, HORIZONTAL_ALIGNMENT_LEFT, -1, 22, Palette.INK)
 		if meter >= 0.0:
@@ -122,8 +123,9 @@ func _ready() -> void:
 	offset_bottom = H
 	var row := HBoxContainer.new()
 	row.set_anchors_preset(Control.PRESET_FULL_RECT)
-	row.offset_left = 14
-	row.offset_right = -14
+	_row = row
+	refit()
+	add_to_group("patina_refit")
 	row.offset_top = 6
 	row.offset_bottom = -10
 	row.add_theme_constant_override("separation", 10)
@@ -138,6 +140,9 @@ func _ready() -> void:
 	_title_l = Palette.label(title, Palette.font_title_bold, 30, Palette.PAPER)
 	_title_l.add_theme_color_override("font_shadow_color", Color(Palette.INK, 0.8))
 	_title_l.add_theme_constant_override("shadow_offset_y", 2)
+	# some places have a pale sky behind the bar
+	_title_l.add_theme_constant_override("outline_size", 10)
+	_title_l.add_theme_color_override("font_outline_color", Palette.INK)
 	_title_l.visible = title != ""
 	_title_l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	_title_l.size_flags_vertical = Control.SIZE_FILL
@@ -175,6 +180,12 @@ func _ready() -> void:
 		GameState.connect("reputation_changed", func(_v): refresh())
 	_shown_money = GameState.money
 	refresh()
+
+## The strip runs to both edges; Back and the chips clear a camera.
+func refit() -> void:
+	var cut := ScreenFit.safe_sides()
+	_row.offset_left = 14 + cut.x
+	_row.offset_right = -14 - cut.y
 
 ## Shrink the title type (30 -> 22 px) before it would need an ellipsis.
 func _fit_title() -> void:

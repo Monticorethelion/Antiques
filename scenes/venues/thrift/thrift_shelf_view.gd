@@ -16,7 +16,8 @@ const Kit := preload("res://scenes/venues/thrift/p6_kit.gd")
 const SURF := [352.0, 588.0]
 const X0 := 104.0
 const X1 := 1176.0
-const BAY_W := 1280.0
+## One bay per screen: at least the 1280 a bay is built for, wider on a wide screen.
+var bay_w := 1280.0
 const N_BAYS := 3
 const SLOTS := 6
 const BAY_NAMES := ["HOUSEWARES", "KITCHEN & CHINA", "SMALLS & WHATNOT"]
@@ -78,12 +79,10 @@ func _slot_of(e: Dictionary) -> Vector2i:
 	return Vector2i((idx + _day) % N_BAYS, idx / N_BAYS)
 
 func _ready() -> void:
-	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	ScreenFit.centre(self)
 	mouse_filter = Control.MOUSE_FILTER_STOP
-	clip_contents = true
 	_strip = Control.new()
 	_strip.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_strip.size = Vector2(BAY_W * N_BAYS, 720)
 	add_child(_strip)
 	# a fixed shuffle of the filler catalogue for the day, dealt 3/3/2 to the bays (stable when stock sells)
 	var used_ids: Array = []
@@ -101,8 +100,7 @@ func _ready() -> void:
 		var by := Bay.new()
 		by.view = self
 		by.idx = b
-		by.position = Vector2(b * BAY_W, 0)
-		by.size = Vector2(BAY_W, 720)
+		by.size = ScreenFit.BASE
 		_strip.add_child(by)
 		bays.append(by)
 		var fills: Array = []
@@ -120,11 +118,27 @@ func _ready() -> void:
 	for side in [-1, 1]:
 		var a := BayArrow.new()
 		a.dir = side
-		a.position = Vector2(6 if side < 0 else 1280 - 86, 300)
 		a.pressed_cb = func(): go_bay(bay + side)
 		add_child(a)
 		_arrows.append(a)
 	_refresh_arrows()
+	_fit_bays()
+	get_viewport().size_changed.connect(_fit_bays)
+
+## The bays stand a screen apart and the arrows sit at its edges, whatever its width.
+func _fit_bays() -> void:
+	var w := ScreenFit.whole(self)
+	bay_w = maxf(ScreenFit.BASE.x, w.size.x)
+	for b in bays.size():
+		bays[b].position.x = b * bay_w
+	_strip.size = Vector2(bay_w * N_BAYS, ScreenFit.BASE.y)
+	_strip.position.x = -bay * bay_w
+	_arrows[0].position = Vector2(w.position.x + 6, 300)
+	_arrows[1].position = Vector2(w.end.x - 86, 300)
+
+## Taps and swipes land anywhere on the shop wall, also beside and below the shelves.
+func _has_point(p: Vector2) -> bool:
+	return ScreenFit.whole(self).has_point(p)
 
 func _shuffle(a: Array, rng: RandomNumberGenerator) -> void:
 	for i in range(a.size() - 1, 0, -1):
@@ -262,7 +276,7 @@ func go_bay(i: int, instant := false) -> void:
 	i = clampi(i, 0, N_BAYS - 1)
 	var changed := i != bay
 	bay = i
-	var tx := -bay * BAY_W
+	var tx := -bay * bay_w
 	if instant:
 		_strip.position.x = tx
 	else:
@@ -302,7 +316,7 @@ func swipe_begin(gp: Vector2) -> void:
 func swipe_move(gp: Vector2) -> void:
 	var dx := gp.x - _dp.x
 	var x := _strip_x0 + dx
-	var lo := -(N_BAYS - 1) * BAY_W
+	var lo := -(N_BAYS - 1) * bay_w
 	if x > 0.0:
 		x *= 0.35
 	elif x < lo:
@@ -438,19 +452,18 @@ func _draw_quip() -> void:
 
 func _draw() -> void:
 	# pegboard back wall (doesn't scroll)
-	# a wider screen (1560 x 720 phones): the background runs to the right edge
-	var w := maxf(1280.0, size.x)
-	draw_rect(Rect2(0, 0, w, 720), Color("#d9a877"))
-	for y in range(100, 640, 26):
-		for x in range(10, int(w), 26):
-			draw_circle(Vector2(x + (13 if (y / 26) % 2 else 0), y), 3.2, Color("#9c6a42", 0.55))
+	var w := ScreenFit.whole(self)
+	draw_rect(w, Color("#d9a877"))
+	for y in range(100 - 26 * ceili((w.position.y * -1.0) / 26.0), 640, 26):
+		for x in range(10 - 26 * ceili((w.position.x * -1.0) / 26.0), int(w.end.x), 26):
+			draw_circle(Vector2(x + (13 if posmod(floori(y / 26.0), 2) else 0), y), 3.2, Color("#9c6a42", 0.55))
 	for i in 8:
-		draw_rect(Rect2(0, 88 + i * 10, w, 10), Color(1, 0.95, 0.8, 0.08 - i * 0.01))
-	draw_rect(Rect2(0, 640, w, 80), Color("#b9c4ae"))
-	for i in int(w / 128.0) + 2:
-		var x := i * 128.0 + (0.0 if i % 2 else 64.0)
-		draw_rect(Rect2(x - 64, 640, 64, 80), Color("#9fb09a", 0.6))
-	draw_rect(Rect2(0, 636, w, 8), Color("#7a6a55"))
+		draw_rect(Rect2(w.position.x, w.position.y + 88 + i * 10, w.size.x, 10), Color(1, 0.95, 0.8, 0.08 - i * 0.01))
+	draw_rect(Rect2(w.position.x, 640, w.size.x, w.end.y - 640), Color("#b9c4ae"))
+	for i in range(floori(w.position.x / 128.0), ceili(w.end.x / 128.0) + 1):
+		var x := i * 128.0 + (0.0 if posmod(i, 2) else 64.0)
+		draw_rect(Rect2(x - 64, 640, 64, w.end.y - 640), Color("#9fb09a", 0.6))
+	draw_rect(Rect2(w.position.x, 636, w.size.x, 8), Color("#7a6a55"))
 
 
 class Bay extends Control:

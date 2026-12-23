@@ -33,29 +33,29 @@ static func verdict(e: Dictionary) -> Dictionary:
 	if junkish:
 		var mv := ItemDB.market_value(inst)
 		if mv >= paid * 2:
-			return {"text": "Cheap and honest. A tidy little flip once it's cleaned up.", "color": Palette.MONEY, "kind": "meh"}
+			return {"text": "Cheap and honest. A tidy little flip once it's cleaned up.", "color": Palette.ink(Palette.MONEY), "kind": "meh"}
 		return {"text": "About what you paid. No harm done.", "color": Palette.INK_SOFT, "kind": "meh"}
 	if not flipped:
 		return {"text": "Guide says %s–%s for a genuine one. You never checked %s. The workshop will tell." % [Palette.money_str(g.x), Palette.money_str(g.y), place],
-			"color": Palette.ROSE.darkened(0.15), "kind": "open"}
+			"color": Palette.ink(Palette.ROSE), "kind": "open"}
 	if genuine:
 		if str(m.style) == "worn":
 			return {"text": "The mark's too rubbed to match, but the rest reads right. Fingers crossed.", "color": Palette.TEAL, "kind": "open"}
 		if bool(e.sleeper):
 			var what := "The mark matches the guide" if str(m.style) == "soft" else "Everything you checked matches the guide"
-			return {"text": "%s. Your read was right: that's a real find." % what, "color": Palette.MONEY.darkened(0.1), "kind": "win"}
-		return {"text": "The mark matches the guide. Genuine, and fairly priced.", "color": Palette.MONEY, "kind": "meh"}
+			return {"text": "%s. Your read was right: that's a real find." % what, "color": Palette.ink(Palette.MONEY), "kind": "win"}
+		return {"text": "The mark matches the guide. Genuine, and fairly priced.", "color": Palette.ink(Palette.MONEY), "kind": "meh"}
 	# reproduction
 	match str(m.style):
 		"misspelt":
-			return {"text": "The guide's mark reads \"%s\". Yours reads \"%s\". That's a reproduction." % [Clues.stamp_name(str(ItemDB.get_def(id).maker)), str(m.text)], "color": Palette.DANGER, "kind": "loss"}
+			return {"text": "The guide's mark reads \"%s\". Yours reads \"%s\". That's a reproduction." % [Clues.stamp_name(str(ItemDB.get_def(id).maker)), str(m.text)], "color": Palette.ink(Palette.DANGER), "kind": "loss"}
 		"crisp":
-			return {"text": "The guide's mark is soft and sunk into the glaze. Yours is crisp as a rubber stamp. Reproduction.", "color": Palette.DANGER, "kind": "loss"}
+			return {"text": "The guide's mark is soft and sunk into the glaze. Yours is crisp as a rubber stamp. Reproduction.", "color": Palette.ink(Palette.DANGER), "kind": "loss"}
 		"foil":
-			return {"text": "The guide never mentions a gold GENUINE ANTIQUE sticker. Real ones don't need one. Reproduction.", "color": Palette.DANGER, "kind": "loss"}
+			return {"text": "The guide never mentions a gold GENUINE ANTIQUE sticker. Real ones don't need one. Reproduction.", "color": Palette.ink(Palette.DANGER), "kind": "loss"}
 		"worn":
 			return {"text": "The mark's too rubbed to match. The workshop will tell.", "color": Palette.TEAL, "kind": "open"}
-	return {"text": "No mark where the guide says there should be one. Hmm.", "color": Palette.DANGER, "kind": "loss"}
+	return {"text": "No mark where the guide says there should be one. Hmm.", "color": Palette.ink(Palette.DANGER), "kind": "loss"}
 
 func _build() -> void:
 	panel_size = Vector2(900, 0)
@@ -79,6 +79,7 @@ func _build() -> void:
 	var scroll := ScrollContainer.new()
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	scroll.add_child(list)
+	preload("res://ui/scroll_fade.gd").on(scroll)
 	list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	body.add_child(scroll)
 	var refit := func():

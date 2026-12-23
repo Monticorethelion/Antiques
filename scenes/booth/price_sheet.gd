@@ -64,8 +64,8 @@ func _build() -> void:
 	if ItemDB.styles_text(str(inst.id)) != "":
 		var look := HBoxContainer.new()
 		look.add_theme_constant_override("separation", 10)
-		look.add_child(Palette.label("Style: " + ItemDB.styles_text(str(inst.id)), Palette.font_ui_semibold, 15, Palette.TEAL.darkened(0.2)))
-		look.add_child(Palette.label("·  Color: " + BE.colors_text(str(inst.id)), Palette.font_ui_semibold, 15, Palette.TEAL.darkened(0.2)))
+		look.add_child(Palette.label("Style: " + ItemDB.styles_text(str(inst.id)), Palette.font_ui_semibold, 16, Palette.TEAL.darkened(0.2)))
+		look.add_child(Palette.label("·  Color: " + BE.colors_text(str(inst.id)), Palette.font_ui_semibold, 16, Palette.TEAL.darkened(0.2)))
 		var dots := Control.new()
 		dots.custom_minimum_size = Vector2(32, 20)
 		dots.draw.connect(func(): BE.draw_dots(dots, str(inst.id), 14.0 * BE.colors_of(str(inst.id)).size() + 1.0, 11.0))
@@ -169,7 +169,7 @@ func _build() -> void:
 	quick.add_child(qrow)
 	_ratio = Palette.label("", Palette.font_ui_semibold, 17, Palette.INK_SOFT)
 	quick.add_child(_ratio)
-	_profit = Palette.label("", Palette.font_ui_bold, 18, Palette.MONEY)
+	_profit = Palette.label("", Palette.font_ui_bold, 18, Palette.ink(Palette.MONEY))
 	quick.add_child(_profit)
 	prow.add_child(quick)
 	# --- actions ----------------------------------------------------------------------------------
@@ -328,7 +328,7 @@ func _set_price(p: int, auto := false) -> void:
 		if paid > 0:
 			var pr := price - paid
 			_profit.text = ("Profit if it sells: +%s" if pr >= 0 else "Loss if it sells: −%s") % Palette.money_str(absi(pr))
-			_profit.add_theme_color_override("font_color", Palette.MONEY if pr >= 0 else Palette.DANGER)
+			_profit.add_theme_color_override("font_color", Palette.ink(Palette.MONEY) if pr >= 0 else Palette.ink(Palette.DANGER))
 		else:
 			_profit.text = ""
 

@@ -31,7 +31,9 @@ const STAGE_PX := 300.0
 const BENCH_Y := 462.0
 
 var sel_uid := ""
-var bg: TextureRect
+var bg: RoomArt
+## Holds the piece on show: it stays on the painted bench top on every screen shape.
+var spot: Control
 var stage: Control
 var art: TextureRect
 var stage_fx: Control
@@ -40,6 +42,11 @@ var tray
 var bench
 var info: PaperPanel
 var info_box: VBoxContainer
+var info_scroll: ScrollContainer
+var info_foot: VBoxContainer
+var info_uid := ""
+## The width of a line on the card, with room for its scroll bar.
+const INFO_W := 258.0
 var btn_appraise: BrassButton
 var btn_clean: BrassButton
 var btn_repair: BrassButton
@@ -55,36 +62,38 @@ func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	WS.tools()
-	bg = TextureRect.new()
-	bg.texture = load("res://art/backgrounds/workshop.svg")
-	bg.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	bg.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
-	bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	bg = RoomArt.make("res://art/backgrounds/workshop.svg")
+	bg.off_top = 0.5
 	add_child(bg)
+	spot = Control.new()
+	spot.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	spot.size = ScreenFit.BASE
+	add_child(spot)
+	_place_spot()
+	resized.connect(_place_spot)
 	stage = Control.new()
 	stage.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	stage.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	stage.draw.connect(_draw_stage)
-	add_child(stage)
+	spot.add_child(stage)
 	art = TextureRect.new()
 	art.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	art.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	art.size = Vector2(STAGE_PX, STAGE_PX)
 	art.pivot_offset = Vector2(STAGE_PX * 0.5, STAGE_PX)
 	art.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(art)
+	spot.add_child(art)
 	stage_fx = Control.new()
 	stage_fx.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	stage_fx.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	stage_fx.draw.connect(_draw_stage_fx)
-	add_child(stage_fx)
+	spot.add_child(stage_fx)
 	_build_actions()
 	_build_bench()
 	_build_info()
 	tray = Tray.new()
-	tray.position = Vector2(0, 606)
-	tray.size = Vector2(1280, 114)
+	tray.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
+	tray.offset_top = -114
 	tray.picked.connect(_on_pick)
 	add_child(tray)
 	overlay_host = Control.new()
@@ -121,6 +130,11 @@ func _process(delta: float) -> void:
 	_t += delta
 	stage_fx.queue_redraw()
 
+func _place_spot() -> void:
+	var r := ScreenFit.room(get_viewport_rect().size, bg.off_top)
+	var at := Vector2(STAGE_C.x, BENCH_Y)
+	spot.position = (r.position + at * r.size.x / ScreenFit.BASE.x - at).round()
+
 # =============================================================================================
 # Layout
 # =============================================================================================
@@ -131,15 +145,20 @@ func _build_actions() -> void:
 	row.add_theme_constant_override("separation", 14)
 	row.alignment = BoxContainer.ALIGNMENT_CENTER
 	add_child(row)
-	btn_appraise = BrassButton.make("Appraise", "plum", 202, 68)
+	ScreenFit.to_bottom(row)
+	ScreenFit.to_middle(row)
+	# midway between the bench and the info card, which a camera cutout pushes inward
+	ScreenFit.to_between(row)
+	var bw := 202.0 - ScreenFit.squeeze(3, 40)
+	btn_appraise = BrassButton.make("Appraise", "plum", bw, 68)
 	btn_appraise.icon_name = "search"
 	btn_appraise.pressed.connect(func(): open_game("appraise"))
 	row.add_child(btn_appraise)
-	btn_clean = BrassButton.make("Clean", "teal", 202, 68)
+	btn_clean = BrassButton.make("Clean", "teal", bw, 68)
 	btn_clean.icon_name = "sparkle"
 	btn_clean.pressed.connect(func(): open_game("clean"))
 	row.add_child(btn_clean)
-	btn_repair = BrassButton.make("Repair", "rose", 202, 68)
+	btn_repair = BrassButton.make("Repair", "rose", bw, 68)
 	btn_repair.icon_name = "plus"
 	btn_repair.pressed.connect(func(): open_game("repair"))
 	row.add_child(btn_repair)
@@ -152,12 +171,16 @@ func _build_bench() -> void:
 	bench.locked_tapped.connect(open_shop)
 	bench.empty_tapped.connect(func(): WS.toast("Clean or repair something and it'll sit here while it sets.", "info", "info"))
 	add_child(bench)
+	ScreenFit.to_bottom(bench)
+	ScreenFit.to_left(bench)
 	btn_tools = BrassButton.make("Tools & Upgrades", "wood", 252, 66)
 	btn_tools.icon_name = "gear"
 	btn_tools.font_size = 19
 	btn_tools.position = Vector2(12, 528)
 	btn_tools.pressed.connect(open_shop)
 	add_child(btn_tools)
+	ScreenFit.to_bottom(btn_tools)
+	ScreenFit.to_left(btn_tools)
 
 func _build_info() -> void:
 	info = PaperPanel.new()
@@ -169,18 +192,39 @@ func _build_info() -> void:
 	info.size = Vector2(310, 496)
 	info.mouse_filter = Control.MOUSE_FILTER_STOP
 	add_child(info)
+	ScreenFit.to_bottom(info)
+	ScreenFit.to_right(info)
+	var col := VBoxContainer.new()
+	col.add_theme_constant_override("separation", 4)
+	info.add_child(col)
+	# a piece with a lot to say scrolls inside the card (it never runs down behind the drawer), and what to
+	# do next stays put at its foot
+	info_scroll = ScrollContainer.new()
+	info_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	info_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	col.add_child(info_scroll)
 	info_box = VBoxContainer.new()
 	info_box.add_theme_constant_override("separation", 4)
-	info.add_child(info_box)
+	info_box.mouse_filter = Control.MOUSE_FILTER_PASS
+	info_box.child_entered_tree.connect(func(c: Node):
+		if c is Control:
+			c.mouse_filter = Control.MOUSE_FILTER_PASS)
+	info_scroll.add_child(info_box)
+	preload("res://ui/scroll_fade.gd").on(info_scroll)
+	info_foot = VBoxContainer.new()
+	col.add_child(info_foot)
 
 func _refresh_info() -> void:
-	for c in info_box.get_children():
+	for c in info_box.get_children() + info_foot.get_children():
 		c.queue_free()
+	if info_uid != sel_uid:
+		info_uid = sel_uid
+		info_scroll.scroll_vertical = 0
 	var inst := GameState.get_item(sel_uid)
 	if inst.is_empty():
 		var l := Palette.label("Nothing on the bench", Palette.font_title_bold, 24, Palette.INK)
 		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		l.custom_minimum_size.x = 270
+		l.custom_minimum_size.x = INFO_W
 		info_box.add_child(l)
 		var t := _hand("Pick something from the drawer below to work on.", 21)
 		info_box.add_child(t)
@@ -188,30 +232,30 @@ func _refresh_info() -> void:
 	var def := ItemDB.get_def(str(inst.id))
 	var nm := Palette.label(ItemDB.display_name(inst), Palette.font_title_bold, 23, Palette.INK)
 	nm.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	nm.custom_minimum_size.x = 270
+	nm.custom_minimum_size.x = INFO_W
 	nm.max_lines_visible = 2
 	info_box.add_child(nm)
-	var meta := Palette.label("%s · %s" % [ItemDB.category_label(str(def.get("category", ""))), str(def.get("era", ""))], Palette.font_ui_bold, 14, Palette.INK_SOFT)
+	var meta := Palette.label("%s · %s" % [ItemDB.category_label(str(def.get("category", ""))), str(def.get("era", ""))], Palette.font_ui_bold, 16, Palette.INK_SOFT)
 	info_box.add_child(meta)
 	if ItemDB.styles_text(str(inst.id)) != "":
-		var sty := Palette.label("Style: " + ItemDB.styles_text(str(inst.id)), Palette.font_ui_semibold, 14, Palette.TEAL.darkened(0.15))
+		var sty := Palette.label("Style: " + ItemDB.styles_text(str(inst.id)), Palette.font_ui_semibold, 16, Palette.TEAL.darkened(0.15))
 		sty.clip_text = true
-		sty.custom_minimum_size.x = 270
+		sty.custom_minimum_size.x = INFO_W
 		info_box.add_child(sty)
-	var mk := Palette.label(str(def.get("maker", "")), Palette.font_body_italic, 15, Palette.INK_SOFT)
+	var mk := Palette.label(str(def.get("maker", "")), Palette.font_body_italic, 16, Palette.INK_SOFT)
 	mk.clip_text = true
-	mk.custom_minimum_size.x = 270
+	mk.custom_minimum_size.x = INFO_W
 	info_box.add_child(mk)
-	var mat := Palette.label("Material: %s%s" % [WS.material_name(inst), " · gilt" if WS.is_gilt(inst) else ""], Palette.font_ui_semibold, 14, Palette.TEAL.darkened(0.15))
+	var mat := Palette.label("Material: %s%s" % [WS.material_name(inst), " · gilt" if WS.is_gilt(inst) else ""], Palette.font_ui_semibold, 16, Palette.TEAL.darkened(0.15))
 	info_box.add_child(mat)
 	var sp := Control.new()
 	sp.custom_minimum_size = Vector2(0, 4)
 	info_box.add_child(sp)
 	var cb := WS.stat("Condition", float(inst.condition))
-	cb.custom_minimum_size = Vector2(270, 46)
+	cb.custom_minimum_size = Vector2(INFO_W, 46)
 	info_box.add_child(cb)
 	var gb := WS.stat("Grime", float(inst.dirt), true)
-	gb.custom_minimum_size = Vector2(270, 46)
+	gb.custom_minimum_size = Vector2(INFO_W, 46)
 	info_box.add_child(gb)
 	# estimate box
 	var eb := PaperPanel.new()
@@ -222,12 +266,12 @@ func _refresh_info() -> void:
 	var ev := VBoxContainer.new()
 	ev.add_theme_constant_override("separation", 0)
 	eb.add_child(ev)
-	ev.add_child(Palette.label("ESTIMATE", Palette.font_ui_black, 13, Palette.INK_SOFT))
+	ev.add_child(Palette.label("ESTIMATE", Palette.font_ui_black, 16, Palette.INK_SOFT))
 	if bool(inst.get("appraised", false)):
-		var e := Palette.label(WS.shown_value(inst), Palette.font_title_black, 28, Palette.MONEY.darkened(0.15))
+		var e := Palette.label(WS.shown_value(inst), Palette.font_title_black, 28, Palette.ink(Palette.MONEY))
 		ev.add_child(e)
 		if bool(inst.get("repro_known", false)):
-			ev.add_child(Palette.label("Reproduction: priced as one", Palette.font_ui_black, 14, Palette.DANGER))
+			ev.add_child(Palette.label("Reproduction: priced as one", Palette.font_ui_black, 16, Palette.ink(Palette.DANGER)))
 	else:
 		ev.add_child(Palette.label("Not appraised", Palette.font_title_bold, 24, Palette.INK_SOFT))
 		ev.add_child(Palette.label("Have a proper look first.", Palette.font_hand, 19, Palette.INK_SOFT))
@@ -244,17 +288,17 @@ func _refresh_info() -> void:
 	elif load("res://scenes/booth/booth_logic.gd").is_listed(sel_uid):
 		bits.append("Listed on Swapline (comes off while it's on the bench)")
 	if not bits.is_empty():
-		var bl := Palette.label("  ·  ".join(bits), Palette.font_ui_bold, 14, Palette.INK_SOFT)
+		var bl := Palette.label("  ·  ".join(bits), Palette.font_ui_bold, 16, Palette.INK_SOFT)
 		bl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		bl.custom_minimum_size.x = 270
+		bl.custom_minimum_size.x = INFO_W
 		info_box.add_child(bl)
 	# (rw21 r2: a masterwork's time is its stages', on the Restore card: no clean / repair estimate)
 	if WS.job_for(sel_uid).is_empty() and not RB.is_mw(inst):
 		var th := WS.time_hint(inst)
 		if th != "":
-			var tl0 := Palette.label(th, Palette.font_ui_bold, 14, Palette.TEAL.darkened(0.15))
+			var tl0 := Palette.label(th, Palette.font_ui_bold, 16, Palette.TEAL.darkened(0.15))
 			tl0.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-			tl0.custom_minimum_size.x = 270
+			tl0.custom_minimum_size.x = INFO_W
 			info_box.add_child(tl0)
 	var tf: Array = inst.get("tells_found", [])
 	if not tf.is_empty():
@@ -266,14 +310,11 @@ func _refresh_info() -> void:
 		info_box.add_child(tl)
 	# rw21: a masterwork's progress (and what it is once it's done)
 	if RB.is_mw(inst) and RB.mw_done(inst):
-		var ml := Palette.label(RB.mw_line(inst), Palette.font_ui_bold, 14, Palette.ROSE.darkened(0.2))
+		var ml := Palette.label(RB.mw_line(inst), Palette.font_ui_bold, 16, Palette.ink(Palette.ROSE))
 		ml.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		ml.custom_minimum_size.x = 270
+		ml.custom_minimum_size.x = INFO_W
 		info_box.add_child(ml)
-	var sp2 := Control.new()
-	sp2.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	info_box.add_child(sp2)
-	info_box.add_child(_hand(_status_line(inst), 20))
+	info_foot.add_child(_hand(_status_line(inst), 20))
 
 func _status_line(inst: Dictionary) -> String:
 	var j := WS.job_for(sel_uid)
@@ -309,7 +350,7 @@ func _hand(txt: String, size: int) -> RichTextLabel:
 	r.bbcode_enabled = true
 	r.fit_content = true
 	r.scroll_active = false
-	r.custom_minimum_size.x = 270
+	r.custom_minimum_size.x = INFO_W
 	r.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	r.add_theme_font_override("normal_font", Palette.font_hand)
 	r.add_theme_font_size_override("normal_font_size", size)
@@ -429,8 +470,8 @@ func _draw_stage_fx() -> void:
 	stage_fx.draw_circle(Vector2(0, 40), 4, Palette.INK)
 	var col := Palette.TEAL if str(j.kind) == "clean" else Palette.ROSE
 	var t1 := WS.kind_label(str(j.kind)).to_upper()
-	var w := Palette.font_ui_black.get_string_size(t1, HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x
-	stage_fx.draw_string(Palette.font_ui_black, Vector2(-w * 0.5, 64), t1, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, col)
+	var w := Palette.font_ui_black.get_string_size(t1, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x
+	stage_fx.draw_string(Palette.font_ui_black, Vector2(-w * 0.5, 64), t1, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, col)
 	var t2 := ItemDB.duration_label(WS.remaining(j))
 	var w2 := Palette.font_hand.get_string_size(t2, HORIZONTAL_ALIGNMENT_LEFT, -1, 24).x
 	stage_fx.draw_string(Palette.font_hand, Vector2(-w2 * 0.5, 92), t2, HORIZONTAL_ALIGNMENT_LEFT, -1, 24, Palette.INK)
@@ -513,7 +554,11 @@ func open_game(kind: String, method := "") -> Control:
 	overlay_host.add_child(g)
 	last_overlay = g
 	g.done.connect(_on_game_done.bind(kind), CONNECT_ONE_SHOT)
-	_first_time_howto(kind if kind != "repair" else str(g.method))
+	var how := kind if kind != "repair" else str(g.method)
+	if kind != "repair":   # (a repair has its own "How it works" button on the rail)
+		g.howto_asked.connect(_howto.bind(how))
+	g.btn_help.visible = kind != "repair" and HOWTO.has(how)
+	_first_time_howto(how)
 	return g
 
 ## Which way to mend it: the card, then the job it names (or the restorer).
@@ -549,7 +594,8 @@ func _fix_intro() -> void:
 	await VN.finish()
 
 ## Tracker #13 / #20: the first time you try each kind of job, a short how-to card explains it
-## before you start (the job waits underneath). Each card shows once per save.
+## before you start (the job waits underneath). Each card shows by itself once per save; the "?" on the note
+## brings it back.
 const HOWTO := {
 	"appraise": ["How to appraise", "1. Drag the loupe slowly across the piece.\n2. Hold it still where something glints: that's a tell (a mark, wear, a repair).\n3. More tells, a tighter estimate. The UV torch and reference books help once you own them."],
 	"clean": ["How to clean", "1. Pick a cleaner on the left. How well it works depends on the material.\n2. Scrub back and forth over the grime with your finger.\n3. The wrong cleaner can do damage: if you get a warning, switch."],
@@ -635,9 +681,9 @@ func _finish_appraise(inst: Dictionary, r: Dictionary) -> void:
 	if WS.job_for(sel_uid).is_empty() and not RB.is_mw(inst):
 		var th := WS.time_hint(inst)
 		if th != "":
-			var tl0 := Palette.label(th, Palette.font_ui_bold, 14, Palette.TEAL.darkened(0.15))
+			var tl0 := Palette.label(th, Palette.font_ui_bold, 16, Palette.TEAL.darkened(0.15))
 			tl0.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-			tl0.custom_minimum_size.x = 270
+			tl0.custom_minimum_size.x = INFO_W
 			info_box.add_child(tl0)
 	var tf: Array = inst.get("tells_found", [])
 	for s in r.get("found", []):
@@ -864,6 +910,9 @@ func open_shop() -> void:
 		_refresh_buttons()
 
 func _leave() -> void:
+	if last_overlay and is_instance_valid(last_overlay):
+		last_overlay.cancel()   # a piece in your hands: Back puts it down, like the button on the note
+		return
 	if busy:
 		return
 	Router.goto("hub")

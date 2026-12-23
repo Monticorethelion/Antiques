@@ -22,6 +22,7 @@ const FRIEND_OFF := 0.10
 const TRAVEL_MIN := 30
 
 var stock: Dictionary = {}
+var _spots: Array = []
 var display := "shop"
 var view: Control
 var haggle_view: Control
@@ -148,9 +149,10 @@ func _build_room() -> void:
 		var h = Hotspot.new()
 		h.caption = s[2]
 		h.glyph = s[3]
-		h.position = s[1] - Vector2(80, 44)
+		h.set_meta("at", s[1])
 		h.pressed.connect(_on_spot.bind(s[0]))
 		_room.add_child(h)
+		_spots.append(h)
 		if s[0] == "back":
 			_back_spot = h
 	_back_spot.locked = not backroom_open()
@@ -162,6 +164,8 @@ func _build_room() -> void:
 	plates.draw.connect(func(): _draw_wall_plates(plates))
 	_room.add_child(plates)
 	_room.move_child(plates, 0)
+	_place_spots()
+	resized.connect(_place_spots)
 	# June's shop card on the wall
 	var card := PaperPanel.new()
 	card.look = "note"
@@ -171,10 +175,11 @@ func _build_room() -> void:
 	card.rotation = -0.02
 	card.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_room.add_child(card)
+	ScreenFit.to_left(card)
 	var v := VBoxContainer.new()
 	v.add_theme_constant_override("separation", 0)
 	card.add_child(v)
-	v.add_child(Kit.lbl("ALBRIGHT'S ANTIQUES", Palette.font_ui_black, 14, Palette.PLUM))
+	v.add_child(Kit.lbl("ALBRIGHT'S ANTIQUES", Palette.font_ui_black, 16, Palette.PLUM))
 	v.add_child(Kit.lbl("Fine & curious things", Palette.font_title_italic, 22, Palette.INK))
 	# rw5: June turns the shop over on Mondays and tops up the case and the floor on Thursdays
 	var wd := (GameState.day - 1) % 7
@@ -183,7 +188,18 @@ func _build_room() -> void:
 		nxt = "Top-up tomorrow"
 	v.add_child(Kit.lbl("%s · %d pieces out" % [nxt, _count_out()], Palette.font_body_italic, 16, Palette.INK_SOFT))
 
+## The markers stay on the furniture they name on every screen shape; one whose spot is cropped off the
+## side of a tall screen waits at the edge.
+func _place_spots() -> void:
+	var vs := get_viewport_rect().size
+	for h in _spots:
+		var p := ScreenFit.on_art(h.get_meta("at"), vs)
+		h.position = Vector2(clampf(p.x, 88.0, vs.x - 88.0), p.y) - Vector2(80, 44)
+
 func _draw_wall_plates(ci: Control) -> void:
+	# painted straight onto the background, so they scale and move with it
+	var vs := get_viewport_rect().size
+	ci.draw_set_transform(ScreenFit.on_art(Vector2.ZERO, vs), 0.0, Vector2.ONE * ScreenFit.cover_scale(vs))
 	for p in [[Vector2(318, 262), 23.0], [Vector2(352, 300), 17.0], [Vector2(316, 336), 19.0]]:
 		var c: Vector2 = p[0]
 		var r: float = p[1]
@@ -261,6 +277,7 @@ func _add_plaque(title: String, n: int) -> void:
 	p.custom_minimum_size = Vector2(240, 0)
 	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	view.add_child(p)
+	p.position.x += maxf(0.0, ScreenFit.safe_sides().x - ScreenFit.margin(get_viewport_rect().size).x)   # clear of a camera
 	var v := VBoxContainer.new()
 	v.add_theme_constant_override("separation", 0)
 	p.add_child(v)
@@ -277,8 +294,10 @@ func _build_hud() -> void:
 	row.add_theme_constant_override("separation", 6)
 	row.position = Vector2(12, 640)
 	hud.add_child(row)
+	ScreenFit.to_bottom(row)
+	ScreenFit.to_left(row)
 	for s in [["shop", "Shop", "home"], ["vitrine", "Vitrine", ""], ["wall", "Wall", ""], ["case", "Jewelry", ""], ["floor", "Parlour", ""], ["back", "Back room", ""]]:
-		var b := BrassButton.make(s[1], "plum" if s[0] == "shop" else "paper", 130 if s[0] != "back" else 150, 68)
+		var b := BrassButton.make(s[1], "plum" if s[0] == "shop" else "paper", (130 if s[0] != "back" else 150) - ScreenFit.squeeze(6, 10), 68)
 		b.font_size = 19
 		if s[2] != "":
 			b.icon_name = s[2]
@@ -300,13 +319,15 @@ func _build_hud() -> void:
 	_ledger.size = _ledger.custom_minimum_size
 	_ledger.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	hud.add_child(_ledger)
+	ScreenFit.to_bottom(_ledger)
+	ScreenFit.to_right(_ledger)
 	_ledger_l = Kit.rich("", 17, 384)
 	_ledger.add_child(_ledger_l)
 
 func _refresh_ledger() -> void:
 	var spent := int(_st.get("spent", 0))
 	# rw12: her friendship tier by name (the notebook's People page has the marks)
-	var t := "[font_size=13][b]JUNE ALBRIGHT[/b][/font_size]   [color=#b0507a]%s[/color]\n" % GameState.friend_tier_name("june")
+	var t := "[font_size=16][b]JUNE ALBRIGHT[/b][/font_size]   [color=#b0507a]%s[/color]\n" % GameState.friend_tier_name("june")
 	if backroom_open():
 		t += "[i]You're a friend of the shop. The back room is open.[/i]"
 	else:

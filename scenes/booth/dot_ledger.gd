@@ -251,15 +251,15 @@ func _totals() -> Control:
 		Palette.draw_round_rect(c, r, 12, Palette.PAPER_DARK, Color(Palette.INK, 0.4), 2)
 		var y := 30.0
 		for e in [["TAKINGS", Palette.money_str(gross), Palette.INK], ["DOT'S CUT (%d%%)" % int(round(DM.rate() * 100.0)), ("−" if cut > 0 else "") + Palette.money_str(cut), Palette.DANGER if cut > 0 else Palette.INK_SOFT]]:
-			c.draw_string(Palette.font_ui_black, Vector2(16, y), str(e[0]), HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Palette.INK_SOFT)
+			c.draw_string(Palette.font_ui_black, Vector2(16, y), str(e[0]), HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Palette.INK_SOFT)
 			var vw := Palette.font_hand.get_string_size(str(e[1]), HORIZONTAL_ALIGNMENT_LEFT, -1, 26).x
 			c.draw_string(Palette.font_hand, Vector2(r.size.x - 16 - vw, y + 2), str(e[1]), HORIZONTAL_ALIGNMENT_LEFT, -1, 26, e[2])
 			y += 34.0
 		c.draw_line(Vector2(14, y - 18), Vector2(r.size.x - 14, y - 18), Color(Palette.INK, 0.5), 1.5)
-		c.draw_string(Palette.font_ui_black, Vector2(16, y + 14), "NET TO YOU", HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Palette.INK)
+		c.draw_string(Palette.font_ui_black, Vector2(16, y + 14), "NET TO YOU", HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Palette.INK)
 		var nt := ("+" if net > 0 else ("−" if net < 0 else "")) + Palette.money_str(absi(net))
 		var nw := Palette.font_title_black.get_string_size(nt, HORIZONTAL_ALIGNMENT_LEFT, -1, 34).x
-		c.draw_string(Palette.font_title_black, Vector2(r.size.x - 16 - nw, y + 20), nt, HORIZONTAL_ALIGNMENT_LEFT, -1, 34, Palette.MONEY if net > 0 else Palette.INK_SOFT)
+		c.draw_string(Palette.font_title_black, Vector2(r.size.x - 16 - nw, y + 20), nt, HORIZONTAL_ALIGNMENT_LEFT, -1, 34, Palette.ink(Palette.MONEY) if net > 0 else Palette.INK_SOFT)
 		if fav != "":
 			var fl: PackedStringArray = fav.split("\n")
 			for k in fl.size():
@@ -303,9 +303,9 @@ func _page(sales: Array, rows: int) -> Control:
 		page.draw_line(Vector2(596, 0), Vector2(596, r.size.y), Color(Palette.ROSE, 0.35), 1.2)
 		for k in range(1, maxi(1, mini(sales.size(), rows))):
 			page.draw_line(Vector2(0, 38 + k * ROW_H), Vector2(r.size.x, 38 + k * ROW_H), Color(Palette.TEAL, 0.15), 1.0)
-		page.draw_string(Palette.font_ui_black, Vector2(14, 25), "SOLD AT THE TAG", HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Palette.INK_SOFT)
-		page.draw_string(Palette.font_ui_black, Vector2(500, 25), "PRICE", HORIZONTAL_ALIGNMENT_CENTER, 96, 14, Palette.INK_SOFT)
-		page.draw_string(Palette.font_ui_black, Vector2(596, 25), "DOT'S CUT", HORIZONTAL_ALIGNMENT_CENTER, 94, 14, Palette.INK_SOFT)
+		page.draw_string(Palette.font_ui_black, Vector2(14, 25), "SOLD AT THE TAG", HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Palette.INK_SOFT)
+		page.draw_string(Palette.font_ui_black, Vector2(500, 25), "PRICE", HORIZONTAL_ALIGNMENT_CENTER, 96, 16, Palette.INK_SOFT)
+		page.draw_string(Palette.font_ui_black, Vector2(596, 25), "DOT'S CUT", HORIZONTAL_ALIGNMENT_CENTER, 94, 16, Palette.INK_SOFT)
 		page.draw_rect(r, Color(Palette.INK, 0.35), false, 1.2)
 		if sales.is_empty():
 			page.draw_string(Palette.font_hand, Vector2(24, 38 + 34), "Nothing sold. Nobody would pay the tag.", HORIZONTAL_ALIGNMENT_LEFT, -1, 24, Palette.INK_SOFT))
@@ -333,7 +333,7 @@ func _page(sales: Array, rows: int) -> Control:
 			line.draw_string(Palette.font_hand, Vector2(62, 44), "to %s%s" % [str(s.get("name", BL.cname(str(s.cid)))), "  ·  Pearl rang it up" if pearl_sale(s) else ""], HORIZONTAL_ALIGNMENT_LEFT, 384, 21, Color("#2b4a7a"))
 			line.draw_string(Palette.font_hand, Vector2(500, 34), Palette.money_str(int(s.price)), HORIZONTAL_ALIGNMENT_CENTER, 96, 25, Palette.INK)
 			var ct := int(s.get("cut", 0))
-			line.draw_string(Palette.font_hand, Vector2(596, 34), ("−" + Palette.money_str(ct)) if ct > 0 else "—", HORIZONTAL_ALIGNMENT_CENTER, 94, 25, Palette.DANGER if ct > 0 else Palette.INK_SOFT))
+			line.draw_string(Palette.font_hand, Vector2(596, 34), ("−" + Palette.money_str(ct)) if ct > 0 else "—", HORIZONTAL_ALIGNMENT_CENTER, 94, 25, Palette.ink(Palette.DANGER) if ct > 0 else Palette.INK_SOFT))
 		page.add_child(line)
 	if sales.size() > shown:
 		var rest := 0
@@ -390,7 +390,7 @@ func _walk_head(balked: Array, shown: int = WALK_ROWS) -> Control:
 	c.custom_minimum_size = Vector2(690, 26)
 	c.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	c.draw.connect(func():
-		c.draw_string(Palette.font_ui_black, Vector2(2, 19), "WALKED OUT OVER THE TAG  (%d)" % n, HORIZONTAL_ALIGNMENT_LEFT, -1, 15, Palette.DANGER)
+		c.draw_string(Palette.font_ui_black, Vector2(2, 19), "WALKED OUT OVER THE TAG  (%d)" % n, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Palette.ink(Palette.DANGER))
 		var r := "Dot doesn't haggle  ·  %d browser%s in all%s" % [vis, "" if vis == 1 else "s", ("  ·  +%d more piece%s" % [more, "" if more == 1 else "s"]) if more > 0 else ""]
 		var w := Palette.font_ui_semibold.get_string_size(r, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x
 		c.draw_string(Palette.font_ui_semibold, Vector2(688 - w, 19), r, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Palette.INK_SOFT))
@@ -427,7 +427,7 @@ func _walk_row(e: Dictionary) -> Control:
 		var st := Rect2(Vector2(-38, -10), Vector2(76, 20))
 		c.draw_rect(st, Color(Palette.DANGER, 0.1))
 		c.draw_rect(st, Color(Palette.DANGER, 0.85), false, 1.6)
-		c.draw_string(Palette.font_ui_black, Vector2(-38, 6), "BALKED", HORIZONTAL_ALIGNMENT_CENTER, 76, 13, Color(Palette.DANGER, 0.95))
+		c.draw_string(Palette.font_ui_black, Vector2(-38, 6), "BALKED", HORIZONTAL_ALIGNMENT_CENTER, 76, 16, Color(Palette.DANGER, 0.95))
 		c.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE))
 	var art := BL.art({"id": str(e.id), "uid": "walk_" + str(e.uid), "condition": 90, "dirt": 0}, 54)
 	art.position = Vector2(10, 8)
@@ -490,9 +490,9 @@ func _markdown_row() -> Control:
 		var r := Rect2(Vector2.ZERO, c.size)
 		Palette.draw_round_rect(c, r.grow(-1), 8, Color("#eef3e4"), Color(Palette.TEAL, 0.55), 1.5)
 		var head := "DOT'S MARK-DOWNS"
-		c.draw_string(Palette.font_ui_black, Vector2(14, 24), head, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Palette.TEAL.darkened(0.25))
-		var hx := 14.0 + Palette.font_ui_black.get_string_size(head, HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x + 10.0
-		c.draw_string(Palette.font_ui_semibold, Vector2(hx, 24), " · ".join(reasons), HORIZONTAL_ALIGNMENT_LEFT, 484.0 - hx, 14, Palette.INK_SOFT)
+		c.draw_string(Palette.font_ui_black, Vector2(14, 24), head, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Palette.TEAL.darkened(0.25))
+		var hx := 14.0 + Palette.font_ui_black.get_string_size(head, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x + 10.0
+		c.draw_string(Palette.font_ui_semibold, Vector2(hx, 24), " · ".join(reasons), HORIZONTAL_ALIGNMENT_LEFT, 484.0 - hx, ScreenFit.text_size(Palette.font_ui_semibold, " · ".join(reasons), 484.0 - hx, 16), Palette.INK_SOFT)
 		var lines := StockDrawer.wrap2(Palette.font_hand, line, 19, 470)
 		c.draw_string(Palette.font_hand, Vector2(14, 52), str(lines[0]), HORIZONTAL_ALIGNMENT_LEFT, 480, 19, Color("#2b4a7a"))
 		if lines.size() > 1:

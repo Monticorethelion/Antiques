@@ -55,7 +55,7 @@ func _draw_face(f: Control, r: Rect2, state: String) -> void:
 		f.draw_arc(c + Vector2(rad * 0.66, -rad * 0.66), 6, 0, TAU, 16, Palette.INK, 1.5, true)
 	if cap_h > 0.0:
 		var font: Font = Palette.font_ui_black
-		var fs := 15
+		var fs := 16
 		var tw := font.get_string_size(text.to_upper(), HORIZONTAL_ALIGNMENT_CENTER, -1, fs).x
 		var y := r.size.y - 5.0
 		f.draw_string(font, Vector2((r.size.x - tw) * 0.5, y), text.to_upper(), HORIZONTAL_ALIGNMENT_LEFT, -1, fs, caption_color)

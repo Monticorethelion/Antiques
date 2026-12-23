@@ -13,8 +13,7 @@ const TOP := 58.0
 
 var _thumbs: Dictionary = {}
 var _rows: Array = []        # [{rect, job|null, kind:"job"|"empty"|"locked"}]
-var _t := 0.0
-var _pulse := {}             # uid -> time of finish pulse
+var _minute := -1            # the clock when it was last drawn
 
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_STOP
@@ -44,9 +43,10 @@ func refresh() -> void:
 			_rows.append({"rect": r, "job": null, "kind": "locked"})
 	queue_redraw()
 
-func _process(delta: float) -> void:
-	_t += delta
-	queue_redraw()
+func _process(_delta: float) -> void:
+	if _minute != GameState.abs_minute():
+		_minute = GameState.abs_minute()
+		queue_redraw()
 
 func _gui_input(e: InputEvent) -> void:
 	if e is InputEventMouseButton and e.button_index == MOUSE_BUTTON_LEFT and not e.pressed:
@@ -71,9 +71,9 @@ func _draw() -> void:
 	draw_string(f, Vector2(18, 38), "On the Bench", HORIZONTAL_ALIGNMENT_LEFT, -1, 25, Palette.INK)
 	var used := WS.jobs().size()
 	var cap := "%d / %d" % [used, WS.bench_slots()]
-	var cw := Palette.font_ui_black.get_string_size(cap, HORIZONTAL_ALIGNMENT_LEFT, -1, 15).x
+	var cw := Palette.font_ui_black.get_string_size(cap, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x
 	Palette.draw_round_rect(self, Rect2(size.x - cw - 30, 18, cw + 16, 24), 12, Palette.WOOD, Palette.INK, 1)
-	draw_string(Palette.font_ui_black, Vector2(size.x - cw - 22, 36), cap, HORIZONTAL_ALIGNMENT_LEFT, -1, 15, Palette.PAPER)
+	draw_string(Palette.font_ui_black, Vector2(size.x - cw - 22, 36), cap, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Palette.PAPER)
 	draw_line(Vector2(18, 48), Vector2(size.x - 18, 48), Color(Palette.INK, 0.25), 1.5)
 	for row in _rows:
 		var rr: Rect2 = row.rect
@@ -83,7 +83,7 @@ func _draw() -> void:
 			"empty":
 				_dashed(rr, Color(Palette.INK, 0.35))
 				draw_string(Palette.font_ui_black, rr.position + Vector2(16, 36), "Free slot", HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Palette.INK_SOFT)
-				draw_string(Palette.font_ui_semibold, rr.position + Vector2(16, 58), "Clean or repair to fill it", HORIZONTAL_ALIGNMENT_LEFT, rr.size.x - 24, 13, Color(Palette.INK_SOFT, 0.8))
+				draw_string(Palette.font_ui_semibold, rr.position + Vector2(16, 58), "Clean or repair to fill it", HORIZONTAL_ALIGNMENT_LEFT, rr.size.x - 24, 16, Color(Palette.INK_SOFT, 0.8))
 			"locked":
 				Palette.draw_round_rect(self, rr, 10, Color(Palette.PAPER_DARK, 0.6))
 				_dashed(rr, Color(Palette.INK, 0.2))
@@ -93,7 +93,7 @@ func _draw() -> void:
 				var idx := _rows.find(row)
 				var price: int = WS.BENCH_COST[clampi(idx, 0, WS.BENCH_COST.size() - 1)] if idx == WS.bench_slots() else 0
 				var sub := "Clear a corner: %s" % Palette.money_str(price) if price > 0 else "Unlock the slot above first"
-				draw_string(Palette.font_ui_semibold, rr.position + Vector2(62, 58), sub, HORIZONTAL_ALIGNMENT_LEFT, rr.size.x - 70, 13, Color(Palette.INK_SOFT, 0.8))
+				draw_string(Palette.font_ui_semibold, rr.position + Vector2(62, 58), sub, HORIZONTAL_ALIGNMENT_LEFT, rr.size.x - 70, ScreenFit.text_size(Palette.font_ui_semibold, sub, rr.size.x - 70, 16), Color(Palette.INK_SOFT, 0.8))
 
 func _draw_job(rr: Rect2, j: Dictionary) -> void:
 	var rem := WS.remaining(j)
@@ -114,15 +114,15 @@ func _draw_job(rr: Rect2, j: Dictionary) -> void:
 	var w := rr.size.x - 88
 	var inst := GameState.get_item(str(j.uid))
 	var nm := ItemDB.display_name(inst) if not inst.is_empty() else str(j.get("name", "Item"))
-	draw_string(Palette.font_ui_black, Vector2(x, rr.position.y + 26), WS.fit(nm, Palette.font_ui_black, 15, w - 4), HORIZONTAL_ALIGNMENT_LEFT, -1, 15, Palette.INK)
-	draw_string(Palette.font_ui_bold, Vector2(x, rr.position.y + 46), WS.kind_label(str(j.get("kind", ""))).to_upper(), HORIZONTAL_ALIGNMENT_LEFT, w, 12, col.darkened(0.1))
+	draw_string(Palette.font_ui_black, Vector2(x, rr.position.y + 26), WS.fit(nm, Palette.font_ui_black, 16, w - 4), HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Palette.INK)
+	draw_string(Palette.font_ui_bold, Vector2(x, rr.position.y + 46), WS.kind_label(str(j.get("kind", ""))).to_upper(), HORIZONTAL_ALIGNMENT_LEFT, w, ScreenFit.text_size(Palette.font_ui_bold, WS.kind_label(str(j.get("kind", ""))).to_upper(), w, 16), col.darkened(0.1))
 	var tl := ItemDB.duration_label(rem) + " left" if not ready else "Ready!"
-	draw_string(Palette.font_ui_black, Vector2(x, rr.position.y + 70), tl, HORIZONTAL_ALIGNMENT_LEFT, w, 18, Palette.TEAL.darkened(0.2) if not ready else Palette.MONEY)
+	draw_string(Palette.font_ui_black, Vector2(x, rr.position.y + 70), tl, HORIZONTAL_ALIGNMENT_LEFT, w, 18, Palette.TEAL.darkened(0.2) if not ready else Palette.ink(Palette.MONEY))
 	var sub := WS.ready_label(j) if not ready else ""
 	if sub != "":
-		var sw := Palette.font_ui_semibold.get_string_size(sub, HORIZONTAL_ALIGNMENT_LEFT, -1, 12).x
+		var sw := Palette.font_ui_semibold.get_string_size(sub, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x
 		if sw < w - 4 - Palette.font_ui_black.get_string_size(tl, HORIZONTAL_ALIGNMENT_LEFT, -1, 18).x - 8:
-			draw_string(Palette.font_ui_semibold, Vector2(rr.end.x - sw - 10, rr.position.y + 69), sub, HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Palette.INK_SOFT)
+			draw_string(Palette.font_ui_semibold, Vector2(rr.end.x - sw - 10, rr.position.y + 69), sub, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Palette.INK_SOFT)
 
 func _dashed(r: Rect2, col: Color) -> void:
 	var pts := [r.position, Vector2(r.end.x, r.position.y), r.end, Vector2(r.position.x, r.end.y), r.position]

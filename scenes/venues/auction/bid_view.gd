@@ -65,7 +65,10 @@ func setup(u: Dictionary, rivals: Array, rstate: Dictionary, h: Dictionary) -> v
 	hint = h
 
 func _ready() -> void:
-	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	ScreenFit.centre(self, true)
+	add_to_group("chat_quiet")
+	add_to_group("toasts_wait")   # nor a message over the board while the hammer's coming down
+	Toast.make_way()
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	rng.seed = int(unit.get("seed", 7)) + 31
 	_build()
@@ -77,21 +80,26 @@ func _ready() -> void:
 func _build() -> void:
 	var bg := TextureRect.new()
 	bg.texture = load("res://art/backgrounds/storage_facility.svg")
-	bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	bg.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	bg.stretch_mode = TextureRect.STRETCH_SCALE
+	bg.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
 	bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(bg)
 	var dim := Control.new()
-	dim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	dim.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	# the yard and the dusk fill the screen behind the rope and Gus
+	var fill := func():
+		for c in [bg, dim]:
+			var w := ScreenFit.whole(self)
+			c.position = w.position
+			c.size = w.size
+	fill.call()
+	get_viewport().size_changed.connect(fill)
 	dim.draw.connect(func():
 		# dusk wash so the UI reads: darker at the top and bottom, warm in the middle
-		var w := maxf(1280.0, dim.size.x)
 		var c := PackedColorArray([Color(Palette.NIGHT, 0.62), Color(Palette.NIGHT, 0.62), Color(Palette.NIGHT, 0.3), Color(Palette.NIGHT, 0.3)])
-		dim.draw_polygon(PackedVector2Array([Vector2(0, 0), Vector2(w, 0), Vector2(w, 400), Vector2(0, 400)]), c)
+		dim.draw_polygon(PackedVector2Array([Vector2(0, 0), Vector2(dim.size.x, 0), Vector2(dim.size.x, dim.size.y - 320), Vector2(0, dim.size.y - 320)]), c)
 		var c2 := PackedColorArray([Color(Palette.NIGHT, 0.3), Color(Palette.NIGHT, 0.3), Color(Palette.NIGHT, 0.7), Color(Palette.NIGHT, 0.7)])
-		dim.draw_polygon(PackedVector2Array([Vector2(0, 400), Vector2(w, 400), Vector2(w, 720), Vector2(0, 720)]), c2))
+		dim.draw_polygon(PackedVector2Array([Vector2(0, dim.size.y - 320), Vector2(dim.size.x, dim.size.y - 320), dim.size, Vector2(0, dim.size.y)]), c2))
 	add_child(dim)
 	# Gus on the right, at his podium
 	var gclip := Control.new()
@@ -145,6 +153,7 @@ func _build() -> void:
 		var b := RivalBust.new()
 		b.setup(str(rival_ids[i]), paddles[i % paddles.size()])
 		b.position = Vector2(start + i * (RivalBust.W + gap), 236)
+		b.plate_w = minf(b.plate_w, RivalBust.W + gap - 4.0)
 		add_child(b)
 		busts[rival_ids[i]] = b
 	# foreground: plates/tells/paddles, board
@@ -166,6 +175,7 @@ func _build() -> void:
 		var bb = Bubble.new()
 		bb.max_w = 240
 		bb.min_x = 340.0
+		bb.min_y = 212.0   # under the figures on the board
 		bb.font_size = 17
 		bb.speed = 140.0
 		add_child(bb)
@@ -197,7 +207,7 @@ func _build_hint_card() -> void:
 	var v := VBoxContainer.new()
 	v.add_theme_constant_override("separation", 5)
 	card.add_child(v)
-	var cap := Palette.label(str(unit.get("size_label", "")).to_upper(), Palette.font_ui_black, 14, Palette.ROSE.darkened(0.1))
+	var cap := Palette.label(str(unit.get("size_label", "")).to_upper(), Palette.font_ui_black, 16, Palette.ink(Palette.ROSE))
 	v.add_child(cap)
 	v.add_child(Palette.label("Unit " + str(unit.get("label", "")), Palette.font_title_bold, 32, Palette.INK))
 	var facts := RichTextLabel.new()
@@ -223,18 +233,18 @@ func _build_hint_card() -> void:
 	quote.add_theme_font_size_override("normal_font_size", 16)
 	quote.add_theme_color_override("default_color", Palette.INK)
 	quote.add_theme_constant_override("line_separation", 1)
-	quote.text = "“%s” [font_size=13][color=#94622e]— Gus[/color][/font_size]" % str(unit.gus)
+	quote.text = "“%s” [font_size=16][color=#94622e]— Gus[/color][/font_size]" % str(unit.gus)
 	v.add_child(quote)
 	v.add_child(_rule())
 	var notes: Array = hint.get("notes", [])
 	var tot := int(hint.get("total", notes.size() + int(hint.get("unseen", 0))))
-	v.add_child(Palette.label("YOUR FLASHLIGHT CAUGHT %d OF %d" % [notes.size(), tot], Palette.font_ui_black, 13, Palette.TEAL))
+	v.add_child(Palette.label("YOUR FLASHLIGHT CAUGHT %d OF %d" % [notes.size(), tot], Palette.font_ui_black, 14, Palette.ink(Palette.TEAL)))
 	var shown := 0
 	var cap_n := 6 if notes.size() <= 6 else 5
 	for nt in notes:
 		if shown >= cap_n:
 			break
-		var l := Palette.label("• " + str(nt), Palette.font_hand, 19, Color("#3a2c22"))
+		var l := Palette.label("• " + str(nt), Palette.font_hand, ScreenFit.text_size(Palette.font_hand, "• " + str(nt), 268, 19, 15), Color("#3a2c22"))
 		l.clip_text = true
 		l.custom_minimum_size.x = 268
 		v.add_child(l)
@@ -245,15 +255,15 @@ func _build_hint_card() -> void:
 		v.add_child(Palette.label("Nothing. You saw nothing.", Palette.font_hand, 19, Palette.INK_SOFT))
 	var unseen := tot - notes.size()
 	if unseen > 0:
-		v.add_child(Palette.label("+ %d thing%s you never got the light on" % [unseen, "" if unseen == 1 else "s"], Palette.font_ui_bold, 15, Palette.ROSE.darkened(0.15)))
+		v.add_child(Palette.label("+ %d thing%s you never got the light on" % [unseen, "" if unseen == 1 else "s"], Palette.font_ui_bold, 14, Palette.ink(Palette.ROSE)))
 	var sp := Control.new()
 	sp.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	v.add_child(sp)
 	v.add_child(_rule())
-	v.add_child(Palette.label("YOUR GUT SAYS IT'S WORTH", Palette.font_ui_black, 13, Palette.MONEY.darkened(0.1)))
-	var gut := Palette.label("%s – %s" % [Palette.money_str(int(hint.get("gut_lo", 0))), Palette.money_str(int(hint.get("gut_hi", 0)))], Palette.font_title_bold, 30, Palette.MONEY.darkened(0.15))
+	v.add_child(Palette.label("YOUR GUT SAYS IT'S WORTH", Palette.font_ui_black, 16, Palette.ink(Palette.MONEY)))
+	var gut := Palette.label("%s – %s" % [Palette.money_str(int(hint.get("gut_lo", 0))), Palette.money_str(int(hint.get("gut_hi", 0)))], Palette.font_title_bold, 30, Palette.ink(Palette.MONEY))
 	v.add_child(gut)
-	_status = Palette.label("", Palette.font_ui_bold, 15, Palette.INK_SOFT)
+	_status = Palette.label("", Palette.font_ui_bold, 16, Palette.INK_SOFT)
 	v.add_child(_status)
 	_update_status()
 
@@ -452,7 +462,7 @@ func _rival_says(id: String, txt: String) -> void:
 	for k in _bubbles:
 		if k != id:
 			_bubbles[k].clear()
-	_bubbles[id].say(txt, b.head_point() + Vector2(-30, -6), 1.8, "down_right", Palette.INK)
+	_bubbles[id].say(txt, b.head_point() - _bubbles[id].global_position + Vector2(-30, -6), 1.8, "down_right", Palette.INK)
 
 # ------------------------------------------------------------------------------------------- bidding
 func _place_bid(who: String, amt: int) -> void:
@@ -655,7 +665,7 @@ func _draw_board() -> void:
 	Palette.draw_round_rect(_board, s, 6, Color("#2c3a33"), Palette.INK, 2)
 	_board.draw_line(s.position + Vector2(8, 6), s.position + Vector2(s.size.x - 8, 6), Color(1, 1, 1, 0.06), 6.0)
 	var chalk := Color("#f1ede2")
-	_board.draw_string(Palette.font_ui_black, s.position + Vector2(18, 28), "UNIT %s · CURRENT BID" % unit.label, HORIZONTAL_ALIGNMENT_LEFT, -1, 15, Color(chalk, 0.7))
+	_board.draw_string(Palette.font_ui_black, s.position + Vector2(18, 28), "UNIT %s · CURRENT BID" % unit.label, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Color(chalk, 0.7))
 	var amt := bid if bid > 0 else ask
 	var amt_s := Palette.money_str(amt)
 	var big := 62
@@ -684,8 +694,8 @@ func _draw_board() -> void:
 			Palette.draw_glow(_board, c, 26, Color(lc, 0.5), 6)
 		_board.draw_circle(c, 13, lc if on else Color(0.25, 0.27, 0.25))
 		_board.draw_arc(c, 13, 0, TAU, 24, Palette.INK, 2.0, true)
-		var ts := Palette.font_ui_black.get_string_size(labels[i], HORIZONTAL_ALIGNMENT_LEFT, -1, 12).x
-		_board.draw_string(Palette.font_ui_black, c + Vector2(-ts * 0.5, 32), labels[i], HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color(chalk, 0.85 if on else 0.45))
+		var ts := Palette.font_ui_black.get_string_size(labels[i], HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x
+		_board.draw_string(Palette.font_ui_black, c + Vector2(-ts * 0.5, 32), labels[i], HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Color(chalk, 0.85 if on else 0.45))
 	# countdown chalk line
 	if bid > 0 and not done:
 		var frac := clampf(t / T_SOLD, 0.0, 1.0)
@@ -694,8 +704,8 @@ func _draw_board() -> void:
 		_board.draw_rect(Rect2(bar.position, Vector2(bar.size.x * frac, bar.size.y)), Color(Palette.DANGER.lightened(0.2) if frac > 0.7 else chalk, 0.8))
 		if _reset_a > 0.0:
 			var rs := "CLOCK RESET!"
-			var rw := Palette.font_ui_black.get_string_size(rs, HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x
-			_board.draw_string(Palette.font_ui_black, bar.position + Vector2(bar.size.x * 0.5 - rw * 0.5, -4), rs, HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color(Palette.GLOW, minf(1.0, _reset_a * 1.6)))
+			var rw := Palette.font_ui_black.get_string_size(rs, HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x
+			_board.draw_string(Palette.font_ui_black, bar.position + Vector2(bar.size.x * 0.5 - rw * 0.5, -4), rs, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Color(Palette.GLOW, minf(1.0, _reset_a * 1.6)))
 	if done:
 		var sold_txt := "SOLD!" if bid > 0 else "NO SALE"
 		_board.draw_set_transform(s.get_center() + Vector2(120, 0), -0.12, Vector2.ONE * (1.4 - 0.4 * _sold_a))

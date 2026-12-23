@@ -69,9 +69,9 @@ func _draw() -> void:
 		draw_colored_polygon(tri, col if i % 2 == 0 else Palette.BRASS)
 	draw_line(rr.position + Vector2(8, 8), rr.position + Vector2(rr.size.x - 8, 8), Color(Palette.INK, 0.5), 1.4, true)
 	var kick := "TOMORROW" if bool(info.tomorrow) else "TODAY"
-	draw_string(Palette.font_ui_black, rr.position + Vector2(0, 40), kick, HORIZONTAL_ALIGNMENT_CENTER, rr.size.x, 13, col.darkened(0.2))
+	draw_string(Palette.font_ui_black, rr.position + Vector2(0, 40), kick, HORIZONTAL_ALIGNMENT_CENTER, rr.size.x, ScreenFit.text_size(Palette.font_ui_black, kick, rr.size.x, 16), col.darkened(0.2))
 	draw_string(Palette.font_title, rr.position + Vector2(0, 62), str(info.title), HORIZONTAL_ALIGNMENT_CENTER, rr.size.x, 19, Palette.INK)
-	draw_string(Palette.font_ui_bold, rr.position + Vector2(0, 80), str(info.place), HORIZONTAL_ALIGNMENT_CENTER, rr.size.x, 13, Palette.INK_SOFT)
+	draw_string(Palette.font_ui_bold, rr.position + Vector2(0, 80), str(info.place), HORIZONTAL_ALIGNMENT_CENTER, rr.size.x, ScreenFit.text_size(Palette.font_ui_bold, str(info.place), rr.size.x, 16), Palette.INK_SOFT)
 	var st_col: Color = Palette.TEAL.darkened(0.15) if bool(info.can) else Palette.INK_SOFT
 	# r2: the status line shrinks to fit the flyer rather than running off its edge (both widths)
 	var st := str(info.status)

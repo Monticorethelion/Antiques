@@ -58,7 +58,6 @@ func _build() -> void:
 	move_child(lens, fx.get_index() + 1)
 	# blacklight layer
 	uv_layer = ColorRect.new()
-	uv_layer.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	uv_layer.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var um := ShaderMaterial.new()
 	um.shader = UV_SHADER
@@ -191,8 +190,11 @@ func _tick(d: float) -> void:
 	_sparkle_t += d
 	if mode == "uv":
 		var um: ShaderMaterial = uv_layer.material
-		um.set_shader_parameter("torch", torch)
-		um.set_shader_parameter("rect_size", size)
+		var r := ScreenFit.whole(self)   # the dark reaches the edges of a wide or tall screen
+		uv_layer.position = r.position
+		uv_layer.size = r.size
+		um.set_shader_parameter("torch", torch - r.position)
+		um.set_shader_parameter("rect_size", r.size)
 		um.set_shader_parameter("radius", 120.0)
 	for s in spots:
 		if s.found:
@@ -259,7 +261,7 @@ func _refresh_list() -> void:
 	for s in spots:
 		if s.found and not s.need_uv:
 			found_tells += 1
-	var hdr := Palette.label(("Findings  (%d)" % found_tells) if found_tells > 0 else "Findings: nothing yet", Palette.font_ui_black, 15, Palette.INK_SOFT)
+	var hdr := Palette.label(("Findings  (%d)" % found_tells) if found_tells > 0 else "Findings: nothing yet", Palette.font_ui_black, 16, Palette.INK_SOFT)
 	list_box.add_child(hdr)
 	var i := 0
 	for s in _found_order:
@@ -284,9 +286,6 @@ func _refresh_list() -> void:
 		var num := "" if kind == "uvclean" else "%d. " % i
 		row.text = "[color=%s]%s%s[/color]" % [col, num, str(s.text)]
 		list_box.add_child(row)
-	if _found_order.is_empty():
-		var hint := Palette.label("Nothing yet.", Palette.font_hand, 19, Palette.INK_SOFT)
-		list_box.add_child(hint)
 
 func _consult_books() -> void:
 	if books_lvl <= 0:

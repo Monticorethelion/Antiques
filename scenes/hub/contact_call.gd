@@ -47,7 +47,7 @@ func _build() -> void:
 	_phone.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_phone.draw.connect(_draw_phone.bind(col))
 	left.add_child(_phone)
-	var cap := Palette.label("MORNING CALL", Palette.font_ui_black, 15, col.darkened(0.2))
+	var cap := Palette.label("MORNING CALL", Palette.font_ui_black, 16, col.darkened(0.2))
 	cap.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	left.add_child(cap)
 	var nm := Palette.label(str(cd.get("name", "A contact")), Palette.font_title_bold, 30, Palette.INK)

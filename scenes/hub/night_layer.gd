@@ -54,7 +54,7 @@ func _ready() -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = day_ending * 13 + 5
 	for i in 46:
-		_stars.append({"p": Vector2(rng.randf_range(0, _w()), rng.randf_range(0, 230)), "r": rng.randf_range(0.8, 2.2), "ph": rng.randf() * TAU, "sp": rng.randf_range(1.0, 3.0)})
+		_stars.append({"p": Vector2(rng.randf(), rng.randf() * 0.32), "r": rng.randf_range(0.8, 2.2), "ph": rng.randf() * TAU, "sp": rng.randf_range(1.0, 3.0)})
 	_caption = "Day %d ends. The Magpie's Nest goes quiet." % day_ending
 	PSfx.play("chime", 0.6, -10.0)
 	var tw := create_tween()
@@ -109,23 +109,25 @@ func _w() -> float:
 
 func _draw_fx() -> void:
 	var w := _w()
+	var h := _fx.size.y
 	# deepen the night a little more as it goes
-	_fx.draw_rect(Rect2(0, 0, w, 720), Color(0.05, 0.07, 0.14, clampf(_t * 0.08, 0.0, 0.25)))
+	_fx.draw_rect(Rect2(0, 0, w, h), Color(0.05, 0.07, 0.14, clampf(_t * 0.08, 0.0, 0.25)))
 	for s in _stars:
 		var a := 0.45 + 0.45 * sin(_t * s.sp + s.ph)
-		_fx.draw_circle(s.p, s.r, Color(1, 0.97, 0.85, a))
+		var at: Vector2 = s.p * Vector2(w, h)
+		_fx.draw_circle(at, s.r, Color(1, 0.97, 0.85, a))
 		if s.r > 1.9:
-			_fx.draw_line(s.p - Vector2(5, 0), s.p + Vector2(5, 0), Color(1, 0.97, 0.85, a * 0.5), 1.0)
-			_fx.draw_line(s.p - Vector2(0, 5), s.p + Vector2(0, 5), Color(1, 0.97, 0.85, a * 0.5), 1.0)
+			_fx.draw_line(at - Vector2(5, 0), at + Vector2(5, 0), Color(1, 0.97, 0.85, a * 0.5), 1.0)
+			_fx.draw_line(at - Vector2(0, 5), at + Vector2(0, 5), Color(1, 0.97, 0.85, a * 0.5), 1.0)
 	# a soft ground shadow: keeps the street's foreground clutter quiet behind the paperwork
 	var sh := Color(0.04, 0.05, 0.1, 0.0)
 	var sh2 := Color(0.04, 0.05, 0.1, 0.9)
-	_fx.draw_polygon(PackedVector2Array([Vector2(0, 590), Vector2(w, 590), Vector2(w, 720), Vector2(0, 720)]), PackedColorArray([sh, sh, sh2, sh2]))
+	_fx.draw_polygon(PackedVector2Array([Vector2(0, h - 130), Vector2(w, h - 130), Vector2(w, h), Vector2(0, h)]), PackedColorArray([sh, sh, sh2, sh2]))
 	# the planter corner (bottom right) sinks into shadow
-	_fx.draw_polygon(PackedVector2Array([Vector2(w - 440, 610), Vector2(w, 610), Vector2(w, 720), Vector2(w - 440, 720)]), PackedColorArray([sh, Color(sh2, 0.5), Color(sh2, 0.85), sh]))
+	_fx.draw_polygon(PackedVector2Array([Vector2(w - 440, h - 110), Vector2(w, h - 110), Vector2(w, h), Vector2(w - 440, h)]), PackedColorArray([sh, Color(sh2, 0.5), Color(sh2, 0.85), sh]))
 	# fireflies by the planter
 	for i in 7:
-		var p := Vector2(w * (0.125 + i * 0.109) + sin(_t * 0.7 + i) * 30, 560 + cos(_t * 0.9 + i * 1.7) * 26)
+		var p := Vector2(w * (0.125 + i * 0.109) + sin(_t * 0.7 + i) * 30, h - 160 + cos(_t * 0.9 + i * 1.7) * 26)
 		var a := 0.3 + 0.3 * sin(_t * 2.2 + i * 2.0)
 		Palette.draw_glow(_fx, p, 10, Color(1, 0.9, 0.5, a))
 	# caption
@@ -133,14 +135,14 @@ func _draw_fx() -> void:
 		var f: Font = Palette.font_title_italic
 		var fs := 34
 		var tw := f.get_string_size(_caption, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
-		var c := Vector2(w * 0.5, 80)
+		var c := Vector2(w * 0.5, 80 + ScreenFit.margin(_fx.size).y * 0.5)
 		_fx.draw_rect(Rect2(c.x - tw * 0.5 - 30, c.y - 38, tw + 60, 58), Color(0.05, 0.06, 0.1, 0.45 * _caption_a))
 		_fx.draw_string(f, Vector2(c.x - tw * 0.5, c.y + 2), _caption, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color(1, 0.95, 0.85, _caption_a))
 
 ## The night's paperwork: rises a short way while it fades in, so it is never seen cut off at the edge.
 func _draw_slip() -> void:
 	if not _slip.is_empty():
-		var y := lerpf(380, 300, _slip_t)
+		var y := ScreenFit.margin(_slip_c.size).y + lerpf(380, 300, _slip_t)
 		var r := Rect2(_w() * 0.5 - 180, y, 360, 300)
 		_slip_c.draw_set_transform(r.get_center(), -0.04, Vector2.ONE)
 		var lr := Rect2(-r.size * 0.5, r.size)

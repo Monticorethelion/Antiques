@@ -21,7 +21,7 @@ func _build() -> void:
 	panel.tape = true
 	body.add_theme_constant_override("separation", 12)
 	dismissable = false
-	var cap := Palette.label("FROM THE DESK OF ROSALIND MARCH", Palette.font_ui_black, 14, Palette.ROSE.darkened(0.15))
+	var cap := Palette.label("FROM THE DESK OF ROSALIND MARCH", Palette.font_ui_black, 16, Palette.ROSE.darkened(0.15))
 	cap.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	body.add_child(cap)
 	body.add_child(heading("A Bequest", 34))

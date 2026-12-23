@@ -52,20 +52,20 @@ func _build() -> void:
 	var rar := ItemDB.rarity_label(int(def.get("rarity", 1)))
 	if res.get("repro_detected", false):
 		rar = "a copy of a %s piece" % rar.to_lower()
-	var meta := Palette.label("%s · %s · %s" % [str(def.get("maker", "")), str(def.get("era", "")), rar], Palette.font_ui_semibold, 15, Palette.INK_SOFT)
+	var meta := Palette.label("%s · %s · %s" % [str(def.get("maker", "")), str(def.get("era", "")), rar], Palette.font_ui_semibold, 16, Palette.INK_SOFT)
 	meta.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	meta.custom_minimum_size.x = 470
 	right.add_child(meta)
-	var cap := Palette.label("ESTIMATED VALUE", Palette.font_ui_black, 14, Palette.INK_SOFT)
+	var cap := Palette.label("ESTIMATED VALUE", Palette.font_ui_black, 16, Palette.INK_SOFT)
 	right.add_child(cap)
-	_est = Palette.label("$0–$0", Palette.font_title_black, 46, Palette.MONEY.darkened(0.1))
+	_est = Palette.label("$0–$0", Palette.font_title_black, 46, Palette.ink(Palette.MONEY))
 	right.add_child(_est)
 	var lo := int(res.get("low", 0))
 	var hi := int(res.get("high", 0))
 	var mid := maxf(1.0, (lo + hi) * 0.5)
 	_spread = (hi - lo) * 0.5 / mid
 	var conf := "Tight estimate" if _spread < 0.2 else ("Fair estimate" if _spread < 0.38 else "Rough guess")
-	var sub := Palette.label("%s (±%d%%)  ·  as it stands: %s, %s" % [conf, int(round(_spread * 100)), WS.cond_word(float(inst.condition)).to_lower(), WS.dirt_word(float(inst.dirt)).to_lower()], Palette.font_ui_semibold, 14, Palette.INK_SOFT)
+	var sub := Palette.label("%s (±%d%%)  ·  as it stands: %s, %s" % [conf, int(round(_spread * 100)), WS.cond_word(float(inst.condition)).to_lower(), WS.dirt_word(float(inst.dirt)).to_lower()], Palette.font_ui_semibold, 16, Palette.INK_SOFT)
 	sub.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	sub.custom_minimum_size.x = 470
 	right.add_child(sub)

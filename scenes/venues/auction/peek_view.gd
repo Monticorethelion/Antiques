@@ -56,6 +56,9 @@ var _dragging := false
 var _idle_t := 0.0
 var _mat: ShaderMaterial
 var _fx: Control
+var _bg: RoomArt
+var _dark: ColorRect
+var _w := Rect2(0, 0, 1280, 720)   # the whole screen, in this view's coordinates
 var _hud: Control
 var _door: Control
 var _door_y := 0.0          # 0 = closed (covers the doorway), 1 = fully up
@@ -76,15 +79,13 @@ func setup(u: Dictionary, secs: float) -> void:
 	time_left = secs
 
 func _ready() -> void:
-	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	ScreenFit.centre(self, true)
+	add_to_group("chat_quiet")
+	add_to_group("toasts_wait")   # eight seconds to look: nothing slides in over the clock
+	Toast.make_way()
 	mouse_filter = Control.MOUSE_FILTER_STOP
-	var bg := TextureRect.new()
-	bg.texture = load("res://art/backgrounds/storage_unit.svg")
-	bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	bg.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	bg.stretch_mode = TextureRect.STRETCH_SCALE
-	bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(bg)
+	_bg = RoomArt.make("res://art/backgrounds/storage_unit.svg", 500.0)   # 500: the foot of the back wall
+	add_child(_bg)
 	var pile := Control.new()
 	pile.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	pile.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -104,7 +105,7 @@ func _ready() -> void:
 		pile.add_child(p)
 		_objs.append(p)
 	var dark := ColorRect.new()
-	dark.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_dark = dark
 	dark.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var sh := Shader.new()
 	sh.code = DARK_SHADER
@@ -132,7 +133,21 @@ func _ready() -> void:
 	for i in 110:
 		_motes.append([Vector2(rng.randf_range(0, 1280), rng.randf_range(120, 720)), rng.randf_range(0.6, 2.4), rng.randf() * TAU])
 	_mat.set_shader_parameter("strength", 1.0)
+	_fill_screen()
+	get_viewport().size_changed.connect(_fill_screen)
 	_run_intro()
+
+## The unit, the dark and the door reach every edge; the pile and the notes keep their places.
+func _fill_screen() -> void:
+	_w = ScreenFit.whole(self)
+	for c in [_bg, _dark]:
+		c.set_anchors_preset(Control.PRESET_TOP_LEFT)
+		c.position = _w.position
+		c.size = _w.size
+
+## The torch follows a finger anywhere on the screen, also beside the pile.
+func _has_point(p: Vector2) -> bool:
+	return _w.has_point(p)
 
 func _insts(ob: Dictionary) -> Array:
 	var out: Array = []
@@ -176,18 +191,18 @@ func _process(delta: float) -> void:
 	if _idle_t > 1.6 and not _dragging and running:
 		# drift slowly so the beam never looks frozen
 		_target += Vector2(sin(_t * 0.9) * 60.0, cos(_t * 0.7) * 20.0) * delta
-	_target.x = clampf(_target.x, 40, 1240)
-	_target.y = clampf(_target.y, 160, 715)
+	_target.x = clampf(_target.x, _w.position.x + 40.0, _w.end.x - 40.0)
+	_target.y = clampf(_target.y, _w.position.y + 160.0, 715.0)
 	_light = _light.lerp(_target, 1.0 - exp(-delta * 12.0))
 	# the battery is going: the beam gets a little shaky and dim in the last second and a half
 	_flicker = 1.0
 	if running and time_left < 1.5:
 		_flicker = 0.82 + 0.18 * absf(sin(_t * 23.0) * sin(_t * 7.3))
 	var rad := BEAM_R * _flicker + 2.0 * sin(_t * 9.0)
-	_mat.set_shader_parameter("light", _light)
+	_mat.set_shader_parameter("light", _light - _w.position)
 	_mat.set_shader_parameter("radius", rad)
-	_mat.set_shader_parameter("rect_size", size)
-	_mat.set_shader_parameter("origin", _lens_pos())
+	_mat.set_shader_parameter("rect_size", _w.size)
+	_mat.set_shader_parameter("origin", _lens_pos() - _w.position)
 	if running:
 		time_left = maxf(0.0, time_left - delta)
 		var best: Object = null
@@ -235,8 +250,9 @@ func _end() -> void:
 	await get_tree().create_timer(0.9).timeout
 	finished.emit(spotted)
 
-## Shot/test helper: point the torch somewhere.
+## Shot/test helper: point the torch somewhere (screen coordinates, like art_center_global()).
 func aim(p: Vector2) -> void:
+	p -= global_position
 	_target = p
 	_light = p
 	_idle_t = 0.0
@@ -288,7 +304,7 @@ func _draw_fx() -> void:
 		_fx.draw_arc(fc, fr, 0, TAU, 40, Color(0, 0, 0, 0.35), 7.0, true)
 		_fx.draw_arc(fc, fr, -PI * 0.5, -PI * 0.5 + TAU * _focus_k, 40, Color(Palette.GLOW, 0.95), 5.0, true)
 		if int(_focus.o.get("row", 2)) <= 0:
-			_fx.draw_string(Palette.font_ui_black, fc + Vector2(-34, fr + 22), "HOLD...", HORIZONTAL_ALIGNMENT_LEFT, -1, 15, Color(Palette.GLOW, 0.9))
+			_fx.draw_string(Palette.font_ui_black, fc + Vector2(-34, fr + 22), "HOLD...", HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Color(Palette.GLOW, 0.9))
 	# fresh notes pop over the object, then shrink and slide into the "what you saw" list (HUD)
 	for i in _notes.size():
 		var n: Dictionary = _notes[i]
@@ -370,24 +386,26 @@ func _draw_torch() -> void:
 
 func _draw_door() -> void:
 	# roll-up door: corrugated steel, slides up into the header
-	var h := 720.0 * (1.0 - _door_y)
-	if h <= 1.0:
+	var x0 := _w.position.x
+	var x1 := _w.end.x
+	var top := _w.position.y
+	var h := lerpf(720.0, top, _door_y)
+	if h <= top + 1.0:
 		return
 	var col := Color("#b3473a")
-	var w := maxf(1280.0, _door.size.x)
-	_door.draw_rect(Rect2(0, 0, w, h), col.darkened(0.1))
+	_door.draw_rect(Rect2(x0, top, x1 - x0, h - top), col.darkened(0.1))
 	var y := h
 	var i := 0
-	while y > 0:
-		var band := Rect2(0, y - 26, w, 26)
+	while y > top:
+		var band := Rect2(x0, y - 26, x1 - x0, 26)
 		_door.draw_rect(band, col if i % 2 == 0 else col.darkened(0.12))
-		_door.draw_line(Vector2(0, y - 26), Vector2(w, y - 26), Color(Palette.INK, 0.45), 2.0)
-		_door.draw_line(Vector2(0, y - 22), Vector2(w, y - 22), Color(1, 0.85, 0.7, 0.18), 2.0)
+		_door.draw_line(Vector2(x0, y - 26), Vector2(x1, y - 26), Color(Palette.INK, 0.45), 2.0)
+		_door.draw_line(Vector2(x0, y - 22), Vector2(x1, y - 22), Color(1, 0.85, 0.7, 0.18), 2.0)
 		y -= 26
 		i += 1
 	# bottom bar + handle
-	_door.draw_rect(Rect2(0, h - 18, w, 18), Color("#6b6460"))
-	_door.draw_line(Vector2(0, h - 18), Vector2(w, h - 18), Palette.INK, 3.0)
+	_door.draw_rect(Rect2(x0, h - 18, x1 - x0, 18), Color("#6b6460"))
+	_door.draw_line(Vector2(x0, h - 18), Vector2(x1, h - 18), Palette.INK, 3.0)
 	_door.draw_rect(Rect2(600, h - 52, 80, 24), Color("#9a948e"))
 	_door.draw_rect(Rect2(600, h - 52, 80, 24), Palette.INK, false, 3.0)
 	_door.draw_string(Palette.font_ui_black, Vector2(70, h - 66), "UNIT " + str(unit.get("label", "")), HORIZONTAL_ALIGNMENT_LEFT, -1, 40, Color(1, 0.95, 0.85, 0.5))
@@ -432,7 +450,7 @@ func _draw_hud() -> void:
 	PIcons.draw(_hud, "eye", Vector2(lr.position.x + 30, lr.position.y + 26), 24, Palette.TEAL)
 	_hud.draw_string(Palette.font_ui_black, lr.position + Vector2(52, 34), "Spotted %d / %d" % [spotted.size(), total], HORIZONTAL_ALIGNMENT_LEFT, -1, 22, Palette.INK)
 	_hud.draw_line(lr.position + Vector2(14, 50), lr.position + Vector2(lr.size.x - 14, 50), Color(Palette.BRASS_DARK, 0.5), 1.5)
-	_hud.draw_string(Palette.font_ui_black, lr.position + Vector2(14, 70), "WHAT YOU SAW", HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Palette.TEAL)
+	_hud.draw_string(Palette.font_ui_black, lr.position + Vector2(14, 70), "WHAT YOU SAW", HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Palette.ink(Palette.TEAL))
 	if shown.is_empty():
 		_hud.draw_string(Palette.font_hand, Vector2(lr.position.x + 14, lr.position.y + 98), "nothing yet...", HORIZONTAL_ALIGNMENT_LEFT, -1, 18, Palette.INK_SOFT)
 	for i in shown.size():

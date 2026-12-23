@@ -66,7 +66,7 @@ func _ready() -> void:
 	front.texture = load("res://art/backgrounds/estate_house.svg")
 	front.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	front.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	front.stretch_mode = TextureRect.STRETCH_SCALE
+	front.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
 	front.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(front)
 	_stage = Control.new()
@@ -218,15 +218,20 @@ func _build_hud() -> void:
 	# family card, top-left: a paper "in memory of" notice
 	_fam_card = Control.new()
 	_fam_card.position = Vector2(16, 92)
-	_fam_card.size = Vector2(304, 156)
+	# as wide as the longest house's name needs
+	var hw := Palette.font_ui_black.get_string_size("ESTATE SALE · %s" % str(fam.short).to_upper(), HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x
+	_fam_card.size = Vector2(maxf(304.0, ceilf(hw) + 36.0), 156)
 	_fam_card.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_fam_card.draw.connect(_draw_fam_card)
 	_hud.add_child(_fam_card)
+	ScreenFit.to_left(_fam_card)
 	# room tabs, bottom-left
 	var tabs := HBoxContainer.new()
 	tabs.position = Vector2(16, 638)
 	tabs.add_theme_constant_override("separation", 10)
 	_hud.add_child(tabs)
+	ScreenFit.to_bottom(tabs)
+	ScreenFit.to_left(tabs)
 	for rid in rooms:
 		var b := BrassButton.make(str(EData.ROOMS[rid].name), "paper", 168, 66)
 		var r: String = rid
@@ -242,6 +247,8 @@ func _build_hud() -> void:
 	card.custom_minimum_size = Vector2(472, 100)
 	card.size = card.custom_minimum_size
 	_hud.add_child(card)
+	ScreenFit.to_bottom(card)
+	ScreenFit.to_right(card)
 	var h := HBoxContainer.new()
 	h.add_theme_constant_override("separation", 10)
 	card.add_child(h)
@@ -249,7 +256,7 @@ func _build_hud() -> void:
 	v.add_theme_constant_override("separation", -2)
 	v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	h.add_child(v)
-	_basket_l = Palette.label("", Palette.font_ui_black, 15, Palette.INK)
+	_basket_l = Palette.label("", Palette.font_ui_black, 16, Palette.INK)
 	v.add_child(_basket_l)
 	_thumbs = HBoxContainer.new()
 	_thumbs.add_theme_constant_override("separation", 2)
@@ -296,18 +303,18 @@ func _draw_fam_card() -> void:
 	var r := Rect2(Vector2.ZERO, c.size)
 	Palette.draw_paper(c, r, 31, Palette.PAPER_LIGHT, {"amp": 2.0, "shadow": true})
 	c.draw_rect(Rect2(8, 8, r.size.x - 16, r.size.y - 16), Color(Palette.INK, 0.35), false, 1.0)
-	c.draw_string(Palette.font_ui_black, Vector2(18, 28), "ESTATE SALE · %s" % str(fam.short).to_upper(), HORIZONTAL_ALIGNMENT_LEFT, 280, 11, Palette.ROSE.darkened(0.15))
+	c.draw_string(Palette.font_ui_black, Vector2(18, 28), "ESTATE SALE · %s" % str(fam.short).to_upper(), HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Palette.ink(Palette.ROSE))
 	c.draw_string(Palette.font_title_bold, Vector2(18, 56), str(fam.who), HORIZONTAL_ALIGNMENT_LEFT, 280, 22 if str(fam.who).length() < 22 else 17, Palette.INK)
 	var left := _free_entries().size()
-	c.draw_string(Palette.font_body_italic, Vector2(18, 78), "%s  ·  %d left on the tables" % [fam.years, left], HORIZONTAL_ALIGNMENT_LEFT, 280, 14, Palette.INK_SOFT)
+	c.draw_string(Palette.font_body_italic, Vector2(18, 78), "%s  ·  %d left on the tables" % [fam.years, left], HORIZONTAL_ALIGNMENT_LEFT, 280, ScreenFit.text_size(Palette.font_body_italic, "%s  ·  %d left on the tables" % [fam.years, left], 280, 16), Palette.INK_SOFT)
 	# crowd pressure: fills as the next shopper works up to grabbing something; pulses when it's close
 	var pr := crowd_pressure()
 	var word := crowd_word()
 	var hot := pr >= 0.75
 	var pulse := (0.5 + 0.5 * sin(_crowd_pulse * 10.0)) if hot else 0.0
 	var col := Palette.SAGE.darkened(0.1).lerp(Palette.BRASS, clampf(pr * 1.6, 0, 1)).lerp(Palette.DANGER, clampf((pr - 0.5) * 2.0, 0, 1))
-	c.draw_string(Palette.font_ui_black, Vector2(18, 112), "CROWD", HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Palette.INK_SOFT)
-	var bar := Rect2(72, 100, 128, 16)
+	c.draw_string(Palette.font_ui_black, Vector2(18, 112), "CROWD", HORIZONTAL_ALIGNMENT_LEFT, -1, 15, Palette.INK_SOFT)
+	var bar := Rect2(82, 100, 120, 16)
 	if hot:
 		Palette.draw_round_rect(c, bar.grow(3.0 + pulse * 2.0), 10, Color(Palette.DANGER, 0.18 + 0.2 * pulse))
 	Palette.draw_round_rect(c, bar, 8, Color(Palette.INK, 0.12), Color(Palette.INK, 0.5), 1)
@@ -325,7 +332,7 @@ func _draw_fam_card() -> void:
 		var hp := Vector2(24 + i * 15, 134)
 		c.draw_circle(hp, 5, Color(Palette.INK, 0.55))
 		c.draw_rect(Rect2(hp.x - 6, hp.y + 4, 12, 6), Color(Palette.INK, 0.55))
-	c.draw_string(Palette.font_body_italic, Vector2(32 + heads * 15, 141), "in the house", HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Palette.INK_SOFT)
+	c.draw_string(Palette.font_body_italic, Vector2(32 + heads * 15, 141), "in the house", HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Palette.INK_SOFT)
 
 func _refresh_basket() -> void:
 	if _basket_l == null:

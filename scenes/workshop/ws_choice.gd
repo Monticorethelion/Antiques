@@ -84,7 +84,7 @@ func _card(id: String) -> Control:
 	tv.add_theme_constant_override("separation", 0)
 	tv.alignment = BoxContainer.ALIGNMENT_CENTER
 	top.add_child(tv)
-	tv.add_child(Palette.label("QUICK FIX" if quick else "BETTER FIX", Palette.font_ui_black, 14, Palette.TEAL.darkened(0.15) if quick else Palette.ROSE.darkened(0.2)))
+	tv.add_child(Palette.label("QUICK FIX" if quick else "BETTER FIX", Palette.font_ui_black, 16, Palette.ink(Palette.TEAL if quick else Palette.ROSE)))
 	tv.add_child(Palette.label(str(info.name), Palette.font_title_bold, 25, Palette.INK))
 	var bl := Palette.label(str(info.blurb), Palette.font_ui_semibold, 16, Palette.INK_SOFT)
 	bl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -110,7 +110,7 @@ func _card(id: String) -> Control:
 	b.font_size = 20
 	v.add_child(b)
 	# (always there, so both cards keep the same height)
-	var wl := Palette.label(("New on your pegboard!" if _fresh == id and why == "" else why) if owned else "Yours for good, for all %s." % str(info["for"]).to_lower(), Palette.font_ui_bold, 14, Palette.INK_SOFT)
+	var wl := Palette.label(("New on your pegboard!" if _fresh == id and why == "" else why) if owned else "Yours for good, for all %s." % str(info["for"]).to_lower(), Palette.font_ui_bold, 16, Palette.INK_SOFT)
 	wl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	v.add_child(wl)
 	return pp
@@ -139,7 +139,7 @@ func _reach(id: String) -> Control:
 		var gain := int(round((ItemDB.condition_factor(top) / ItemDB.condition_factor(now) - 1.0) * 100.0))
 		if gain > 0:
 			var t := "+%d%% value" % gain
-			c.draw_string(f, Vector2(c.size.x - f.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, 18).x, 17), t, HORIZONTAL_ALIGNMENT_LEFT, -1, 18, Palette.MONEY.darkened(0.2))
+			c.draw_string(f, Vector2(c.size.x - f.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, 18).x, 17), t, HORIZONTAL_ALIGNMENT_LEFT, -1, 18, Palette.ink(Palette.MONEY))
 		var r := Rect2(0, 28, c.size.x, 22)
 		Palette.draw_round_rect(c, r, 10, Palette.PAPER_DARK, Palette.INK, 2)
 		var w := r.size.x - 6

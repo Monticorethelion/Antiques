@@ -24,6 +24,8 @@ const SLOTS := {
 	"floor_right": {"at": Vector2(1164, 622), "on": "floor", "hit": Rect2(1050, 326, 226, 306), "light": Color(0.84, 0.76, 0.68), "shade": Vector2.ZERO},
 }
 const ROOM := Vector2(1280, 720)
+## The left edge of the leftmost decor spot.
+const DECOR_LEFT := 316.0
 ## The picture rail along the top of the wall: wall pieces with a wire hang from it.
 const RAIL_Y := 82.0
 const WIRED := ["travel_poster", "tool_rack"]
@@ -33,6 +35,7 @@ var top: TopBar
 ## Everything that is part of the room (picture, decor, light, tap areas) lives in here and is enlarged together.
 var _room: Control
 var _bg: TextureRect
+var _above := 0.0   # wall shown above the picture, in the picture's own pixels
 var _outside: Control
 var _shadows: Control
 var _decor_layer: Control
@@ -62,6 +65,7 @@ func _ready() -> void:
 	_bg.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	_bg.stretch_mode = TextureRect.STRETCH_SCALE
 	_add_to_room(_bg)
+	_bg.draw.connect(_draw_ceiling)
 	_outside = Control.new()
 	_outside.draw.connect(_draw_outside)
 	_add_to_room(_outside)
@@ -85,8 +89,9 @@ func _ready() -> void:
 	_build_bar()
 	# rw10: the Mall Standing plaque, left of the bar (tap: the Mall Standing card)
 	var sc = load("res://scenes/hub/standing_chip.gd").new()
-	sc.position = Vector2(56, 604)
+	sc.position = Vector2(maxf(56.0, ScreenFit.safe_sides().x + 10.0), 604)   # clear of a camera
 	add_child(sc)
+	ScreenFit.to_bottom(sc)
 	top = TopBar.new()
 	top.title = ""
 	top.show_back = true
@@ -112,11 +117,27 @@ func _add_to_room(c: Control) -> void:
 	_room.add_child(c)
 
 ## Fill the screen with the room, whatever its shape. A wide phone loses a little of the top and bottom; a
-## squarer tablet loses the left (door and bookcase), because every decor spot is right of x 316.
+## squarer tablet loses the left (door and bookcase), because every decor spot is right of x 316. An open
+## foldable is squarer still: the room stops growing there, before it would lose a spot, and stands on the
+## bottom edge with more wall above it.
 func _fit_room() -> void:
-	var s := maxf(size.x / ROOM.x, size.y / ROOM.y)
+	var s := minf(maxf(size.x / ROOM.x, size.y / ROOM.y), size.x / (ROOM.x - DECOR_LEFT))
 	_room.scale = Vector2(s, s)
-	_room.position = Vector2(size.x - ROOM.x * s, (size.y - ROOM.y * s) * 0.5)
+	var spare := size.y - ROOM.y * s
+	_room.position = Vector2(size.x - ROOM.x * s, spare * 0.5 if spare < 0.0 else spare)
+	_above = maxf(0.0, spare) / s
+	_tint.position.y = -_above
+	_tint.size.y = ROOM.y + _above
+	_bg.queue_redraw()
+
+## The picture's top row carries on upward into shadow (as in RoomArt).
+func _draw_ceiling() -> void:
+	if _above <= 0.0 or _bg.texture == null:
+		return
+	_bg.draw_texture_rect_region(_bg.texture, Rect2(0, -_above, ROOM.x, _above + 1.0), Rect2(0, 0.5, _bg.texture.get_size().x, 1.0))
+	var dark := Color(Palette.NIGHT, 0.45)
+	_bg.draw_polygon(PackedVector2Array([Vector2(0, -_above), Vector2(ROOM.x, -_above), Vector2(ROOM.x, 1), Vector2(0, 1)]),
+		PackedColorArray([dark, dark, Color(dark, 0.0), Color(dark, 0.0)]))
 
 func _exit_tree() -> void:
 	if _music_on:
@@ -191,7 +212,10 @@ func _build_bar() -> void:
 	var bar := HBoxContainer.new()
 	bar.position = Vector2(330, 586)
 	bar.add_theme_constant_override("separation", 6)
+	bar.size = Vector2(614, 96)
 	add_child(bar)
+	ScreenFit.to_bottom(bar)
+	ScreenFit.to_middle(bar)
 	var defs := [["decorate", "home", "Decorate", Palette.SAGE.darkened(0.15)], ["perks", "perk", "Perks", Palette.PLUM],
 		["ledger", "ledger", "Ledger", Palette.TEAL], ["save", "save", "Save", Palette.WOOD], ["settings", "gear", "Settings", Palette.WOOD_DARK]]
 	for d in defs:
@@ -218,6 +242,8 @@ func _build_bar() -> void:
 	plate.draw.connect(func():
 		Palette.draw_round_rect(plate, Rect2(Vector2.ZERO, plate.size), 22, Color(0.16, 0.1, 0.07, 0.62)))
 	add_child(plate)
+	ScreenFit.to_bottom(plate)
+	ScreenFit.to_middle(plate)
 	move_child(plate, bar.get_index())
 	_hint = Palette.label("", Palette.font_hand, 22, Palette.PAPER)
 	_hint.position = Vector2(318, 548)
@@ -226,6 +252,8 @@ func _build_bar() -> void:
 	_hint.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.7))
 	_hint.add_theme_constant_override("shadow_offset_y", 2)
 	add_child(_hint)
+	ScreenFit.to_bottom(_hint)
+	ScreenFit.to_middle(_hint)
 	_update_hint()
 
 func _on_perks_changed() -> void:
@@ -295,13 +323,7 @@ func _on_bar(key: String) -> void:
 			await _settings()
 
 func _settings() -> void:
-	var r := await ConfirmDialog.ask("Settings", "Adjust text speed and sound, or head back to the title screen. (Your last morning is autosaved.)", "Sound & text", "Title screen", "teal")
-	if r:
-		await SettingsPanel.open()
-	else:
-		if await ConfirmDialog.ask("Back to the title?", "Anything since this morning's autosave is lost unless you save first.", "Save & quit", "Stay", "rose"):
-			GameState.save_game(0)
-			Router.goto("title")
+	await SettingsPanel.open_in_game()
 
 func _set_editing(on: bool) -> void:
 	editing = on

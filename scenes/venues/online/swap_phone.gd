@@ -17,7 +17,7 @@ var _over: Control
 var _t := 0.0
 
 func _ready() -> void:
-	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	ScreenFit.centre(self, true)   # held up from the bottom edge, in the middle of any screen
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	app = App.new()
 	app.position = SCREEN.position

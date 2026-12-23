@@ -146,6 +146,6 @@ func _cell(cap: String, val: String, col: Color) -> Control:
 	c.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	c.draw.connect(func():
 		Palette.draw_round_rect(c, Rect2(Vector2.ZERO, c.size), 10, Color(col, 0.08), Color(col, 0.4), 2)
-		c.draw_string(Palette.font_ui_bold, Vector2(14, 24), cap.to_upper(), HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Palette.INK_SOFT)
+		c.draw_string(Palette.font_ui_bold, Vector2(14, 24), cap.to_upper(), HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Palette.INK_SOFT)
 		c.draw_string(Palette.font_ui_black, Vector2(14, 58), val, HORIZONTAL_ALIGNMENT_LEFT, c.size.x - 20, 22, col.darkened(0.1)))
 	return c

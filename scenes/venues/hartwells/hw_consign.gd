@@ -29,7 +29,7 @@ func _init() -> void:
 func _build() -> void:
 	panel.padding = 26
 	body.add_theme_constant_override("separation", 10)
-	body.add_child(Palette.label("HARTWELL & SONS  ·  THE CONSIGNMENT DESK", Palette.font_ui_black, 15, Palette.BRASS_DARK))
+	body.add_child(Palette.label("HARTWELL & SONS  ·  THE CONSIGNMENT DESK", Palette.font_ui_black, 16, Palette.ink(Palette.BRASS_DARK)))
 	_list = VBoxContainer.new()
 	_list.add_theme_constant_override("separation", 10)
 	body.add_child(_list)

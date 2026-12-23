@@ -21,13 +21,13 @@ const VENUES := {
 		"bg": "thrift_store", "pin": Vector2(300, 428), "tag": Vector2(30, -8), "color": Color("#c9a24a"),
 		"blurb": "Cheap, chaotic, mostly junk. Ike's sticker prices are firm, and the dig bin hides the odd sleeper."},
 	"mall": {"name": "The Magpie's Nest", "kind": "Your booth at the mall", "owner": "dot", "travel": 0, "route": "booth",
-		"bg": "mall_interior", "pin": Vector2(640, 312), "tag": Vector2(34, 18), "color": Color("#c46a5a"),
+		"bg": "mall_interior", "pin": Vector2(640, 312), "tag": Vector2(34, 25), "color": Color("#c46a5a"),
 		"blurb": "Rosalind's booth, now yours. Stock the shelves, set the tags, and charm the regulars."},
 	"antique": {"name": "Albright's Antiques", "kind": "Antique store", "owner": "june", "travel": 30, "route": "venue_antique",
-		"bg": "antique_store", "pin": Vector2(930, 198), "tag": Vector2(32, 8), "color": Color("#6b4a6e"),
+		"bg": "antique_store", "pin": Vector2(930, 198), "tag": Vector2(-22, 12), "tag_exact": true, "tag_w": 288, "color": Color("#6b4a6e"),
 		"blurb": "The finest stock in the county, at prices to match. June Albright haggles like it's a blood sport."},
 	"auction": {"name": "Pellerin Storage", "kind": "Storage-unit auction", "owner": "gus", "travel": 60, "route": "venue_auction",
-		"bg": "storage_facility", "pin": Vector2(1060, 480), "tag": Vector2(-206, 4), "color": Color("#2f6f73"),
+		"bg": "storage_facility", "pin": Vector2(1060, 480), "tag": Vector2(-206, -13), "color": Color("#2f6f73"),
 		"blurb": "Gus rolls up the doors, you get one peek, then bid against the regulars. Vivian rarely misses one."},
 	"online": {"name": "Swapline", "kind": "Online marketplace", "owner": "benny", "travel": 45, "route": "venue_online",
 		"bg": "", "pin": Vector2(-1, -1), "color": Color("#2f6f73"),
@@ -182,7 +182,8 @@ static func pin_teaser(key: String) -> String:
 				return "Estate sale today"
 			return ""
 		"auction":
-			return "Units at 10 AM" if GameState.venue_open("auction") else ""
+			# (nothing about the start once it has started)
+			return "Units at 10 AM" if GameState.venue_open("auction") and GameState.minute <= 600 else ""
 		"society":
 			return ""
 		"hartwells":

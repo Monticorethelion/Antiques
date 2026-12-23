@@ -6,8 +6,9 @@ extends Button
 
 const MS := preload("res://autoload/mall_standing.gd")
 
-const W := 206.0
 const H := 76.0
+
+var W := 206.0
 
 func _init() -> void:
 	flat = true
@@ -15,13 +16,7 @@ func _init() -> void:
 	var empty := StyleBoxEmpty.new()
 	for s in ["normal", "hover", "pressed", "hover_pressed", "disabled", "focus"]:
 		add_theme_stylebox_override(s, empty)
-	set_anchors_preset(Control.PRESET_TOP_RIGHT)
-	offset_left = -W - 6
-	offset_right = -6
-	offset_top = 4
-	offset_bottom = 4 + H
-	custom_minimum_size = Vector2(W, H)
-	pivot_offset = Vector2(W, H) * 0.5
+	fit(false)
 	rotation = -0.015
 	mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	button_down.connect(func(): scale = Vector2(0.96, 0.96))
@@ -29,6 +24,13 @@ func _init() -> void:
 	pressed.connect(func():
 		PSfx.play("blip", 1.1, -6.0)
 		Toast.show_toast(str(MS.next_door().tip), "info", "sparkle", 6.0, "next_door"))
+
+## Small: as wide as the cards on the booth's left. The booth says where it goes.
+func fit(small: bool) -> void:
+	W = 148.0 if small else 206.0
+	size = Vector2(W, H)
+	pivot_offset = size * 0.5
+	queue_redraw()
 
 func _draw() -> void:
 	var nd := MS.next_door()
@@ -41,7 +43,9 @@ func _draw() -> void:
 	for i in stripes:
 		var sx := r.position.x + 6 + i * (r.size.x - 12) / stripes
 		draw_rect(Rect2(sx, r.position.y + 5, (r.size.x - 12) / stripes, 6), col if i % 2 == 0 else Color(Palette.PAPER, 0.9))
-	draw_string(Palette.font_ui_black, Vector2(12, 28), "NEXT DOOR · BOOTH 16", HORIZONTAL_ALIGNMENT_LEFT, W - 24, 13, Palette.INK_SOFT)
-	draw_string(Palette.font_ui_black if not leased else Palette.font_ui_bold, Vector2(12, 50), str(nd.name).to_upper() if not leased else str(nd.name),
-		HORIZONTAL_ALIGNMENT_LEFT, W - 24, 18, Palette.DANGER if not leased else Palette.INK)
-	draw_string(Palette.font_hand, Vector2(12, 69), str(nd.line), HORIZONTAL_ALIGNMENT_LEFT, W - 24, 18, Color("#2b4a7a"))
+	var head := "NEXT DOOR · BOOTH 16" if W > 200.0 else "NEXT DOOR"
+	draw_string(Palette.font_ui_black, Vector2(12, 28), head, HORIZONTAL_ALIGNMENT_LEFT, W - 18, 15, Palette.INK_SOFT)
+	var f: Font = Palette.font_ui_black if not leased else Palette.font_ui_bold
+	var who := str(nd.name).to_upper() if not leased else str(nd.name)
+	draw_string(f, Vector2(12, 50), who, HORIZONTAL_ALIGNMENT_LEFT, W - 18, ScreenFit.text_size(f, who, W - 20.0, 18), Palette.DANGER if not leased else Palette.INK)
+	draw_string(Palette.font_hand, Vector2(12, 69), str(nd.line), HORIZONTAL_ALIGNMENT_LEFT, W - 18, ScreenFit.text_size(Palette.font_hand, str(nd.line), W - 20.0, 18), Color("#2b4a7a"))

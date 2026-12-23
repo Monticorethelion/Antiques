@@ -73,7 +73,7 @@ func _draw() -> void:
 	Palette.draw_round_rect(self, sr, 6, _col(Color("#5e3b26")), ink, 2)
 	draw_string(f, Vector2(sr.position.x + 22, 28), sign_t, HORIZONTAL_ALIGNMENT_LEFT, -1, 22, _col(Palette.BRASS_LIGHT) if not printed else Color("#efe6cf"))
 	# which aisle this is (left of the sign)
-	draw_string(Palette.font_ui_black, Vector2(10, 26), "RIVER-SIDE AISLE", HORIZONTAL_ALIGNMENT_LEFT, sr.position.x - 20, 15, _col(Palette.INK_SOFT))
+	draw_string(Palette.font_ui_black, Vector2(10, 26), "RIVER-SIDE AISLE", HORIZONTAL_ALIGNMENT_LEFT, sr.position.x - 20, 16, _col(Palette.INK_SOFT))
 	if tier >= 3:
 		# the county heritage plaque, brass, under the sign
 		var pr := Rect2(sr.end.x + 14, 6, 168, 30)
@@ -171,7 +171,7 @@ func _stall(r: Rect2, who: Dictionary, mine: bool, is_new: bool, i: int) -> void
 	if is_new and not printed:
 		var nr := Rect2(r.end.x - 44, r.position.y + 26, 40, 20)
 		Palette.draw_round_rect(self, nr, 4, Palette.TEAL, ink, 1)
-		draw_string(Palette.font_ui_black, Vector2(nr.position.x + 5, nr.position.y + 16), "NEW", HORIZONTAL_ALIGNMENT_LEFT, -1, 15, Palette.PAPER_LIGHT)
+		draw_string(Palette.font_ui_black, Vector2(nr.position.x + 5, nr.position.y + 16), "NEW", HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Palette.PAPER_LIGHT)
 
 func _empty_stall(r: Rect2, i: int) -> void:
 	var ink := Palette.INK

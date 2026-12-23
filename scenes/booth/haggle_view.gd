@@ -11,7 +11,17 @@ extends CanvasLayer
 signal finished(result: Dictionary)
 
 const BL := preload("res://scenes/booth/booth_logic.gd")
+const BOX := Rect2(14, 548, 764, 166)
 const StackArt := preload("res://scenes/booth/stack_art.gd")
+
+const HOWTO := """Each price you ask uses up one brass dot of patience. With none left, their next offer is the last. Ask far too much and they may leave.
+
+[b]Its story[/b] wins over collectors, decorators and the nostalgic. Bargain hunters don't care.
+[b]Condition[/b] helps when the piece is clean and sound. If it isn't, their price drops.
+[b]Rival[/b] can push them higher, or cost you patience.
+[b]Read them[/b] shows about how high they'd go.
+
+Each of the four works once per haggle."""
 
 var cid := ""
 var inst: Dictionary = {}
@@ -24,6 +34,7 @@ var history: Array = []     # [{who:"them"|"you", p:int}]
 var _portrait: VNPortrait
 var _box: VNDialogueBox
 var _root: Control
+var _desk: Control
 var _card: PaperPanel
 var _track: Control
 var _counter_l: Label
@@ -54,6 +65,7 @@ func setup(c: String, it: Dictionary, n: Dictionary, seed_v: int = 0) -> void:
 
 func _ready() -> void:
 	layer = 60
+	add_to_group("chat_quiet")
 	_root = Control.new()
 	_root.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_root.mouse_filter = Control.MOUSE_FILTER_STOP
@@ -69,6 +81,11 @@ func _ready() -> void:
 	dim.set_anchors_preset(Control.PRESET_FULL_RECT)
 	dim.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_root.add_child(dim)
+	# the customer, what they say and the card: a 1280x720 board, in the middle of any screen
+	_desk = Control.new()
+	_desk.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_root.add_child(_desk)
+	ScreenFit.centre(_desk, true)
 	var vign := Control.new()
 	vign.set_anchors_preset(Control.PRESET_FULL_RECT)
 	vign.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -80,10 +97,10 @@ func _ready() -> void:
 			var a := PI + PI * i / 24.0
 			floor_pts.append(Vector2(260, 720) + Vector2(cos(a) * 300, sin(a) * 40))
 		vign.draw_colored_polygon(floor_pts, Color(0, 0, 0, 0.25)))
-	_root.add_child(vign)
+	_desk.add_child(vign)
 	_portrait = VNPortrait.new()
 	_portrait.setup(cid, "neutral")
-	_root.add_child(_portrait)
+	_desk.add_child(_portrait)
 	_portrait.stage_scale = 1.04
 	_portrait.base_x = 30.0
 	_portrait.position.x = 30.0
@@ -91,9 +108,14 @@ func _ready() -> void:
 	_portrait.set_focus("speaking", true)
 	_portrait.modulate.a = 0.0
 	_box = VNDialogueBox.new()
-	_box.position = Vector2(14, 548)
-	_box.size = Vector2(764, 166)
-	_root.add_child(_box)
+	_box.base_h = BOX.size.y
+	_box.position = BOX.position
+	_box.size = BOX.size
+	# a long line: the paper grows upward
+	_box.extra_changed.connect(func(extra: float):
+		_box.position.y = BOX.position.y - extra
+		_box.size.y = BOX.size.y + extra)
+	_desk.add_child(_box)
 	_build_card()
 	var tw := create_tween().set_parallel(true)
 	tw.tween_property(dim, "color:a", 0.62, 0.25)
@@ -114,15 +136,20 @@ func _build_card() -> void:
 	_card.position = Vector2(794, 94)
 	_card.size = Vector2(474, 622)
 	_card.custom_minimum_size = Vector2(474, 622)
-	_root.add_child(_card)
+	_desk.add_child(_card)
 	var v := VBoxContainer.new()
 	v.add_theme_constant_override("separation", 8)
 	_card.add_child(v)
 	# header: who + traits
 	var hrow := HBoxContainer.new()
 	hrow.add_theme_constant_override("separation", 8)
-	var ht := Palette.label("HAGGLING WITH %s" % BL.cname(cid).to_upper(), Palette.font_ui_black, 14, BL.ccolor(cid).darkened(0.1))
+	var ht := Palette.label("HAGGLING WITH %s" % BL.cname(cid).to_upper(), Palette.font_ui_black, 16, BL.ccolor(cid).darkened(0.1))
+	ht.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	hrow.add_child(ht)
+	var help := BrassButton.make("?", "paper", 48, 44)
+	help.custom_minimum_size = Vector2(48, 44)
+	help.pressed.connect(func(): ConfirmDialog.ask("How haggling goes", HOWTO, "Got it", ""))
+	hrow.add_child(help)
 	v.add_child(hrow)
 	var chips := HFlowContainer.new()
 	chips.add_theme_constant_override("h_separation", 6)
@@ -148,7 +175,7 @@ func _build_card() -> void:
 	nm.custom_minimum_size.x = 330
 	ic.add_child(nm)
 	var kv: Dictionary = BL.known_value(inst) if lot.is_empty() else BL.bundle_known(lot)
-	ic.add_child(Palette.label("Your tag %s   ·   %s ≈ %s" % [Palette.money_str(int(neg.ask)), "Appraised" if str(kv.src) == "appraised" else "Guide", Palette.money_str(int(kv.value))], Palette.font_ui_semibold, 15, Palette.INK_SOFT))
+	ic.add_child(Palette.label("Your tag %s   ·   %s ≈ %s" % [Palette.money_str(int(neg.ask)), "Appraised" if str(kv.src) == "appraised" else "Guide", Palette.money_str(int(kv.value))], Palette.font_ui_semibold, 16, Palette.INK_SOFT))
 	var paid := BL.paid_of(inst)
 	if paid > 0:
 		_paid_l = Palette.label("You paid %s" % Palette.money_str(paid), Palette.font_ui_bold, 17, Palette.INK_SOFT)
@@ -177,10 +204,10 @@ func _build_card() -> void:
 	_plus.pressed.connect(func(): _set_counter(counter + BL.step_for(counter)))
 	var cv := VBoxContainer.new()
 	cv.add_theme_constant_override("separation", -6)
-	var cap := Palette.label("YOUR PRICE", Palette.font_ui_black, 12, Palette.TEAL)
+	var cap := Palette.label("YOUR PRICE", Palette.font_ui_black, 16, Palette.ink(Palette.TEAL))
 	cap.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	cv.add_child(cap)
-	_counter_l = Palette.label("$0", Palette.font_title_black, 40, Palette.TEAL)
+	_counter_l = Palette.label("$0", Palette.font_title_black, 40, Palette.ink(Palette.TEAL))
 	_counter_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_counter_l.custom_minimum_size.x = 170
 	cv.add_child(_counter_l)
@@ -192,7 +219,7 @@ func _build_card() -> void:
 	# patience + mood
 	var prow := HBoxContainer.new()
 	prow.add_theme_constant_override("separation", 10)
-	prow.add_child(Palette.label("PATIENCE", Palette.font_ui_black, 12, Palette.INK_SOFT))
+	prow.add_child(Palette.label("PATIENCE", Palette.font_ui_black, 16, Palette.INK_SOFT))
 	_pips = Control.new()
 	_pips.custom_minimum_size = Vector2(170, 26)
 	_pips.draw.connect(_draw_pips)
@@ -204,11 +231,11 @@ func _build_card() -> void:
 	var trow := HBoxContainer.new()
 	trow.add_theme_constant_override("separation", 4)
 	# text-only moves with fitted widths (sum 422 + gaps = the card's inner 434), never clipped
-	var tw_map := {"story": 98, "condition": 124, "rival": 92, "read": 108}
+	var tw_map := {"story": 98, "condition": 124, "rival": 84, "read": 116}
 	var tl_map := {"story": "Its story", "condition": "Condition", "rival": "Rival", "read": "Read them"}
 	for t in ["story", "condition", "rival", "read"]:
 		var b := BrassButton.make(str(tl_map[t]), "paper", tw_map[t], 64)
-		b.font_size = 15
+		b.font_size = 16
 		b.custom_minimum_size = Vector2(tw_map[t], 64)
 		b.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 		b.pressed.connect(_on_tactic.bind(t))
@@ -243,12 +270,12 @@ func _build_card() -> void:
 func _chip(t: String, icon: String) -> Control:
 	var c := Control.new()
 	var f: Font = Palette.font_ui_bold
-	var w := f.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, 15).x + 38
+	var w := f.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x + 38
 	c.custom_minimum_size = Vector2(w, 28)
 	c.draw.connect(func():
 		Palette.draw_round_rect(c, Rect2(Vector2.ZERO, c.custom_minimum_size), 14, Color(BL.ccolor(cid), 0.16), Color(BL.ccolor(cid), 0.7), 1.5)
 		PIcons.draw(c, icon, Vector2(15, 14), 15, BL.ccolor(cid).darkened(0.2))
-		c.draw_string(f, Vector2(28, 20), t, HORIZONTAL_ALIGNMENT_LEFT, -1, 15, Palette.INK))
+		c.draw_string(f, Vector2(28, 20), t, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Palette.INK))
 	return c
 
 # ---------------------------------------------------------------------------------------------
@@ -317,9 +344,9 @@ func _draw_track() -> void:
 	t.draw_circle(Vector2(xo, y), 10.5, col)
 	t.draw_circle(Vector2(xo - 3, y - 3), 3, Color(1, 1, 1, 0.6))
 	var lab := "%s %s" % [BL.cname(cid), Palette.money_str(int(neg.offer))]
-	var lw := Palette.font_ui_black.get_string_size(lab, HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x
+	var lw := Palette.font_ui_black.get_string_size(lab, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x
 	var lx := clampf(xo - lw * 0.5, 0, t.size.x - lw)
-	t.draw_string(Palette.font_ui_black, Vector2(lx, y + 34), lab, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, col.darkened(0.2))
+	t.draw_string(Palette.font_ui_black, Vector2(lx, y + 34), lab, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, col.darkened(0.2))
 	# your counter handle
 	if not _done and str(neg.state) == "open":
 		t.draw_line(Vector2(xc, y - 22), Vector2(xc, y + 22), Palette.INK, 3)
@@ -327,7 +354,7 @@ func _draw_track() -> void:
 		t.draw_circle(Vector2(xc, y - 26), 12.5, Palette.TEAL)
 		PIcons.draw(t, "tag", Vector2(xc, y - 26), 14, Palette.PAPER_LIGHT)
 		if absf(xc - xo) > 70:
-			t.draw_string(Palette.font_ui_black, Vector2(xc - 40, y + 34), "you", HORIZONTAL_ALIGNMENT_CENTER, 80, 13, Palette.TEAL)
+			t.draw_string(Palette.font_ui_black, Vector2(xc - 40, y + 34), "you", HORIZONTAL_ALIGNMENT_CENTER, 80, 16, Palette.ink(Palette.TEAL))
 
 func _track_input(e: InputEvent) -> void:
 	if busy or _done or str(neg.state) != "open":
@@ -369,17 +396,17 @@ func _refresh_paid() -> void:
 	var d := on_table - paid
 	if d < 0:
 		_paid_l.text = "You paid %s  ·  %s would LOSE %s" % [Palette.money_str(paid), Palette.money_str(on_table), Palette.money_str(-d)]
-		_paid_l.add_theme_color_override("font_color", Palette.DANGER)
+		_paid_l.add_theme_color_override("font_color", Palette.ink(Palette.DANGER))
 	else:
 		_paid_l.text = "You paid %s  ·  %s clears +%s" % [Palette.money_str(paid), Palette.money_str(on_table), Palette.money_str(d)]
-		_paid_l.add_theme_color_override("font_color", Palette.MONEY.darkened(0.15))
+		_paid_l.add_theme_color_override("font_color", Palette.ink(Palette.MONEY))
 
 func _refresh() -> void:
 	_refresh_paid()
 	_counter_l.text = Palette.money_str(counter)
 	_mood_l.text = BL.mood_word(float(neg.mood))
 	var m := float(neg.mood)
-	_mood_l.add_theme_color_override("font_color", Palette.MONEY if m >= 0.6 else (Palette.BRASS_DARK if m >= 0.35 else Palette.DANGER))
+	_mood_l.add_theme_color_override("font_color", Palette.ink(Palette.MONEY) if m >= 0.6 else (Palette.ink(Palette.BRASS_DARK) if m >= 0.35 else Palette.ink(Palette.DANGER)))
 	var final := str(neg.state) == "final"
 	var open := str(neg.state) == "open"
 	_btn_accept.text = "Accept %s" % Palette.money_str(int(neg.offer))
@@ -390,7 +417,7 @@ func _refresh() -> void:
 	for t in _tactic_btns:
 		var b: BrassButton = _tactic_btns[t]
 		var why := BL.tactic_available(neg, t, inst)
-		b.disabled = busy or not open or why != ""
+		b.disabled = busy or not open   # a move that's spent is dimmed, and a tap says why
 		b.modulate.a = 0.5 if why != "" else 1.0
 		b.visible = not final and str(neg.state) != "instant"
 	_crow.visible = str(neg.state) != "instant" and not _done
@@ -500,6 +527,14 @@ func _on_counter() -> void:
 
 func _on_tactic(t: String) -> void:
 	if busy or _done:
+		return
+	var why := BL.tactic_available(neg, t, inst)
+	if why != "":
+		busy = true
+		_refresh()
+		await _say("narr", "You've already tried that one." if why == "used" else "You don't know this piece's story, so there's nothing to tell.")
+		busy = false
+		_refresh()
 		return
 	busy = true
 	_refresh()

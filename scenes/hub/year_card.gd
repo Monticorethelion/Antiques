@@ -30,7 +30,7 @@ func _build() -> void:
 	panel.padding = 22
 	body.add_theme_constant_override("separation", 8)
 	var end := kind == "end"
-	var kick := Palette.label(("YEAR %d AT THE MAGPIE'S NEST" % int(st.get("y", 2))) if end else "THE MAGPIE'S NEST  ·  A FREE-PLAY YEAR", Palette.font_ui_black, 16, Palette.BRASS_DARK)
+	var kick := Palette.label(("YEAR %d AT THE MAGPIE'S NEST" % int(st.get("y", 2))) if end else "THE MAGPIE'S NEST  ·  A FREE-PLAY YEAR", Palette.font_ui_black, 16, Palette.ink(Palette.BRASS_DARK))
 	kick.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	body.add_child(kick)
 	body.add_child(heading("The year in the ledger" if end else "Dot's list", 30))
@@ -45,24 +45,25 @@ func _build() -> void:
 	cols.add_child(right)
 	var lw := 680 if end else 980
 	var y := YE.year_of()
-	var lh := Palette.label("DOT'S LIST FOR YEAR %d  ·  things the Nest could use (every stall feels them)" % y, Palette.font_ui_black, 14, Palette.INK_SOFT)
+	var lh := Palette.label("DOT'S LIST FOR YEAR %d  ·  things the Nest could use (every stall feels them)" % y, Palette.font_ui_black, 16, Palette.INK_SOFT)
 	right.add_child(lh)
 	# a scrolling column when last year's leftovers make it long (it never pushes the buttons off the card)
 	var ids: Array = YE.list()
 	var sc := ScrollContainer.new()
 	sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	sc.custom_minimum_size = Vector2(lw, mini(ids.size(), 3) * 124)
+	sc.custom_minimum_size = Vector2(lw, mini(ids.size(), 3) * (_row_h(lw) + 6.0))
 	right.add_child(sc)
 	var col := VBoxContainer.new()
 	col.add_theme_constant_override("separation", 6)
 	sc.add_child(col)
+	preload("res://ui/scroll_fade.gd").on(sc)
 	for id in ids:
 		var r := _project_row(str(id), lw - (14 if ids.size() > 3 else 0))
 		_rows[str(id)] = r
 		col.add_child(r)
 	var nf := YE.name_over()
 	if nf > 0:
-		var nl := Palette.label("The Nest's name past its tier (+%d): +%d%% browsers every day (+1%% per %d points, +%d%% at most)" % [nf, int(round((YE.name_factor() - 1.0) * 100.0)), YE.NAME_STEP, int(YE.NAME_CAP * 100)], Palette.font_ui_bold, 15, Palette.TEAL.darkened(0.2))
+		var nl := Palette.label("The Nest's name past its tier (+%d): +%d%% browsers every day (+1%% per %d points, +%d%% at most)" % [nf, int(round((YE.name_factor() - 1.0) * 100.0)), YE.NAME_STEP, int(YE.NAME_CAP * 100)], Palette.font_ui_bold, 16, Palette.TEAL.darkened(0.2))
 		right.add_child(nl)
 	_till = Palette.label("", Palette.font_ui_bold, 17, Palette.INK_SOFT)
 	_till.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
@@ -102,7 +103,7 @@ func _ledger() -> Control:
 	for r in rows:
 		var h := VBoxContainer.new()
 		h.add_theme_constant_override("separation", 0)
-		var a := Palette.label(str(r[0]).to_upper(), Palette.font_ui_black, 13, Palette.INK_SOFT)
+		var a := Palette.label(str(r[0]).to_upper(), Palette.font_ui_black, 16, Palette.INK_SOFT)
 		var b := Palette.label(str(r[1]), Palette.font_body_bold, 19, Palette.INK)
 		b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		b.custom_minimum_size = Vector2(300, 0)
@@ -111,10 +112,14 @@ func _ledger() -> Control:
 		v.add_child(h)
 	return v
 
+## In the narrow column what a project is runs to three lines.
+func _row_h(w: int) -> float:
+	return 118.0 if w > 700 else 128.0
+
 func _project_row(id: String, w: int) -> Control:
 	var p: Dictionary = YE.PROJECTS[id]
 	var c := Control.new()
-	c.custom_minimum_size = Vector2(w, 118)
+	c.custom_minimum_size = Vector2(w, _row_h(w))
 	c.draw.connect(func():
 		var done := YE.funded(id)
 		var r := Rect2(Vector2(0, 2), c.size - Vector2(0, 4))
@@ -124,16 +129,16 @@ func _project_row(id: String, w: int) -> Control:
 		while nfs > 12 and Palette.font_ui_black.get_string_size(str(p.name), HORIZONTAL_ALIGNMENT_LEFT, -1, nfs).x > w - 220:
 			nfs -= 1
 		c.draw_string(Palette.font_ui_black, Vector2(16, 28), str(p.name), HORIZONTAL_ALIGNMENT_LEFT, w - 220, nfs, Palette.INK)
-		c.draw_multiline_string(Palette.font_body, Vector2(16, 50), str(p.blurb), HORIZONTAL_ALIGNMENT_LEFT, w - 220, 14, 3, Palette.INK_SOFT)
-		c.draw_string(Palette.font_ui_bold, Vector2(16, 108), "%s  ·  the Nest's name +%d" % [str(p.effect), int(p.pts)], HORIZONTAL_ALIGNMENT_LEFT, w - 220, 15, Palette.TEAL.darkened(0.2))
-		c.draw_string(Palette.font_ui_black, Vector2(w - 196, 30), Palette.money_str(int(p.cost)) + ("" if str(p.lasts) == "always" else " / yr"), HORIZONTAL_ALIGNMENT_CENTER, 180, 20, Palette.MONEY)
+		c.draw_multiline_string(Palette.font_body, Vector2(16, 50), str(p.blurb), HORIZONTAL_ALIGNMENT_LEFT, w - 220, 16, 3, Palette.INK_SOFT)
+		c.draw_string(Palette.font_ui_bold, Vector2(16, c.size.y - 10), "%s  ·  the Nest's name +%d" % [str(p.effect), int(p.pts)], HORIZONTAL_ALIGNMENT_LEFT, w - 220, ScreenFit.text_size(Palette.font_ui_bold, "%s  ·  the Nest's name +%d" % [str(p.effect), int(p.pts)], w - 220, 16), Palette.TEAL.darkened(0.2))
+		c.draw_string(Palette.font_ui_black, Vector2(w - 196, 30), Palette.money_str(int(p.cost)) + ("" if str(p.lasts) == "always" else " / yr"), HORIZONTAL_ALIGNMENT_CENTER, 180, 20, Palette.ink(Palette.MONEY))
 		if done:
 			var sr := Rect2(Vector2(w - 180, 44), Vector2(150, 44))
 			c.draw_rect(sr, Color(Palette.BRASS_DARK, 0.15))
 			c.draw_rect(sr, Palette.BRASS_DARK, false, 2.0)
-			c.draw_string(Palette.font_ui_black, sr.position + Vector2(0, 30), "DONE" if str(p.lasts) == "always" else "THIS YEAR", HORIZONTAL_ALIGNMENT_CENTER, sr.size.x, 20 if str(p.lasts) == "always" else 17, Palette.BRASS_DARK)
+			c.draw_string(Palette.font_ui_black, sr.position + Vector2(0, 30), "DONE" if str(p.lasts) == "always" else "THIS YEAR", HORIZONTAL_ALIGNMENT_CENTER, sr.size.x, 20 if str(p.lasts) == "always" else 17, Palette.ink(Palette.BRASS_DARK))
 		elif YE.can_fund(id) != "":
-			c.draw_string(Palette.font_hand, Vector2(w - 196, 112), YE.can_fund(id), HORIZONTAL_ALIGNMENT_CENTER, 180, 16, Palette.ROSE.darkened(0.2)))
+			c.draw_string(Palette.font_hand, Vector2(w - 196, 112), YE.can_fund(id), HORIZONTAL_ALIGNMENT_CENTER, 180, 16, Palette.ink(Palette.ROSE)))
 	var b := BrassButton.make("Pay for it", "plum", 170)
 	b.position = Vector2(w - 190, 38)
 	b.custom_minimum_size = Vector2(170, 64)

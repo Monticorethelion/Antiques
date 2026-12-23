@@ -72,7 +72,7 @@ func _cell(cap: String, val: String, col: Color, note: String = "") -> Control:
 	c.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	c.draw.connect(func():
 		Palette.draw_round_rect(c, Rect2(Vector2.ZERO, c.size), 10, Color(col, 0.08), Color(col, 0.4), 2)
-		c.draw_string(Palette.font_ui_bold, Vector2(14, 26), cap.to_upper(), HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Palette.INK_SOFT)
+		c.draw_string(Palette.font_ui_bold, Vector2(14, 26), cap.to_upper(), HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Palette.INK_SOFT)
 		c.draw_string(Palette.font_ui_black, Vector2(14, 64), val, HORIZONTAL_ALIGNMENT_LEFT, c.size.x - 22, 24 if val.length() < 12 else 18, col.darkened(0.1))
 		if note != "":
 			c.draw_string(Palette.font_hand, Vector2(14, 92), note, HORIZONTAL_ALIGNMENT_LEFT, c.size.x - 22, 18, Palette.INK_SOFT))
@@ -86,11 +86,11 @@ func _chart() -> Control:
 	c.draw.connect(func():
 		var r := Rect2(Vector2.ZERO, c.size)
 		Palette.draw_round_rect(c, r, 12, Color("#f7efdc"), Color(Palette.INK, 0.25), 2)
-		c.draw_string(Palette.font_ui_black, Vector2(16, 28), "THE LAST SEVEN DAYS", HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Palette.INK)
+		c.draw_string(Palette.font_ui_black, Vector2(16, 28), "THE LAST SEVEN DAYS", HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Palette.INK)
 		c.draw_circle(Vector2(r.size.x - 200, 22), 6, Palette.MONEY)
-		c.draw_string(Palette.font_ui_bold, Vector2(r.size.x - 188, 27), "Money in", HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Palette.INK_SOFT)
+		c.draw_string(Palette.font_ui_bold, Vector2(r.size.x - 188, 27), "Money in", HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Palette.INK_SOFT)
 		c.draw_circle(Vector2(r.size.x - 100, 22), 6, Palette.ROSE)
-		c.draw_string(Palette.font_ui_bold, Vector2(r.size.x - 88, 27), "Money out", HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Palette.INK_SOFT)
+		c.draw_string(Palette.font_ui_bold, Vector2(r.size.x - 88, 27), "Money out", HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Palette.INK_SOFT)
 		var top := 0
 		for d in days:
 			top = maxi(top, maxi(int(d.in), int(d.out)))
@@ -102,7 +102,7 @@ func _chart() -> Control:
 			var gy := base_y - h * k / 3.0
 			c.draw_line(Vector2(56, gy), Vector2(r.size.x - 16, gy), Color(Palette.INK, 0.08 if k > 0 else 0.4), 1.0)
 			var lab := Palette.money_str(int(top * k / 3.0))
-			c.draw_string(Palette.font_ui_semibold, Vector2(8, gy + 5), lab, HORIZONTAL_ALIGNMENT_LEFT, 46, 12, Palette.INK_SOFT)
+			c.draw_string(Palette.font_ui_semibold, Vector2(8, gy + 5), lab, HORIZONTAL_ALIGNMENT_LEFT, 48, 14, Palette.INK_SOFT)
 		var n := maxi(days.size(), 1)
 		var slot := (r.size.x - 80.0) / n
 		for i in days.size():
@@ -117,12 +117,12 @@ func _chart() -> Control:
 				Palette.draw_round_rect(c, Rect2(x + 2, base_y - ho, bw, ho), 4, Palette.ROSE)
 			var today := int(d.day) == GameState.day
 			var lab := ("Today" if today else Palette.weekday_short(int(d.day)))
-			var lw := Palette.font_ui_bold.get_string_size(lab, HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x
-			c.draw_string(Palette.font_ui_bold, Vector2(x - lw * 0.5, base_y + 20), lab, HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Palette.PLUM if today else Palette.INK_SOFT)
+			var lw := Palette.font_ui_bold.get_string_size(lab, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x
+			c.draw_string(Palette.font_ui_bold, Vector2(x - lw * 0.5, base_y + 20), lab, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Palette.PLUM if today else Palette.INK_SOFT)
 			var net := int(d.in) - int(d.out)
 			var ns := ("+" if net >= 0 else "-") + Palette.money_str(absi(net))
 			var nw := Palette.font_hand.get_string_size(ns, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x
-			c.draw_string(Palette.font_hand, Vector2(x - nw * 0.5, base_y + 36), ns, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Palette.MONEY.darkened(0.2) if net >= 0 else Palette.DANGER))
+			c.draw_string(Palette.font_hand, Vector2(x - nw * 0.5, base_y + 36), ns, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Palette.ink(Palette.MONEY) if net >= 0 else Palette.ink(Palette.DANGER)))
 	return c
 
 func _rent_card() -> Control:
@@ -132,7 +132,7 @@ func _rent_card() -> Control:
 	c.draw.connect(func():
 		var r := Rect2(Vector2.ZERO, c.size)
 		Palette.draw_round_rect(c, r, 12, Color("#f7efdc"), Color(Palette.INK, 0.25), 2)
-		c.draw_string(Palette.font_ui_black, Vector2(16, 28), "RENT BOOK", HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Palette.INK)
+		c.draw_string(Palette.font_ui_black, Vector2(16, 28), "RENT BOOK", HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Palette.INK)
 		var y := 52.0
 		var rlog: Array = GameState.rent_log
 		var shown := rlog.slice(maxi(0, rlog.size() - 4))
@@ -144,7 +144,7 @@ func _rent_card() -> Control:
 			var stt := "PAID" if paid and not bool(e.get("late", false)) else ("LATE" if paid else "OWED")
 			c.draw_set_transform(Vector2(252, y), -0.12, Vector2.ONE)
 			c.draw_rect(Rect2(-34, -14, 68, 24), stc, false, 2.5)
-			c.draw_string(Palette.font_ui_black, Vector2(-26 if stt != "OWED" else -28, 5), stt, HORIZONTAL_ALIGNMENT_LEFT, -1, 15, stc)
+			c.draw_string(Palette.font_ui_black, Vector2(-26 if stt != "OWED" else -28, 5), stt, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, stc)
 			c.draw_set_transform(Vector2.ZERO, 0, Vector2.ONE)
 			y += 34
 		if shown.is_empty():
@@ -153,7 +153,7 @@ func _rent_card() -> Control:
 		c.draw_line(Vector2(14, r.size.y - 44), Vector2(r.size.x - 14, r.size.y - 44), Color(Palette.INK, 0.2), 1.0)
 		var dl := GameState.days_until_rent()
 		var nt := "Next: %s %s" % [Palette.money_str(GameState.next_rent()), "tonight" if dl == 0 else ("in %d day%s" % [dl, "" if dl == 1 else "s"])]
-		c.draw_string(Palette.font_ui_bold, Vector2(16, r.size.y - 16), nt, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Palette.DANGER if dl <= 1 else Palette.INK))
+		c.draw_string(Palette.font_ui_bold, Vector2(16, r.size.y - 16), nt, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Palette.ink(Palette.DANGER) if dl <= 1 else Palette.INK))
 	return c
 
 func _larkspur_card() -> Control:
@@ -182,7 +182,7 @@ func _larkspur_card() -> Control:
 		for p in pieces:
 			if owned.has(p):
 				n += 1
-		c.draw_string(Palette.font_ui_black, Vector2(16, 28), "THE LARKSPUR SET  ·  %d OF 5" % n, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Palette.TEAL.darkened(0.2))
+		c.draw_string(Palette.font_ui_black, Vector2(16, 28), "THE LARKSPUR SET  ·  %d OF 5" % n, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Palette.TEAL.darkened(0.2))
 		for i in pieces.size():
 			var p: String = pieces[i]
 			var cr := Rect2(14 + i * 60, 52, 56, 70)
@@ -197,11 +197,11 @@ func _larkspur_card() -> Control:
 			elif check.has(p):
 				c.draw_circle(cr.end - Vector2(8, 8), 9, Palette.PAPER_LIGHT)
 				c.draw_arc(cr.end - Vector2(8, 8), 9, 0, TAU, 20, Palette.BRASS.darkened(0.25), 2.0, true)
-				c.draw_string(Palette.font_ui_bold, cr.end - Vector2(17, 2), "?", HORIZONTAL_ALIGNMENT_CENTER, 18, 14, Palette.BRASS.darkened(0.3))
+				c.draw_string(Palette.font_ui_bold, cr.end - Vector2(17, 2), "?", HORIZONTAL_ALIGNMENT_CENTER, 18, 16, Palette.BRASS.darkened(0.3))
 		var line := "Rosalind's last ten years, five green pieces." if n < 5 else "Whole again, for the first time since 1927."
 		if n < 5 and not check.is_empty():
 			line = "%d in stock I haven't had checked. Real?" % check.size()
-		c.draw_string(Palette.font_hand, Vector2(16, 152), line, HORIZONTAL_ALIGNMENT_LEFT, r.size.x - 28, 19, Palette.INK_SOFT)
+		c.draw_string(Palette.font_hand, Vector2(16, 152), line, HORIZONTAL_ALIGNMENT_LEFT, r.size.x - 22, 18, Palette.INK_SOFT)
 		var hint := "Next lead: " + _lead()
 		c.draw_string(Palette.font_hand, Vector2(16, 182), hint, HORIZONTAL_ALIGNMENT_LEFT, r.size.x - 28, 19, Palette.PLUM))
 	return c

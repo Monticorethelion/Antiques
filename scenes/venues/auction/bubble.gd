@@ -8,6 +8,7 @@ var shown := 0.0
 var speed := 70.0          # characters per second
 var max_w := 300.0
 var min_x := 8.0
+var min_y := 92.0
 var font_size := 19
 var tail := "down_left"    # down_left | down_right | right | left
 var tip := Vector2.ZERO
@@ -62,7 +63,7 @@ func _layout() -> void:
 		_:
 			pos = tip + Vector2(22, -h * 0.5)
 	pos.x = clampf(pos.x, min_x, 1272 - w)
-	pos.y = clampf(pos.y, 92, 712 - h)
+	pos.y = clampf(pos.y, min_y, 712 - h)
 	_rect = Rect2(pos, Vector2(w, h))
 
 func _wrap(t: String, width: float) -> PackedStringArray:

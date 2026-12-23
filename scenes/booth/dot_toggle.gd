@@ -77,9 +77,9 @@ func _draw() -> void:
 	draw_circle(Vector2(knob_x, sw.get_center().y), 13, Palette.PAPER_LIGHT)
 	draw_arc(Vector2(knob_x, sw.get_center().y), 13, 0, TAU, 24, Palette.INK, 2.0, true)
 	var lab := "ON" if on else "OFF"
-	var lw := Palette.font_ui_black.get_string_size(lab, HORIZONTAL_ALIGNMENT_LEFT, -1, 15).x
+	var lw := Palette.font_ui_black.get_string_size(lab, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x
 	var lx := sw.position.x + 28 if on else sw.end.x - 28 - lw
-	draw_string(Palette.font_ui_black, Vector2(lx, sw.position.y + 17), lab, HORIZONTAL_ALIGNMENT_LEFT, -1, 15, Palette.PAPER_LIGHT if on else Palette.INK)
+	draw_string(Palette.font_ui_black, Vector2(lx, sw.position.y + 17), lab, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Palette.PAPER_LIGHT if on else Palette.INK)
 	# live status along the bottom
 	draw_line(Vector2(r.position.x + 10, r.position.y + 84), Vector2(r.end.x - 10, r.position.y + 84), Color(Palette.INK, 0.25), 1.2)
 	var st := status()
