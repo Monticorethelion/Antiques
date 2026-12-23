@@ -13,9 +13,10 @@
 - Every merge to `main` builds a debug APK (`.github/workflows/android.yml`); a task on Monti's PC copies it to OneDrive "Game Files" as `Patina-debug.apk`.
 - Test phones: Pixel 6 and Galaxy S24.
 
-## Next steps (Monti agreed 19 Dec)
+## Next 3 steps (Monti agreed 19 Dec)
 1. Play a full season on a phone to answer the open question "is the late game too easy?" ([BACKLOG](BACKLOG.md)).
-2. Decide whether visual work reopens (five on-hold art bugs, [BACKLOG](BACKLOG.md)).
+2. Fix the requests page that shows only 8 requests ([BACKLOG](BACKLOG.md)).
+3. Decide whether visual work reopens (five on-hold art bugs, [BACKLOG](BACKLOG.md)).
 
 ## Where everything is
 - [DESIGN.md](../DESIGN.md): how the game works now, plus the tech contract and art direction.

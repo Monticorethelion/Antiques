@@ -1,17 +1,9 @@
 extends PModal
 ## The requests board: a little corkboard with an index card pinned up for each regular's request —
 ## their face, the piece they want (art), the condition they need, the deadline and the reward, and
-## whether you already have one that fits in stock. Eight cards to a page, soonest deadline first.
+## whether you already have one that fits in stock.
 
 const BL := preload("res://scenes/booth/booth_logic.gd")
-const PER_PAGE := 8
-const COLS := 4
-
-var _cards: Array[Control] = []
-var _page := 0
-var _prev: BrassButton
-var _next: BrassButton
-var _page_label: Label
 
 func _init() -> void:
 	super()
@@ -63,46 +55,20 @@ func _build() -> void:
 			note.draw_string(Palette.font_hand, Vector2(24, 52), "Nothing pinned up yet.", HORIZONTAL_ALIGNMENT_LEFT, -1, 30, Palette.INK)
 			note.draw_multiline_string(Palette.font_hand, Vector2(24, 88), "Sell to someone two or three times and they become a regular. Regulars come in asking you to hunt things down.", HORIZONTAL_ALIGNMENT_LEFT, 390, 23, -1, Color("#2b4a7a")))
 		board.add_child(note)
-	for i in reqs.size():
-		var card := _card(str(reqs[i].cid), reqs[i].req, i)
-		var spot := i % PER_PAGE
-		card.position = Vector2(22 + (spot % COLS) * 228, 18 + int(spot / COLS) * 202)
+	var i := 0
+	for e in reqs:
+		if i >= 8:
+			break
+		var card := _card(str(e.cid), e.req, i)
+		card.position = Vector2(22 + (i % 4) * 228, 18 + int(i / 4) * 202)
 		board.add_child(card)
-		_cards.append(card)
-	var foot := HBoxContainer.new()
-	foot.alignment = BoxContainer.ALIGNMENT_CENTER
-	foot.add_theme_constant_override("separation", 16)
-	if _page_count() > 1:
-		_add_pager(foot)
-	var ok := BrassButton.make("Close", "teal", 200, 84)
+		i += 1
+	var ok := BrassButton.make("Close", "teal", 200, 66)
 	ok.icon_name = "check"
 	ok.pressed.connect(func(): close(null))
-	foot.add_child(ok)
-	body.add_child(foot)
-
-func _page_count() -> int:
-	return ceili(_cards.size() / float(PER_PAGE))
-
-func _add_pager(foot: HBoxContainer) -> void:
-	_prev = BrassButton.make("Previous", "wood", 190, 84)
-	_prev.pressed.connect(func(): _show_page(_page - 1))
-	_page_label = Palette.label("", Palette.font_ui_bold, 20, Palette.INK)
-	_page_label.custom_minimum_size.x = 130
-	_page_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_page_label.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	_next = BrassButton.make("Next", "wood", 190, 84)
-	_next.pressed.connect(func(): _show_page(_page + 1))
-	for n: Control in [_prev, _page_label, _next]:
-		foot.add_child(n)
-	_show_page(0)
-
-func _show_page(p: int) -> void:
-	_page = clampi(p, 0, _page_count() - 1)
-	for i in _cards.size():
-		_cards[i].visible = i / PER_PAGE == _page
-	_page_label.text = "Page %d of %d" % [_page + 1, _page_count()]
-	_prev.disabled = _page == 0
-	_next.disabled = _page == _page_count() - 1
+	var c := CenterContainer.new()
+	c.add_child(ok)
+	body.add_child(c)
 
 func _draw_cork(b: Control) -> void:
 	var r := Rect2(Vector2.ZERO, b.custom_minimum_size)
@@ -148,12 +114,12 @@ func _card(cid: String, req: Dictionary, idx: int) -> Control:
 		var lines := _wrap_lines(nm, 190, 18)
 		var y := 118.0
 		for ln in lines:
-			c.draw_string(Palette.font_ui_bold, Vector2(10, y), ln, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Palette.INK)
+			c.draw_string(Palette.font_ui_bold, Vector2(10, y), ln, HORIZONTAL_ALIGNMENT_LEFT, -1, 15, Palette.INK)
 			y += 17.0
 		var cond := "condition %d+" % int(req.get("min_condition", 0))
 		if int(req.get("max_dirt", 100)) <= 15:
 			cond += ", spotless"
-		c.draw_string(Palette.font_ui_semibold, Vector2(10, y + 1), cond, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Palette.INK_SOFT)
+		c.draw_string(Palette.font_ui_semibold, Vector2(10, y + 1), cond, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Palette.INK_SOFT)
 		# reward + deadline
 		c.draw_string(Palette.font_hand, Vector2(10, c.size.y - 10), BL.deadline_text(req), HORIZONTAL_ALIGNMENT_LEFT, -1, 19, Palette.DANGER if urgent else Palette.INK_SOFT)
 		var rw := Palette.money_str(int(req.get("reward", 0)))
@@ -165,7 +131,7 @@ func _card(cid: String, req: Dictionary, idx: int) -> Control:
 		if have:
 			c.draw_set_transform(Vector2(160, 20), 0.2, Vector2.ONE)
 			Palette.draw_round_rect(c, Rect2(-46, -12, 92, 24), 4, Color(Palette.MONEY, 0.15), Color(Palette.MONEY, 0.9), 2)
-			c.draw_string(Palette.font_ui_black, Vector2(-46, 6), "IN STOCK", HORIZONTAL_ALIGNMENT_CENTER, 92, 16, Palette.MONEY)
+			c.draw_string(Palette.font_ui_black, Vector2(-46, 6), "IN STOCK", HORIZONTAL_ALIGNMENT_CENTER, 92, 13, Palette.MONEY)
 			c.draw_set_transform(Vector2.ZERO, 0, Vector2.ONE))
 	return c
 
