@@ -345,9 +345,16 @@ func _refresh_tray(bump := false) -> void:
 		_tray_off = 0
 	if basket.size() <= 6:
 		_tray_off = 0
+	# the pieces share the free room, so each takes a tap up to a finger's width
+	var n := mini(basket.size(), per)
+	var room := 416.0 if basket.size() <= 6 else 354.0   # (less the "+N" button)
+	var slot_w := clampf((room - 4.0 * (n - 1)) / n, 58.0, FaceButton.TOUCH)
 	for e in basket.slice(_tray_off, _tray_off + per):
+		var slot := Control.new()
+		slot.custom_minimum_size = Vector2(slot_w, 58)
 		var f := Control.new()
-		f.custom_minimum_size = Vector2(58, 58)
+		f.position.x = (slot_w - 58.0) * 0.5
+		f.size = Vector2(58, 58)
 		var bgc := Panel.new()
 		bgc.add_theme_stylebox_override("panel", Palette.sb_flat(Palette.PAPER_LIGHT, Palette.PAPER_SHADE, 2, 8))
 		bgc.size = Vector2(58, 58)
@@ -378,13 +385,18 @@ func _refresh_tray(bump := false) -> void:
 		f.add_child(x)
 		for ch in f.get_children():
 			ch.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		f.mouse_filter = Control.MOUSE_FILTER_STOP
-		f.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
-		f.tooltip_text = "Put back"
-		f.gui_input.connect(func(ev: InputEvent):
+		f.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		slot.add_child(f)
+		var hit := Control.new()
+		hit.position.y = 66.0 - FaceButton.TOUCH   # up over the words above, a little below
+		hit.size = Vector2(slot_w, FaceButton.TOUCH)
+		hit.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+		hit.tooltip_text = "Put back"
+		hit.gui_input.connect(func(ev: InputEvent):
 			if ev is InputEventMouseButton and ev.button_index == MOUSE_BUTTON_LEFT and not ev.pressed:
 				ask_put_back(e))
-		_tray_thumbs.add_child(f)
+		slot.add_child(hit)
+		_tray_thumbs.add_child(slot)
 		if bump and e == basket[-1]:
 			f.pivot_offset = Vector2(29, 29)
 			f.scale = Vector2(0.4, 0.4)
