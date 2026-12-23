@@ -112,4 +112,59 @@ bg mall_interior # trailing
 		VN._advance()
 		await wait(0.1)
 	await wait(0.8)
+	await _hidden_choice()
 	print("p1_vn_test done, failures=", failures)
+
+## With the text hidden a tap (or Enter) only brings it back, wherever it lands; the next one chooses.
+func _hidden_choice() -> void:
+	var picked: Array[int] = []
+	var note := func(i: int, _t: String): picked.append(i)
+	VN.choice_made.connect(note)
+	for calm in [false, true]:
+		PatinaSettings.less_motion = calm
+		var how := " (less motion)" if calm else ""
+		picked.clear()
+		VN.ask("Which one?", ["First", "Second"], "dot")
+		await wait(0.9)
+		var card: Vector2 = VN._choice._cards[1].get_global_rect().get_center()
+		var auto_tab: Vector2 = VN._tab_auto.get_global_rect().get_center()
+		VN.set_ui_hidden(true)
+		await wait(0.3)
+		await _click(card)
+		check(not VN.ui_hidden, "a tap on a hidden card brings the text back" + how)
+		VN.set_ui_hidden(true)
+		await _click(auto_tab)
+		check(not VN.ui_hidden and not VN.auto_mode, "so does one on a hidden tab" + how)
+		VN.set_ui_hidden(true)
+		var enter := InputEventAction.new()
+		enter.action = "ui_accept"
+		enter.pressed = true
+		Input.parse_input_event(enter)
+		await frames(2)
+		check(not VN.ui_hidden, "and Enter" + how)
+		VN.set_ui_hidden(true)
+		eq(Router.handle_back(), "blocked", "Back leaves the choice alone" + how)
+		VN._choice.open(["First", "Second"])   # cards dealt while the text is hidden
+		await wait(0.9)
+		await _click(card)
+		await wait(0.7)
+		eq(picked, [] as Array[int], "nothing is chosen unseen" + how)
+		if picked.is_empty():
+			await _click(card)
+			await wait(0.7)
+			eq(picked, [1] as Array[int], "the next tap chooses" + how)
+		VN.set_ui_hidden(false)
+	PatinaSettings.less_motion = false
+	VN.choice_made.disconnect(note)
+	await wait(0.6)
+
+## A tap that lands in game coordinates, which the shared tap() can't promise without a window.
+func _click(at: Vector2) -> void:
+	for down in [true, false]:
+		var e := InputEventMouseButton.new()
+		e.button_index = MOUSE_BUTTON_LEFT
+		e.pressed = down
+		e.position = at
+		e.global_position = at
+		tree.root.push_input(e, true)
+		await frames(1)
