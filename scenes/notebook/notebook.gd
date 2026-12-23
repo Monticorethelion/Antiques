@@ -756,8 +756,8 @@ func _set_row(sid: String) -> Control:
 				# rw7: in stock, not checked: a pencilled "?" instead of a tick
 				r.draw_string(Palette.font_hand, bx + Vector2(0, 24), "?", HORIZONTAL_ALIGNMENT_CENTER, 27, 28, Palette.BRASS.darkened(0.3))
 		var txt := "complete!" if prog.complete else "%d of %d" % [prog.count, prog.total]
-		r.draw_string(Palette.font_hand, Vector2(26 + pieces.size() * 36, 71), txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 25, Palette.MONEY if prog.complete else PENCIL)
-		r.draw_string(Palette.font_hand, Vector2(r.size.x - 110, 71), "×%.1f" % float(sd.multiplier), HORIZONTAL_ALIGNMENT_RIGHT, 100, 25, Palette.TEAL))
+		r.draw_string(Palette.font_hand, Vector2(26 + pieces.size() * 36, 71), txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 25, Palette.ink(Palette.MONEY) if prog.complete else PENCIL)
+		r.draw_string(Palette.font_hand, Vector2(r.size.x - 110, 71), "×%.1f" % float(sd.multiplier), HORIZONTAL_ALIGNMENT_RIGHT, 100, 25, Palette.ink(Palette.TEAL)))
 	return r
 
 func _right_sets(root: Control) -> void:
@@ -889,11 +889,11 @@ func _lark_row(id: String) -> Control:
 	var fu: Font = Palette.font_ui_bold
 	head.draw.connect(func():
 		# the state as a little rubber stamp, right of the name
-		var tw := fu.get_string_size(stamp, HORIZONTAL_ALIGNMENT_LEFT, -1, 15).x
+		var tw := fu.get_string_size(stamp, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x
 		var r := Rect2(Vector2(452 - tw - 18, 6), Vector2(tw + 18, 26))
 		head.draw_rect(r, Color(stamp_col, 0.1))
 		head.draw_rect(r, Color(stamp_col, 0.85), false, 2.0)
-		head.draw_string(fu, r.position + Vector2(9, 19), stamp, HORIZONTAL_ALIGNMENT_LEFT, -1, 15, stamp_col))
+		head.draw_string(fu, r.position + Vector2(9, 19), stamp, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, stamp_col))
 	c.draw.connect(func():
 		# a dotted leader under the row
 		var y := c.size.y - 4
@@ -922,7 +922,7 @@ func _set_tally(sd: Dictionary, prog: Dictionary, w: float) -> Control:
 			pts.append(Vector2(cx, 66) + Vector2(cos(a) * rr.x * (1.0 + 0.04 * sin(a * 3)), sin(a) * rr.y))
 		c.draw_polyline(pts, Color(col, 0.55), 2.2, true)
 		var sub := "×%.1f as a set" % mult
-		c.draw_string(fh, Vector2(0, 150), sub, HORIZONTAL_ALIGNMENT_CENTER, w, 25, Palette.TEAL)
+		c.draw_string(fh, Vector2(0, 150), sub, HORIZONTAL_ALIGNMENT_CENTER, w, 25, Palette.ink(Palette.TEAL))
 		if int(prog.get("check", 0)) > 0:
 			c.draw_string(fh, Vector2(0, 180), "%d to check" % int(prog.check), HORIZONTAL_ALIGNMENT_CENTER, w, 23, Palette.BRASS.darkened(0.25))
 		elif not prog.complete:
@@ -968,7 +968,7 @@ func _set_slip(sd: Dictionary, prog: Dictionary) -> Control:
 		slip.draw_string(fh, Vector2(56, y2), "Mine (%d of %d)" % [prog.count, prog.total], HORIZONTAL_ALIGNMENT_LEFT, -1, 25, BLUE_PEN)
 		slip.draw_string(fh, Vector2(c1, y2), Palette.money_str(prog.value_single) if prog.count > 0 else "—", HORIZONTAL_ALIGNMENT_RIGHT, 110, 26, BLUE_PEN)
 		var set_txt := Palette.money_str(as_set) if prog.complete else "%d to find" % (prog.total - prog.count)
-		slip.draw_string(fh, Vector2(c2, y2), set_txt, HORIZONTAL_ALIGNMENT_RIGHT, 110, 26 if prog.complete else 24, Palette.MONEY if prog.complete else PENCIL))
+		slip.draw_string(fh, Vector2(c2, y2), set_txt, HORIZONTAL_ALIGNMENT_RIGHT, 110, 26 if prog.complete else 24, Palette.ink(Palette.MONEY) if prog.complete else PENCIL))
 	return slip
 
 func _short_piece_name(id: String) -> String:
@@ -1308,7 +1308,7 @@ func _sticky_request(req: Dictionary) -> Control:
 		note.draw_rect(Rect2(0, 0, 420, 30), Color("#efd26e"))
 		note.draw_string(Palette.font_hand, Vector2(16, 23), "LOOKING FOR", HORIZONTAL_ALIGNMENT_LEFT, -1, 22, Color(RED_PEN, 0.9))
 		if reward > 0:
-			note.draw_string(Palette.font_hand, Vector2(220, 23), "will pay %s" % Palette.money_str(reward), HORIZONTAL_ALIGNMENT_RIGHT, 190, 23, Palette.MONEY))
+			note.draw_string(Palette.font_hand, Vector2(220, 23), "will pay %s" % Palette.money_str(reward), HORIZONTAL_ALIGNMENT_RIGHT, 190, 23, Palette.ink(Palette.MONEY)))
 	var l := _wrap_hand(rtxt, 390, 27, Palette.INK)
 	l.position = Vector2(16, 36)
 	note.add_child(l)
@@ -1326,7 +1326,7 @@ func _budget_row(level: int, txt: String) -> Control:
 		c.draw_string(Palette.font_hand, Vector2(6, 28), "Spends", HORIZONTAL_ALIGNMENT_LEFT, -1, 24, Palette.INK)
 		for i in 3:
 			var on := i < level
-			c.draw_string(Palette.font_hand, Vector2(74 + i * 17, 29), "$", HORIZONTAL_ALIGNMENT_LEFT, -1, 27, Palette.MONEY if on else Color(PENCIL, 0.3)))
+			c.draw_string(Palette.font_hand, Vector2(74 + i * 17, 29), "$", HORIZONTAL_ALIGNMENT_LEFT, -1, 27, Palette.ink(Palette.MONEY) if on else Color(PENCIL, 0.3)))
 	return c
 
 func _visits_row(days: Array, purchases: int) -> Control:

@@ -95,10 +95,10 @@ func _ready() -> void:
 	_note_btn.pressed.connect(toggle_note)
 	side.add_child(_note_btn)
 	_layout_note()
-	_hint = Kit.lbl("Drag to scroll · tap a listing", Palette.font_ui_bold, 19, Color(1, 1, 1, 0.75), HORIZONTAL_ALIGNMENT_CENTER)
-	_hint.position = Vector2(24, 664)
-	_hint.size = Vector2(290, 28)
-	add_child(_hint)
+	_hint = Kit.lbl("Drag to scroll · tap a listing", Palette.font_ui_bold, 17, Color(1, 1, 1, 0.75), HORIZONTAL_ALIGNMENT_CENTER)
+	_hint.position = Vector2(4, 632)
+	_hint.size = Vector2(244, 28)
+	side.add_child(_hint)
 	_top = TopBar.new()
 	_top.title = ""
 	_top.show_back = true

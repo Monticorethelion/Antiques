@@ -29,7 +29,7 @@ func _init() -> void:
 func _build() -> void:
 	panel.padding = 24
 	body.add_theme_constant_override("separation", 10)
-	var kick := Palette.label(("THE WINDOW WALK" if ev == "window" else "FOUNDERS' DAY") + "  ·  OFFERS AT THE SHOWCASE", Palette.font_ui_black, 16, Palette.BRASS_DARK)
+	var kick := Palette.label(("THE WINDOW WALK" if ev == "window" else "FOUNDERS' DAY") + "  ·  OFFERS AT THE SHOWCASE", Palette.font_ui_black, 16, Palette.ink(Palette.BRASS_DARK))
 	kick.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	body.add_child(kick)
 	body.add_child(heading("Somebody wants it", 30))
@@ -81,8 +81,8 @@ func _row(i: int) -> Control:
 		if tex:
 			row.draw_texture_rect(tex, Rect2(Vector2(10, 8), Vector2(68, 68)), false)
 		row.draw_string(Palette.font_ui_bold, Vector2(90, 30), str(o.name), HORIZONTAL_ALIGNMENT_LEFT, 380, 18, Palette.INK)
-		row.draw_string(Palette.font_body_italic, Vector2(90, 54), "%s offers %s." % [str(o.who), Palette.money_str(int(o.price))], HORIZONTAL_ALIGNMENT_LEFT, 380, 15, Palette.INK_SOFT)
-		row.draw_string(Palette.font_ui_semibold, Vector2(90, 74), "Worth about %s on your shelf" % Palette.money_str(int(o.value)), HORIZONTAL_ALIGNMENT_LEFT, 380, 13, Palette.INK_SOFT))
+		row.draw_string(Palette.font_body_italic, Vector2(90, 54), "%s offers %s." % [str(o.who), Palette.money_str(int(o.price))], HORIZONTAL_ALIGNMENT_LEFT, 380, ScreenFit.text_size(Palette.font_body_italic, "%s offers %s." % [str(o.who), Palette.money_str(int(o.price))], 380, 16), Palette.INK_SOFT)
+		row.draw_string(Palette.font_ui_semibold, Vector2(90, 74), "Worth about %s on your shelf" % Palette.money_str(int(o.value)), HORIZONTAL_ALIGNMENT_LEFT, 380, ScreenFit.text_size(Palette.font_ui_semibold, "Worth about %s on your shelf" % Palette.money_str(int(o.value)), 380, 16), Palette.INK_SOFT))
 	var keep := BrassButton.make("Keep", "paper", 120)
 	keep.position = Vector2(480, 10)
 	keep.pressed.connect(func():

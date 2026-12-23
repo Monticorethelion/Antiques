@@ -257,7 +257,7 @@ func _draw_pair_riser() -> void:
 	var setn := str(ItemDB.get_set(pair_set).get("name", "A matched pair"))
 	var t := "A MATCHED PAIR · %s" % setn.to_upper()
 	var f := Palette.font_ui_black
-	var fs := 13
+	var fs := 16
 	var w := f.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
 	var pl := Rect2(422 - w * 0.5 - 12, 484, w + 24, 22)
 	Palette.draw_round_rect(self, pl.grow(1.5), 5, Palette.INK)
@@ -318,10 +318,11 @@ func _draw_case() -> void:
 			draw_rect(Rect2(cell.position + Vector2(10, 8), Vector2(cell.size.x - 20, 4)), Color(1, 1, 1, 0.08))
 	draw_rect(vel, Palette.INK, false, 3)
 	# little hand-lettered card
-	var cr := Rect2(940, 640, 210, 50)
+	# on the frame, clear of June's own card at the bottom
+	var cr := Rect2(868, 94, 236, 44)
 	draw_rect(Rect2(cr.position + Vector2(3, 4), cr.size), Color(0, 0, 0, 0.35))
 	draw_rect(cr, Color("#f7f0e2"))
-	draw_string(Palette.font_hand, cr.position + Vector2(14, 34), "Please ask to handle - J.A.", HORIZONTAL_ALIGNMENT_LEFT, -1, 22, JUNE_INK)
+	draw_string(Palette.font_hand, cr.position + Vector2(0, 30), "Please ask to handle - J.A.", HORIZONTAL_ALIGNMENT_CENTER, cr.size.x, 22, JUNE_INK)
 
 ## Reflections on the glass, drawn over the pieces (under June's tickets).
 func _draw_glass(g: Control) -> void:

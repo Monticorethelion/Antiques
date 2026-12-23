@@ -45,32 +45,35 @@ func _process(delta: float) -> void:
 func _draw() -> void:
 	var r := Rect2(Vector2.ZERO, size)
 	Palette.draw_paper(self, r, 77, Palette.PAPER, {"amp": 2.5})
+	var tight := compact and size.y < 160.0
 	# brass pin
 	draw_circle(Vector2(size.x * 0.5, 8), 7, Palette.BRASS_DARK)
 	draw_circle(Vector2(size.x * 0.5 - 1, 7), 4, Palette.BRASS_LIGHT)
-	draw_string(Palette.font_ui_black, Vector2(0, 34), "BOOTH APPEAL", HORIZONTAL_ALIGNMENT_CENTER, size.x, 13, Palette.INK_SOFT)
+	draw_string(Palette.font_ui_black, Vector2(0, 28 if tight else 34), "BOOTH APPEAL", HORIZONTAL_ALIGNMENT_CENTER, size.x, 16, Palette.INK_SOFT)
 	# rosette gauge
-	var c := Vector2(size.x * 0.5, 96)
-	var rad := 46.0 * (1.0 + 0.06 * sin(_bump * PI))
+	var c := Vector2(size.x * 0.5, 74 if tight else 96)
+	var gr := 29.0 if tight else 46.0
+	var gk := gr / 46.0
+	var rad := gr * (1.0 + 0.06 * sin(_bump * PI))
 	for i in 16:
 		var a := TAU * i / 16.0
-		draw_circle(c + Vector2(cos(a), sin(a)) * (rad + 4), 9, Palette.BRASS_DARK if i % 2 else Palette.BRASS)
+		draw_circle(c + Vector2(cos(a), sin(a)) * (rad + 4 * gk), 9 * gk, Palette.BRASS_DARK if i % 2 else Palette.BRASS)
 	draw_circle(c, rad + 2, Palette.INK)
 	draw_circle(c, rad, Palette.PAPER_LIGHT)
 	var frac := clampf(shown / 100.0, 0.0, 1.0)
 	var col := _score_col(int(round(shown)))
-	draw_arc(c, rad - 8, -PI * 0.5, -PI * 0.5 + TAU, 48, Color(Palette.INK, 0.1), 9, true)
+	draw_arc(c, rad - 8 * gk, -PI * 0.5, -PI * 0.5 + TAU, 48, Color(Palette.INK, 0.1), 9 * gk, true)
 	if frac > 0.001:
-		draw_arc(c, rad - 8, -PI * 0.5, -PI * 0.5 + TAU * frac, 48, col, 9, true)
-	draw_string(Palette.font_title_black, c + Vector2(-50, 14), str(int(round(shown))), HORIZONTAL_ALIGNMENT_CENTER, 100, 38, Palette.INK)
-	draw_string(Palette.font_title_italic, Vector2(0, 172), BL.appeal_word(int(data.get("score", 0))), HORIZONTAL_ALIGNMENT_CENTER, size.x, 24, col.darkened(0.25))
+		draw_arc(c, rad - 8 * gk, -PI * 0.5, -PI * 0.5 + TAU * frac, 48, col, 9 * gk, true)
+	draw_string(Palette.font_title_black, c + Vector2(-50, 9 if tight else 14), str(int(round(shown))), HORIZONTAL_ALIGNMENT_CENTER, 100, 25 if tight else 38, Palette.INK)
+	draw_string(Palette.font_title_italic, Vector2(0, 132 if tight else 172), BL.appeal_word(int(data.get("score", 0))), HORIZONTAL_ALIGNMENT_CENTER, size.x, 21 if tight else 24, col.darkened(0.25))
 	if compact:
 		return
 	var parts: Dictionary = data.get("parts", {})
 	var y := 184.0
 	for p in PARTS:
 		var v := float(parts.get(p[0], 0.0))
-		draw_string(Palette.font_ui_bold, Vector2(14, y + 12), p[1], HORIZONTAL_ALIGNMENT_LEFT, -1, 15, Palette.INK)
+		draw_string(Palette.font_ui_bold, Vector2(14, y + 12), p[1], HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Palette.INK)
 		var br := Rect2(14, y + 16, size.x - 28, 7)
 		Palette.draw_round_rect(self, br, 3.5, Color(Palette.INK, 0.12))
 		if v > 0.01:
@@ -81,8 +84,8 @@ func _draw() -> void:
 	for chip in fresh_chips(data.get("fresh", {})):
 		var cr := Rect2(10, y, size.x - 20, 20)
 		Palette.draw_round_rect(self, cr, 10, chip[2], Color(Palette.INK, 0.35), 1.2)
-		draw_string(Palette.font_ui_black, Vector2(cr.position.x + 10, cr.position.y + 15), str(chip[0]), HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Palette.PAPER_LIGHT)
-		draw_string(Palette.font_ui_black, Vector2(cr.position.x, cr.position.y + 15), str(chip[1]), HORIZONTAL_ALIGNMENT_RIGHT, cr.size.x - 10, 14, Palette.PAPER_LIGHT)
+		draw_string(Palette.font_ui_black, Vector2(cr.position.x + 10, cr.position.y + 15), str(chip[0]), HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Palette.PAPER_LIGHT)
+		draw_string(Palette.font_ui_black, Vector2(cr.position.x, cr.position.y + 15), str(chip[1]), HORIZONTAL_ALIGNMENT_RIGHT, cr.size.x - 10, 16, Palette.PAPER_LIGHT)
 		y += 23.0
 	draw_string(Palette.font_hand, Vector2(0, size.y - 7), "tap for tips", HORIZONTAL_ALIGNMENT_CENTER, size.x, 19, Palette.INK_SOFT)
 

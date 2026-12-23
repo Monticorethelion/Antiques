@@ -188,7 +188,7 @@ func _build_menu() -> void:
 	cr.pressed.connect(func(): PModal.root_add(Credits.new()))
 	_menu.add_child(cr)
 	if _continue_b.disabled and _own_art:
-		var note := Palette.label("No saved booth yet", Palette.font_ui_bold, 15, Color(Palette.PAPER, 0.85) if _own_art else Palette.INK_SOFT)
+		var note := Palette.label("No saved booth yet", Palette.font_ui_bold, 16, Color(Palette.PAPER, 0.85) if _own_art else Palette.INK_SOFT)
 		note.add_theme_color_override("font_shadow_color", Color(Palette.INK, 0.7 if _own_art else 0.0))
 		note.add_theme_constant_override("shadow_offset_y", 1)
 		note.position = Vector2(92 + 330, 300 + 84 + 24) if _own_art else Vector2(150, 300 + 84 + 62)
@@ -200,7 +200,7 @@ func _build_menu() -> void:
 		var inf := GameState.save_info(0)
 		if not inf.is_empty():
 			_continue_b.text = "Continue · Day %d" % int(inf.day)
-	var foot := Palette.label("v0.1  ·  Larkspur Falls  ·  Season One", Palette.font_ui_bold, 15, Color(Palette.PAPER, 0.8) if _own_art else Palette.INK_SOFT)
+	var foot := Palette.label("v0.1  ·  Larkspur Falls  ·  Season One", Palette.font_ui_bold, 16, Color(Palette.PAPER, 0.8) if _own_art else Palette.INK_SOFT)
 	foot.add_theme_color_override("font_shadow_color", Color(Palette.INK, 0.6 if _own_art else 0.0))
 	foot.add_theme_constant_override("shadow_offset_y", 1)
 	foot.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)

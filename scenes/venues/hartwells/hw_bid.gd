@@ -139,7 +139,7 @@ func _build_card() -> void:
 	var v := _card_box
 	var kind := str(lot.get("kind", ""))
 	var kick: String = {"star": "LOT %d  ·  A STAR LOT", "set": "LOT %d  ·  A WHOLE SET", "lark": "LOT %d  ·  LARKSPUR", "yours": "LOT %d  ·  YOURS", "wreck": "LOT %d  ·  A RESTORER'S LOT"}.get(kind, "LOT %d") % int(lot.get("n", 0))
-	v.add_child(Palette.label(kick, Palette.font_ui_black, 14, Palette.ROSE.darkened(0.1)))
+	v.add_child(Palette.label(kick, Palette.font_ui_black, 16, Palette.ink(Palette.ROSE)))
 	var nm := Palette.label(str(lot.get("name", "")), Palette.font_title_bold, 24, Palette.INK)
 	nm.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	nm.custom_minimum_size.x = LEFT_W - 40
@@ -153,15 +153,15 @@ func _build_card() -> void:
 	art.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	art.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	v.add_child(art)
-	v.add_child(Palette.label("THE HOUSE'S ESTIMATE", Palette.font_ui_black, 13, Palette.BRASS_DARK))
+	v.add_child(Palette.label("THE HOUSE'S ESTIMATE", Palette.font_ui_black, 16, Palette.ink(Palette.BRASS_DARK)))
 	v.add_child(Palette.label("%s – %s" % [Palette.money_str(int(lot.get("lo", 0))), Palette.money_str(int(lot.get("hi", 0)))], Palette.font_title_bold, 26, Palette.INK))
-	v.add_child(Palette.label("YOUR OWN READ", Palette.font_ui_black, 13, Palette.MONEY.darkened(0.1)))
+	v.add_child(Palette.label("YOUR OWN READ", Palette.font_ui_black, 16, Palette.ink(Palette.MONEY)))
 	if HW.viewed(lot) or kind == "lark":
 		var rd := HW.read(lot) if kind != "lark" else {"lo": int(lot.lo), "hi": int(lot.hi)}
 		var t2 := "%s – %s" % [Palette.money_str(int(rd.lo)), Palette.money_str(int(rd.hi))]
 		if kind == "lark":
 			t2 = "Rosalind's. Worth whatever it takes."
-		var rl := Palette.label(t2, Palette.font_hand, 24 if kind != "lark" else 20, Palette.MONEY.darkened(0.15))
+		var rl := Palette.label(t2, Palette.font_hand, 24 if kind != "lark" else 20, Palette.ink(Palette.MONEY))
 		rl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		rl.custom_minimum_size.x = LEFT_W - 40
 		v.add_child(rl)
@@ -171,7 +171,7 @@ func _build_card() -> void:
 	cond.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	cond.custom_minimum_size.x = LEFT_W - 40
 	v.add_child(cond)
-	var prem := Palette.label("Buyer's premium %d%%: you pay the hammer and %d%% on top." % [int(HW.PREMIUM * 100), int(HW.PREMIUM * 100)], Palette.font_ui_bold, 15, Palette.INK_SOFT)
+	var prem := Palette.label("Buyer's premium %d%%: you pay the hammer and %d%% on top." % [int(HW.PREMIUM * 100), int(HW.PREMIUM * 100)], Palette.font_ui_bold, 16, Palette.INK_SOFT)
 	prem.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	prem.custom_minimum_size.x = LEFT_W - 40
 	v.add_child(prem)
@@ -606,7 +606,7 @@ func _draw_room() -> void:
 	var s := b.grow(-10)
 	Palette.draw_round_rect(c, s, 6, Color("#24392e"), ink, 2)
 	var head := "LOT %d  ·  %s" % [int(lot.get("n", 0)), "THE BID" if bid > 0 else "TO OPEN"]
-	c.draw_string(Palette.font_ui_black, s.position + Vector2(16, 26), head, HORIZONTAL_ALIGNMENT_LEFT, -1, 15, Color(chalk, 0.75))
+	c.draw_string(Palette.font_ui_black, s.position + Vector2(16, 26), head, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Color(chalk, 0.75))
 	var amt := bid if bid > 0 else ask
 	var amt_s := Palette.money_str(amt)
 	var col := chalk.lerp(Palette.GLOW, _flash)
@@ -630,17 +630,17 @@ func _draw_room() -> void:
 			Palette.draw_glow(c, lc, 24, Color(lcol, 0.5), 6)
 		c.draw_circle(lc, 12, lcol if on else Color(0.25, 0.27, 0.25))
 		c.draw_arc(lc, 12, 0, TAU, 24, ink, 2.0, true)
-		var ts := Palette.font_ui_black.get_string_size(labels[i], HORIZONTAL_ALIGNMENT_LEFT, -1, 12).x
-		c.draw_string(Palette.font_ui_black, lc + Vector2(-ts * 0.5, 30), labels[i], HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color(chalk, 0.85 if on else 0.45))
+		var ts := Palette.font_ui_black.get_string_size(labels[i], HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x
+		c.draw_string(Palette.font_ui_black, lc + Vector2(-ts * 0.5, 30), labels[i], HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Color(chalk, 0.85 if on else 0.45))
 	var res := int(lot.get("reserve", 0))
 	var met := bid >= res and bid > 0
 	var rtxt := "RESERVE MET" if met else ("NO RESERVE" if res <= 0 else "RESERVE NOT MET")
 	if res <= 0:
 		met = true
-	var rw := Palette.font_ui_black.get_string_size(rtxt, HORIZONTAL_ALIGNMENT_LEFT, -1, 12).x + 20
+	var rw := Palette.font_ui_black.get_string_size(rtxt, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x + 20
 	var rrc := Rect2(s.position + Vector2(s.size.x - 176 - 14, 84), Vector2(rw, 22))
 	Palette.draw_round_rect(c, rrc, 11, Color("#2f6f73") if met else Color("#6e3226"))
-	c.draw_string(Palette.font_ui_black, rrc.position + Vector2(10, 16), rtxt, HORIZONTAL_ALIGNMENT_LEFT, -1, 12, chalk)
+	c.draw_string(Palette.font_ui_black, rrc.position + Vector2(10, 16), rtxt, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, chalk)
 	if bid > 0 and not done:
 		var frac := clampf(t / T_SOLD, 0.0, 1.0)
 		var bar := Rect2(s.position + Vector2(16, s.size.y - 12), Vector2(s.size.x - 32, 5))
@@ -657,7 +657,7 @@ func _draw_room() -> void:
 	var p := patter_rect()
 	Palette.draw_round_rect(c, p, 8, Color("#fbf5e8", 0.96), Color(ink, 0.4), 1.5)
 	c.draw_rect(Rect2(p.position + Vector2(0, 6), Vector2(6, p.size.y - 12)), Palette.cast_color("pip"))
-	c.draw_string(Palette.font_ui_black, p.position + Vector2(16, 20), "PIP", HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Palette.cast_color("pip"))
+	c.draw_string(Palette.font_ui_black, p.position + Vector2(16, 20), "PIP", HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Palette.ink(Palette.cast_color("pip")))
 	var fs := 19
 	while fs > 14 and Palette.font_body_medium.get_string_size(_patter, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x > p.size.x - 70:
 		fs -= 1
@@ -672,10 +672,12 @@ func _draw_room() -> void:
 	if tid != "":
 		var r: Dictionary = R[tid]
 		var tcol := Palette.DANGER.lightened(0.3)
-		c.draw_string(Palette.font_ui_black, tr.position + Vector2(14, 22), "WATCH", HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color(chalk, 0.6))
-		c.draw_string(Palette.font_hand, tr.position + Vector2(76, 24), str(r.tell_text), HORIZONTAL_ALIGNMENT_LEFT, tr.size.x - 90, 21, chalk)
+		c.draw_string(Palette.font_ui_black, tr.position + Vector2(14, 22), "WATCH", HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Color(chalk, 0.6))
+		var tx := 26.0 + Palette.font_ui_black.get_string_size("WATCH", HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x
+		var tw := tr.size.x - tx - 14.0
+		c.draw_string(Palette.font_hand, tr.position + Vector2(tx, 24), str(r.tell_text), HORIZONTAL_ALIGNMENT_LEFT, tw, ScreenFit.text_size(Palette.font_hand, str(r.tell_text), tw, 21, 16), chalk)
 		if str(r.read) != "":
-			c.draw_string(Palette.font_ui_bold, tr.position + Vector2(76, 46), str(r.read), HORIZONTAL_ALIGNMENT_LEFT, tr.size.x - 90, 15, tcol)
+			c.draw_string(Palette.font_ui_bold, tr.position + Vector2(tx, 46), str(r.read), HORIZONTAL_ALIGNMENT_LEFT, tw, ScreenFit.text_size(Palette.font_ui_bold, str(r.read), tw, 16), tcol)
 	else:
 		var q := "The room's quiet. Watch the bidders: a tell shows here." if not done else ""
 		c.draw_string(Palette.font_hand, tr.position + Vector2(14, 34), q, HORIZONTAL_ALIGNMENT_LEFT, tr.size.x - 28, 20, Color(chalk, 0.55))
@@ -727,8 +729,8 @@ func _draw_bidder(c: Control, r: Rect2, id: String) -> void:
 		c.draw_circle(pc + Vector2(0, 12), 15, Color("#f2ead6"))
 		c.draw_arc(pc + Vector2(0, 12), 15, 0, TAU, 24, ink, 2.0, true)
 		var ps := str(pn)
-		var pw := Palette.font_ui_black.get_string_size(ps, HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x
-		c.draw_string(Palette.font_ui_black, pc + Vector2(-pw * 0.5, 17), ps, HORIZONTAL_ALIGNMENT_LEFT, -1, 13, ink)
+		var pw := Palette.font_ui_black.get_string_size(ps, HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x
+		c.draw_string(Palette.font_ui_black, pc + Vector2(-pw * 0.5, 17), ps, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, ink)
 	var nm := str(d.get("short", id))
 	var y := face.end.y + 22
 	c.draw_string(Palette.font_ui_black, Vector2(r.position.x + 6, y), nm, HORIZONTAL_ALIGNMENT_CENTER, r.size.x - 12, 17, ink if not out else Palette.INK_SOFT)
@@ -741,7 +743,7 @@ func _draw_bidder(c: Control, r: Rect2, id: String) -> void:
 	# state chip
 	var chip := "HOLDS THE BID" if lead else ("OUT" if out else ("WATCH!" if str(st.tell_text) != "" else "IN"))
 	var cc := Palette.GLOW.darkened(0.35) if lead else (Color("#8a7d6c") if out else (Palette.DANGER if chip == "WATCH!" else Color("#2f6f73")))
-	var cw := Palette.font_ui_black.get_string_size(chip, HORIZONTAL_ALIGNMENT_LEFT, -1, 12).x + 18
+	var cw := Palette.font_ui_black.get_string_size(chip, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x + 18
 	var crr := Rect2(Vector2(r.get_center().x - cw * 0.5, r.end.y - 32), Vector2(cw, 22))
 	Palette.draw_round_rect(c, crr, 11, cc)
-	c.draw_string(Palette.font_ui_black, crr.position + Vector2(9, 16), chip, HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Palette.PAPER_LIGHT)
+	c.draw_string(Palette.font_ui_black, crr.position + Vector2(9, 16), chip, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Palette.PAPER_LIGHT)

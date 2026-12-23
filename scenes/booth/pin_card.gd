@@ -27,7 +27,7 @@ func _ready() -> void:
 	# taller for more than two handwritten lines (rw9: the wager's figures, stake and a caught copy)
 	_card.size = Vector2(262, 360 + 24.0 * maxi(0, (spec.get("lines", []) as Array).size() - 2))
 	# (rw18 round 2: a foot that wraps to two lines gets its own room under the money, never over it)
-	if Palette.font_ui_semibold.get_string_size(str(spec.get("foot", "")), HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x > _card.size.x - 24:
+	if Palette.font_ui_semibold.get_string_size(str(spec.get("foot", "")), HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x > _card.size.x - 24:
 		_card.size.y += 20.0
 	_card.position = Vector2(992, 150)
 	if bool(spec.get("center", false)):
@@ -92,7 +92,7 @@ func _draw_card() -> void:
 	# brass pin
 	c.draw_circle(Vector2(w * 0.5, 8), 10, Palette.ROSE)
 	c.draw_circle(Vector2(w * 0.5 - 3, 5), 3.5, Color(1, 1, 1, 0.6))
-	c.draw_string(Palette.font_ui_black, Vector2(0, 32), str(spec.get("header", "")).to_upper(), HORIZONTAL_ALIGNMENT_CENTER, w, 14, col.darkened(0.35))
+	c.draw_string(Palette.font_ui_black, Vector2(0, 32), str(spec.get("header", "")).to_upper(), HORIZONTAL_ALIGNMENT_CENTER, w, ScreenFit.text_size(Palette.font_ui_black, str(spec.get("header", "")).to_upper(), w, 16), col.darkened(0.35))
 	# art
 	var n := _tex.size()
 	if n == 1:
@@ -113,12 +113,12 @@ func _draw_card() -> void:
 		y += 24.0
 	if spec.has("money"):
 		y += 8.0
-		c.draw_string(Palette.font_ui_bold, Vector2(12, y), str(spec.get("money_label", "Reward")).to_upper(), HORIZONTAL_ALIGNMENT_CENTER, w - 24, 12, Palette.INK_SOFT)
-		c.draw_string(Palette.font_title_bold, Vector2(12, y + 34), Palette.money_str(int(spec.money)), HORIZONTAL_ALIGNMENT_CENTER, w - 24, 34, Palette.MONEY.darkened(0.15))
+		c.draw_string(Palette.font_ui_bold, Vector2(12, y), str(spec.get("money_label", "Reward")).to_upper(), HORIZONTAL_ALIGNMENT_CENTER, w - 24, 16, Palette.INK_SOFT)
+		c.draw_string(Palette.font_title_bold, Vector2(12, y + 34), Palette.money_str(int(spec.money)), HORIZONTAL_ALIGNMENT_CENTER, w - 24, 34, Palette.ink(Palette.MONEY))
 	var foot := str(spec.get("foot", ""))
 	if foot != "":
 		var fc := Palette.DANGER if bool(spec.get("foot_bad", false)) else Palette.INK_SOFT
-		if Palette.font_ui_semibold.get_string_size(foot, HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x > w - 24:
-			c.draw_multiline_string(Palette.font_ui_semibold, Vector2(12, c.size.y - 31), foot, HORIZONTAL_ALIGNMENT_CENTER, w - 24, 13, 2, fc)
+		if Palette.font_ui_semibold.get_string_size(foot, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x > w - 24:
+			c.draw_multiline_string(Palette.font_ui_semibold, Vector2(12, c.size.y - 31), foot, HORIZONTAL_ALIGNMENT_CENTER, w - 24, 16, 2, fc)
 		else:
-			c.draw_string(Palette.font_ui_semibold, Vector2(12, c.size.y - 14), foot, HORIZONTAL_ALIGNMENT_CENTER, w - 24, 14, fc)
+			c.draw_string(Palette.font_ui_semibold, Vector2(12, c.size.y - 14), foot, HORIZONTAL_ALIGNMENT_CENTER, w - 24, ScreenFit.text_size(Palette.font_ui_semibold, foot, w - 24, 16), fc)

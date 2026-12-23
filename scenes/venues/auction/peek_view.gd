@@ -304,7 +304,7 @@ func _draw_fx() -> void:
 		_fx.draw_arc(fc, fr, 0, TAU, 40, Color(0, 0, 0, 0.35), 7.0, true)
 		_fx.draw_arc(fc, fr, -PI * 0.5, -PI * 0.5 + TAU * _focus_k, 40, Color(Palette.GLOW, 0.95), 5.0, true)
 		if int(_focus.o.get("row", 2)) <= 0:
-			_fx.draw_string(Palette.font_ui_black, fc + Vector2(-34, fr + 22), "HOLD...", HORIZONTAL_ALIGNMENT_LEFT, -1, 15, Color(Palette.GLOW, 0.9))
+			_fx.draw_string(Palette.font_ui_black, fc + Vector2(-34, fr + 22), "HOLD...", HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Color(Palette.GLOW, 0.9))
 	# fresh notes pop over the object, then shrink and slide into the "what you saw" list (HUD)
 	for i in _notes.size():
 		var n: Dictionary = _notes[i]
@@ -450,7 +450,7 @@ func _draw_hud() -> void:
 	PIcons.draw(_hud, "eye", Vector2(lr.position.x + 30, lr.position.y + 26), 24, Palette.TEAL)
 	_hud.draw_string(Palette.font_ui_black, lr.position + Vector2(52, 34), "Spotted %d / %d" % [spotted.size(), total], HORIZONTAL_ALIGNMENT_LEFT, -1, 22, Palette.INK)
 	_hud.draw_line(lr.position + Vector2(14, 50), lr.position + Vector2(lr.size.x - 14, 50), Color(Palette.BRASS_DARK, 0.5), 1.5)
-	_hud.draw_string(Palette.font_ui_black, lr.position + Vector2(14, 70), "WHAT YOU SAW", HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Palette.TEAL)
+	_hud.draw_string(Palette.font_ui_black, lr.position + Vector2(14, 70), "WHAT YOU SAW", HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Palette.ink(Palette.TEAL))
 	if shown.is_empty():
 		_hud.draw_string(Palette.font_hand, Vector2(lr.position.x + 14, lr.position.y + 98), "nothing yet...", HORIZONTAL_ALIGNMENT_LEFT, -1, 18, Palette.INK_SOFT)
 	for i in shown.size():

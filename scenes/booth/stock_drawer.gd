@@ -264,9 +264,9 @@ func _make_tile(it: Dictionary) -> Control:
 		cnt.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		cnt.draw.connect(func():
 			var ct := "×%d" % on.size()
-			var cw := Palette.font_ui_black.get_string_size(ct, HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x + 12.0
-			Palette.draw_round_rect(cnt, Rect2(6, 66, cw, 20), 10, Palette.WOOD_DARK, Palette.PAPER_LIGHT, 1.5)
-			cnt.draw_string(Palette.font_ui_black, Vector2(12, 81), ct, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Palette.PAPER_LIGHT))
+			var cw := Palette.font_ui_black.get_string_size(ct, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x + 12.0
+			Palette.draw_round_rect(cnt, Rect2(6, 46, cw, 20), 10, Palette.WOOD_DARK, Palette.PAPER_LIGHT, 1.5)
+			cnt.draw_string(Palette.font_ui_black, Vector2(12, 61), ct, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Palette.PAPER_LIGHT))
 		c.add_child(cnt)
 	var def: Dictionary = ItemDB.get_def(str(it.id))
 	var kv: Dictionary = BL.known_value(it)
@@ -304,7 +304,9 @@ func _make_tile(it: Dictionary) -> Control:
 		var pt := ("%s %s" % ["Set tag" if whole else ("Top tag" if stacked else "Tag"), Palette.money_str(ask)]) if ask > 0 else ("≈ %s" % Palette.money_str(int(kv.value)))
 		if held:
 			pt = "not for sale"
-		c.draw_string(Palette.font_hand, Vector2(8, 138), pt, HORIZONTAL_ALIGNMENT_LEFT, TILE.x - 14, 19, Palette.MONEY.darkened(0.2) if ask > 0 else Palette.INK_SOFT)
+		elif ask > 0 and Palette.font_hand.get_string_size(pt, HORIZONTAL_ALIGNMENT_LEFT, -1, 19).x > TILE.x - 16 - cw:
+			pt = Palette.money_str(ask)   # green already says it's the tag
+		c.draw_string(Palette.font_hand, Vector2(8, TILE.y - 7.0), pt, HORIZONTAL_ALIGNMENT_LEFT, TILE.x - 16 - cw, 19, Palette.ink(Palette.MONEY) if ask > 0 else Palette.INK_SOFT)
 		if aside != "" or held:
 			# a ribbon round the parcel: the card's edge in their colour (clear of the art)
 			Palette.draw_round_rect(c, r.grow(-4), 7, Color(0, 0, 0, 0), Color(badge_col, 0.9), 3.0)

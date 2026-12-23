@@ -116,7 +116,7 @@ func _build_caption() -> void:
 	var card := PaperPanel.new()
 	card.look = "note"
 	card.padding = 14
-	card.position = Vector2(390, 536)
+	card.position = Vector2(390, 526)
 	card.custom_minimum_size = Vector2(500, 70)
 	card.size = card.custom_minimum_size
 	card.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -130,7 +130,7 @@ func _build_caption() -> void:
 	_caption.custom_minimum_size.x = 470
 	_caption.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	v.add_child(_caption)
-	_caption_sub = Palette.label("Drag to flick through the hangers", Palette.font_ui_bold, 15, Palette.INK_SOFT)
+	_caption_sub = Palette.label("Drag to flick through the hangers", Palette.font_ui_bold, 16, Palette.INK_SOFT)
 	_caption_sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	v.add_child(_caption_sub)
 
@@ -176,7 +176,7 @@ func _layout() -> void:
 			var e: Dictionary = best.entry
 			_caption.text = "%s  ·  $%d" % [best.desc, TData.effective_price(e, deal)]
 			_caption_sub.text = "Tap it to look closer"
-			_caption_sub.add_theme_color_override("font_color", Palette.TEAL)
+			_caption_sub.add_theme_color_override("font_color", Palette.ink(Palette.TEAL))
 		else:
 			_caption.text = best.desc
 			_caption_sub.text = "Drag to flick through the hangers"

@@ -36,7 +36,7 @@ func _process(delta: float) -> void:
 
 func _draw() -> void:
 	Palette.draw_paper(self, Rect2(Vector2.ZERO, size), 41, Palette.PAPER, {"amp": 1.6})
-	draw_string(Palette.font_ui_black, Vector2(0, 21), "How it looks", HORIZONTAL_ALIGNMENT_CENTER, size.x, 14, Palette.INK_SOFT)
+	draw_string(Palette.font_ui_black, Vector2(0, 21), "How it looks", HORIZONTAL_ALIGNMENT_CENTER, size.x, 16, Palette.INK_SOFT)
 	var h := int(data.hearts)
 	for i in 5:
 		var s := 15.5

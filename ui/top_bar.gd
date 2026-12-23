@@ -65,8 +65,8 @@ class _Chip extends Control:
 		for m in samples_main:
 			w = maxf(w, f.get_string_size(str(m), HORIZONTAL_ALIGNMENT_LEFT, -1, 22).x)
 		for t in samples_sub:
-			w = maxf(w, Palette.font_ui_bold.get_string_size(str(t).to_upper(), HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x)
-		reserve_w = ceilf(w + 74)
+			w = maxf(w, Palette.font_ui_bold.get_string_size(str(t).to_upper(), HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x)
+		reserve_w = ceilf(w + 60)
 		custom_minimum_size.x = maxf(custom_minimum_size.x, reserve_w)
 
 	func _init() -> void:
@@ -78,8 +78,8 @@ class _Chip extends Control:
 		sub = s
 		var f: Font = Palette.font_ui_black
 		var w := f.get_string_size(m, HORIZONTAL_ALIGNMENT_LEFT, -1, 22).x
-		var w2 := Palette.font_ui_bold.get_string_size(s.to_upper(), HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x
-		var need := ceilf(maxf(w, w2) + 74)
+		var w2 := Palette.font_ui_bold.get_string_size(s.to_upper(), HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x
+		var need := ceilf(maxf(w, w2) + 60)
 		if need > custom_minimum_size.x or custom_minimum_size.x > maxf(need, reserve_w):
 			custom_minimum_size.x = maxf(need, reserve_w)
 		queue_redraw()
@@ -98,14 +98,14 @@ class _Chip extends Control:
 		# brass tack
 		draw_circle(Vector2(size.x * 0.5, 6), 3.5, Palette.BRASS_DARK)
 		draw_circle(Vector2(size.x * 0.5 - 0.8, 5.2), 1.8, Palette.BRASS_LIGHT)
-		var c := Vector2(30, size.y * 0.5 + 1)
+		var c := Vector2(26, size.y * 0.5 + 1)
 		draw_circle(c, 19, Color(accent, 0.15))
 		PIcons.draw(self, icon, c, 24, accent)
-		var x := 56.0
+		var x := 48.0
 		var f: Font = Palette.font_ui_black
 		if sub != "":
-			draw_string(Palette.font_ui_bold, Vector2(x, 25), sub.to_upper(), HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Palette.INK_SOFT.darkened(0.15))
-			draw_string(f, Vector2(x, 48), main, HORIZONTAL_ALIGNMENT_LEFT, -1, 22, Palette.DANGER if urgent else Palette.INK)
+			draw_string(Palette.font_ui_bold, Vector2(x, 25), sub.to_upper(), HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Palette.INK_SOFT.darkened(0.15))
+			draw_string(f, Vector2(x, 48), main, HORIZONTAL_ALIGNMENT_LEFT, -1, 22, Palette.ink(Palette.DANGER) if urgent else Palette.INK)
 		else:
 			draw_string(f, Vector2(x, size.y * 0.5 + 8), main, HORIZONTAL_ALIGNMENT_LEFT, -1, 22, Palette.INK)
 		if meter >= 0.0:

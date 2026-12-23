@@ -160,7 +160,7 @@ func _build_card() -> void:
 	var v := VBoxContainer.new()
 	v.add_theme_constant_override("separation", 4)
 	card.add_child(v)
-	v.add_child(Palette.label("CHECKOUT · MARISOL'S TABLE", Palette.font_ui_black, 14, Palette.ROSE.darkened(0.1)))
+	v.add_child(Palette.label("CHECKOUT · MARISOL'S TABLE", Palette.font_ui_black, 16, Palette.ink(Palette.ROSE)))
 	_items_row = HBoxContainer.new()
 	_items_row.add_theme_constant_override("separation", 8)
 	_items_row.custom_minimum_size = Vector2(0, 112)
@@ -171,7 +171,7 @@ func _build_card() -> void:
 	_tags_l = Palette.label("", Palette.font_ui_bold, 17, Palette.INK_SOFT)
 	_tags_l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	tl.add_child(_tags_l)
-	_bundle_l = Palette.label("", Palette.font_ui_black, 15, Palette.SAGE.darkened(0.35))
+	_bundle_l = Palette.label("", Palette.font_ui_black, 16, Palette.SAGE.darkened(0.35))
 	_ladder = Control.new()
 	_ladder.custom_minimum_size = Vector2(372, 34)
 	_ladder.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -186,7 +186,7 @@ func _build_card() -> void:
 	pc.add_theme_constant_override("separation", -4)
 	pc.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	mid.add_child(pc)
-	pc.add_child(Palette.label("MARISOL'S PRICE", Palette.font_ui_black, 13, Palette.INK_SOFT))
+	pc.add_child(Palette.label("MARISOL'S PRICE", Palette.font_ui_black, 16, Palette.INK_SOFT))
 	var ph := HBoxContainer.new()
 	ph.add_theme_constant_override("separation", 12)
 	pc.add_child(ph)
@@ -212,7 +212,7 @@ func _build_card() -> void:
 	var ov := VBoxContainer.new()
 	ov.add_theme_constant_override("separation", -6)
 	orow.add_child(ov)
-	var yo := Palette.label("YOUR OFFER", Palette.font_ui_black, 13, Palette.TEAL)
+	var yo := Palette.label("YOUR OFFER", Palette.font_ui_black, 16, Palette.ink(Palette.TEAL))
 	yo.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	ov.add_child(yo)
 	_offer_l = Palette.label("", Palette.font_title_bold, 50, Palette.TEAL.darkened(0.1))
@@ -425,7 +425,7 @@ func _build_leave_panel(fe: Dictionary, rest: Array) -> void:
 	var v := VBoxContainer.new()
 	v.add_theme_constant_override("separation", 6)
 	pn.add_child(v)
-	v.add_child(Palette.label("MARISOL'S COUNTER", Palette.font_ui_black, 13, Palette.ROSE.darkened(0.1)))
+	v.add_child(Palette.label("MARISOL'S COUNTER", Palette.font_ui_black, 16, Palette.ink(Palette.ROSE)))
 	var h := HBoxContainer.new()
 	h.add_theme_constant_override("separation", 12)
 	v.add_child(h)
@@ -441,7 +441,7 @@ func _build_leave_panel(fe: Dictionary, rest: Array) -> void:
 	hold.draw.connect(func():
 		Palette.draw_round_rect(hold, Rect2(0, 0, 74, 74), 8, Palette.PAPER, Color(Palette.INK, 0.3), 1)
 		hold.draw_circle(Vector2(62, 12), 11, Palette.ROSE)
-		hold.draw_string(Palette.font_ui_black, Vector2(56, 18), "♥", HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Palette.PAPER_LIGHT))
+		hold.draw_string(Palette.font_ui_black, Vector2(56, 18), "♥", HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Palette.PAPER_LIGHT))
 	h.add_child(hold)
 	var t := Palette.label("Leave the %s with the family.\nTake the other %d for %s (tags %s)." % [_piece_name(fe), rest.size(), Palette.money_str(_leave_amt), Palette.money_str(_sum_tags(rest))], Palette.font_body, 18, Palette.INK)
 	t.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -557,7 +557,7 @@ func _process(delta: float) -> void:
 
 func _draw_patience() -> void:
 	var c := _pat
-	c.draw_string(Palette.font_ui_black, Vector2(0, 14), "HER PATIENCE", HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Palette.INK_SOFT)
+	c.draw_string(Palette.font_ui_black, Vector2(0, 14), "HER PATIENCE", HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Palette.INK_SOFT)
 	c.draw_set_transform(Vector2(0, -6), 0, Vector2.ONE)
 	var words := ["Done", "Thin", "Wearing", "Patient", "Warm", "Sunny", "Sunny"]
 	var frac := float(patience) / maxf(1.0, max_patience)
@@ -584,7 +584,7 @@ func _draw_patience() -> void:
 func _draw_ladder() -> void:
 	var c := _ladder
 	var n := _non_attached().size()
-	c.draw_string(Palette.font_ui_black, Vector2(0, 22), "BUNDLE", HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Palette.INK_SOFT)
+	c.draw_string(Palette.font_ui_black, Vector2(0, 22), "BUNDLE", HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Palette.INK_SOFT)
 	var steps: Array = EData.BUNDLE_STEPS
 	var x := 66.0
 	for i in steps.size():

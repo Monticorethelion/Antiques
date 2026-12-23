@@ -24,7 +24,7 @@ func _build() -> void:
 	body.add_theme_constant_override("separation", 14)
 	body.add_child(heading("Settings", 36))
 	body.add_child(ornament())
-	_speed_word = Palette.label(PatinaSettings.speed_label(), Palette.font_ui_bold, 17, Palette.TEAL)
+	_speed_word = Palette.label(PatinaSettings.speed_label(), Palette.font_ui_bold, 17, Palette.ink(Palette.TEAL))
 	_row("Text speed", PatinaSettings.text_speed, _on_speed, _speed_word)
 	var pv := PaperPanel.new()
 	pv.paper_color = Palette.PAPER_LIGHT

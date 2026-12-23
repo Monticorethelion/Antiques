@@ -114,10 +114,10 @@ func _cell(npc: String) -> Control:
 			_ribbon(c, ("%s'D LOVE IT" % pronoun(npc)).to_upper(), Palette.BRASS_DARK, Vector2(CELL.x - 8, 8))
 		var tx := CELL.x - 8.0
 		for tg in tags:
-			var tw := Palette.font_ui_black.get_string_size(str(tg[0]), HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x + 14
+			var tw := Palette.font_ui_black.get_string_size(str(tg[0]), HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x + 14
 			var tr := Rect2(Vector2(tx - tw, CELL.y - 26), Vector2(tw, 20))
 			Palette.draw_round_rect(c, tr, 10, tg[1])
-			c.draw_string(Palette.font_ui_black, tr.position + Vector2(7, 15), str(tg[0]), HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Palette.PAPER_LIGHT)
+			c.draw_string(Palette.font_ui_black, tr.position + Vector2(7, 15), str(tg[0]), HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Palette.PAPER_LIGHT)
 			tx -= tw + 6)
 	if ok:
 		c.mouse_filter = Control.MOUSE_FILTER_STOP
@@ -131,10 +131,10 @@ func _cell(npc: String) -> Control:
 	return c
 
 static func _ribbon(c: CanvasItem, t: String, col: Color, top_right: Vector2) -> void:
-	var w := Palette.font_ui_black.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x + 16
+	var w := Palette.font_ui_black.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x + 16
 	var r := Rect2(top_right - Vector2(w, 0), Vector2(w, 20))
 	Palette.draw_round_rect(c, r, 10, col)
-	c.draw_string(Palette.font_ui_black, r.position + Vector2(8, 15), t, HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Palette.PAPER_LIGHT)
+	c.draw_string(Palette.font_ui_black, r.position + Vector2(8, 15), t, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Palette.PAPER_LIGHT)
 
 static func _wrap_lines(t: String, w: float, fs: int) -> Array:
 	var out: Array = []

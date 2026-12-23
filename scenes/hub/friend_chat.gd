@@ -201,7 +201,10 @@ func _layout_prompts() -> void:
 		var p: Control = _prompts[npc]
 		if bool(a.up):
 			# stacked upward from just above the nav bar
-			p.position = Vector2(float(a.x), vp.y - float(a.bottom) - PROMPT_SIZE.y - i * (PROMPT_SIZE.y + 10))
+			# beside Gus's sheet on a screen no wider than the design the tag has no room at its side: under the cameo
+			var under := bool(a.get("board", false)) and vp.x < 1440.0
+			p.position = Vector2(float(a.x) + ScreenFit.safe_sides().x, vp.y - float(a.bottom) - PROMPT_SIZE.y - i * (PROMPT_SIZE.y + (58 if under else 10)))
+			p.get_node("Tag").position = Vector2(-12, PROMPT_SIZE.y - 4) if under else Vector2(PROMPT_SIZE.x - 6, 12)
 		else:
 			p.position = Vector2(float(a.x) + i * (PROMPT_SIZE.x + 150), float(a.top))
 		i += 1
@@ -283,7 +286,7 @@ func _make_prompt(npc: String) -> Control:
 		if red:
 			# (round 2: short enough to sit inside the tag: "ON HIS MIND")
 			cap = "ON %s MIND" % CH.pron(npc).to_upper()
-		tag.draw_string(Palette.font_ui_black, Vector2(14, 20), cap, HORIZONTAL_ALIGNMENT_LEFT, tag.size.x - 20, 13, Palette.DANGER if red else Color(Palette.INK, 0.7))
+		tag.draw_string(Palette.font_ui_black, Vector2(14, 20), cap, HORIZONTAL_ALIGNMENT_LEFT, tag.size.x - 20, ScreenFit.text_size(Palette.font_ui_black, cap, tag.size.x - 20, 16), Palette.ink(Palette.DANGER) if red else Color(Palette.INK, 0.7))
 		tag.draw_string(Palette.font_hand, Vector2(14, 42), nm, HORIZONTAL_ALIGNMENT_LEFT, tag.size.x - 20, 24, Palette.INK))
 	b.add_child(tag)
 	add_child(b)
@@ -570,7 +573,7 @@ func _show_card(q: Dictionary) -> void:
 		# a ribbon of their colour across the top-left corner
 		c.draw_rect(Rect2(0, 0, c.size.x, 6), col)
 		PA.draw_cameo(c, Vector2(62, 64), 38, 46, npc, "laugh", false, Color("#efe3cc"), 1.2)
-		c.draw_string(Palette.font_ui_black, Vector2(124, 32), FR.name_of(npc).to_upper() + " & YOU", HORIZONTAL_ALIGNMENT_LEFT, -1, 15, col)
+		c.draw_string(Palette.font_ui_black, Vector2(124, 32), FR.name_of(npc).to_upper() + " & YOU", HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Palette.ink(col))
 		c.draw_string(Palette.font_hand, Vector2(122, 66), head, HORIZONTAL_ALIGNMENT_LEFT, 330, 34, PA.THREAD)
 		c.draw_string(Palette.font_body, Vector2(124, 90), line, HORIZONTAL_ALIGNMENT_LEFT, 200, 16, Palette.INK)
 		PA.draw_buttons(c, Vector2(338, 84), maxi(t, 0), 0.0, 9.0, 26.0)

@@ -221,10 +221,13 @@ func _draw_over() -> void:
 		# badges
 		var by := cr.end.y - 24
 		var ccol := ItemDB.condition_color(it)
-		_badge(Rect2(cr.position.x + 4, by, 52, 20), {"Excellent": "Fine"}.get(ItemDB.condition_label(it), ItemDB.condition_label(it)), ccol)
-		var dv := int(it.get("dirt", 0))
-		if dv > 5:
-			_badge(Rect2(cr.end.x - 56, by, 52, 20), ItemDB.dirt_label(it), ItemDB.dirt_color(it))
+		var cw := str({"Excellent": "Fine"}.get(ItemDB.condition_label(it), ItemDB.condition_label(it)))
+		var dw := ItemDB.dirt_label(it) if int(it.get("dirt", 0)) > 5 else ""
+		# two long words ("Broken", "Grubby") share the tile: a touch smaller, and snug
+		var snug := Palette.font_ui_black.get_string_size(cw + dw, HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x > CELL.x - 30.0
+		_badge(Rect2(cr.position.x + 3, by, 40, 20), cw, ccol, false, snug)
+		if dw != "":
+			_badge(Rect2(cr.end.x - 43, by, 40, 20), dw, ItemDB.dirt_color(it), true, snug)
 		if bool(it.get("appraised", false)):
 			var ar := Rect2(cr.end.x - 26, cr.position.y + 4, 22, 22)
 			_over.draw_circle(ar.get_center(), 11, Palette.PLUM)
@@ -232,7 +235,7 @@ func _draw_over() -> void:
 		else:
 			var ar2 := Rect2(cr.end.x - 26, cr.position.y + 4, 22, 22)
 			_over.draw_circle(ar2.get_center(), 11, Color(Palette.INK, 0.25))
-			_over.draw_string(Palette.font_ui_black, ar2.position + Vector2(7, 17), "?", HORIZONTAL_ALIGNMENT_LEFT, -1, 15, Palette.PAPER)
+			_over.draw_string(Palette.font_ui_black, ar2.position + Vector2(7, 17), "?", HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Palette.PAPER)
 		if bool(it.get("repro_known", false)):
 			_badge(Rect2(cr.position.x + 4, cr.position.y + 4, 46, 18), "REPRO", Palette.DANGER)
 		if WS.on_bench(str(it.uid)):
@@ -246,8 +249,7 @@ func _draw_over() -> void:
 		elif GameState.is_chapter_held(it):
 			# rw15 round 2: a friend's object, held for their chapter ("FOR IKE")
 			var hn := Palette.cast_name(CHP.npc_of(str(it.get("ch_hold", "")))).to_upper()
-			var bw := Palette.font_ui_black.get_string_size("FOR " + hn, HORIZONTAL_ALIGNMENT_LEFT, -1, 11).x + 14.0
-			_badge(Rect2(cr.position.x + 4, cr.position.y + 4, bw, 18), "FOR " + hn, Color("#a8443a"))
+			_badge(Rect2(cr.position.x + 4, cr.position.y + 4, 48, 18), "FOR " + hn, Color("#a8443a"))
 		elif GameState.is_keepsake(it):
 			_badge(Rect2(cr.position.x + 4, cr.position.y + 4, 74, 18), "KEEPSAKE", Palette.PLUM)
 	var lr := Rect2(0, 6, _list_x0(), size.y - 6)
@@ -256,7 +258,7 @@ func _draw_over() -> void:
 	var pr := Rect2(_list_x0() - 158.0, 14, 148, size.y - 26)
 	_filter_rect = pr
 	Palette.draw_round_rect(_over, pr, 12, Color("#2c1d13"), Palette.BRASS_DARK, 2)
-	_over.draw_string(Palette.font_ui_black, pr.position + Vector2(12, 24), "YOUR THINGS", HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color(Palette.BRASS_LIGHT, 0.9))
+	_over.draw_string(Palette.font_ui_black, pr.position + Vector2(12, 24), "YOUR THINGS", HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Color(Palette.BRASS_LIGHT, 0.9))
 	var name := ""
 	for f in FILTERS:
 		if f[0] == filter:
@@ -264,12 +266,20 @@ func _draw_over() -> void:
 	var fs := 22 if name.length() <= 8 else 16
 	_over.draw_string(Palette.font_title_bold, pr.position + Vector2(12, 54), name, HORIZONTAL_ALIGNMENT_LEFT, pr.size.x - 20, fs, Palette.PAPER if filter == "all" else Palette.BRASS_LIGHT)
 	if filter == "all":
-		_over.draw_string(Palette.font_ui_bold, pr.position + Vector2(12, 78), "%d items  ·  tap ▸" % vis.size(), HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color(Palette.PAPER, 0.65))
+		_over.draw_string(Palette.font_ui_bold, pr.position + Vector2(12, 78), "%d items  ·  tap ▸" % vis.size(), HORIZONTAL_ALIGNMENT_LEFT, -1, 15, Color(Palette.PAPER, 0.65))
 	else:
-		_over.draw_string(Palette.font_ui_bold, pr.position + Vector2(12, 78), "%d of %d  ·  tap ▸" % [vis.size(), items.size()], HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Palette.BRASS_LIGHT)
+		_over.draw_string(Palette.font_ui_bold, pr.position + Vector2(12, 78), "%d of %d  ·  tap ▸" % [vis.size(), items.size()], HORIZONTAL_ALIGNMENT_LEFT, -1, 15, Palette.BRASS_LIGHT)
 
-func _badge(r: Rect2, txt: String, col: Color) -> void:
+## A little pill as wide as its word; `right` keeps its right end where it was put.
+func _badge(r: Rect2, txt: String, col: Color, right := false, snug := false) -> void:
+	var fs := 14 if snug else 15
+	var w := 1000.0
+	while w > 66.0 and fs > 12:   # leaves room for the mark in the tile's other corner
+		fs -= 1
+		w = Palette.font_ui_black.get_string_size(txt, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
+	var x1 := r.end.x
+	r.size.x = maxf(r.size.x, w + (6.0 if snug else 10.0))
+	if right:
+		r.position.x = x1 - r.size.x
 	Palette.draw_round_rect(_over, r, 9, col, Palette.INK, 1)
-	var fs := 12 if r.size.y >= 20 else 11
-	var w := Palette.font_ui_black.get_string_size(txt, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
 	_over.draw_string(Palette.font_ui_black, Vector2(r.get_center().x - w * 0.5, r.position.y + r.size.y * 0.5 + fs * 0.36), txt, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Palette.PAPER)

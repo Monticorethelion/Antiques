@@ -500,10 +500,10 @@ class Meter extends Control:
 		mouse_filter = Control.MOUSE_FILTER_IGNORE
 	func _draw() -> void:
 		var f: Font = Palette.font_ui_bold
-		draw_string(f, Vector2(0, 15), caption.to_upper(), HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Palette.INK_SOFT)
+		draw_string(f, Vector2(0, 15), caption.to_upper(), HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Palette.INK_SOFT)
 		if word != "":
-			var w := f.get_string_size(word, HORIZONTAL_ALIGNMENT_LEFT, -1, 15).x
-			draw_string(f, Vector2(size.x - w, 15), word, HORIZONTAL_ALIGNMENT_LEFT, -1, 15, Palette.INK)
+			var w := f.get_string_size(word, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x
+			draw_string(f, Vector2(size.x - w, 15), word, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Palette.INK)
 		var r := Rect2(0, 22, size.x, 16)
 		Palette.draw_round_rect(self, r, 8, Palette.PAPER_DARK, Palette.INK, 2)
 		for m in marks:

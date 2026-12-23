@@ -534,7 +534,7 @@ func _build_tray() -> void:
 	var v := VBoxContainer.new()
 	v.add_theme_constant_override("separation", 4)
 	tp.add_child(v)
-	_tray_title = Palette.label("FOUND · 0", Palette.font_ui_black, 14, Palette.TEAL)
+	_tray_title = Palette.label("FOUND · 0", Palette.font_ui_black, 16, Palette.ink(Palette.TEAL))
 	v.add_child(_tray_title)
 	_tray_scroll = ScrollContainer.new()
 	_tray_scroll.custom_minimum_size = Vector2(238, 312)
@@ -545,6 +545,7 @@ func _build_tray() -> void:
 	_tray_grid.add_theme_constant_override("h_separation", 4)
 	_tray_grid.add_theme_constant_override("v_separation", 4)
 	_tray_scroll.add_child(_tray_grid)
+	preload("res://ui/scroll_fade.gd").on(_tray_scroll)
 
 func _add_cell(inst: Dictionary) -> Control:
 	var uid := str(inst.uid)
@@ -567,7 +568,7 @@ func _add_cell(inst: Dictionary) -> Control:
 		var txt := "junk" if j else "~" + Palette.money_str(int(gut.get(uid, 0)))
 		var fs := 17
 		var w := Palette.font_hand.get_string_size(txt, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
-		c.draw_string(Palette.font_hand, Vector2(37 - w * 0.5, 86), txt, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Palette.INK_SOFT if j else Palette.MONEY.darkened(0.2))
+		c.draw_string(Palette.font_hand, Vector2(37 - w * 0.5, 86), txt, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Palette.INK_SOFT if j else Palette.ink(Palette.MONEY))
 		if j:
 			c.draw_line(Vector2(10, 10), Vector2(64, 64), Color(Palette.DANGER, 0.5), 3.0))
 	c.gui_input.connect(func(e):
@@ -687,8 +688,8 @@ func _draw_spot() -> void:
 	Palette.draw_paper(_fly, r, 61, Color(Palette.PAPER_LIGHT, a), {"amp": 2.5, "shadow": a, "alpha": a})
 	Palette.draw_round_rect(_fly, r.grow(-6), 6, Color(0, 0, 0, 0), Color(Palette.BRASS, a), 3)
 	var cap := "TREASURE  ·  " + str(def.get("era", ""))
-	var cw := Palette.font_ui_black.get_string_size(cap, HORIZONTAL_ALIGNMENT_LEFT, -1, 15).x
-	_fly.draw_string(Palette.font_ui_black, Vector2(c.x - cw * 0.5, r.position.y + 28), cap, HORIZONTAL_ALIGNMENT_LEFT, -1, 15, Color(Palette.BRASS_DARK, a))
+	var cw := Palette.font_ui_black.get_string_size(cap, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x
+	_fly.draw_string(Palette.font_ui_black, Vector2(c.x - cw * 0.5, r.position.y + 28), cap, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Color(Palette.ink(Palette.BRASS_DARK), a))
 	var nm := ItemDB.display_name(inst)
 	var nfs := 30
 	while nfs > 18 and Palette.font_title_bold.get_string_size(nm, HORIZONTAL_ALIGNMENT_LEFT, -1, nfs).x > 300:
@@ -699,7 +700,7 @@ func _draw_spot() -> void:
 		PIcons.draw(_fly, "star", Vector2(r.position.x + 32 + i * 22, r.position.y + 96), 18, Color(Palette.BRASS if i < stars else Color(Palette.INK, 0.18), a))
 	var v := "~" + Palette.money_str(int(_spot.shown))
 	var vw := Palette.font_title_bold.get_string_size(v, HORIZONTAL_ALIGNMENT_LEFT, -1, 44).x
-	_fly.draw_string(Palette.font_title_bold, Vector2(r.end.x - vw - 22, r.position.y + 96), v, HORIZONTAL_ALIGNMENT_LEFT, -1, 44, Color(Palette.MONEY.darkened(0.15), a))
+	_fly.draw_string(Palette.font_title_bold, Vector2(r.end.x - vw - 22, r.position.y + 96), v, HORIZONTAL_ALIGNMENT_LEFT, -1, 44, Color(Palette.ink(Palette.MONEY), a))
 
 func _draw_hud() -> void:
 	# tally card, top right
@@ -708,25 +709,25 @@ func _draw_hud() -> void:
 	var x := r.position.x + 16
 	var rx := r.end.x - 16
 	var y := r.position.y + 26
-	_hud.draw_string(Palette.font_ui_black, Vector2(x, y), "UNIT %s · TALLY" % unit.label, HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Palette.ROSE.darkened(0.1))
+	_hud.draw_string(Palette.font_ui_black, Vector2(x, y), "UNIT %s · TALLY" % unit.label, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Palette.ink(Palette.ROSE))
 	# the same sums the haul summary uses: keepers only (junk goes to the dump), and the dump fee
 	# counts against you, so the NET here is the NET you'll see when you drive off
 	y += 22
-	_hud.draw_string(Palette.font_ui_bold, Vector2(x, y), "You paid", HORIZONTAL_ALIGNMENT_LEFT, -1, 15, Palette.INK_SOFT)
+	_hud.draw_string(Palette.font_ui_bold, Vector2(x, y), "You paid", HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Palette.INK_SOFT)
 	_rtext(Palette.money_str(price), rx, y, Palette.font_ui_black, 17, Palette.INK)
 	y += 21
-	_hud.draw_string(Palette.font_ui_bold, Vector2(x, y), "Keepers (gut)", HORIZONTAL_ALIGNMENT_LEFT, -1, 15, Palette.INK_SOFT)
+	_hud.draw_string(Palette.font_ui_bold, Vector2(x, y), "Keepers (gut)", HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Palette.INK_SOFT)
 	_rtext("~" + Palette.money_str(int(_shown_found)), rx, y, Palette.font_ui_black, 17, Palette.MONEY.darkened(0.1))
 	var fee := dump_fee_so_far()
 	y += 21
-	_hud.draw_string(Palette.font_ui_bold, Vector2(x, y), "Dump fee", HORIZONTAL_ALIGNMENT_LEFT, -1, 15, Palette.INK_SOFT)
+	_hud.draw_string(Palette.font_ui_bold, Vector2(x, y), "Dump fee", HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Palette.INK_SOFT)
 	_rtext(("−" + Palette.money_str(fee)) if fee > 0 else "$0", rx, y, Palette.font_ui_black, 17, Palette.DANGER if fee > 0 else Palette.INK_SOFT)
 	y += 9
 	_hud.draw_line(Vector2(x, y), Vector2(rx, y), Color(Palette.BRASS_DARK, 0.6), 1.5)
 	y += 25
 	var net := int(_shown_found) - price - fee
 	var net_s := ("+" if net >= 0 else "−") + Palette.money_str(absi(net))
-	_hud.draw_string(Palette.font_ui_black, Vector2(x, y), "NET", HORIZONTAL_ALIGNMENT_LEFT, -1, 15, Palette.INK_SOFT)
+	_hud.draw_string(Palette.font_ui_black, Vector2(x, y), "NET", HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Palette.INK_SOFT)
 	_rtext(net_s, rx, y + 2, Palette.font_title_bold, 26, Palette.MONEY.darkened(0.15) if net >= 0 else Palette.DANGER)
 	y += 23
 	var load_n := 0
@@ -734,13 +735,13 @@ func _draw_hud() -> void:
 		if not junked.has(str(it.uid)):
 			load_n += AData.load_of(it)
 	var cap := AData.truck_cap()
-	_hud.draw_string(Palette.font_ui_bold, Vector2(x, y), "Truck load (keepers)", HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Palette.INK_SOFT)
+	_hud.draw_string(Palette.font_ui_bold, Vector2(x, y), "Truck load (keepers)", HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Palette.INK_SOFT)
 	_rtext("%d/%d" % [load_n, cap], rx, y, Palette.font_ui_black, 15, Palette.DANGER if load_n > cap else Palette.INK)
 	# layer card, top left
 	var lr := Rect2(16, 94, 300, 64)
 	Palette.draw_paper(_hud, lr, 5, Palette.PAPER, {"amp": 2.0, "shadow": 1.0})
 	var lt := "LAYER %d OF %d" % [wave + 1, waves] if waves > 1 else "THE PILE"
-	_hud.draw_string(Palette.font_ui_black, lr.position + Vector2(16, 26), lt, HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Palette.INK_SOFT)
+	_hud.draw_string(Palette.font_ui_black, lr.position + Vector2(16, 26), lt, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Palette.INK_SOFT)
 	var left := left_in_wave()
 	var tot := 0
 	for p in objs:
@@ -813,9 +814,9 @@ class LoadPanel extends Control:
 		var tcol := VBoxContainer.new()
 		tcol.add_theme_constant_override("separation", -2)
 		hdr.add_child(tcol)
-		tcol.add_child(Palette.label("UNIT %s · %d FINDS" % [view.unit.label, view.unit.items.size()], Palette.font_ui_black, 14, Palette.ROSE.darkened(0.1)))
+		tcol.add_child(Palette.label("UNIT %s · %d FINDS" % [view.unit.label, view.unit.items.size()], Palette.font_ui_black, 16, Palette.ink(Palette.ROSE)))
 		tcol.add_child(Palette.label("Load the truck", Palette.font_title_bold, 34, Palette.INK))
-		tcol.add_child(Palette.label("Tap a card: truck or dump pile.", Palette.font_ui_semibold, 15, Palette.INK_SOFT))
+		tcol.add_child(Palette.label("Tap a card: truck or dump pile.", Palette.font_ui_semibold, 16, Palette.INK_SOFT))
 		_meter = Control.new()
 		_meter.custom_minimum_size = Vector2(560, 96)
 		_meter.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -831,6 +832,7 @@ class LoadPanel extends Control:
 		grid.add_theme_constant_override("h_separation", 8)
 		grid.add_theme_constant_override("v_separation", 8)
 		sc.add_child(grid)
+		preload("res://ui/scroll_fade.gd").on(sc)
 		var sorted: Array = view.unit.items.duplicate()
 		sorted.sort_custom(func(a, b): return int(view.gut.get(str(a.uid), 0)) > int(view.gut.get(str(b.uid), 0)))
 		for it in sorted:
@@ -920,9 +922,9 @@ class LoadPanel extends Control:
 			var on := truck.has(uid)
 			a.modulate = Color.WHITE if on else Color(0.7, 0.66, 0.62, 0.75)
 			Palette.draw_round_rect(c, Rect2(2, 2, 150, 156), 10, Palette.PAPER_LIGHT if on else Color(Palette.PAPER_DARK, 0.8), Palette.TEAL if on else Color(Palette.INK, 0.3), 3 if on else 1)
-			var fs := 14
+			var fs := 16 if Palette.font_ui_bold.get_string_size(nm, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x <= 140 else 14
 			var t := nm
-			while Palette.font_ui_bold.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x > 136 and t.length() > 4:
+			while Palette.font_ui_bold.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x > 140 and t.length() > 4:
 				t = t.substr(0, t.length() - 2)
 				if not t.ends_with("…"):
 					t = t.substr(0, t.length() - 1) + "…"
@@ -930,12 +932,12 @@ class LoadPanel extends Control:
 			c.draw_string(Palette.font_ui_bold, Vector2(77 - tw * 0.5, 120), t, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Palette.INK)
 			var j: bool = view.junked.has(uid)
 			var gs: String = "junk" if j else "~" + Palette.money_str(int(view.gut.get(uid, 0)))
-			c.draw_string(Palette.font_hand, Vector2(12, 146), gs, HORIZONTAL_ALIGNMENT_LEFT, -1, 19, Palette.INK_SOFT if j else Palette.MONEY.darkened(0.2))
+			c.draw_string(Palette.font_hand, Vector2(12, 146), gs, HORIZONTAL_ALIGNMENT_LEFT, -1, 19, Palette.INK_SOFT if j else Palette.ink(Palette.MONEY))
 			var badge := Rect2(104, 128, 40, 24)
 			Palette.draw_round_rect(c, badge, 12, Palette.WOOD if ld >= 5 else (Palette.BRASS if ld == 2 else Palette.SAGE), Palette.INK, 1)
 			var bs := "%s·%d" % [szl, ld]
-			var bw := Palette.font_ui_black.get_string_size(bs, HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x
-			c.draw_string(Palette.font_ui_black, Vector2(badge.get_center().x - bw * 0.5, badge.position.y + 17), bs, HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Palette.PAPER_LIGHT)
+			var bw := Palette.font_ui_black.get_string_size(bs, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x
+			c.draw_string(Palette.font_ui_black, Vector2(badge.get_center().x - bw * 0.5, badge.position.y + 17), bs, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Palette.PAPER_LIGHT)
 			# stamp
 			var st := "TRUCK" if on else "DUMP"
 			var col := Palette.TEAL if on else Palette.DANGER
@@ -983,4 +985,4 @@ class LoadPanel extends Control:
 		var col := Palette.DANGER if ld > c else Palette.INK
 		m.draw_string(Palette.font_ui_black, Vector2(bed.position.x + 10, 54), txt, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, col)
 		var note := "BIG TRUCK" if GameState.has_perk("big_truck") else "S=1 · M=2 · L=5"
-		m.draw_string(Palette.font_ui_black, Vector2(x0 + 150, 16), note, HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Palette.INK_SOFT)
+		m.draw_string(Palette.font_ui_black, Vector2(x0 + 150, 16), note, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Palette.INK_SOFT)

@@ -759,7 +759,7 @@ func _draw_big_fill_gauge(g: Dictionary, band: Vector2) -> void:
 	pos.x = clampf(pos.x, 40.0, size.x - w - 40.0)
 	pos.y = clampf(pos.y, 110.0, size.y - h - 40.0)
 	var r := Rect2(pos, Vector2(w, h))
-	Palette.draw_round_rect(fx, r.grow(8), 14, Color(Palette.INK, 0.72))
+	Palette.draw_round_rect(fx, r.grow_individual(8, 38, 8, 8), 14, Color(Palette.INK, 0.8))   # the words too: they lie over the piece
 	Palette.draw_round_rect(fx, r, 10, Palette.PAPER_DARK, Palette.INK, 2)
 	var to_x := func(v: float) -> float: return r.position.x + r.size.x * clampf(v / 1.6, 0, 1)
 	fx.draw_rect(Rect2(to_x.call(band.x), r.position.y + 3, to_x.call(band.y) - to_x.call(band.x), h - 6), Color(Palette.MONEY, 0.85))

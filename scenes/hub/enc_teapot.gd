@@ -170,7 +170,7 @@ func _draw_notes() -> void:
 	var r := Rect2(Vector2.ZERO, c.size)
 	Palette.draw_paper(c, r, 81, Color("#f3ead2"), {"amp": 2.0, "shadow": true, "rule": true})
 	c.draw_rect(Rect2(110, -8, 80, 20), Color(Palette.BRASS, 0.5))
-	c.draw_string(Palette.font_ui_black, Vector2(16, 30), "ROSALIND'S NOTES · THE TEAPOT", HORIZONTAL_ALIGNMENT_LEFT, 280, 12, Palette.PLUM)
+	c.draw_string(Palette.font_ui_black, Vector2(16, 30), "ROSALIND'S NOTES · THE TEAPOT", HORIZONTAL_ALIGNMENT_LEFT, 280, 16, Palette.PLUM)
 	var lines := [["Spur mark PRESSED under the foot", true], ["Lid finial: a closed larkspur bud", true], ["Glaze pools darker in the cracks", true],
 		["Light in the hand. River clay.", true], ["Copies: PRINTED stamp,", false], ["heavy, cold body, too perfect", false]]
 	var y := 66.0
@@ -179,10 +179,10 @@ func _draw_notes() -> void:
 		c.draw_string(Palette.font_hand, Vector2(18, y), ("· " if l[1] else "✗ ") + str(l[0]), HORIZONTAL_ALIGNMENT_LEFT, 276, 20, col)
 		y += 30.0
 	c.draw_line(Vector2(18, y - 8), Vector2(286, y - 8), Color(Palette.INK, 0.2), 1.0)
-	c.draw_string(Palette.font_hand, Vector2(18, y + 20), "\"Photos lie. Clay doesn't.\"", HORIZONTAL_ALIGNMENT_LEFT, 276, 21, Palette.ROSE.darkened(0.2))
+	c.draw_string(Palette.font_hand, Vector2(18, y + 20), "\"Photos lie. Clay doesn't.\"", HORIZONTAL_ALIGNMENT_LEFT, 276, 21, Palette.ink(Palette.ROSE))
 	# what each seller has told you so far
 	y += 54.0
-	c.draw_string(Palette.font_ui_black, Vector2(18, y), "WHAT THE SELLERS SAID", HORIZONTAL_ALIGNMENT_LEFT, 276, 11, Palette.TEAL)
+	c.draw_string(Palette.font_ui_black, Vector2(18, y), "WHAT THE SELLERS SAID", HORIZONTAL_ALIGNMENT_LEFT, 276, 16, Palette.ink(Palette.TEAL))
 	y += 22.0
 	for pair in [[REAL_ID, "Doreen"], [DECOY_ID, "Gloria"]]:
 		var k: Dictionary = _seen.get(pair[0], {})
@@ -203,8 +203,8 @@ func _build_benny() -> void:
 	_benny.draw.connect(func():
 		var r := Rect2(Vector2(0, 30), _benny.size - Vector2(0, 30))
 		Palette.draw_paper(_benny, r, 17, Color("#f7e48a"), {"amp": 1.5, "shadow": true})
-		_benny.draw_string(Palette.font_ui_black, Vector2(100, 58), "BENNY, OVER YOUR SHOULDER", HORIZONTAL_ALIGNMENT_LEFT, 190, 11, Palette.WOOD_DARK))
-	add_child(_benny)
+		_benny.draw_multiline_string(Palette.font_ui_black, Vector2(100, 54), "BENNY, OVER YOUR SHOULDER", HORIZONTAL_ALIGNMENT_LEFT, 190, 15, 2, Palette.WOOD_DARK))
+	_side.add_child(_benny)
 	_benny_face = SP.medallion("benny", "smile", 84)
 	_benny_face.position = Vector2(8, 0)
 	_benny.add_child(_benny_face)

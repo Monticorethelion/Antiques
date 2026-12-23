@@ -23,7 +23,7 @@ func _build() -> void:
 	panel.custom_minimum_size = panel_size
 	panel.padding = 28
 	var st := RB.mw_stage(inst)
-	body.add_child(Palette.label("MASTERWORK  ·  STAGE %d OF %d" % [mini(st + 1, RB.STAGES.size()), RB.STAGES.size()], Palette.font_ui_black, 15, Palette.ROSE.darkened(0.15)))
+	body.add_child(Palette.label("MASTERWORK  ·  STAGE %d OF %d" % [mini(st + 1, RB.STAGES.size()), RB.STAGES.size()], Palette.font_ui_black, 16, Palette.ink(Palette.ROSE)))
 	body.add_child(heading("%s: %s" % [RB.stage_title(inst), RB._name(inst)], 28))
 	body.add_child(_pips(st))
 	var opts := RB.stage_opts(inst)
@@ -53,7 +53,7 @@ func _pips(st: int) -> Control:
 			c.draw_circle(Vector2(cx, 14), 12, col)
 			if i < st:
 				PIcons.draw(c, "check", Vector2(cx, 14), 16, Palette.PAPER)
-			c.draw_string(Palette.font_ui_bold, Vector2(cx - w * 0.5, 38), str(RB.STAGES[i].title), HORIZONTAL_ALIGNMENT_CENTER, w, 14, Palette.INK if i == st else Palette.INK_SOFT))
+			c.draw_string(Palette.font_ui_bold, Vector2(cx - w * 0.5, 38), str(RB.STAGES[i].title), HORIZONTAL_ALIGNMENT_CENTER, w, ScreenFit.text_size(Palette.font_ui_bold, str(RB.STAGES[i].title), w, 16), Palette.INK if i == st else Palette.INK_SOFT))
 	return c
 
 func _opt_card(o: Dictionary) -> Control:
@@ -76,7 +76,7 @@ func _opt_card(o: Dictionary) -> Control:
 		var bits := "%d day%s %s  ·  %d min of yours  ·  %s" % [int(o.days), "" if int(o.days) == 1 else "s", where, int(o.hands), Palette.money_str(int(o.cost))]
 		b.draw_string(Palette.font_ui_bold, Vector2(22, 58), bits, HORIZONTAL_ALIGNMENT_LEFT, 660, 16, Palette.TEAL.darkened(0.2) if ok else Palette.INK_SOFT)
 		var line := str(o.line) if ok else why
-		b.draw_string(Palette.font_hand, Vector2(22, 88), line, HORIZONTAL_ALIGNMENT_LEFT, 660, 19, Color("#34527a") if ok else Palette.DANGER)
+		b.draw_string(Palette.font_hand, Vector2(22, 88), line, HORIZONTAL_ALIGNMENT_LEFT, 660, 19, Color("#34527a") if ok else Palette.ink(Palette.DANGER))
 		# the pick chip
 		var cr := Rect2(Vector2(r.size.x - 150, 14), Vector2(132, 36))
 		Palette.draw_round_rect(b, cr, 18, Color("#2f6f73") if ok else Color("#8a7d6c"))

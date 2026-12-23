@@ -22,6 +22,7 @@ func _build() -> void:
 	var v := VBoxContainer.new()
 	v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	sc.add_child(v)
+	preload("res://ui/scroll_fade.gd").on(sc)
 	for k in range(l.size() - 1, -1, -1):
 		var t: Dictionary = l[k]
 		var h := HBoxContainer.new()
@@ -38,7 +39,7 @@ func _build() -> void:
 		nm.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		nm.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		h.add_child(nm)
-		var p := Palette.label(Palette.money_str(int(t.price)), Palette.font_hand, 28, Palette.MONEY.darkened(0.2))
+		var p := Palette.label(Palette.money_str(int(t.price)), Palette.font_hand, 28, Palette.ink(Palette.MONEY))
 		p.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		h.add_child(p)
 		v.add_child(h)

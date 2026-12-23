@@ -305,9 +305,9 @@ func _build_hud() -> void:
 	h.add_child(left)
 	var hdr := HBoxContainer.new()
 	left.add_child(hdr)
-	_tray_total = Palette.label("", Palette.font_ui_black, 15, Palette.INK)
+	_tray_total = Palette.label("", Palette.font_ui_black, 16, Palette.INK)
 	hdr.add_child(_tray_total)
-	_tray_deal = Palette.label("", Palette.font_hand, 19, Palette.ROSE.darkened(0.15))
+	_tray_deal = Palette.label("", Palette.font_hand, 19, Palette.ink(Palette.ROSE))
 	_tray_deal.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_tray_deal.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	hdr.add_child(_tray_deal)
@@ -658,7 +658,7 @@ class DealSign extends Control:
 		var r := Rect2(0, 0, 290, 100)
 		Palette.draw_paper(self, r, 77, Palette.PAPER_LIGHT, {"shadow": 5.0})
 		draw_rect(Rect2(110, -8, 70, 18), Color(1, 1, 1, 0.55))
-		draw_string(Palette.font_ui_black, Vector2(18, 30), "TODAY AT SECOND CHANCES", HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Palette.INK_SOFT)
+		draw_string(Palette.font_ui_black, Vector2(18, 30), "TODAY AT SECOND CHANCES", HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Palette.INK_SOFT)
 		var x := 18.0
 		if kind == "color":
 			draw_circle(Vector2(40, 64), 20, color.darkened(0.25))
@@ -670,4 +670,4 @@ class DealSign extends Control:
 			draw_polyline(PackedVector2Array([Vector2(24, 48), Vector2(56, 48), Vector2(60, 88), Vector2(20, 88), Vector2(24, 48)]), Palette.INK, 2.5)
 			draw_line(Vector2(24, 54), Vector2(56, 54), Color(Palette.INK, 0.4), 2)
 			x = 70.0
-		draw_string(Palette.font_hand, Vector2(x, 76), text.to_lower(), HORIZONTAL_ALIGNMENT_LEFT, 290 - x - 8, 30, Palette.ROSE.darkened(0.2))
+		draw_string(Palette.font_hand, Vector2(x, 76), text.to_lower(), HORIZONTAL_ALIGNMENT_LEFT, 290 - x - 8, 30, Palette.ink(Palette.ROSE))

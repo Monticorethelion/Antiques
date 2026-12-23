@@ -109,7 +109,7 @@ func _build_card() -> void:
 	var v := VBoxContainer.new()
 	v.add_theme_constant_override("separation", 5)
 	card.add_child(v)
-	v.add_child(Kit.lbl("THE COUNTER · HAGGLING WITH JUNE", Palette.font_ui_black, 14, Palette.PLUM))
+	v.add_child(Kit.lbl("THE COUNTER · HAGGLING WITH JUNE", Palette.font_ui_black, 16, Palette.PLUM))
 	# item row
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 14)
@@ -145,7 +145,7 @@ func _build_card() -> void:
 	pv.add_theme_constant_override("separation", 0)
 	pv.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	pr.add_child(pv)
-	pv.add_child(Kit.lbl("JUNE'S PRICE", Palette.font_ui_black, 14, Palette.INK_SOFT))
+	pv.add_child(Kit.lbl("JUNE'S PRICE", Palette.font_ui_black, 16, Palette.INK_SOFT))
 	var ph := HBoxContainer.new()
 	ph.add_theme_constant_override("separation", 12)
 	pv.add_child(ph)
@@ -157,7 +157,7 @@ func _build_card() -> void:
 	var patv := VBoxContainer.new()
 	patv.add_theme_constant_override("separation", 2)
 	pr.add_child(patv)
-	patv.add_child(Kit.lbl("HER PATIENCE", Palette.font_ui_black, 14, Palette.INK_SOFT))
+	patv.add_child(Kit.lbl("HER PATIENCE", Palette.font_ui_black, 16, Palette.INK_SOFT))
 	_pat = Control.new()
 	_pat.custom_minimum_size = Vector2(250, 40)
 	_pat.draw.connect(_draw_patience)
@@ -166,7 +166,7 @@ func _build_card() -> void:
 	patv.add_child(_mood_l)
 	v.add_child(_rule())
 	# talking points
-	v.add_child(Kit.lbl("SAY SOMETHING", Palette.font_ui_black, 14, Palette.TEAL))
+	v.add_child(Kit.lbl("SAY SOMETHING", Palette.font_ui_black, 16, Palette.TEAL))
 	var tp := HBoxContainer.new()
 	tp.add_theme_constant_override("separation", 8)
 	v.add_child(tp)
@@ -182,7 +182,7 @@ func _build_card() -> void:
 	oh.add_theme_constant_override("separation", 18)
 	oh.alignment = BoxContainer.ALIGNMENT_CENTER
 	v.add_child(oh)
-	var ol := Kit.lbl("YOUR OFFER", Palette.font_ui_black, 14, Palette.TEAL)
+	var ol := Kit.lbl("YOUR OFFER", Palette.font_ui_black, 16, Palette.TEAL)
 	ol.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	oh.add_child(ol)
 	_minus = IconButton.make("minus", "", 56)

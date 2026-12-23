@@ -121,7 +121,8 @@ func _build_card() -> void:
 	# header: who + traits
 	var hrow := HBoxContainer.new()
 	hrow.add_theme_constant_override("separation", 8)
-	var ht := Palette.label("HAGGLING WITH %s" % BL.cname(cid).to_upper(), Palette.font_ui_black, 14, BL.ccolor(cid).darkened(0.1))
+	var ht := Palette.label("HAGGLING WITH %s" % BL.cname(cid).to_upper(), Palette.font_ui_black, 16, BL.ccolor(cid).darkened(0.1))
+	ht.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	hrow.add_child(ht)
 	v.add_child(hrow)
 	var chips := HFlowContainer.new()
@@ -148,7 +149,7 @@ func _build_card() -> void:
 	nm.custom_minimum_size.x = 330
 	ic.add_child(nm)
 	var kv: Dictionary = BL.known_value(inst) if lot.is_empty() else BL.bundle_known(lot)
-	ic.add_child(Palette.label("Your tag %s   ·   %s ≈ %s" % [Palette.money_str(int(neg.ask)), "Appraised" if str(kv.src) == "appraised" else "Guide", Palette.money_str(int(kv.value))], Palette.font_ui_semibold, 15, Palette.INK_SOFT))
+	ic.add_child(Palette.label("Your tag %s   ·   %s ≈ %s" % [Palette.money_str(int(neg.ask)), "Appraised" if str(kv.src) == "appraised" else "Guide", Palette.money_str(int(kv.value))], Palette.font_ui_semibold, 16, Palette.INK_SOFT))
 	var paid := BL.paid_of(inst)
 	if paid > 0:
 		_paid_l = Palette.label("You paid %s" % Palette.money_str(paid), Palette.font_ui_bold, 17, Palette.INK_SOFT)
@@ -177,10 +178,10 @@ func _build_card() -> void:
 	_plus.pressed.connect(func(): _set_counter(counter + BL.step_for(counter)))
 	var cv := VBoxContainer.new()
 	cv.add_theme_constant_override("separation", -6)
-	var cap := Palette.label("YOUR PRICE", Palette.font_ui_black, 12, Palette.TEAL)
+	var cap := Palette.label("YOUR PRICE", Palette.font_ui_black, 16, Palette.ink(Palette.TEAL))
 	cap.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	cv.add_child(cap)
-	_counter_l = Palette.label("$0", Palette.font_title_black, 40, Palette.TEAL)
+	_counter_l = Palette.label("$0", Palette.font_title_black, 40, Palette.ink(Palette.TEAL))
 	_counter_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_counter_l.custom_minimum_size.x = 170
 	cv.add_child(_counter_l)
@@ -192,7 +193,7 @@ func _build_card() -> void:
 	# patience + mood
 	var prow := HBoxContainer.new()
 	prow.add_theme_constant_override("separation", 10)
-	prow.add_child(Palette.label("PATIENCE", Palette.font_ui_black, 12, Palette.INK_SOFT))
+	prow.add_child(Palette.label("PATIENCE", Palette.font_ui_black, 16, Palette.INK_SOFT))
 	_pips = Control.new()
 	_pips.custom_minimum_size = Vector2(170, 26)
 	_pips.draw.connect(_draw_pips)
@@ -208,7 +209,7 @@ func _build_card() -> void:
 	var tl_map := {"story": "Its story", "condition": "Condition", "rival": "Rival", "read": "Read them"}
 	for t in ["story", "condition", "rival", "read"]:
 		var b := BrassButton.make(str(tl_map[t]), "paper", tw_map[t], 64)
-		b.font_size = 15
+		b.font_size = 16
 		b.custom_minimum_size = Vector2(tw_map[t], 64)
 		b.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 		b.pressed.connect(_on_tactic.bind(t))
@@ -243,12 +244,12 @@ func _build_card() -> void:
 func _chip(t: String, icon: String) -> Control:
 	var c := Control.new()
 	var f: Font = Palette.font_ui_bold
-	var w := f.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, 15).x + 38
+	var w := f.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x + 38
 	c.custom_minimum_size = Vector2(w, 28)
 	c.draw.connect(func():
 		Palette.draw_round_rect(c, Rect2(Vector2.ZERO, c.custom_minimum_size), 14, Color(BL.ccolor(cid), 0.16), Color(BL.ccolor(cid), 0.7), 1.5)
 		PIcons.draw(c, icon, Vector2(15, 14), 15, BL.ccolor(cid).darkened(0.2))
-		c.draw_string(f, Vector2(28, 20), t, HORIZONTAL_ALIGNMENT_LEFT, -1, 15, Palette.INK))
+		c.draw_string(f, Vector2(28, 20), t, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Palette.INK))
 	return c
 
 # ---------------------------------------------------------------------------------------------
@@ -317,9 +318,9 @@ func _draw_track() -> void:
 	t.draw_circle(Vector2(xo, y), 10.5, col)
 	t.draw_circle(Vector2(xo - 3, y - 3), 3, Color(1, 1, 1, 0.6))
 	var lab := "%s %s" % [BL.cname(cid), Palette.money_str(int(neg.offer))]
-	var lw := Palette.font_ui_black.get_string_size(lab, HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x
+	var lw := Palette.font_ui_black.get_string_size(lab, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x
 	var lx := clampf(xo - lw * 0.5, 0, t.size.x - lw)
-	t.draw_string(Palette.font_ui_black, Vector2(lx, y + 34), lab, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, col.darkened(0.2))
+	t.draw_string(Palette.font_ui_black, Vector2(lx, y + 34), lab, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, col.darkened(0.2))
 	# your counter handle
 	if not _done and str(neg.state) == "open":
 		t.draw_line(Vector2(xc, y - 22), Vector2(xc, y + 22), Palette.INK, 3)
@@ -327,7 +328,7 @@ func _draw_track() -> void:
 		t.draw_circle(Vector2(xc, y - 26), 12.5, Palette.TEAL)
 		PIcons.draw(t, "tag", Vector2(xc, y - 26), 14, Palette.PAPER_LIGHT)
 		if absf(xc - xo) > 70:
-			t.draw_string(Palette.font_ui_black, Vector2(xc - 40, y + 34), "you", HORIZONTAL_ALIGNMENT_CENTER, 80, 13, Palette.TEAL)
+			t.draw_string(Palette.font_ui_black, Vector2(xc - 40, y + 34), "you", HORIZONTAL_ALIGNMENT_CENTER, 80, 16, Palette.ink(Palette.TEAL))
 
 func _track_input(e: InputEvent) -> void:
 	if busy or _done or str(neg.state) != "open":
@@ -369,17 +370,17 @@ func _refresh_paid() -> void:
 	var d := on_table - paid
 	if d < 0:
 		_paid_l.text = "You paid %s  ·  %s would LOSE %s" % [Palette.money_str(paid), Palette.money_str(on_table), Palette.money_str(-d)]
-		_paid_l.add_theme_color_override("font_color", Palette.DANGER)
+		_paid_l.add_theme_color_override("font_color", Palette.ink(Palette.DANGER))
 	else:
 		_paid_l.text = "You paid %s  ·  %s clears +%s" % [Palette.money_str(paid), Palette.money_str(on_table), Palette.money_str(d)]
-		_paid_l.add_theme_color_override("font_color", Palette.MONEY.darkened(0.15))
+		_paid_l.add_theme_color_override("font_color", Palette.ink(Palette.MONEY))
 
 func _refresh() -> void:
 	_refresh_paid()
 	_counter_l.text = Palette.money_str(counter)
 	_mood_l.text = BL.mood_word(float(neg.mood))
 	var m := float(neg.mood)
-	_mood_l.add_theme_color_override("font_color", Palette.MONEY if m >= 0.6 else (Palette.BRASS_DARK if m >= 0.35 else Palette.DANGER))
+	_mood_l.add_theme_color_override("font_color", Palette.ink(Palette.MONEY) if m >= 0.6 else (Palette.ink(Palette.BRASS_DARK) if m >= 0.35 else Palette.ink(Palette.DANGER)))
 	var final := str(neg.state) == "final"
 	var open := str(neg.state) == "open"
 	_btn_accept.text = "Accept %s" % Palette.money_str(int(neg.offer))

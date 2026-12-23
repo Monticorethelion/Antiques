@@ -44,12 +44,12 @@ func tier_color() -> Color:
 
 func _draw() -> void:
 	var f: Font = Palette.font_ui_bold
-	draw_string(f, Vector2(0, 16), caption.to_upper(), HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Palette.INK_SOFT)
+	draw_string(f, Vector2(0, 16), caption.to_upper(), HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Palette.INK_SOFT)
 	var wtxt := word()
 	if show_number:
 		wtxt += "  %d" % int(round(value))
-	var ww := f.get_string_size(wtxt, HORIZONTAL_ALIGNMENT_LEFT, -1, 15).x
-	draw_string(f, Vector2(size.x - ww, 16), wtxt, HORIZONTAL_ALIGNMENT_LEFT, -1, 15, tier_color().darkened(0.15))
+	var ww := f.get_string_size(wtxt, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x
+	draw_string(f, Vector2(size.x - ww, 16), wtxt, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, tier_color().darkened(0.15))
 	var r := Rect2(0, 24, size.x, 16)
 	Palette.draw_round_rect(self, r, 8, Palette.PAPER_DARK, Palette.INK, 2)
 	var t := value / 100.0 * _shown

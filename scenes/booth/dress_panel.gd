@@ -60,6 +60,7 @@ func _ready() -> void:
 	_list.add_theme_constant_override("separation", 8)
 	_list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_scroll.add_child(_list)
+	preload("res://ui/scroll_fade.gd").on(_scroll, Palette.WOOD_DARK)
 	_foot = Control.new()
 	_foot.size = Vector2(size.x - 20, FOOT_H)
 	_foot.mouse_filter = Control.MOUSE_FILTER_STOP
@@ -223,7 +224,7 @@ func _head(t: String) -> void:
 	_list.add_child(Palette.label(t, Palette.font_ui_black, 16, Palette.PAPER))
 
 func _say(t: String) -> void:
-	var l := Palette.label(t, Palette.font_ui_semibold, 15, Color(Palette.PAPER, 0.85))
+	var l := Palette.label(t, Palette.font_ui_semibold, 16, Color(Palette.PAPER, 0.85))
 	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	l.custom_minimum_size.x = size.x - 26
 	_list.add_child(l)
@@ -298,11 +299,11 @@ func _send_back() -> void:
 
 func _swatches(kind: String, cur: String, what: Callable, many: Array = []) -> void:
 	var g := GridContainer.new()
-	g.columns = 3
+	g.columns = 3 if size.x >= 380.0 else 2
 	g.add_theme_constant_override("h_separation", 6)
 	g.add_theme_constant_override("v_separation", 6)
 	_list.add_child(g)
-	var w := (size.x - 26.0 - 12.0) / 3.0
+	var w := (size.x - 26.0 - 6.0 * (g.columns - 1)) / g.columns
 	var l: Array = STY.list(kind) if kind != "prop" else DC.of_kind("prop").map(func(e): return [e.id, e.name])
 	# yours first, then the ones still to get
 	for e in l.filter(func(x): return DC.has(kind, str(x[0]))) + l.filter(func(x): return not DC.has(kind, str(x[0]))):

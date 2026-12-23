@@ -259,7 +259,7 @@ func _refresh_list() -> void:
 	for s in spots:
 		if s.found and not s.need_uv:
 			found_tells += 1
-	var hdr := Palette.label(("Findings  (%d)" % found_tells) if found_tells > 0 else "Findings: nothing yet", Palette.font_ui_black, 15, Palette.INK_SOFT)
+	var hdr := Palette.label(("Findings  (%d)" % found_tells) if found_tells > 0 else "Findings: nothing yet", Palette.font_ui_black, 16, Palette.INK_SOFT)
 	list_box.add_child(hdr)
 	var i := 0
 	for s in _found_order:
@@ -284,9 +284,6 @@ func _refresh_list() -> void:
 		var num := "" if kind == "uvclean" else "%d. " % i
 		row.text = "[color=%s]%s%s[/color]" % [col, num, str(s.text)]
 		list_box.add_child(row)
-	if _found_order.is_empty():
-		var hint := Palette.label("Nothing yet.", Palette.font_hand, 19, Palette.INK_SOFT)
-		list_box.add_child(hint)
 
 func _consult_books() -> void:
 	if books_lvl <= 0:

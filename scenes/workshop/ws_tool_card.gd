@@ -46,18 +46,22 @@ func _draw_face(f: Control, r: Rect2, state: String) -> void:
 	var font: Font = Palette.font_ui_black
 	f.draw_string(font, Vector2(x, rr.position.y + 30), preload("res://scenes/workshop/ws_common.gd").fit(title, font, 19, rr.size.x - 92 - (26 if locked else 0)), HORIZONTAL_ALIGNMENT_LEFT, -1, 19, tcol)
 	if sub != "":
-		var lines := _wrap(sub, rr.size.x - 92, 14)
+		var sfs := 16
+		var lines := _wrap(sub, rr.size.x - 92, sfs)
+		while lines.size() > 2 and sfs > 13:   # never drop the end of a warning
+			sfs -= 1
+			lines = _wrap(sub, rr.size.x - 92, sfs)
 		for i in mini(lines.size(), 2):
-			f.draw_string(Palette.font_ui_semibold, Vector2(x, rr.position.y + 50 + i * 17), lines[i], HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Palette.INK_SOFT)
+			f.draw_string(Palette.font_ui_semibold, Vector2(x, rr.position.y + 50 + i * 17), lines[i], HORIZONTAL_ALIGNMENT_LEFT, -1, sfs, Palette.INK_SOFT)
 	if chip != "":
 		var cf: Font = Palette.font_ui_black
-		var cw := cf.get_string_size(chip, HORIZONTAL_ALIGNMENT_LEFT, -1, 12).x + 14
+		var cw := cf.get_string_size(chip, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x + 14
 		var cr := Rect2(Vector2(rr.end.x - cw - 10, rr.position.y - 9), Vector2(cw, 20))
 		Palette.draw_round_rect(f, cr, 10, chip_col, Palette.INK, 1)
-		f.draw_string(cf, cr.position + Vector2(7, 15), chip, HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Palette.PAPER)
+		f.draw_string(cf, cr.position + Vector2(7, 15), chip, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Palette.PAPER)
 	if badge != "":
-		var bw := Palette.font_ui_bold.get_string_size(badge, HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x
-		f.draw_string(Palette.font_ui_bold, Vector2(rr.end.x - bw - 10, rr.end.y - 10), badge, HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Palette.INK_SOFT)
+		var bw := Palette.font_ui_bold.get_string_size(badge, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x
+		f.draw_string(Palette.font_ui_bold, Vector2(rr.end.x - bw - 10, rr.end.y - 10), badge, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Palette.INK_SOFT)
 	if locked:
 		WSIcons.draw(f, "lock", Vector2(rr.end.x - 22, rr.position.y + 24), 30)
 	if state == "pressed":

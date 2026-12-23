@@ -179,7 +179,7 @@ func _build_room() -> void:
 	var v := VBoxContainer.new()
 	v.add_theme_constant_override("separation", 0)
 	card.add_child(v)
-	v.add_child(Kit.lbl("ALBRIGHT'S ANTIQUES", Palette.font_ui_black, 14, Palette.PLUM))
+	v.add_child(Kit.lbl("ALBRIGHT'S ANTIQUES", Palette.font_ui_black, 16, Palette.PLUM))
 	v.add_child(Kit.lbl("Fine & curious things", Palette.font_title_italic, 22, Palette.INK))
 	# rw5: June turns the shop over on Mondays and tops up the case and the floor on Thursdays
 	var wd := (GameState.day - 1) % 7
@@ -327,7 +327,7 @@ func _build_hud() -> void:
 func _refresh_ledger() -> void:
 	var spent := int(_st.get("spent", 0))
 	# rw12: her friendship tier by name (the notebook's People page has the marks)
-	var t := "[font_size=13][b]JUNE ALBRIGHT[/b][/font_size]   [color=#b0507a]%s[/color]\n" % GameState.friend_tier_name("june")
+	var t := "[font_size=16][b]JUNE ALBRIGHT[/b][/font_size]   [color=#b0507a]%s[/color]\n" % GameState.friend_tier_name("june")
 	if backroom_open():
 		t += "[i]You're a friend of the shop. The back room is open.[/i]"
 	else:

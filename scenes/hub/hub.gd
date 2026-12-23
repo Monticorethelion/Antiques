@@ -90,7 +90,7 @@ func _ready() -> void:
 	around_chip = AroundChip.new()
 	# on the map's bottom edge, right of the Mall Standing chip, under Pellerin's tag (bottom at the map's
 	# edge, clear of the hint line)
-	around_chip.position = Vector2(HV.MAP_ORIGIN.x + 404, HV.MAP_ORIGIN.y + 442)
+	around_chip.position = Vector2(HV.MAP_ORIGIN.x + 404, HV.MAP_ORIGIN.y + 446)
 	add_child(around_chip)
 	# behind the pins' tags, so Pellerin's third line (when the units open) stays readable
 	move_child(around_chip, (pins[HV.order()[0]] as Node).get_index())
@@ -383,7 +383,7 @@ func _draw_phone() -> void:
 	if _swap_new > 0:
 		phone.draw_circle(Vector2(r.end.x - 4, r.position.y + 6), 12, Palette.INK)
 		phone.draw_circle(Vector2(r.end.x - 4, r.position.y + 6), 10.5, Palette.ROSE)
-		phone.draw_string(Palette.font_ui_black, Vector2(r.end.x - 8, r.position.y + 11), str(mini(_swap_new, 9)), HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Palette.PAPER)
+		phone.draw_string(Palette.font_ui_black, Vector2(r.end.x - 8, r.position.y + 11), str(mini(_swap_new, 9)), HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Palette.PAPER)
 	var lbl := "SWAPLINE"
 	var ev := GameState.venue_event("online")
 	if not ev.is_empty() and GameState.minutes_left_today() > 0:
@@ -391,10 +391,10 @@ func _draw_phone() -> void:
 		var k := 0.5 + 0.5 * sin(_t * 4.0)
 		Palette.draw_round_rect(phone, r.grow(5 + 3 * k), 20, Color(Palette.GLOW, 0.0), Color(Palette.BRASS, 0.55 + 0.4 * k), 3)
 		lbl = str(ev.get("short", ev.title)).to_upper()
-	var lw := Palette.font_ui_black.get_string_size(lbl, HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x
+	var lw := Palette.font_ui_black.get_string_size(lbl, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x
 	if lbl != "SWAPLINE":
 		Palette.draw_round_rect(phone, Rect2(55 - lw * 0.5 - 8, 158, lw + 16, 20), 10, Palette.ROSE.darkened(0.1))
-	phone.draw_string(Palette.font_ui_black, Vector2(55 - lw * 0.5, 172), lbl, HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Palette.PAPER)
+	phone.draw_string(Palette.font_ui_black, Vector2(55 - lw * 0.5, 172), lbl, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Palette.PAPER)
 
 func _on_time_changed(_d: int, _m: int) -> void:
 	_refresh_light()

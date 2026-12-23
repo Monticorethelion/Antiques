@@ -88,7 +88,7 @@ func _build() -> void:
 	col.custom_minimum_size = Vector2(480, 0)
 	row.add_child(col)
 	if opts.get("title", "") != "":
-		var cap := Palette.label(str(opts.title).to_upper(), Palette.font_ui_black, 15, Palette.ROSE.darkened(0.1))
+		var cap := Palette.label(str(opts.title).to_upper(), Palette.font_ui_black, 16, Palette.ink(Palette.ROSE))
 		col.add_child(cap)
 	var name_l := Palette.label(str(d.get("name", id.capitalize() if id != "" else "Mystery item")), Palette.font_title_bold, 34, Palette.INK)
 	name_l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -110,7 +110,7 @@ func _build() -> void:
 		stars.draw.connect(func():
 			for i in 5:
 				PIcons.draw(stars, "star", Vector2(12 + i * 28, 13), 24, Palette.BRASS if i < rarity else Color(Palette.INK, 0.15))
-			stars.draw_string(Palette.font_ui_bold, Vector2(152, 19), ["", "Common", "Uncommon", "Scarce", "Rare", "Legendary"][clampi(rarity, 0, 5)], HORIZONTAL_ALIGNMENT_LEFT, -1, 15, Palette.INK_SOFT))
+			stars.draw_string(Palette.font_ui_bold, Vector2(152, 19), ["", "Common", "Uncommon", "Scarce", "Rare", "Legendary"][clampi(rarity, 0, 5)], HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Palette.INK_SOFT))
 		col.add_child(stars)
 	col.add_child(_sep())
 	var bars := HBoxContainer.new()
@@ -138,12 +138,12 @@ func _build() -> void:
 	est.add_child(est_l)
 	var val: Label
 	if appraised and hi > 0:
-		val = Palette.label("%s – %s" % [Palette.money_str(lo), Palette.money_str(hi)], Palette.font_title_bold, 28, Palette.MONEY.darkened(0.1))
+		val = Palette.label("%s – %s" % [Palette.money_str(lo), Palette.money_str(hi)], Palette.font_title_bold, 28, Palette.ink(Palette.MONEY))
 	else:
 		val = Palette.label("Not yet appraised", Palette.font_body_italic, 21, Palette.INK_SOFT)
 	est.add_child(val)
 	if not bool(inst.get("authentic", true)) and inst.get("appraised", false):
-		var fk := Palette.label("Reproduction", Palette.font_ui_black, 15, Palette.DANGER)
+		var fk := Palette.label("Reproduction", Palette.font_ui_black, 16, Palette.ink(Palette.DANGER))
 		est.add_child(fk)
 	# a specialist's read (GameState perks): small plum stamp by the estimate + their note in hand
 	var rd = inst.get("spec_read", null)
@@ -231,7 +231,7 @@ func _stamp(txt: String) -> Control:
 	var st := Control.new()
 	st.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var f: Font = Palette.font_ui_black
-	var fs := 13
+	var fs := 16
 	while fs > 10 and f.get_string_size(txt, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x > 150:
 		fs -= 1
 	var tw := minf(f.get_string_size(txt, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x, 150.0)

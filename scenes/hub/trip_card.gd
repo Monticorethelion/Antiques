@@ -109,7 +109,7 @@ func _build() -> void:
 			head.draw_string(Palette.font_ui_black, Vector2(-sw * 0.5, 6), st, HORIZONTAL_ALIGNMENT_LEFT, -1, 34, Color(Palette.PAPER, 0.95))
 			head.draw_set_transform(Vector2.ZERO, 0, Vector2.ONE))
 	# kind line
-	var kind := Palette.label("%s  ·  %s" % [str(v.kind).to_upper(), GameState.venue_days(key).to_upper()], Palette.font_ui_black, 14, Palette.INK_SOFT)
+	var kind := Palette.label("%s  ·  %s" % [str(v.kind).to_upper(), GameState.venue_days(key).to_upper()], Palette.font_ui_black, 16, Palette.INK_SOFT)
 	body.add_child(kind)
 	# teaser
 	var tz := HV.teaser(key)
@@ -279,6 +279,11 @@ func _add_odds() -> void:
 		return
 	var pct := int(round(100.0 * mine / tot))
 	var txt := "%s · about 1 find in %d here you read on sight" % [" + ".join(stamps), maxi(1, int(round(100.0 / maxf(1.0, pct))))] if pct < 50 else "%s · most finds here you read on sight" % " + ".join(stamps)
+	# with many specialties the list is what gets shortened, never the odds after it
+	var names := " + ".join(stamps)
+	var tail := txt.substr(names.length())
+	var tail_w := Palette.font_ui_black.get_string_size(tail, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x
+	txt = preload("res://scenes/booth/stock_drawer.gd").fit(Palette.font_ui_black, names, 16, 552.0 - tail_w) + tail
 	var st := Control.new()
 	var fw := Palette.font_ui_black.get_string_size(txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x
 	st.custom_minimum_size = Vector2(minf(600, fw + 56), 42)
@@ -313,7 +318,7 @@ func _rack_week() -> Control:
 			if today:
 				Palette.draw_round_rect(c, r.grow(2), 10, Color(0, 0, 0, 0), Palette.BRASS_DARK, 3)
 			var wd := Palette.weekday_short(d).to_upper()
-			c.draw_string(Palette.font_ui_black, Vector2(r.position.x, r.position.y + 21), wd, HORIZONTAL_ALIGNMENT_CENTER, r.size.x, 15, Palette.INK if today else Palette.INK_SOFT)
+			c.draw_string(Palette.font_ui_black, Vector2(r.position.x, r.position.y + 21), wd, HORIZONTAL_ALIGNMENT_CENTER, r.size.x, 16, Palette.INK if today else Palette.INK_SOFT)
 			var sub := ""
 			var sc := Palette.INK_SOFT
 			if rack:
@@ -324,14 +329,14 @@ func _rack_week() -> Control:
 				sc = Palette.ROSE.darkened(0.15)
 			if rack:
 				# (two lines at 15 px: readable on a phone)
-				c.draw_string(Palette.font_ui_black, Vector2(r.position.x, r.position.y + 41), "NEW", HORIZONTAL_ALIGNMENT_CENTER, r.size.x, 15, sc)
-				c.draw_string(Palette.font_ui_black, Vector2(r.position.x, r.position.y + 57), "RACKS", HORIZONTAL_ALIGNMENT_CENTER, r.size.x, 15, sc)
+				c.draw_string(Palette.font_ui_black, Vector2(r.position.x, r.position.y + 41), "NEW", HORIZONTAL_ALIGNMENT_CENTER, r.size.x, 16, sc)
+				c.draw_string(Palette.font_ui_black, Vector2(r.position.x, r.position.y + 57), "RACKS", HORIZONTAL_ALIGNMENT_CENTER, r.size.x, 16, sc)
 			elif sub != "":
 				c.draw_string(Palette.font_hand, Vector2(r.position.x, r.position.y + 46), sub, HORIZONTAL_ALIGNMENT_CENTER, r.size.x, 17, sc)
 			if VR.visited_on("thrift", d):
 				HubGlyphs.draw(c, "check", Vector2(r.get_center().x, r.end.y - 14), 18, Palette.MONEY.darkened(0.1))
 			elif today:
-				c.draw_string(Palette.font_hand, Vector2(r.position.x, r.end.y - 7), "today", HORIZONTAL_ALIGNMENT_CENTER, r.size.x, 16, Palette.BRASS_DARK))
+				c.draw_string(Palette.font_hand, Vector2(r.position.x, r.end.y - 7), "today", HORIZONTAL_ALIGNMENT_CENTER, r.size.x, 16, Palette.ink(Palette.BRASS_DARK)))
 	return c
 
 func _chip(icon: String, txt: String, col: Color) -> Control:
@@ -366,7 +371,7 @@ func _draw_phone_header(ci: Control, r: Rect2) -> void:
 				var ts := Vector2(tex.get_width(), tex.get_height()) * s
 				ci.draw_texture_rect(tex, Rect2(ph.get_center() - ts * 0.5, ts), false)
 			var t := str(l.get("title", ""))
-			ci.draw_string(Palette.font_ui_bold, cr.position + Vector2(8, 84), t, HORIZONTAL_ALIGNMENT_LEFT, 114, 12, Palette.INK)
-			ci.draw_string(Palette.font_ui_black, cr.position + Vector2(8, 104), Palette.money_str(int(l.get("price", 0))), HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Palette.MONEY.darkened(0.1))
-			ci.draw_string(Palette.font_ui_semibold, cr.position + Vector2(64, 104), "%.1f mi" % float(l.get("dist", 1.0)), HORIZONTAL_ALIGNMENT_LEFT, 60, 12, Palette.INK_SOFT)
+			ci.draw_string(Palette.font_ui_bold, cr.position + Vector2(8, 84), load("res://scenes/booth/stock_drawer.gd").fit(Palette.font_ui_bold, t, 15, 114), HORIZONTAL_ALIGNMENT_LEFT, -1, 15, Palette.INK)
+			ci.draw_string(Palette.font_ui_black, cr.position + Vector2(8, 104), Palette.money_str(int(l.get("price", 0))), HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Palette.ink(Palette.MONEY))
+			ci.draw_string(Palette.font_ui_semibold, cr.position + Vector2(64, 104), "%.1f mi" % float(l.get("dist", 1.0)), HORIZONTAL_ALIGNMENT_LEFT, 60, 16, Palette.INK_SOFT)
 		ci.draw_rect(ph, Color(Palette.INK, 0.3), false, 1.0)

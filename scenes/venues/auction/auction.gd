@@ -349,13 +349,13 @@ func _build_sheet() -> Control:
 	tcol.add_theme_constant_override("separation", -2)
 	tcol.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	hdr.add_child(tcol)
-	tcol.add_child(Palette.label("PELLERIN STORAGE AUCTIONS · %s" % Palette.weekday(GameState.day).to_upper(), Palette.font_ui_black, 14, Palette.ROSE.darkened(0.1)))
+	tcol.add_child(Palette.label("PELLERIN STORAGE AUCTIONS · %s" % Palette.weekday(GameState.day).to_upper(), Palette.font_ui_black, 16, Palette.ink(Palette.ROSE)))
 	tcol.add_child(Palette.label("Gus's run sheet", Palette.font_title_bold, 36, Palette.INK))
 	# who's on the rope today
 	var rope := VBoxContainer.new()
 	rope.add_theme_constant_override("separation", 4)
 	hdr.add_child(rope)
-	rope.add_child(Palette.label("ON THE ROPE TODAY", Palette.font_ui_black, 12, Palette.INK_SOFT))
+	rope.add_child(Palette.label("ON THE ROPE TODAY", Palette.font_ui_black, 16, Palette.INK_SOFT))
 	var faces := HBoxContainer.new()
 	faces.add_theme_constant_override("separation", 6)
 	rope.add_child(faces)
@@ -435,7 +435,7 @@ func _truck_strip() -> Control:
 	col.add_theme_constant_override("separation", -2)
 	col.alignment = BoxContainer.ALIGNMENT_CENTER
 	h.add_child(col)
-	col.add_child(Palette.label("IN THE TRUCK", Palette.font_ui_black, 13, Palette.INK_SOFT))
+	col.add_child(Palette.label("IN THE TRUCK", Palette.font_ui_black, 16, Palette.INK_SOFT))
 	if haul_items.is_empty():
 		col.add_child(Palette.label("Nothing yet. Cash in pocket: %s" % Palette.money_str(GameState.money), Palette.font_ui_bold, 17, Palette.INK))
 		return p
@@ -499,13 +499,13 @@ func _sheet_row(i: int) -> Control:
 		if nods.has(i):
 			var ntx := "GUS'S NOD" if nods.size() == 1 else "ONE OF TWO"
 			var ux := 96.0 + Palette.font_title_bold.get_string_size("Unit %s" % u.label, HORIZONTAL_ALIGNMENT_LEFT, -1, 26).x + 14.0
-			var nw := Palette.font_ui_black.get_string_size(ntx, HORIZONTAL_ALIGNMENT_LEFT, -1, 15).x + 24.0
+			var nw := Palette.font_ui_black.get_string_size(ntx, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x + 24.0
 			Palette.draw_round_rect(row, Rect2(ux, 14, nw, 28), 14, Color(Palette.PLUM, 0.9), Palette.INK, 1.5)
-			row.draw_string(Palette.font_ui_black, Vector2(ux + 12, 34), ntx, HORIZONTAL_ALIGNMENT_LEFT, -1, 15, Palette.PAPER_LIGHT)
+			row.draw_string(Palette.font_ui_black, Vector2(ux + 12, 34), ntx, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Palette.PAPER_LIGHT)
 		var sub := "%s  ·  rent unpaid since %s" % [u.size_label, u.paid_month]
 		if str(res.status) == "lost":
 			sub = str(res.note)
-		row.draw_string(Palette.font_ui_bold, Vector2(96, 62), sub, HORIZONTAL_ALIGNMENT_LEFT, 440, 15, Palette.INK_SOFT)
+		row.draw_string(Palette.font_ui_bold, Vector2(96, 62), sub, HORIZONTAL_ALIGNMENT_LEFT, 440, ScreenFit.text_size(Palette.font_ui_bold, sub, 440, 16), Palette.INK_SOFT)
 		var st := ""
 		var col := Palette.INK_SOFT
 		match str(res.status):

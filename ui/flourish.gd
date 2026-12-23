@@ -102,8 +102,8 @@ func _draw_canvas() -> void:
 		_canvas.draw_circle(p, 2.5, Palette.BRASS_DARK)
 	var cap := "THE MAGPIE'S NEST  ·  LARKSPUR FALLS"
 	var cf: Font = Palette.font_ui_black
-	var cw := cf.get_string_size(cap, HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x
-	_canvas.draw_string(cf, Vector2(c.x - cw * 0.5, fr.end.y - 22), cap, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Color(Palette.INK_SOFT, 0.7))
+	var cw := cf.get_string_size(cap, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x
+	_canvas.draw_string(cf, Vector2(c.x - cw * 0.5, fr.end.y - 22), cap, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Color(Palette.INK_SOFT, 0.7))
 	if _orn > 0.0:
 		var half := 260.0 * _orn
 		var y := c.y + 6
@@ -118,7 +118,8 @@ func _draw_canvas() -> void:
 			_canvas.draw_circle(Vector2(c.x + s * (half + 6), y), 3.0 * _orn, Palette.BRASS_DARK)
 	if _txt > 0.0 and title != "":
 		var f: Font = Palette.font_title_black
-		var fs := 64
+		# a long title shrinks to the room between the calendar page and the stamp
+		var fs := ScreenFit.text_size(f, title, vs.x - 744.0, 64, 34)
 		var tw := f.get_string_size(title, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
 		var a := _txt
 		_canvas.draw_string(f, Vector2(c.x - tw * 0.5, c.y - 28 + (1.0 - a) * 10), title, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color(Palette.INK, a))
@@ -196,7 +197,7 @@ func _draw_page(r: Rect2, head: String, num: String, a: float, torn: bool, num_a
 		var hf2: Font = Palette.font_hand
 		var note := "open 8 – 9"
 		var nw2 := hf2.get_string_size(note, HORIZONTAL_ALIGNMENT_LEFT, -1, 22).x
-		_canvas.draw_string(hf2, Vector2(-nw2 * 0.5, r.end.y - 14), note, HORIZONTAL_ALIGNMENT_LEFT, -1, 22, Color(Palette.ROSE.darkened(0.2), 0.9))
+		_canvas.draw_string(hf2, Vector2(-nw2 * 0.5, r.end.y - 14), note, HORIZONTAL_ALIGNMENT_LEFT, -1, 22, Color(Palette.ink(Palette.ROSE), 0.9))
 	else:
 		# a scribbled cross-out: yesterday is done
 		_canvas.draw_line(r.position + Vector2(30, 80), r.end - Vector2(30, 30), Color(Palette.ROSE.darkened(0.2), 0.7 * a), 4.0, true)

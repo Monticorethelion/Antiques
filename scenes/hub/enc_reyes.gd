@@ -208,7 +208,7 @@ func _build_hud() -> void:
 	v.add_theme_constant_override("separation", 0)
 	v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	h.add_child(v)
-	_basket_l = Palette.label("", Palette.font_ui_black, 15, Palette.INK)
+	_basket_l = Palette.label("", Palette.font_ui_black, 16, Palette.INK)
 	v.add_child(_basket_l)
 	_basket_sub = Palette.label("", Palette.font_hand, 19, Palette.INK_SOFT)
 	_basket_sub.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -226,7 +226,7 @@ func _draw_sketch() -> void:
 	var r := Rect2(Vector2.ZERO, c.size)
 	Palette.draw_paper(c, r, 57, Color("#f3ead2"), {"amp": 2.0, "shadow": true, "rule": true})
 	c.draw_rect(Rect2(r.size.x - 70, -6, 52, 18), Color(Palette.BRASS, 0.55))
-	c.draw_string(Palette.font_ui_black, Vector2(16, 26), "ROSALIND'S SKETCH · THE CREAMER", HORIZONTAL_ALIGNMENT_LEFT, 290, 11, Palette.PLUM)
+	c.draw_string(Palette.font_ui_black, Vector2(16, 26), "ROSALIND'S SKETCH · THE CREAMER", HORIZONTAL_ALIGNMENT_LEFT, 296, 15, Palette.PLUM)
 	# a little ink drawing of a creamer
 	var o := Vector2(52, 92)
 	var ink := Color(Palette.INK, 0.8)
@@ -245,7 +245,7 @@ func _draw_sketch() -> void:
 	var lines := ["thumb-dent in the spout", "gilt rim worn thin", "spur mark PRESSED in", "river green, not bottle"]
 	for i in lines.size():
 		c.draw_string(Palette.font_hand, Vector2(104, 54 + i * 26), "· " + lines[i], HORIZONTAL_ALIGNMENT_LEFT, 206, 18, Palette.INK)
-	c.draw_string(Palette.font_hand, Vector2(16, 182), "\"Ask the painters' families.\"  — R.", HORIZONTAL_ALIGNMENT_LEFT, 290, 18, Palette.ROSE.darkened(0.2))
+	c.draw_string(Palette.font_hand, Vector2(16, 182), "\"Ask the painters' families.\"  — R.", HORIZONTAL_ALIGNMENT_LEFT, 290, 18, Palette.ink(Palette.ROSE))
 
 func _refresh() -> void:
 	if _basket_l == null:
@@ -552,7 +552,7 @@ class ExamineCard extends PModal:
 		v.add_theme_constant_override("separation", 8)
 		v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		row.add_child(v)
-		v.add_child(Palette.label("ROSALIND'S SKETCH SAYS   ·   IN YOUR HAND", Palette.font_ui_black, 13, Palette.PLUM))
+		v.add_child(Palette.label("ROSALIND'S SKETCH SAYS   ·   IN YOUR HAND", Palette.font_ui_black, 16, Palette.PLUM))
 		var rows: Array
 		if real:
 			rows = [["Thumb-dent in the spout", "There. A potter's thumb, pressed in wet clay.", true],
@@ -572,7 +572,7 @@ class ExamineCard extends PModal:
 			mk.text = "✓" if r[2] else "✗"
 			mk.add_theme_font_override("font", Palette.font_ui_black)
 			mk.add_theme_font_size_override("font_size", 24)
-			mk.add_theme_color_override("font_color", Palette.MONEY if r[2] else Palette.DANGER)
+			mk.add_theme_color_override("font_color", Palette.ink(Palette.MONEY) if r[2] else Palette.ink(Palette.DANGER))
 			mk.custom_minimum_size.x = 24
 			h.add_child(mk)
 			var tv := VBoxContainer.new()
@@ -584,13 +584,13 @@ class ExamineCard extends PModal:
 			t.custom_minimum_size.x = 500
 			tv.add_child(t)
 		var verdict := "This is Abuela's creamer. The one Rosalind drew." if real else "A gift-shop copy. 1970s, by the decal. Somebody's souvenir."
-		var vl := Palette.label(verdict, Palette.font_title_bold, 24, Palette.MONEY.darkened(0.15) if real else Palette.DANGER)
+		var vl := Palette.label(verdict, Palette.font_title_bold, 24, Palette.ink(Palette.MONEY) if real else Palette.ink(Palette.DANGER))
 		vl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		vl.custom_minimum_size.x = 820
 		body.add_child(vl)
 		if GameState.has_perk("keen_eye") or GameState.has_perk("spec_glass_ceramics"):
 			var mv := ItemDB.market_value(inst)
-			body.add_child(Palette.label("Your eye says: worth about %s as it stands." % Palette.money_str(mv), Palette.font_hand, 20, Palette.TEAL))
+			body.add_child(Palette.label("Your eye says: worth about %s as it stands." % Palette.money_str(mv), Palette.font_hand, 20, Palette.ink(Palette.TEAL)))
 		var b := BrassButton.make("Put it down", "teal", 260, 68)
 		b.pressed.connect(func(): close(true))
 		var cc := CenterContainer.new()

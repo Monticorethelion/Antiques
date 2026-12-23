@@ -157,5 +157,5 @@ class GlyphButton extends IconButton:
 			f.draw_circle(bc, 10.5, Palette.ROSE)
 			var fnt: Font = Palette.font_ui_black
 			var t := str(badge)
-			var tw := fnt.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x
-			f.draw_string(fnt, bc + Vector2(-tw * 0.5, 5), t, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Palette.PAPER)
+			var tw := fnt.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x
+			f.draw_string(fnt, bc + Vector2(-tw * 0.5, 5), t, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Palette.PAPER)

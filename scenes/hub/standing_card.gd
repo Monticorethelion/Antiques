@@ -106,7 +106,7 @@ func _build() -> void:
 		var a := Palette.label(str(r[0]), Palette.font_ui_semibold, 16, Palette.INK)
 		a.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		h.add_child(a)
-		h.add_child(Palette.label("+%d" % int(r[1]), Palette.font_ui_black, 16, Palette.MONEY.darkened(0.1)))
+		h.add_child(Palette.label("+%d" % int(r[1]), Palette.font_ui_black, 16, Palette.ink(Palette.MONEY)))
 		right.add_child(h)
 	var foot := HBoxContainer.new()
 	foot.add_theme_constant_override("separation", 16)

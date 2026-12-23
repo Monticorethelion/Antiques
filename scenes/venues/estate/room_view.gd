@@ -489,7 +489,7 @@ func _draw_dressing() -> void:
 	_dress.draw_rect(cr, Palette.INK, false, 1.5)
 	var msg := "Ask me! — M."
 	var w := Palette.font_hand.get_string_size(msg, HORIZONTAL_ALIGNMENT_LEFT, -1, 20).x
-	_dress.draw_string(Palette.font_hand, Vector2(-w * 0.5, 7), msg, HORIZONTAL_ALIGNMENT_LEFT, -1, 20, Palette.ROSE.darkened(0.2))
+	_dress.draw_string(Palette.font_hand, Vector2(-w * 0.5, 7), msg, HORIZONTAL_ALIGNMENT_LEFT, -1, 20, Palette.ink(Palette.ROSE))
 	_dress.draw_set_transform(Vector2.ZERO, 0, Vector2.ONE)
 	# the background's little paper slips get real handwritten prices
 	for sl in room.get("slips", []):

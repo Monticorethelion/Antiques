@@ -63,9 +63,9 @@ static func _draw_clip(c: Control, t: Dictionary, w: Dictionary) -> void:
 	var ink := Palette.INK
 	var f: Font = Palette.font_ui_black
 	var kick := "MARKET WATCH  ·  %s" % str(load("res://scenes/hub/season_end.gd").week_name_of(int(t.week))).to_upper()
-	var kw := f.get_string_size(kick, HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x
+	var kw := f.get_string_size(kick, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x
 	c.draw_line(Vector2(16, 18), Vector2(r.size.x - 16, 18), ink, 2.0)
-	c.draw_string(f, Vector2((r.size.x - kw) * 0.5, 38), kick, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Palette.INK_SOFT)
+	c.draw_string(f, Vector2((r.size.x - kw) * 0.5, 38), kick, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Palette.INK_SOFT)
 	c.draw_line(Vector2(16, 46), Vector2(r.size.x - 16, 46), ink, 1.0)
 	var y := 54.0
 	for side in ["up", "down"]:

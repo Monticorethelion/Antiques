@@ -105,7 +105,7 @@ func _masthead() -> Control:
 			var cx: float = W * 0.5 + sx * (tw * 0.5 + 34.0)
 			_flourish(c, Vector2(cx, 36), sx)
 		c.draw_line(Vector2(0, 62), Vector2(W, 62), ink, 1.0)
-		var fs := 15
+		var fs := 16
 		var f: Font = Palette.font_ui_black
 		c.draw_string(f, Vector2(4, 80), ("MONDAY, %s" % str(load("res://scenes/hub/season_end.gd").week_name_of(wk)).to_upper()) if wk == GameState.week() else str(load("res://scenes/hub/season_end.gd").week_name_of(wk)).to_upper(), HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Palette.INK_SOFT)
 		var mid := "MARKET WATCH"

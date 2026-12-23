@@ -172,14 +172,13 @@ func _build() -> void:
 	# left: how the booth appeals, at a glance (tap: the full card and tips)
 	appeal_card = AppealCard.new()
 	appeal_card.compact = true
-	appeal_card.size = Vector2(168, 186)
-	appeal_card.scale = Vector2(0.62, 0.62)
+	appeal_card.size = Vector2(148, 142)
 	appeal_card.position = Vector2(6, 98)
 	appeal_card.tapped.connect(_show_appeal_tips)
 	add_child(appeal_card)
 	looks_card = LooksCard.new()
-	looks_card.size = Vector2(104, 92)
-	looks_card.position = Vector2(6, 222)
+	looks_card.size = Vector2(148, 92)
+	looks_card.position = Vector2(6, 250)
 	looks_card.tapped.connect(_show_looks)
 	add_child(looks_card)
 	# right: what you can do here
@@ -527,10 +526,10 @@ func _build_shift_bar() -> void:
 	_shift_progress.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_shift_progress.draw.connect(_draw_shift_progress)
 	card.add_child(_shift_progress)
-	_takings_l = Palette.label("$0", Palette.font_title_black, 30, Palette.MONEY)
+	_takings_l = Palette.label("$0", Palette.font_title_black, 30, Palette.ink(Palette.MONEY))
 	_takings_l.position = Vector2(388, 6)
 	card.add_child(_takings_l)
-	_visitors_l = Palette.label("", Palette.font_ui_semibold, 14, Palette.INK_SOFT)
+	_visitors_l = Palette.label("", Palette.font_ui_semibold, 16, Palette.INK_SOFT)
 	_visitors_l.position = Vector2(390, 44)
 	card.add_child(_visitors_l)
 	var close_b := BrassButton.make("Close early", "wood", 210, 70)
@@ -543,7 +542,7 @@ func _draw_shift_progress() -> void:
 	var c := _shift_progress
 	var span := float(maxi(1, _shift_end - _shift_start))
 	var f := clampf(float(GameState.minute - _shift_start) / span, 0.0, 1.0)
-	c.draw_string(Palette.font_ui_black, Vector2(0, 14), "UNTIL %s" % Palette.time_str(_shift_end), HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Palette.INK_SOFT)
+	c.draw_string(Palette.font_ui_black, Vector2(0, 14), "UNTIL %s" % Palette.time_str(_shift_end), HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Palette.INK_SOFT)
 	var r := Rect2(0, 24, c.size.x, 14)
 	Palette.draw_round_rect(c, r, 7, Color(Palette.INK, 0.12), Color(Palette.INK, 0.5), 1.5)
 	if f > 0.01:
@@ -772,12 +771,12 @@ func _set_badge(b: Control, txt: String, col: Color) -> void:
 			if t == "":
 				return
 			var c: Color = bd.get_meta("c", Palette.ROSE)
-			var w := maxf(28.0, Palette.font_ui_black.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, 15).x + 16.0)
+			var w := maxf(28.0, Palette.font_ui_black.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x + 16.0)
 			var r := Rect2(bd.size.x - w, 0, w, 28)
 			bd.draw_rect(Rect2(r.position + Vector2(1, 3), r.size), Color(0, 0, 0, 0.0))
 			Palette.draw_round_rect(bd, r.grow(1), 14, Color(0, 0, 0, 0.25))
 			Palette.draw_round_rect(bd, r, 14, c, Palette.PAPER_LIGHT, 2)
-			bd.draw_string(Palette.font_ui_black, Vector2(r.position.x, 20), t, HORIZONTAL_ALIGNMENT_CENTER, w, 15, Palette.PAPER_LIGHT))
+			bd.draw_string(Palette.font_ui_black, Vector2(r.position.x, 20), t, HORIZONTAL_ALIGNMENT_CENTER, w, 16, Palette.PAPER_LIGHT))
 		b.add_child(bd)
 	bd.size = Vector2(b.custom_minimum_size.x + 10, 30)
 	bd.position = Vector2(0, -12)
@@ -1698,6 +1697,8 @@ func _refresh_shift_bar() -> void:
 		tk += int(s.price)
 	_takings_l.text = Palette.money_str(tk)
 	_visitors_l.text = BL.visit_summary(report)
+	var wide := Palette.font_ui_semibold.get_string_size(_visitors_l.text, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x
+	_visitors_l.add_theme_font_size_override("font_size", clampi(int(16.0 * 162.0 / maxf(wide, 1.0)), 12, 16))
 	_shift_progress.queue_redraw()
 
 func _end_shift() -> void:
@@ -1769,23 +1770,32 @@ func _make_cust_card(cid: String) -> Control:
 	c.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var known := BL.traits_known(cid)
 	var favs: Array = d.get("favourites", [])
+	if known and not BL.styles_for(cid).is_empty():
+		# a second row of traits needs its own line, or their taste lands on their likes
+		var tx := 16.0
+		for t in d.get("traits", []):
+			var tw := Palette.font_ui_bold.get_string_size(str(BL.TRAITS[t].name), HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x + 16
+			if tx + tw > c.size.x - 8:
+				tx = 16.0
+				c.size.y += 24.0
+			tx += tw + 6
 	c.draw.connect(func():
 		Palette.draw_paper(c, Rect2(Vector2.ZERO, c.size), 5 + cid.length(), Palette.PAPER, {"amp": 2.0})
 		var col := BL.ccolor(cid)
 		c.draw_rect(Rect2(0, 0, 6, c.size.y), col)
 		c.draw_string(Palette.font_title_bold, Vector2(16, 32), str(d.get("full_name", BL.cname(cid))), HORIZONTAL_ALIGNMENT_LEFT, c.size.x - 24, 21, Palette.INK)
-		c.draw_string(Palette.font_ui_semibold, Vector2(16, 52), StockDrawer.fit(Palette.font_ui_semibold, str(d.get("who", "")), 13, c.size.x - 26), HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Palette.INK_SOFT)
+		c.draw_string(Palette.font_ui_semibold, Vector2(16, 52), StockDrawer.fit(Palette.font_ui_semibold, str(d.get("who", "")), 14, c.size.x - 26), HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Palette.INK_SOFT)
 		var y := 78.0
 		if known:
 			var x := 16.0
 			for t in d.get("traits", []):
 				var nm := str(BL.TRAITS[t].name)
-				var w := Palette.font_ui_bold.get_string_size(nm, HORIZONTAL_ALIGNMENT_LEFT, -1, 12).x + 16
+				var w := Palette.font_ui_bold.get_string_size(nm, HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x + 16
 				if x + w > c.size.x - 8:
 					x = 16.0
 					y += 24.0
 				Palette.draw_round_rect(c, Rect2(x, y - 15, w, 21), 10, Color(col, 0.16), Color(col, 0.7), 1.2)
-				c.draw_string(Palette.font_ui_bold, Vector2(x + 8, y), nm, HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Palette.INK)
+				c.draw_string(Palette.font_ui_bold, Vector2(x + 8, y), nm, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Palette.INK)
 				x += w + 6
 		else:
 			c.draw_string(Palette.font_hand, Vector2(16, y), "New face — who are they?", HORIZONTAL_ALIGNMENT_LEFT, -1, 19, Palette.INK_SOFT)
@@ -1795,11 +1805,11 @@ func _make_cust_card(cid: String) -> Control:
 		var sty: Array = BL.styles_for(cid)
 		if known and not sty.is_empty():
 			var stt := "Taste: " + ", ".join(sty.map(func(f): return ItemDB.style_label(str(f))))
-			c.draw_string(Palette.font_hand, Vector2(16, minf(y + 22.0, c.size.y - 8.0)), StockDrawer.fit(Palette.font_hand, stt, 18, c.size.x - 26), HORIZONTAL_ALIGNMENT_LEFT, -1, 18, Palette.ROSE.darkened(0.2))
+			c.draw_string(Palette.font_hand, Vector2(16, minf(y + 22.0, c.size.y - 8.0)), StockDrawer.fit(Palette.font_hand, stt, 18, c.size.x - 26), HORIZONTAL_ALIGNMENT_LEFT, -1, 18, Palette.ink(Palette.ROSE))
 		if bool(st.regular):
 			c.draw_set_transform(Vector2(c.size.x - 52, 24), -0.18, Vector2.ONE)
 			Palette.draw_round_rect(c, Rect2(-44, -13, 88, 26), 4, Color(0, 0, 0, 0), Color(Palette.DANGER, 0.8), 2.5)
-			c.draw_string(Palette.font_ui_black, Vector2(-44, 6), "REGULAR", HORIZONTAL_ALIGNMENT_CENTER, 88, 14, Color(Palette.DANGER, 0.85))
+			c.draw_string(Palette.font_ui_black, Vector2(-44, 6), "REGULAR", HORIZONTAL_ALIGNMENT_CENTER, 88, 16, Color(Palette.DANGER, 0.85))
 			c.draw_set_transform(Vector2.ZERO, 0, Vector2.ONE))
 	return c
 

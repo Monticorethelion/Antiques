@@ -39,7 +39,7 @@ func _draw() -> void:
 	draw_rect(Rect2(size.x * 0.5 - 24, -2, 48, 14), Color(Palette.MANILA, 0.8))
 	var col: Color = load("res://scenes/hub/standing_card.gd").TIER_COLS[t]
 	draw_rect(Rect2(r.position + Vector2(8, 8), Vector2(6, r.size.y - 16)), col)
-	draw_string(Palette.font_ui_black, Vector2(24, 28), "MALL STANDING", HORIZONTAL_ALIGNMENT_LEFT, size.x - 100, 14, Palette.INK_SOFT)
+	draw_string(Palette.font_ui_black, Vector2(24, 28), "MALL STANDING", HORIZONTAL_ALIGNMENT_LEFT, size.x - 100, 16, Palette.INK_SOFT)
 	# round 2: the pips sit on the kicker's row, so the tier's name has the full width ("Talked about")
 	draw_string(Palette.font_title_bold, Vector2(24, 60), MS.tier_name(t), HORIZONTAL_ALIGNMENT_LEFT, size.x - 36, 24, Palette.INK)
 	# four pips, one per tier

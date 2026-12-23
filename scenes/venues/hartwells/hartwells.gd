@@ -96,7 +96,7 @@ func _build_panel() -> void:
 	var v := VBoxContainer.new()
 	v.add_theme_constant_override("separation", 8)
 	_panel.add_child(v)
-	v.add_child(Palette.label("HARTWELL & SONS, AUCTIONEERS  ·  EST. 1931", Palette.font_ui_black, 14, Palette.BRASS_DARK))
+	v.add_child(Palette.label("HARTWELL & SONS, AUCTIONEERS  ·  EST. 1931", Palette.font_ui_black, 16, Palette.ink(Palette.BRASS_DARK)))
 	var hrow := HBoxContainer.new()
 	var h := Palette.label("The saleroom", Palette.font_title_bold, 30, Palette.INK)
 	h.size_flags_horizontal = Control.SIZE_EXPAND_FILL
