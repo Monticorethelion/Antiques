@@ -16,6 +16,7 @@ const H_RUMOUR := 40.0
 
 var tr: Dictionary = {}
 var rumour: Dictionary = {}
+var _tap_y := 0.0
 
 func _init() -> void:
 	flat = true
@@ -32,9 +33,13 @@ func _init() -> void:
 	button_up.connect(func(): scale = Vector2.ONE)
 	pressed.connect(_on_pressed)
 
+func _gui_input(e: InputEvent) -> void:
+	if e is InputEventMouseButton:
+		_tap_y = e.position.y
+
 func _on_pressed() -> void:
 	PSfx.play("blip", 1.1, -6.0)
-	if tr.is_empty() or (not rumour.is_empty() and get_local_mouse_position().y > _trend_h()):
+	if tr.is_empty() or (not rumour.is_empty() and _tap_y > _trend_h()):
 		await RumourCard.present()
 	else:
 		await TrendCard.present()
