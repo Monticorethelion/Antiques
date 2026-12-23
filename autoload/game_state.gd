@@ -1883,7 +1883,7 @@ static func _intify(v: Variant) -> Variant:
 	match typeof(v):
 		TYPE_FLOAT:
 			if is_equal_approx(v, round(v)) and absf(v) < 9.0e15:
-				return int(v)
+				return int(round(v))
 			return v
 		TYPE_DICTIONARY:
 			var out := {}
