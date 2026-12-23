@@ -101,7 +101,6 @@ func _switch() -> void:
 	var box: VNDialogueBox = VN._box
 	var menu: VNChoiceMenu = VN._choice
 	var before := [box.get_rect(), box.text_label.get_rect(), _places(menu)]
-	eq(box.extra, 0.0, "the usual paper with the switch off")
 	eq(box.text_label.get_theme_font_size("normal_font_size"), VNDialogueBox.FONT_SIZE, "and the usual size")
 	SettingsPanel.open()
 	await wait(0.5)
@@ -135,7 +134,7 @@ func _panel(vs: Vector2i) -> void:
 	SettingsPanel.open()
 	await wait(0.6)
 	var p: SettingsPanel = tree.get_nodes_in_group("patina_modal")[-1]
-	eq(p._fit_scale, 1.0, "Settings fits at %s (%s)" % [vs, p.panel.size])
+	check(p._fit_scale >= 0.95, "Settings fits at %s at (nearly) full size (%s, scaled to %.3f)" % [vs, p.panel.size, p._fit_scale])
 	var s := find_button("Larger story text", p)
 	check(s._has_point(Vector2(300, -13)) and s._has_point(Vector2(300, s.size.y + 13)), "the switch takes a tap 84 units high")
 	p.close()

@@ -92,7 +92,7 @@ func run() -> void:
 	h.setup(BL.defs().keys()[0], it, BL.neg_start(BL.defs().keys()[0], it, 60, RandomNumberGenerator.new()), 5)
 	tree.root.add_child(h)
 	await wait(1.0)
-	h._box.show_line("Ike", Color("#7a6a8a"), "My grandmother had the very same one on her dresser, next to the good brush, and she never once let me touch it. Would you take forty for it, if I promise to?")
+	h._box.show_line("Mabel", Color("#7a6a8a"), "My grandmother had the very same one on her dresser, next to the good brush, and she never once let me touch it. Would you take forty for it, if I promise to?")
 	await wait(0.4)
 	await shot("haggle")
 	h.queue_free()
