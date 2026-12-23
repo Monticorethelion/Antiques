@@ -735,6 +735,7 @@ func _finish_clean(inst: Dictionary, r: Dictionary) -> void:
 	GameState.advance_time(15)
 	r["off_booth"] = _pull_from_booth(str(inst.uid))
 	WS.add_job(inst, "clean", mins)
+	mins = GameState.bench_time(inst, mins)
 	GameState.inventory_changed.emit()
 	_refresh_info()
 	await ResultCard.show_result(before, inst.duplicate(true), r, mins, mv0, mv1)
@@ -765,6 +766,7 @@ func _finish_repair(inst: Dictionary, r: Dictionary) -> void:
 	r["off_booth"] = _pull_from_booth(str(inst.uid))
 	if not instant:
 		WS.add_job(inst, "repair", mins)
+		mins = GameState.bench_time(inst, mins)
 	GameState.inventory_changed.emit()
 	_refresh_info()
 	await ResultCard.show_result(before, inst.duplicate(true), r, mins, mv0, mv1)
@@ -849,7 +851,7 @@ func _masterwork(inst: Dictionary) -> void:
 		return
 	PSfx.play("chime", 0.9, -8.0)
 	_pending_toasts.clear()
-	WS.toast("%s: %s. On the bench for %s." % [RB._name(inst), stage_t.to_lower(), ItemDB.duration_label(int(r.job.minutes))], "good", "check")
+	WS.toast("%s: %s. On the bench for %s." % [RB._name(inst), stage_t.to_lower(), ItemDB.duration_label(GameState.bench_time(inst, int(r.job.minutes)))], "good", "check")
 	bench.refresh()
 	_refresh_tray()
 	select(sel_uid, false)

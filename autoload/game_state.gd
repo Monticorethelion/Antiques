@@ -1295,6 +1295,11 @@ func bench_factor(inst: Dictionary) -> Array:
 			who = str(pk)
 	return [f, who]
 
+## How long a job of `minutes` keeps this piece on the bench once that factor is in.
+func bench_time(inst: Dictionary, minutes: int) -> int:
+	var f := float(bench_factor(inst)[0])
+	return minutes if f >= 0.999 or minutes <= 15 else maxi(15, int(round(minutes * f / 15.0)) * 15)
+
 ## Specialty bench speed: P4 adds jobs to workshop_jobs; shorten each new one once.
 func _adjust_jobs() -> void:
 	for j in workshop_jobs:
@@ -1311,7 +1316,7 @@ func _adjust_jobs() -> void:
 		var rem := int(j.get("done_at_abs_minute", now)) - now
 		if rem <= 15:
 			continue
-		var nr := maxi(15, int(round(rem * float(bf[0]) / 15.0)) * 15)
+		var nr := bench_time(inst, rem)
 		j["done_at_abs_minute"] = now + nr
 		j["minutes"] = maxi(nr, int(j.get("minutes", rem)) - (rem - nr))
 		j["spec_adj"] = str(bf[1])

@@ -72,6 +72,7 @@ func run() -> void:
 	GameState.minute = 10 * 60
 	await _loupe(ws)
 	await _copy(ws)
+	await _specialist(ws)
 	ws.queue_free()
 	await frames(2)
 	await wait(1.5)   # let the VN fade and the page sound finish before the test quits
@@ -126,3 +127,47 @@ func _close_cards() -> void:
 			VN._advance()
 		elif i > 4 and tree.get_nodes_in_group("patina_modal").is_empty():
 			return
+
+## With a specialist's faster bench, every card names the time the piece really spends there.
+func _specialist(ws) -> void:
+	GameState.perks.append("spec_furniture")
+	WS.tools()
+	GameState.flags["ws_fixes"] = {"fill": 1}
+	for kind in ["clean", "repair", "pro"]:
+		GameState.workshop_jobs.clear()
+		GameState.minute = 10 * 60
+		var it := _piece("harrowgate_table_large", 40)
+		it.dirt = 60 if kind == "clean" else 0
+		ws.select(str(it.uid))
+		var before := ""
+		if kind == "clean":
+			before = WS.time_hint(it)
+			ws._finish_clean(it, {"kind": "clean", "dirt_new": 0})
+		else:
+			ws.open_game("repair")
+			await wait(0.5)
+			if kind == "pro":
+				find_button("Send to a restorer").pressed.emit()
+				await wait(0.5)
+			before = _words()
+			ws.busy = false
+			for m in tree.get_nodes_in_group("patina_modal"):
+				m.close(false if kind == "pro" else "")
+			await wait(0.5)
+			var mins: int = load("res://scenes/workshop/ws_repair.gd").pro_minutes(it)
+			ws._finish_repair(it, {"kind": "repair", "quality": 0.9, "cond_new": 80, "method": "pro" if kind == "pro" else "fill", "pro": kind == "pro", "minutes": mins, "cost": 50})
+		await wait(0.5)
+		var took := ItemDB.duration_label(WS.remaining(WS.job_for(str(it.uid))))
+		check(took in before, "%s: %s on the bench, and beforehand it says so (%s)" % [kind, took, before])
+		check(took in _words(), "%s: %s on the bench, and the result card says so" % [kind, took])
+		await _close_cards()
+	GameState.perks.erase("spec_furniture")
+	GameState.workshop_jobs.clear()
+
+## Everything the open cards say.
+func _words() -> String:
+	var out := ""
+	for m in tree.get_nodes_in_group("patina_modal"):
+		for c in m.find_children("*", "Label", true, false) + m.find_children("*", "RichTextLabel", true, false):
+			out += c.text + " "
+	return out

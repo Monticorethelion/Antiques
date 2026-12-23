@@ -91,7 +91,7 @@ func _card(id: String) -> Control:
 	bl.custom_minimum_size = Vector2(COL_W - 36, 66)
 	v.add_child(bl)
 	v.add_child(_reach(id))
-	var bench := Fix.bench_minutes(inst, id)
+	var bench := GameState.bench_time(inst, Fix.bench_minutes(inst, id))
 	v.add_child(_fact("clock", "%d min of work, %s" % [Fix.work_minutes(id), "then ready at once" if bench <= 0 else "then %s on the bench" % ItemDB.duration_label(bench)]))
 	v.add_child(_fact("check" if quick else "eye", "Can't go wrong" if quick else "Takes a steady hand. Can be botched"))
 	var why := Fix.blocked(inst, id)

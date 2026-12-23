@@ -239,14 +239,14 @@ static func repair_is_instant(r: Dictionary) -> bool:
 static func time_hint(inst: Dictionary) -> String:
 	var bits := PackedStringArray()
 	if int(inst.get("dirt", 0)) > 3:
-		bits.append("clean %s" % ItemDB.duration_label(bench_minutes(inst, "clean")))
+		bits.append("clean %s" % ItemDB.duration_label(GameState.bench_time(inst, bench_minutes(inst, "clean"))))
 	if int(inst.get("condition", 100)) < 95:
 		var F = load("res://scenes/workshop/ws_fix.gd")
 		var ways := PackedStringArray()
 		for id in [F.quick_for(inst), F.better_for(inst)]:
 			if not F.owns(id) or F.blocked(inst, id) != "":
 				continue
-			var m: int = F.bench_minutes(inst, id)
+			var m := GameState.bench_time(inst, F.bench_minutes(inst, id))
 			var w := "no wait" if m <= 0 else ItemDB.duration_label(m)
 			if not ways.has(w):
 				ways.append(w)
@@ -256,7 +256,8 @@ static func time_hint(inst: Dictionary) -> String:
 		return ""
 	return "Bench time: " + " · ".join(bits)
 
-## Bench time for a job, after repair-kit & perk modifiers.
+## Bench time for a job, after repair-kit & perk modifiers. A specialist's faster bench comes off once the job is
+## there: show players GameState.bench_time() of this.
 static func bench_minutes(inst: Dictionary, kind: String) -> int:
 	var m := float(ItemDB.workshop_minutes(inst, kind))
 	if kind == "repair":

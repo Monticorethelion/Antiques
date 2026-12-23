@@ -2001,7 +2001,7 @@ static func pro_offer(i: Dictionary) -> Dictionary:
 	var cost := pro_cost(i)
 	var mins := pro_minutes(i)
 	var ok := await ConfirmDialog.ask("Send it to a restorer?",
-		"%s will do it properly: back in [b]Fine[/b] condition with no risk of a botch.\nIt costs [b]%s[/b] and the piece is away for [b]%s[/b]. Your own hands would be cheaper, and quicker." % [RESTORER, Palette.money_str(cost), ItemDB.duration_label(mins)],
+		"%s will do it properly: back in [b]Fine[/b] condition with no risk of a botch.\nIt costs [b]%s[/b] and the piece is away for [b]%s[/b]. Your own hands would be cheaper, and quicker." % [RESTORER, Palette.money_str(cost), ItemDB.duration_label(GameState.bench_time(i, mins))],
 		"Send it (%s)" % Palette.money_str(cost), "I'll do it myself", "plum")
 	if not ok:
 		return {}
