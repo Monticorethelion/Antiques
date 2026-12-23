@@ -133,7 +133,8 @@ func _fit_large() -> void:
 		return
 	var top := PAPER_TOP + 25.0
 	var h := float(text_label.get_content_height())
-	var need := maxf(0.0, ceilf(h - (base_h - top - TEXT_FOOT)))
+	var need := ceilf(h - (base_h - top - TEXT_FOOT))
+	need = need + 8.0 if need > 0.0 else 0.0   # paper that grows keeps a margin under the last row
 	if not is_equal_approx(need, extra):
 		extra = need
 		extra_changed.emit(extra)
