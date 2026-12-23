@@ -8,7 +8,8 @@ extends "res://tests/shots/p4_workshop.gd"
 ##   Day 5 (Fri)  Marisol's estate sale (rooms, basket, haggle)
 ##   Day 7 (Sun)  a shift to make rent, end the day -> the night's rent receipt -> Day 8 morning
 ## Uses real buttons wherever it can, and the scenes' dev hooks (the same ones the part shot scripts use)
-## for the fiddly gestures. Run: SHOT_WALL=900 SHOT_TIMEOUT=860 tools/shot.sh tests/shots/integration_playthrough.gd
+## for the fiddly gestures. Run: SHOT_WALL=1200 SHOT_TIMEOUT=1160 tools/shot.sh tests/shots/integration_playthrough.gd
+## PLAY_W=1560 plays it at a phone's width (1280 otherwise).
 
 const BL := preload("res://scenes/booth/booth_logic.gd")
 const SW := preload("res://scenes/booth/swapline_market.gd")
@@ -21,7 +22,7 @@ func _on_line(_s, t) -> void:
 	last_line = str(t)
 
 func plog(msg: String) -> void:
-	print("PLAYTHROUGH day %d %s $%d: %s" % [GameState.day, GameState.time_string(), GameState.money, msg])
+	print("PLAYTHROUGH [%ds] day %d %s $%d: %s" % [Time.get_ticks_msec() / 1000, GameState.day, GameState.time_string(), GameState.money, msg])
 
 # ------------------------------------------------------------------------------------------ helpers
 func _choice_open() -> bool:
@@ -92,16 +93,53 @@ func hub_ready() -> bool:
 	var s = scene()
 	return at("hub") and s and "busy" in s and not s.busy and not VN.active and tree.get_nodes_in_group("patina_modal").is_empty()
 
+## The hub, ready for a tap: talks through the scenes and closes the cards that come up on arrival (the
+## Gazette, word for next week, Dot's ledger).
 func wait_hub(max_t := 40.0) -> void:
-	await pump(func(): return hub_ready(), max_t)
+	var until := Time.get_ticks_msec() + int(max_t * 1000.0)
+	while Time.get_ticks_msec() < until:
+		await pump(func(): return hub_ready() or (at("hub") and not VN.active and _modal_top() != null), 4.0)
+		if hub_ready():
+			break
+		if at("hub") and not VN.active and _modal_top() != null:
+			await _close_card()
 	await wait(0.5)
 
-## From the hub map: tap the pin, read the trip card, set off.
-func drive(key: String, card_shot := "") -> bool:
-	await wait_hub()
-	var p: Vector2 = HV.pin_screen(key) if key != "online" else Vector2(84, 630)
-	await tap(p + (Vector2(0, -30) if key != "online" else Vector2.ZERO))
+## Close the top pop-up the way a player does: Android Back, or its first button when it insists on an answer.
+func _close_card() -> void:
+	await wait(0.6)
+	var m := _modal_top()
+	if m == null:
+		return
+	plog("card: " + str(m.get_script().resource_path).get_file())
+	if Router.handle_back() == "blocked":
+		for b in m.find_children("*", "BaseButton", true, false):
+			if b.is_visible_in_tree() and not b.disabled:
+				b.pressed.emit()
+				break
+	await wait(0.6)
+
+## Tap a venue's pin on the hub map (or the Swapline phone). Asks the hub where it is: on a wide phone the
+## map is centred, so its pins aren't at HV.pin_screen().
+func tap_pin(key: String) -> void:
+	var c: Control = scene().phone if key == "online" else scene().pins[key]._hit
+	await tap(c.get_global_transform() * (c.size * 0.5))
 	await wait(0.8)
+
+## From the hub map: tap the pin, read the trip card, set off. A trip that doesn't happen is a failure;
+## callers skip the visit when this returns false.
+func drive(key: String, card_shot := "") -> bool:
+	var there := await _drive(key, card_shot)
+	if not there:
+		await shot("stuck_on_the_way_to_" + key)
+	check(there, "the trip to %s left the hub (day %d)" % [key, GameState.day])
+	return there
+
+func _drive(key: String, card_shot: String) -> bool:
+	await wait_hub()
+	if not hub_ready():
+		return false
+	await tap_pin(key)
 	if card_shot != "":
 		await shot(card_shot)
 	var go := "Open Swapline" if key == "online" else "Drive there"
@@ -110,21 +148,16 @@ func drive(key: String, card_shot := "") -> bool:
 			if m.has_method("close"):
 				m.close(null)
 		return false
+	# the van's drive, and any story scene waiting at the door: talk through it
 	var route := str(HV.VENUES[key].route)
-	for i in 80:
-		if at(route):
-			break
-		await wait(0.1)
+	await pump(func(): return at(route), 60.0)
 	await wait(0.8)
 	return at(route)
 
 func dock(key: String) -> void:
 	await wait_hub()
 	scene()._go_place(key)
-	for i in 60:
-		if at(key):
-			break
-		await wait(0.1)
+	await pump(func(): return at(key), 60.0)
 	await wait(0.8)
 
 func back_to_hub() -> void:
@@ -146,8 +179,12 @@ func end_day(ledger_shot := "", night_shot := "", morning_shot := "") -> void:
 	if ledger_shot != "":
 		await shot(ledger_shot)
 	await btn("Lock up", 6.0)
+	# Dot's ledger comes up before the night when she sold something after your last look
+	await wait(1.0)
+	if _modal_top() != null:
+		await _close_card()
 	if night_shot != "":
-		await wait(3.2)
+		await wait(2.2)
 		await shot(night_shot)
 	for i in 200:
 		if GameState.day > d0 and at("hub"):
@@ -179,6 +216,8 @@ func end_day(ledger_shot := "", night_shot := "", morning_shot := "") -> void:
 
 # ------------------------------------------------------------------------------------------ run
 func run() -> void:
+	if OS.get_environment("PLAY_W") != "":
+		tree.root.size = Vector2i(int(OS.get_environment("PLAY_W")), 720)
 	PatinaSettings.text_speed = 1.0
 	VN.line_shown.connect(_on_line)
 	await title_and_intro()
@@ -236,8 +275,13 @@ func title_and_intro() -> void:
 	plog("intro done")
 
 func day1() -> void:
-	# --- Second Chances
-	await drive("thrift", "trip_card_thrift")
+	await _second_chances()
+	await _swapline_visit()
+	await _workshop_booth_office()
+
+func _second_chances() -> void:
+	if not await drive("thrift", "trip_card_thrift"):
+		return
 	await pump(func(): return not VN.active, 20.0)
 	await wait(0.5)
 	await shot("thrift_floor")
@@ -290,11 +334,13 @@ func day1() -> void:
 		s._on_back()
 	await wait_hub()
 
-	# --- Swapline: buy something, then the Sell tab of the same app
-	await drive("online")
+## Swapline: buy something, then the Sell tab of the same app
+func _swapline_visit() -> void:
+	if not await drive("online"):
+		return
 	await pump(func(): return not VN.active, 20.0)
 	await wait(0.5)
-	s = scene()
+	var s = scene()
 	await shot("swapline_feed")
 	var pick: Dictionary = {}
 	for l in s.listings:
@@ -367,6 +413,7 @@ func day1() -> void:
 	s._on_back()
 	await wait_hub()
 
+func _workshop_booth_office() -> void:
 	# --- the workshop: appraise, clean, repair
 	await dock("workshop")
 	await pump(func(): return not VN.active, 20.0)
@@ -511,10 +558,9 @@ func day1() -> void:
 	await end_day("day1_evening_ledger", "day1_night", "day2_morning")
 
 func day2() -> void:
-	await pump(func(): return hub_ready(), 30.0)
+	await wait_hub()
 	# the estate pin on a Tuesday: closed, says when it opens
-	await tap(HV.pin_screen("estate") + Vector2(0, -30))
-	await wait(0.8)
+	await tap_pin("estate")
 	await shot("trip_card_estate_closed")
 	for m in tree.get_nodes_in_group("patina_modal"):
 		if m.has_method("close"):
@@ -670,7 +716,7 @@ func day3() -> void:
 
 ## An ordinary day between the big sales: a quick thrift run (no photos) and a booth shift.
 func quiet_day() -> void:
-	await pump(func(): return hub_ready(), 30.0)
+	await wait_hub()
 	if await drive("thrift"):
 		await pump(func(): return not VN.active, 20.0)
 		var s = scene()
@@ -701,7 +747,7 @@ func quiet_day() -> void:
 
 func day5() -> void:
 	# Friday: Marisol's estate sale
-	await pump(func(): return hub_ready(), 30.0)
+	await wait_hub()
 	if await drive("estate", "trip_card_estate"):
 		await wait(0.6)
 		await shot("estate_marisol")
@@ -764,7 +810,7 @@ func day5() -> void:
 
 func day7() -> void:
 	# Sunday: rent night. A shift to make the money, then lock up
-	await pump(func(): return hub_ready(), 30.0)
+	await wait_hub()
 	await dock("booth")
 	await pump(func(): return not VN.active, 10.0)
 	await _fill_booth()
@@ -777,7 +823,7 @@ func day7() -> void:
 	check(not GameState.rent_log.is_empty(), "rent came due at the end of week 1")
 	if not GameState.rent_log.is_empty():
 		plog("rent: %s" % str(GameState.rent_log[0]))
-	await pump(func(): return hub_ready(), 30.0)
+	await wait_hub()
 	await shot("week_two_hub")
 	# the week in numbers (the economy pass: flips should pay, sleepers should turn up)
 	var sold := 0

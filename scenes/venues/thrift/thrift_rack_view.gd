@@ -270,14 +270,16 @@ func _process(delta: float) -> void:
 # ------------------------------------------------------------------------------------------ drawing
 func _draw() -> void:
 	# teal wall with a window glow, baseboard, checker floor
-	draw_rect(Rect2(0, 0, 1280, 720), Color("#8fb5ad"))
+	# a wider screen (1560 x 720 phones): the background runs to the right edge
+	var w := maxf(1280.0, size.x)
+	draw_rect(Rect2(0, 0, w, 720), Color("#8fb5ad"))
 	for i in 6:
-		draw_rect(Rect2(0, 88 + i * 70, 1280, 70), Color(1, 1, 1, 0.025 * (6 - i)))
+		draw_rect(Rect2(0, 88 + i * 70, w, 70), Color(1, 1, 1, 0.025 * (6 - i)))
 	draw_colored_polygon(PackedVector2Array([Vector2(0, 90), Vector2(380, 90), Vector2(120, 640), Vector2(0, 640)]), Color(1, 0.93, 0.7, 0.16))
-	draw_rect(Rect2(0, 596, 1280, 124), Color("#c2ccb6"))
-	for i in 14:
+	draw_rect(Rect2(0, 596, w, 124), Color("#c2ccb6"))
+	for i in int(w / 96.0) + 1:
 		draw_rect(Rect2(i * 96.0 + (48.0 if i % 2 else 0.0), 596, 48, 124), Color("#a6b59f", 0.55))
-	draw_rect(Rect2(0, 588, 1280, 12), Color("#6e5a44"))
+	draw_rect(Rect2(0, 588, w, 12), Color("#6e5a44"))
 	# size divider discs hung on the rail ends
 	# rail + uprights
 	for x in [52.0, 1228.0]:
