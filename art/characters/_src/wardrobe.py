@@ -235,6 +235,16 @@ def floral(col, leaf):
 SCOOP = [(398, 474, 'c'), (426, 508), (468, 520), (512, 508), (541, 474, 'c')]
 
 
+def lit_side(d, s, col, op):
+    """Rim light down the far side of the body, from below the shoulder (a scrap of it by the collar looks like a tear)."""
+    d.begin(clip=d.clip(s))
+    d.begin(transform="translate(-6 3)", op=op, clip=d.clip("M470 640H900V1500H470Z"))
+    d.path(s, "none", col, 8)
+    d.end()
+    d.end()
+    d.path(s, "none", INK, 4)
+
+
 def top(d, B, c, hem=1040, pattern=None, rib=None, grow=0, rim="#fff0c8", tail=False, folds=True):
     """A closed top (sweater, shirt, dress bodice). rib = colours of a ribbed hem band."""
     L, R = B["L"], B["R"]
@@ -249,9 +259,8 @@ def top(d, B, c, hem=1040, pattern=None, rib=None, grow=0, rim="#fff0c8", tail=F
     lx, rx = at(L, 850), at(R, 850)
     d.shaded(s, "none", [
         (smooth([(220, 560), (at(L, 640) + 34, 610), (lx + 44, 760), (lx + 46, 900), (lx + 40, hem + 40), (220, hem + 40)]), c[1], k),
-        (smooth([(rx - 14, 660), (rx + 60, 640), (rx + 60, hem + 40), (rx - 6, hem + 40), (rx - 22, 850)]), c[1], 0.7 * k),
-        (smooth([(at(R, 490) - 20, 494), (at(R, 500), 506), (at(R, 540) - 8, 544), (at(R, 540) - 36, 562), (at(R, 490) - 16, 540)]), c[3], 0.25 if pattern else 0.8)],
-        rim=(rim, 0.5, -6, 3, 8))
+        (smooth([(rx - 14, 660), (rx + 60, 640), (rx + 60, hem + 40), (rx - 6, hem + 40), (rx - 22, 850)]), c[1], 0.7 * k)])
+    lit_side(d, s, rim, 0.5)
     if rib:
         band = smooth([(l[-1][0], hem - 26, 'c'), (470, hem - 12), (r[-1][0], hem - 26, 'c'), (r[-1][0] - 6, hem + 6, 'c'), (470, hem + 20), (l[-1][0] + 6, hem + 6, 'c')])
         d.path(band, rib[1], INK, 3.4)
@@ -321,7 +330,8 @@ def layer(d, B, c, hem=1100, kind="open", pattern=None, rib=None, grow=0, rim="#
             rx = at(R, 850)
             sh = [(smooth([(e[2][0] - 6, 660), (e[2][0] + 20, 720), (e[3][0] + 26, hem + 20), (e[3][0] - 8, hem + 20)]), c[1], 0.75 * k),
                   (smooth([(rx - 14, 680), (rx + 60, 650), (rx + 60, hem + 40), (rx - 6, hem + 40), (rx - 22, 850)]), c[1], 0.65 * k)]
-            d.shaded(s, "none", sh, sw=4, rim=(rim, 0.55, -6, 3, 8))
+            d.shaded(s, "none", sh, sw=4)
+            lit_side(d, s, rim, 0.55)
         c = c0
         if quilt:
             def q(d, near=near, o=o, e=e):
@@ -475,10 +485,13 @@ def hood_front(d, c, strings="#f4ead7", side=0):
         d.rect(e[0] - 4, e[1] - 2, 8, 17, "#b9b4ab", INK, 2, rx=2)
 
 
-def necktie(d, c, end=880, loose=0):
+def necktie(d, c, end=880, loose=0, stripe=None):
     y = 520 + loose
-    d.shaded(smooth([(462, y + 26, 'c'), (478, y + 26, 'c'), (492, y + 160), (500, end - 60), (478, end, 'c'), (450, end - 50), (454, y + 160)]), c[0],
-             [(smooth([(446, y + 20), (468, y + 20), (468, end), (440, end)]), c[1], 0.8)], sw=3.2)
+    blade = smooth([(462, y + 26, 'c'), (478, y + 26, 'c'), (492, y + 160), (500, end - 60), (478, end, 'c'), (450, end - 50), (454, y + 160)])
+    d.shaded(blade, c[0], [(smooth([(446, y + 20), (468, y + 20), (468, end), (440, end)]), c[1], 0.8)], sw=3.2)
+    if stripe:
+        clipped(d, blade, lambda d: [d.line("M440 %dL506 %d" % (q + 22, q - 16), 3.4, col=stripe, op=0.85) for q in range(y + 50, end - 10, 34)])
+        d.path(blade, "none", INK, 3.2)
     d.shaded(smooth([(454, y - 8), (470, y - 14), (486, y - 8), (482, y + 24, 'c'), (460, y + 24, 'c')]), c[0], [], sw=3.2)
 
 
@@ -652,8 +665,6 @@ def vest_shoulder(c, B, quilt=False, pattern=None, col=None):
                     d.path("M%s %sQ%s %s %s %s" % tuple(f(v) for v in (S[0], y + 7, S[0] - o * 40, y + 17, S[0] - o * 90, y + 11)), "none", c[3], 2.4, 0.5)
             if near:
                 d.path(smooth([(S[0] - 10, 480), (S[0] + 40, 500), (S[0] + 34, 640), (S[0], 660)]), c[1], op=0.55)
-            else:
-                d.path(smooth([(sx + 4, sy), (sx - 30, sy - 6), (sx - 34, sy + 34), (sx - 8, sy + 50)]), c[3], op=0.7)
         clipped(d, s, deco)
         line(d, shoulder, 4)
         line(d, hole, 4)

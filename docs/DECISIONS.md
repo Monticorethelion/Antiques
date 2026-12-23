@@ -4,6 +4,12 @@ What Monti decided, newest first, with the reason where one was given. Only deci
 
 Sources: project notes kept across Claude threads, the archived [design proposals doc](https://claude.ai/artifact/JsSW8EQ9XapkTdzZBXwLSv) (17 Dec decision tables), and the [bug tracker sheet](https://docs.google.com/spreadsheets/d/1Svq0nGQFoDqkjZAdrPCDPybMS9wrcmyW9Gbhl16xFMo).
 
+## 2026-12-23 (the people, bug #5)
+- **The new look for the people is approved** (from pictures of Dot, Benny and Vivian), and everyone in the game is redrawn to match: whole figures down to the thigh instead of cut-off torsos.
+- **Every pose is one single drawing** (body, clothes, arms and hands together). No arms laid over a torso, no loose pieces.
+- **Nobody changes outfits,** so clothes are not a separate piece either.
+- **People art is shown as pictures before it goes into the game.**
+
 ## 2026-12-22
 - **Visual fixes are open again** for three held bugs: cut-off characters (#5), floating office decorations (#23) and misplaced sewing repairs (#25). New people and poses need Monti's approval as pictures before they go into the game.
 - **A beautiful booth draws people** ([plan](https://claude.ai/artifact/3nGkUnhjW69mZUnu2WP75E), "Build all of it"). One to five hearts from color, theme, arrangement and dressing; about 60 decorations to unlock; a booth slowly becomes known for a theme and draws the people who love it; people who only looked send someone who'd love it. This replaces the earlier rule that dressing the booth never affects trade. Meant to be worth up to about 5% over a season if worked at, and nothing lost if ignored. Measured on 24 simulated seasons: −0.2% ignored (no real difference), +4.8% at its best. More visitors alone didn't cover the price of the decorations, so people also pay up to 6% more in a lovely booth (added while building, not in the plan).

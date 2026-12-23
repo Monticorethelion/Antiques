@@ -489,7 +489,7 @@ def kenji_wear(d, B, C, pose):
     d.path("M478 850C450 880 420 868 398 812", "none", BRASS, 2.8, None, ' stroke-dasharray="4 3"')
 
 
-cust("kenji", "slim", kenji_wear, dict(sleeve=KS, roll=0.4, rollcuff=dict(col=(KS[3], KS[0]), len=30, puff=8), over=W.vest_shoulder(KV, W.SLIM)), back_of(KS[1]),
+cust("kenji", "slim", kenji_wear, dict(sleeve=KS, roll=0.4, rollcuff=dict(col=(KS[3], KS[0]), len=30, puff=8), over=W.over_all(W.vest_shoulder(KV, W.SLIM), W.collar_over(lambda d, s: W.shirt_collar(d, KS)))), back_of(KS[1]),
      front=lambda d, C, p: W.shirt_collar(d, KS), rest="sides", talk="one", near="hip", prop=("drop", W.drop_watch()), aw=(106, 96, 88, 78, 58), hand_s=1.0, k=1.0)
 
 # ---------------------------------------------------------------- BIRDIE
@@ -516,10 +516,8 @@ AP = W.pinstripe("#8a8e98")
 
 def ambrose_wear(d, B, C, pose):
     W.trousers(d, B, AC, top=950, crease=True, pockets=False)
-    W.inner(d, WHITE, 965, placket=True, buttons="#2c2e33")
-    W.necktie(d, ("#2f5a44", "#224433", "#183024", "#4a7a60"), 870)
-    for y in range(570, 860, 34):
-        d.line("M462 %dL494 %d" % (y + 12, y - 6), 3.4, col="#c9a24a", op=0.85)
+    W.inner(d, WHITE, 965)
+    W.necktie(d, ("#2f5a44", "#224433", "#183024", "#4a7a60"), 870, stripe="#c9a24a")
     W.layer(d, B, AC, 1100, "blazer", pattern=AP[0], rim="#d8dcec")
     W.lapels(d, AC, "peak", (AC[3], AC[0], AC[1], "#666a74"))
     W.button_row(d, [(494, 846), (502, 930)], "#202226", 8.5)
@@ -893,7 +891,7 @@ def rico_hair(d, C):
     """Short faded sides and a combed-back quiff, rounded off over the far temple."""
     h = ("#2a1f1a", "#17110e", "#5a463c")
     d.path(smooth([(203, 268, 'c'), (232, 250, 'c'), (238, 290), (232, 326), (224, 346, 'c'), (215, 342, 'c'), (208, 312)]), "#4a382e", INK, 2.6)
-    q = smooth([(206, 280, 'c'), (198, 236), (216, 188), (262, 154), (322, 144), (378, 156), (412, 188), (418, 228), (404, 268, 'c'), (392, 246), (364, 236), (322, 238), (276, 238), (242, 250), (222, 276, 'c')])
+    q = smooth([(206, 280, 'c'), (198, 236), (216, 188), (262, 154), (322, 144), (376, 156), (405, 186), (410, 230), (393, 284, 'c'), (386, 258), (362, 238), (322, 238), (276, 238), (242, 250), (222, 276, 'c')])
     d.shaded(q, h[0], [(smooth([(190, 230), (226, 206), (240, 246), (226, 290), (196, 290)]), h[1]), (smooth([(262, 176), (322, 158), (378, 172), (400, 200), (350, 186), (296, 188)]), h[2], 0.9)],
              rim=("#ffd8a0", 0.45, -5, 3, 6))
     for p in ([(224, 246), (254, 206), (312, 188), (374, 196)], [(250, 244), (286, 216), (342, 208), (396, 226)], [(292, 236), (326, 222), (364, 222), (396, 240)]):
@@ -962,7 +960,7 @@ LN, LS = ("#e6d6b4", "#cdb98e", "#a8946a", "#f6ead0"), pal("#9fc0cc")
 
 def panama_wear(d, B, C, pose):
     W.trousers(d, B, LN, top=950, crease=True, pockets=False)
-    W.inner(d, LS, 965, placket=True)
+    W.inner(d, LS, 965)
     W.necktie(d, pal("#2d3e5c"), 880)
     W.layer(d, B, LN, 1098, "blazer")
     W.lapels(d, LN, "notch", (LN[3], LN[0], LN[1], "#fdf6e4"))
@@ -984,19 +982,22 @@ for _id, _s in F.SHAPES.items():
 F.SHAPES["ike"] = dict(F.SHAPES["ike"], bstyle="plain")
 
 
-def trim_far(back):
-    """Short hair: nothing sticks out behind the far temple."""
+CROPPED = ("ike", "pip", "ambrose", "kenji", "walkin_b", "walkin_d", "walkin_f", "walkin_g", "savvy", "scammer")
+
+
+def trim_far(back, cropped=False):
+    """Short hair: nothing sticks out behind the far temple (nor behind the crown, on a cropped head)."""
     def draw(d, C):
-        d.begin(clip=d.clip("M-150 -250H750V244L390 262V750H-150Z"))
+        d.begin(clip=d.clip("M-150 -250H380V750H-150Z" if cropped else "M-150 -250H750V244L390 262V750H-150Z"))
         back(d, C)
         d.end()
     return draw
 
 
-for _id in ("ike", "hazel", "pip", "ambrose", "kenji", "lou", "mabel", "birdie", "walkin_b", "walkin_f", "walkin_g", "savvy", "scammer", "flaky"):
+for _id in ("hazel", "lou", "mabel", "birdie", "flaky") + CROPPED:
     _s = SP[_id]["src"]
     if _s.get("hair_back"):
-        SP[_id]["src"] = dict(_s, hair_back=trim_far(_s["hair_back"]))
+        SP[_id]["src"] = dict(_s, hair_back=trim_far(_s["hair_back"], _id in CROPPED))
 
 # ---------------------------------------------------------------- the two extra looks of each seller persona
 import inspect  # noqa: E402

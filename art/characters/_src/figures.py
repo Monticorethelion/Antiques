@@ -580,7 +580,7 @@ def pose_think(d, C, A):
     fa = A(fs, (648 + x, 826), (446, 862))
     R.hand(d, C, (442, 863), 178, "chin", index=None, flip=True, s=0.88)
     fa.draw(d, C["arm"])
-    na = A(ns, (336 - x, 840), (408, 566))
+    na = A(ns, (332 - x, 840), (408, 566), 1.12)      # a fuller upper arm, so the body's shoulder never shows behind it
     shadow(d, na, 6, 10, 0.16)
     R.hand(d, C, (410, 558), -68, "chin", index=(-20, -14), ilen=0.95)
     na.draw(d, C["arm"])
@@ -649,7 +649,7 @@ F.SHAPES["benny"] = dict(F.SHAPES["benny"], bstyle="plain", bw=11)
 POSES = {"rest": pose_rest, "talk": pose_talk, "fold": pose_fold, "worry": pose_worry, "think": pose_think, "special": pose_special}
 
 # Benny's brows stay below the brim in every mood
-BENNY_BROWS = {"laugh": dict(brow=(1, -2, 3)), "surprised": dict(brow=(-2, -5, 0)), "worried": dict(brow=(-9, 0, 12), sweat=False),
+BENNY_BROWS = {"laugh": dict(brow=(1, -2, 3)), "surprised": dict(brow=(-2, -5, 0)), "worried": dict(brow=(-9, 0, 12)),
                "thinking": dict(fbrow=(-3, -5, 1)), "smile": dict(brow=(1, -2, 2)), "neutral": dict(brow=(2, 1, 2))}
 
 SPEC = {
@@ -681,9 +681,10 @@ def build(cid, pose, expr, head=True, body=True):
         f(round(HX, 1)), f(round(HY, 1)), HK, f(hx * SHIFT), f(hy * SHIFT), f(tilt * TILT), *F.PIVOT,
         f(round(ox * (1 - hs[0]), 2)), f(round(oy * (1 - hs[1]), 2)), hs[0], hs[1])
 
-    def A(s, e, w):
+    def A(s, e, w, grow=1.0):
         near = s[0] < 460
-        return Arm(s, e, w, S["aw"], side=-1 if near else 1, cap=S["caps"][0 if near else 1])
+        aw = (S["aw"][0] * grow, S["aw"][1] * grow) + tuple(S["aw"][2:])
+        return Arm(s, e, w, aw, side=-1 if near else 1, cap=S["caps"][0 if near else 1])
     if C.get("hair_back") and head:
         d.begin(transform=head_tr)
         C["hair_back"](d, C)

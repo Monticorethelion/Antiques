@@ -435,7 +435,10 @@ class Arm:
             d.path(smooth([up_in[0], up_in[1], lerp(up_in[1], near_in, pit)], False), "none", INK, 4)
         else:
             d.path(smooth(up_in + self.cap, False), "none", INK, 4)
+        contour = smooth(self.cap + self.outer, False)
         if st.get("over"):
+            if self.outfirst:
+                d.path(contour, "none", INK, 4)     # whatever sits on the shoulder covers this part
             st["over"](d, self)
         el = add(add(E, u2, c * 0.05), n2, -o * c * 0.36)
         fin = [add(W, n2, -o * g * 0.5), add(lerp(E, W, 0.55), n2, -o * e * 0.5), add(add(E, u2, c * 0.55), n2, -o * c * 0.47), el]
@@ -455,7 +458,10 @@ class Arm:
         d.end()
         d.path(smooth(fin, False), "none", INK, 4)
         if self.outfirst:
-            d.path(smooth(self.cap + self.outer, False), "none", INK, 4)
+            p = lerp(S, E, 0.62 if st.get("over") else -1)
+            d.begin(clip=d.clip(poly_([add(p, n1, -900), add(p, n1, 900), add(add(p, u1, 900), n1, 900), add(add(p, u1, 900), n1, -900)])))
+            d.path(contour, "none", INK, 4)
+            d.end()
         else:
             d.path(smooth([lerp(self.outer[1], self.outer[0], pit)] + self.outer[1:], False), "none", INK, 4)
         if st.get("cuff"):

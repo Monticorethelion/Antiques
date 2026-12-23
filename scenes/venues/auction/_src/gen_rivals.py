@@ -116,10 +116,12 @@ HANK = dict(
 def hank_stubble(d, C):
     import random
     r = random.Random(7)
+    d.begin(clip=d.clip(smooth(F.head_points(F.S(C)))))
     for i in range(60):
         x = r.uniform(250, 390)
         y = r.uniform(420, 470) if x > 280 else r.uniform(390, 450)
         d.circle(round(x, 1), round(y, 1), 1.3, "#9a8e80", op=0.55)
+    d.end()
 
 
 # ------------------------------------------------------------------ RICO (30s flipper, windbreaker, slick hair)
@@ -166,13 +168,15 @@ RICO = dict(
     brow="#1a120e", brow_w=11, age=0, blush="#c0644e", blush_k=0.6, rim="#ffcf9a",
     hairshadow=smooth([(212, 262), (300, 240), (420, 258), (416, 280), (300, 262), (220, 290)]),
     hair_back=rico_hair_back, hair_front=rico_hair_front, body=rico_body, earring=rico_earring,
-    extras=lambda d, C, e: rico_stubble(d),
+    extras=lambda d, C, e: rico_stubble(d, C),
 )
 
 
-def rico_stubble(d):
+def rico_stubble(d, C):
+    d.begin(clip=d.clip(smooth(F.head_points(F.S(C)))))
     d.path(smooth([(250, 440), (290, 470), (330, 478), (378, 452), (384, 430), (360, 456), (330, 462), (296, 456), (262, 432)]),
            "#2a1f1a", op=0.22)
+    d.end()
 
 
 # ------------------------------------------------------------------ DOLORES (50s reseller, beanie, glasses)
