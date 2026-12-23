@@ -824,7 +824,7 @@ class LoadPanel extends Control:
 		_meter.draw.connect(_draw_meter)
 		hdr.add_child(_meter)
 		var sc := ScrollContainer.new()
-		sc.custom_minimum_size = Vector2(1140, 336)
+		sc.custom_minimum_size = Vector2(1140, 364)
 		sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 		v.add_child(sc)
 		var grid := GridContainer.new()
@@ -905,7 +905,7 @@ class LoadPanel extends Control:
 	func _card(it: Dictionary) -> Control:
 		var uid := str(it.uid)
 		var c := Control.new()
-		c.custom_minimum_size = Vector2(154, 160)
+		c.custom_minimum_size = Vector2(154, 174)
 		c.mouse_filter = Control.MOUSE_FILTER_STOP
 		var a := ItemDB.make_art(it, 128)
 		a.custom_minimum_size = Vector2.ZERO
@@ -921,19 +921,16 @@ class LoadPanel extends Control:
 		c.draw.connect(func():
 			var on := truck.has(uid)
 			a.modulate = Color.WHITE if on else Color(0.7, 0.66, 0.62, 0.75)
-			Palette.draw_round_rect(c, Rect2(2, 2, 150, 156), 10, Palette.PAPER_LIGHT if on else Color(Palette.PAPER_DARK, 0.8), Palette.TEAL if on else Color(Palette.INK, 0.3), 3 if on else 1)
-			var fs := 16 if Palette.font_ui_bold.get_string_size(nm, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x <= 140 else 14
-			var t := nm
-			while Palette.font_ui_bold.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x > 140 and t.length() > 4:
-				t = t.substr(0, t.length() - 2)
-				if not t.ends_with("…"):
-					t = t.substr(0, t.length() - 1) + "…"
-			var tw := Palette.font_ui_bold.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
-			c.draw_string(Palette.font_ui_bold, Vector2(77 - tw * 0.5, 120), t, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Palette.INK)
+			Palette.draw_round_rect(c, Rect2(2, 2, 150, 170), 10, Palette.PAPER_LIGHT if on else Color(Palette.PAPER_DARK, 0.8), Palette.TEAL if on else Color(Palette.INK, 0.3), 3 if on else 1)
+			var f := Palette.font_ui_bold
+			if f.get_string_size(nm, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x <= 140:
+				c.draw_string(f, Vector2(7, 128), nm, HORIZONTAL_ALIGNMENT_CENTER, 140, 16, Palette.INK)
+			else:   # a long name goes on two lines
+				c.draw_multiline_string(f, Vector2(7, 115), nm, HORIZONTAL_ALIGNMENT_CENTER, 140, 15, 2, Palette.INK)
 			var j: bool = view.junked.has(uid)
 			var gs: String = "junk" if j else "~" + Palette.money_str(int(view.gut.get(uid, 0)))
-			c.draw_string(Palette.font_hand, Vector2(12, 146), gs, HORIZONTAL_ALIGNMENT_LEFT, -1, 19, Palette.INK_SOFT if j else Palette.ink(Palette.MONEY))
-			var badge := Rect2(104, 128, 40, 24)
+			c.draw_string(Palette.font_hand, Vector2(12, 163), gs, HORIZONTAL_ALIGNMENT_LEFT, -1, 19, Palette.INK_SOFT if j else Palette.ink(Palette.MONEY))
+			var badge := Rect2(104, 146, 40, 23)
 			Palette.draw_round_rect(c, badge, 12, Palette.WOOD if ld >= 5 else (Palette.BRASS if ld == 2 else Palette.SAGE), Palette.INK, 1)
 			var bs := "%s·%d" % [szl, ld]
 			var bw := Palette.font_ui_black.get_string_size(bs, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x

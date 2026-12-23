@@ -88,7 +88,11 @@ func _build() -> void:
 
 func _cell(it: Dictionary, v: int) -> Control:
 	var c := Control.new()
-	c.custom_minimum_size = Vector2(122, 132)
+	var f := Palette.font_ui_bold
+	var nm := ItemDB.display_name(it)
+	# a long name goes on two lines
+	var long := f.get_string_size(nm, HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x > 116
+	c.custom_minimum_size = Vector2(122, 148 if long else 132)
 	c.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var def := ItemDB.get_def(str(it.id))
 	var rare := int(def.get("rarity", 1)) >= 4
@@ -96,16 +100,13 @@ func _cell(it: Dictionary, v: int) -> Control:
 		var r := Rect2(4, 2, 114, 100)
 		Palette.draw_round_rect(c, Rect2(r.position + Vector2(0, 3), r.size), 8, Color(0, 0, 0, 0.12))
 		Palette.draw_round_rect(c, r, 8, Palette.PAPER_LIGHT, Palette.BRASS if rare else Color(Palette.INK, 0.25), 2 if rare else 1)
-		var nm := ItemDB.display_name(it)
-		var f := Palette.font_ui_bold
-		var fs := 16 if f.get_string_size(nm, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x <= 122 else 14
-		var s := nm
-		while f.get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x > 116 and s.length() > 4:
-			s = s.substr(0, s.length() - 2)
-		if s != nm:
-			s = s.strip_edges() + "…"
-		var w := f.get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
-		c.draw_string(f, Vector2(61 - w * 0.5, 118), s, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Palette.INK)
+		if long:
+			var fs := 14
+			while fs > 11 and f.get_multiline_string_size(nm, HORIZONTAL_ALIGNMENT_CENTER, 122, fs).y > f.get_height(fs) * 2.0 + 1.0:
+				fs -= 1
+			c.draw_multiline_string(f, Vector2(0, 118), nm, HORIZONTAL_ALIGNMENT_CENTER, 122, fs, 2, Palette.INK)
+		else:
+			c.draw_string(f, Vector2(0, 118), nm, HORIZONTAL_ALIGNMENT_CENTER, 122, ScreenFit.text_size(f, nm, 122, 16, 14), Palette.INK)
 		var vs := "~" + Palette.money_str(v)
 		var vw := Palette.font_hand.get_string_size(vs, HORIZONTAL_ALIGNMENT_LEFT, -1, 18).x
 		c.draw_string(Palette.font_hand, Vector2(112 - vw, 98), vs, HORIZONTAL_ALIGNMENT_LEFT, -1, 18, Palette.ink(Palette.MONEY)))
