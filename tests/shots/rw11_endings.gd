@@ -21,6 +21,9 @@ const FoundersCard := preload("res://scenes/hub/founders_card.gd")
 const FoundersOffers := preload("res://scenes/hub/founders_offers.gd")
 const DotLedger := preload("res://scenes/booth/dot_ledger.gd")
 const EndCard := preload("res://scenes/hub/end_card.gd")
+const HS := preload("res://autoload/society.gd")
+const HW := preload("res://autoload/hartwells.gd")
+const RB := preload("res://autoload/riverbank.gd")
 
 var W := 1280
 var _last := ""
@@ -89,6 +92,10 @@ func _quiet_morning() -> void:
 	GameState.set_flag("dot_offer_seen", true)
 	for b in SD.beats():
 		GameState.set_flag("beat_" + str(b.id), true)
+	# these came later (steps 19-21), each with a morning scene of its own: already open, so none plays over ours
+	for venue in [HS, HW, RB]:
+		venue.open_now()
+	HW.data()["intro"] = GameState.day
 	MT.mark_card_seen()
 	MT.mark_rumour_seen()
 	Toast.clear_all(true)
