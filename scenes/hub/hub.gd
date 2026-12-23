@@ -393,6 +393,9 @@ func _refresh_all() -> void:
 	for k in HV.order():
 		if not pins.has(k):
 			_add_pin(k)
+	var first := HV.first_morning()
+	for c in [phone, standing_chip, around_chip]:
+		c.modulate = HV.QUIET if first else Color.WHITE
 	for k in pins:
 		var pin = pins[k]
 		var st: Array = HV.status(k)
@@ -408,6 +411,8 @@ func _refresh_all() -> void:
 		var bd: Array = HV.badge(k)
 		pin.badge = str(bd[0])
 		pin.badge_col = bd[1]
+		pin.guide = first and k == "thrift"
+		pin.quiet = first and not k in ["thrift", "mall"]
 		pin.refresh()
 	for t in SD.teasers():
 		var at := str(t.get("at", ""))
@@ -429,7 +434,7 @@ func _refresh_all() -> void:
 	dock["office"].badge = GameState.perk_points()
 	dock["office"].queue_redraw()
 	_swap_new = 0
-	if VR.wave_unseen() and GameState.minutes_left_today() > 0:
+	if VR.wave_unseen() and GameState.minutes_left_today() > 0 and not first:
 		var sd := HV._try("res://scenes/venues/online/swap_data.gd")
 		if sd:
 			var l = sd.call("listings", GameState.day)
