@@ -71,3 +71,46 @@ func run() -> void:
 	var ef := {"inst": f2, "sleeper": false, "flipped": false, "clues": Clues.read(f2)}
 	eq(Lookup.verdict(eg).text, Lookup.verdict(ef).text, "unchecked pieces get the same verdict")
 	eq(Clues.misspell("HOLLIS & WREN", 0) != "HOLLIS & WREN", true, "misspell changes the stamp")
+	await _bought_piece_leaves_the_floor()
+
+## A piece you paid for is off the floor for the rest of the visit: no second sale of the same piece.
+func _bought_piece_leaves_the_floor() -> void:
+	GameState.autosave_enabled = false
+	GameState.load_preset("midgame")
+	GameState.day = 9
+	GameState.minute = 540
+	GameState.money = 5000
+	GameState.flags["p6_met_ike"] = true
+	Engine.time_scale = 8.0
+	await goto("venue_thrift", {"no_travel": true})
+	var s = scene()
+	await _talk_until(func(): return not s.busy and not VN.active)
+	var picked: Array = []
+	for st in TData.STATIONS:
+		picked.append(s._free(st)[0])
+		s.add_to_basket(picked[-1])
+	var owned := GameState.inventory.size()
+	var paid := [false]
+	var pay := func():
+		await s.checkout()
+		paid[0] = true
+	pay.call()
+	await _talk_until(func(): return paid[0])
+	check(paid[0], "Ike rang up the basket")
+	eq(GameState.inventory.size(), owned + picked.size(), "every piece was bought")
+	for e in picked:
+		s.open_station(e.station)
+		check(not s.view.entries.any(func(x): return x.key == e.key), "the paid piece is gone from the " + str(e.station))
+	Engine.time_scale = 1.0
+
+## Taps through the talk and the look-up card until `done` says so.
+func _talk_until(done: Callable) -> void:
+	for i in 600:
+		if done.call():
+			return
+		var back := find_button("Back inside")
+		if back:
+			back.pressed.emit()
+		elif VN.active:
+			VN._tap()
+		await wait(0.1)
