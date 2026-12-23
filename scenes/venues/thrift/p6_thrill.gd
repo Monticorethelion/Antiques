@@ -98,7 +98,7 @@ func _process(delta: float) -> void:
 
 func _draw_fx() -> void:
 	var k := _push()
-	var W := 1280.0
+	var W := maxf(1280.0, _c.size.x)
 	var H := 720.0
 	var centre := at.lerp(Vector2(640, 330), k)
 	# the shop dims to a spotlight on the piece
