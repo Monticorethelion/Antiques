@@ -43,7 +43,7 @@ func _ready() -> void:
 ## so each frame stays up equally long. 120 Hz draws 60. A 90 Hz screen (Pixel 6) stays at 90 (0 = no limit):
 ## 60 would show frames for one and two refreshes in turn, which looks uneven.
 static func frame_cap(hz: float) -> int:
-	return roundi(hz / floorf(hz / 60.0)) if hz >= 119.0 else 0
+	return roundi(hz / floorf(hz / 60.0 + 0.05)) if hz >= 119.0 else 0
 
 var _cut := Vector2.ZERO
 var _cut_wait := 0.0

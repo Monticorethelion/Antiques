@@ -136,7 +136,7 @@ func _panel(vs: Vector2i) -> void:
 	var p: SettingsPanel = tree.get_nodes_in_group("patina_modal")[-1]
 	check(p._fit_scale >= 0.95, "Settings fits at %s at (nearly) full size (%s, scaled to %.3f)" % [vs, p.panel.size, p._fit_scale])
 	var s := find_button("Larger story text", p)
-	check(s._has_point(Vector2(300, -13)) and s._has_point(Vector2(300, s.size.y + 13)), "the switch takes a tap 84 units high")
+	check(s.size.y >= FaceButton.TOUCH, "the switch takes a tap 84 units high (%d)" % s.size.y)
 	p.close()
 	await wait(0.4)
 
