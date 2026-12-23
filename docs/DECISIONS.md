@@ -4,6 +4,12 @@ What Monti decided, newest first, with the reason where one was given. Only deci
 
 Sources: project notes kept across Claude threads, the archived [design proposals doc](https://claude.ai/artifact/JsSW8EQ9XapkTdzZBXwLSv) (17 Dec decision tables), and the [bug tracker sheet](https://docs.google.com/spreadsheets/d/1Svq0nGQFoDqkjZAdrPCDPybMS9wrcmyW9Gbhl16xFMo).
 
+## 2026-12-23 (the people, bug #5)
+- **The new look for the people is approved** (from pictures of Dot, Benny and Vivian), and everyone in the game is redrawn to match: whole figures down to the thigh instead of cut-off torsos.
+- **Every pose is one single drawing** (body, clothes, arms and hands together). No arms laid over a torso, no loose pieces.
+- **Nobody changes outfits,** so clothes are not a separate piece either.
+- **People art is shown as pictures before it goes into the game.**
+
 ## 2026-12-23
 - **Repairs: a quick fix and a better one for each material** ([plan](https://claude.ai/artifact/7HuoZkyb6gvwYUxry9M2KB), "Build it, unlock one by one"). Repairing was too easy and the upgrades didn't feel like much. Great results are harder at first, the first upgrades let you really start doing a better job and the later ones make you feel like a pro. The quick fix does a mediocre job when time is short; the better one is more involved, reaches higher and is bought separately for each material. Choice is the point, not making everything more involved. Cleaning stays as it is.
 - **People trying hard must not miss rent because of it.** Checked on simulated seasons before it went in.

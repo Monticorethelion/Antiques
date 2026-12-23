@@ -570,7 +570,7 @@ class Bust extends Control:
 	var cid := "dot"
 	var expr := "neutral"
 	var tex: Texture2D
-	var region := Rect2(130, 110, 340, 340)
+	var region := Rect2(284, 70, 316, 316)
 	var bg := Color("#d9cbe0")
 	func _draw() -> void:
 		var r := Rect2(Vector2.ZERO, size)
@@ -578,7 +578,7 @@ class Bust extends Control:
 		Palette.draw_round_rect(self, r, 12, bg)
 		Palette.draw_glow(self, Vector2(size.x * 0.5, size.y * 0.45), size.x * 0.6, Color(1, 0.95, 0.8, 0.35), 5)
 		if tex:
-			var k := tex.get_width() / 600.0
+			var k := tex.get_width() / PersonArt.CANVAS.x
 			var src := Rect2(region.position * k, region.size * k)
 			draw_texture_rect_region(tex, r.grow(-4), src)
 		Palette.draw_round_rect(self, r, 12, Color(0, 0, 0, 0), Palette.BRASS_DARK, 3)
@@ -591,10 +591,8 @@ static func portrait_bust(cid: String, expr: String, px: float) -> Control:
 	b.size = Vector2(px, px)
 	b.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	b.bg = Palette.cast_color(cid).lightened(0.62)
-	var head = _cast_head(cid)
-	if head is Array and head.size() == 4:
-		var hb := Rect2(head[0], head[1], head[2], head[3])
-		b.region = Rect2(hb.position - Vector2(30, 10), hb.size + Vector2(60, 60))
+	var hb := PersonArt.face_box(cid)
+	b.region = Rect2(hb.position - hb.size * Vector2(0.1, 0.04), hb.size * 1.2)
 	set_bust_expr(b, expr)
 	return b
 
@@ -609,11 +607,3 @@ static func set_bust_expr(b: Control, expr: String) -> void:
 	b.expr = expr
 	b.queue_redraw()
 
-static func _cast_head(cid: String):
-	var f := FileAccess.open("res://data/cast.json", FileAccess.READ)
-	if f == null:
-		return null
-	var d = JSON.parse_string(f.get_as_text())
-	if typeof(d) != TYPE_DICTIONARY or not d.has(cid):
-		return null
-	return d[cid].get("head", null)

@@ -64,12 +64,7 @@ func _build() -> void:
 	var face: Texture2D = null
 	var fp := "res://art/characters/%s/smile.svg" % owner
 	if ResourceLoader.exists(fp):
-		var at := AtlasTexture.new()
-		at.atlas = load(fp)
-		var hb: Array = Palette.cast_info(owner).get("head", [160, 150, 280, 280])
-		var sc := float(at.atlas.get_width()) / 600.0
-		at.region = Rect2(float(hb[0]) * sc, float(hb[1]) * sc, float(hb[2]) * sc, float(hb[3]) * sc)
-		face = at
+		face = PersonArt.face(owner, load(fp))
 	head.draw.connect(func():
 		var r := Rect2(Vector2(4, 4), head.size - Vector2(8, 8))
 		head.draw_rect(r.grow(4), Palette.INK)

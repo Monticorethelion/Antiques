@@ -23,7 +23,7 @@ func setup(_seller: Dictionary, p := "savvy") -> void:
 	if not sd.has("persona"):
 		sd["persona"] = p
 	art_dir = SData.art_dir(sd)
-	size = Vector2(600, 900) * SCALE
+	size = PersonArt.BUST.size * SCALE
 	pivot_offset = Vector2(size.x * 0.5, size.y)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 
@@ -37,7 +37,9 @@ func _mk() -> TextureRect:
 	var t := TextureRect.new()
 	t.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	t.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT
-	t.size = size
+	var r := PersonArt.figure_rect(Vector2.ZERO, SCALE)
+	t.position = r.position
+	t.size = r.size
 	t.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(t)
 	return t

@@ -35,10 +35,8 @@ const CROWD_SCALE := [1.0, 1.0, 1.0, 0.92, 0.84, 0.78]
 ## Dialogue box geometry at 1280x720 (paper is BOX_H - VNDialogueBox.PAPER_TOP tall).
 const BOX_H := 156.0
 const BOX_MARGIN_X := 118.0
-## How far a bust's bottom edge tucks under the top of the dialogue paper.
-const BUST_TUCK := 36.0
-## How far the busts sink when the UI is hidden (so the crop line drops off-screen).
-const HIDDEN_SINK := 150.0
+## How far the head-and-chest box (PersonArt.BUST) tucks under the top of the dialogue paper.
+const BUST_TUCK := 50.0
 
 var active := false
 var auto_mode := false
@@ -448,8 +446,6 @@ func set_ui_hidden(on: bool) -> void:
 	tw.tween_property(_box, "modulate:a", a if _box_shown else 0.0, 0.2)
 	for t in _tabs.get_children():
 		t.mouse_filter = Control.MOUSE_FILTER_IGNORE if on else Control.MOUSE_FILTER_STOP
-	# with the box gone, let the busts sink so their cropped bottom edge leaves the frame
-	tw.tween_property(_chars_layer, "position:y", HIDDEN_SINK if on else 0.0, 0.3).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 	_hidden_hint.visible = on
 	_hidden_hint.queue_redraw()
 	_choice.modulate.a = a

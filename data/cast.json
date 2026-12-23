@@ -7,49 +7,49 @@
     "name": "Dot", "full_name": "Dorothea \"Dot\" Kessler", "age": 71,
     "role": "Mall manager, Rosalind's old partner, appraisal mentor",
     "signature": "loupe on a chain, cardigan, silver bob",
-    "color": "#6b4a6e", "head": [170, 156, 280, 280], "portrait_dir": "res://art/characters/dot/",
+    "color": "#6b4a6e", "portrait_dir": "res://art/characters/dot/",
     "expressions": ["neutral", "smile", "laugh", "worried", "annoyed", "surprised", "thinking"]
   },
   "benny": {
     "name": "Benny", "full_name": "Benedict \"Benny\" Okafor", "age": 26,
     "role": "Online reseller, Swapline whiz, friendly rival and best friend",
     "signature": "snapback, phone, bomber jacket",
-    "color": "#2f6f73", "head": [160, 150, 280, 280], "portrait_dir": "res://art/characters/benny/",
+    "color": "#2f6f73", "portrait_dir": "res://art/characters/benny/",
     "expressions": ["neutral", "smile", "laugh", "worried", "annoyed", "surprised", "thinking"]
   },
   "vivian": {
     "name": "Vivian", "full_name": "Vivian Thorne", "age": 45,
     "role": "Owner of Thorne Fine Antiques, polished rival",
     "signature": "camel coat, pearl earrings, red lipstick",
-    "color": "#a3383a", "head": [175, 148, 270, 270], "portrait_dir": "res://art/characters/vivian/",
+    "color": "#a3383a", "portrait_dir": "res://art/characters/vivian/",
     "expressions": ["neutral", "smile", "laugh", "worried", "annoyed", "surprised", "thinking"]
   },
   "gus": {
     "name": "Gus", "full_name": "Augustin \"Gus\" Pellerin", "age": 64,
     "role": "Storage auctioneer with rapid-fire patter",
     "signature": "bolo tie, cowboy hat, clipboard",
-    "color": "#94622e", "head": [145, 185, 300, 300], "portrait_dir": "res://art/characters/gus/",
+    "color": "#94622e", "portrait_dir": "res://art/characters/gus/",
     "expressions": ["neutral", "smile", "laugh", "worried", "annoyed", "surprised", "thinking"]
   },
   "marisol": {
     "name": "Marisol", "full_name": "Marisol Reyes", "age": 34,
     "role": "Runs pop-up estate sales; keeper of family stories",
     "signature": "headscarf, clipboard, lanyard",
-    "color": "#4f7a56", "head": [165, 150, 290, 290], "portrait_dir": "res://art/characters/marisol/",
+    "color": "#4f7a56", "portrait_dir": "res://art/characters/marisol/",
     "expressions": ["neutral", "smile", "laugh", "worried", "annoyed", "surprised", "thinking"]
   },
   "ike": {
     "name": "Ike", "full_name": "Isaac \"Ike\" Mendel", "age": 56,
     "role": "Manager of Second Chances thrift; gruff softie",
     "signature": "apron, reading glasses on head",
-    "color": "#3f5a78", "head": [145, 145, 300, 300], "portrait_dir": "res://art/characters/ike/",
+    "color": "#3f5a78", "portrait_dir": "res://art/characters/ike/",
     "expressions": ["neutral", "smile", "laugh", "worried", "annoyed", "surprised", "thinking"]
   },
   "june": {
     "name": "June", "full_name": "June Albright", "age": 63,
     "role": "Owner of Albright's Antiques; proud, sharp haggler",
     "signature": "brooch, cat-eye glasses",
-    "color": "#b0507a", "head": [170, 155, 290, 290], "portrait_dir": "res://art/characters/june/",
+    "color": "#b0507a", "portrait_dir": "res://art/characters/june/",
     "expressions": ["neutral", "smile", "laugh", "worried", "annoyed", "surprised", "thinking"]
   },
   "emil": {
@@ -96,7 +96,7 @@
     "name": "Hazel", "full_name": "Hazel Kowalczyk", "age": 78,
     "role": "Honorary archivist of the Larkspur Falls Historical Society (the old Number Two schoolhouse); forty-four years at the Larkspur Falls Gazette (1966-2010), most of them in charge of its morgue (rw19)",
     "signature": "bun with two pencils through it, tortoiseshell half-glasses on a beaded chain, rust cardigan, white archive gloves",
-    "color": "#a8503c", "head": [165, 150, 290, 290],
+    "color": "#a8503c",
     "portrait_dir": "res://art/characters/hazel/",
     "expressions": ["neutral", "smile", "laugh", "worried", "annoyed", "surprised", "thinking"]
   },
@@ -104,7 +104,7 @@
     "name": "Pip", "full_name": "Philippa Hartwell", "age": 59,
     "role": "Auctioneer and third-generation owner of Hartwell & Sons, the auction house in the city (est. 1931); knew Rosalind Hale from forty years of preview days (rw20)",
     "signature": "close-cropped silver curls, small gold hoops, navy blazer with a rust silk scarf, a brass gavel pin on the lapel",
-    "color": "#2c3a5c", "head": [165, 150, 290, 290],
+    "color": "#2c3a5c",
     "portrait_dir": "res://art/characters/pip/",
     "expressions": ["neutral", "smile", "laugh", "worried", "annoyed", "surprised", "thinking"]
   }

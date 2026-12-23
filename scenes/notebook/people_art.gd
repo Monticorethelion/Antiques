@@ -2,7 +2,7 @@ extends RefCounted
 ## Rework step 12: drawing helpers shared by the People pages (people_page.gd) and the chat slip
 ## (scenes/hub/chat_slip.gd).
 ##   face(npc, expr) -> Texture2D             the portrait SVG (art/characters/<id>/<expr>.svg)
-##   draw_cameo(ci, c, rx, ry, npc, expr, faded, bg, zoom)   the head (cast.json "head" box) in an oval brass
+##   draw_cameo(ci, c, rx, ry, npc, expr, faded, bg, zoom)   the head (PersonArt.face_box) in an oval brass
 ##                                            frame, mapped with UVs (no clipping needed)
 ##   draw_buttons(ci, origin, tier, progress, r, gap)  the friendship marks: five brass buttons sewn on
 ##                                            in red thread (Acquaintance = one ... Kindred spirit = five);
@@ -33,9 +33,7 @@ static func face(npc: String, expr := "smile") -> Texture2D:
 
 ## The head box on the portrait texture, in texture pixels.
 static func head_rect(npc: String, t: Texture2D) -> Rect2:
-	var k := float(t.get_width()) / 600.0
-	var head: Array = Palette.cast_info(npc).get("head", [165, 150, 290, 290])
-	return Rect2(float(head[0]) * k, float(head[1]) * k, float(head[2]) * k, float(head[3]) * k)
+	return PersonArt.face_rect(npc, t)
 
 ## An oval cameo: backing, the face mapped into the oval, a brass frame with a bead rim.
 ## zoom > 1 widens the view (more hair and hat: Ike's glasses sit up on his head, Gus's hat brim).

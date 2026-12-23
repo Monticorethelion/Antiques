@@ -40,7 +40,7 @@ func _portrait(id: String, expr: String, pos: Vector2, sc: float, region := Rect
 	check(tex != null, "portrait loads: %s/%s" % [id, expr])
 	if tex == null:
 		return
-	check(tex.get_width() == 600 and tex.get_height() == 900, "portrait 600x900: %s/%s" % [id, expr])
+	check(tex.get_width() == 900 and tex.get_height() == 1400, "portrait 900x1400: %s/%s" % [id, expr])
 	var t := TextureRect.new()
 	t.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	t.stretch_mode = TextureRect.STRETCH_SCALE
@@ -53,7 +53,7 @@ func _portrait(id: String, expr: String, pos: Vector2, sc: float, region := Rect
 		t.texture = tex
 	t.position = pos
 	layer.add_child(t)
-	t.size = (region.size if region.size.x > 0 else Vector2(600, 900)) * sc
+	t.size = (region.size if region.size.x > 0 else PersonArt.CANVAS) * sc
 
 func run() -> void:
 	# (a) neutral lineup in two rows, true relative scale: mabel + kenji (existing) bracket the nine new
@@ -65,7 +65,7 @@ func run() -> void:
 		var row := 0 if i < 6 else 1
 		var k := i if i < 6 else i - 6
 		var x := -20 + k * 212 + (106 if row == 1 else 0)
-		_portrait(ids[i], "neutral", Vector2(x, row * 356), sc, Rect2(0, 70, 600, 760))
+		_portrait(ids[i], "neutral", Vector2(x, row * 356), sc, Rect2(150, 70, 600, 760))
 		_label(ids[i], Vector2(x + 90, 300 + row * 356), 18)
 	await frames(3)
 	await shot("lineup_neutral")
@@ -73,7 +73,7 @@ func run() -> void:
 	await _clear(Color("#cdb48e"))
 	var vn := ["hank", "walkin_b", "ambrose", "walkin_e", "priya", "walkin_h"]
 	for i in vn.size():
-		_portrait(vn[i], "neutral", Vector2(-130 + i * 225, 0), 0.8)
+		_portrait(vn[i], "neutral", Vector2(-250 + i * 225, 0), 0.8)
 	await frames(3)
 	await shot("lineup_vn_scale")
 	# (c) expression sheets, head-to-waist crop, 4 + 3 grid
@@ -84,7 +84,7 @@ func run() -> void:
 			var row := j / 4
 			var x := 8 + col * 318 + (159 if row == 1 else 0)
 			var y := 6 + row * 357
-			_portrait(id, EXPRS[j], Vector2(x + 14, y), 0.5, Rect2(10, 50, 580, 620))
+			_portrait(id, EXPRS[j], Vector2(x + 14, y), 0.5, Rect2(160, 50, 580, 620))
 			_label(EXPRS[j], Vector2(x + 18, y + 306), 20)
 		_label(id.to_upper(), Vector2(1060, 660), 30)
 		await frames(3)

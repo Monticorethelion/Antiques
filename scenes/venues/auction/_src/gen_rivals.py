@@ -1,8 +1,7 @@
 """Rival bidders for the storage auction (P5). Built on the shared portrait kit in
 art/characters/_src (imported read-only) so they match the cast's style exactly.
 
-Run: python3 scenes/venues/auction/_src/gen_rivals.py
-Out: scenes/venues/auction/rivals/<id>_<expr>.svg (600x900, same framing as the cast busts).
+art/characters/_src/people.py takes the heads from here, dresses them and writes rivals/<id>_<expr>.svg.
 """
 import os
 import sys
@@ -117,10 +116,12 @@ HANK = dict(
 def hank_stubble(d, C):
     import random
     r = random.Random(7)
+    d.begin(clip=d.clip(smooth(F.head_points(F.S(C)))))
     for i in range(60):
         x = r.uniform(250, 390)
         y = r.uniform(420, 470) if x > 280 else r.uniform(390, 450)
         d.circle(round(x, 1), round(y, 1), 1.3, "#9a8e80", op=0.55)
+    d.end()
 
 
 # ------------------------------------------------------------------ RICO (30s flipper, windbreaker, slick hair)
@@ -167,13 +168,15 @@ RICO = dict(
     brow="#1a120e", brow_w=11, age=0, blush="#c0644e", blush_k=0.6, rim="#ffcf9a",
     hairshadow=smooth([(212, 262), (300, 240), (420, 258), (416, 280), (300, 262), (220, 290)]),
     hair_back=rico_hair_back, hair_front=rico_hair_front, body=rico_body, earring=rico_earring,
-    extras=lambda d, C, e: rico_stubble(d),
+    extras=lambda d, C, e: rico_stubble(d, C),
 )
 
 
-def rico_stubble(d):
+def rico_stubble(d, C):
+    d.begin(clip=d.clip(smooth(F.head_points(F.S(C)))))
     d.path(smooth([(250, 440), (290, 470), (330, 478), (378, 452), (384, 430), (360, 456), (330, 462), (296, 456), (262, 432)]),
            "#2a1f1a", op=0.22)
+    d.end()
 
 
 # ------------------------------------------------------------------ DOLORES (50s reseller, beanie, glasses)
@@ -330,18 +333,5 @@ F.SHAPES.update({
 F.H_SCALE.update({"hank": (1.02, 0.98), "rico": (0.98, 1.03), "dolores": (1.0, 0.97), "walt": (1.1, 1.02)})
 
 
-def main():
-    os.makedirs(OUT, exist_ok=True)
-    for cid, C in RIVALS.items():
-        big = 0
-        for e in EXPRS:
-            s = G.build(cid, C, e)
-            p = os.path.join(OUT, "%s_%s.svg" % (cid, e))
-            with open(p, "w") as fh:
-                fh.write(s)
-            big = max(big, len(s))
-        print(cid, "ok max", big)
-
-
 if __name__ == "__main__":
-    main()
+    sys.exit("The art is written by art/characters/_src/people.py (python3 people.py <game folder> [ids]); this file only holds designs it uses.")

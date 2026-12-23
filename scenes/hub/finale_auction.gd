@@ -451,13 +451,8 @@ class WarChest extends PModal:
 		m.clip_children = CanvasItem.CLIP_CHILDREN_AND_DRAW
 		var col := Palette.cast_color(id)
 		m.draw.connect(func(): m.draw_circle(Vector2(d, d) * 0.5, d * 0.5, col.lightened(0.45)))
-		var hb: Array = Palette.cast_info(id).get("head", [150, 150, 300, 300])
-		var at := AtlasTexture.new()
-		at.atlas = load("res://art/characters/%s/smile.svg" % id)
-		var sc := float(at.atlas.get_width()) / 600.0
-		at.region = Rect2(float(hb[0]) * sc, float(hb[1]) * sc, float(hb[2]) * sc, float(hb[3]) * sc)
 		var tr := TextureRect.new()
-		tr.texture = at
+		tr.texture = PersonArt.face(id, load("res://art/characters/%s/smile.svg" % id))
 		tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		tr.stretch_mode = TextureRect.STRETCH_SCALE
 		tr.size = Vector2(d, d)
@@ -473,11 +468,8 @@ class WarChest extends PModal:
 		if id == "panama":
 			face.clip_children = CanvasItem.CLIP_CHILDREN_AND_DRAW
 			face.draw.connect(func(): face.draw_circle(Vector2(28, 28), 27, Color("#e8d6a0")))
-			var at := AtlasTexture.new()
-			at.atlas = load("res://scenes/hub/art/panama_neutral.svg")
-			at.region = Rect2(170, 110, 300, 300)
 			var tr := TextureRect.new()
-			tr.texture = at
+			tr.texture = PersonArt.face("rv_panama", load("res://scenes/hub/art/panama_neutral.svg"))
 			tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 			tr.stretch_mode = TextureRect.STRETCH_SCALE
 			tr.size = Vector2(56, 56)
@@ -540,9 +532,7 @@ class PanamaBust extends "res://scenes/venues/auction/rival_bust.gd":
 		_tex = TextureRect.new()
 		_tex.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		_tex.stretch_mode = TextureRect.STRETCH_SCALE
-		_tex.size = Vector2(600, 900) * 0.38
-		_tex.position = Vector2((W - _tex.size.x) * 0.5 - 6, -18)
-		_tex.pivot_offset = _tex.size * 0.5
+		_place_tex()
 		_tex.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		_clip.add_child(_tex)
 		set_expr("neutral", true)

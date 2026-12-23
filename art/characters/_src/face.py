@@ -10,7 +10,7 @@ Construction (canvas 600x900, character faces the viewer's RIGHT):
   * the nose is a closed construction: a bridge line flowing out of the near brow, a ridge
     highlight, a tip/underside wedge, an alar wing + nostril, side-plane shading and a cast
     shadow under the tip.
-Expressions change lids, iris size/gaze, brows (with creases), mouth, blush/sweat overlays and
+Expressions change lids, iris size/gaze, brows (with creases), mouth, blush overlays and
 the head pose (tilt + offset) and shoulders; gen.py applies POSE.
 """
 import math
@@ -26,7 +26,7 @@ EXPR = {
                       cheek_up=True),
     "laugh":     dict(lid="happy", look=(0, 0), brow=(-10, -13, -6), fbrow=None, mouth="laugh", blush=0.7, hatch=True),
     "worried":   dict(lid=(0.7, 1.7, 1.1), inner_up=9, look=(-6, 6), brow=(-32, -11, 13), fbrow=None,
-                      mouth="worried", blush=0.12, sweat=True, crease="worry"),
+                      mouth="worried", blush=0.12, crease="worry"),
     "annoyed":   dict(lid=(0.4, 0.34, 0.72), look=(8, 2), brow=(16, 5, -6), fbrow=(14, 3, -5), mouth="annoyed",
                       blush=0.36, crease="frown", annoy_tone=True),
     "surprised": dict(lid=(1.6, 1.6, 1.45), look=(0, 0), brow=(-23, -26, -18), fbrow=None, mouth="surprised",
@@ -513,12 +513,6 @@ def age_lines(d, C, s):
         d.line("M%s %sL%s %s" % (f(mx + 24), f(my + 10), f(mx + 26), f(my + 22)), 1.6, op=0.22)
 
 
-def sweat(d):
-    d.path("M402 270C394 284 390 296 395 303C401 310 414 305 412 295C411 287 407 279 402 270Z", "#cfe6ee", INK, 2.6)
-    d.ellipse(399, 297, 2.4, 4, "#ffffff")
-    d.path("M206 300C202 308 200 314 203 318C206 322 213 320 212 314C211 310 209 305 206 300Z", "#cfe6ee", INK, 2.2)
-
-
 def shock(d):
     for (x1, y1, x2, y2) in ((420, 236, 440, 222), (428, 262, 452, 258), (414, 210, 426, 192)):
         d.line("M%d %dL%d %d" % (x1, y1, x2, y2), 4)
@@ -552,7 +546,5 @@ def face(d, C, expr):
         C["mustache"](d, C, ex)
     if ex.get("hatch"):
         hatch(d, C)
-    if ex.get("sweat"):
-        sweat(d)
     if ex.get("shock"):
         shock(d)

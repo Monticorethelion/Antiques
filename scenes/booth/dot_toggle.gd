@@ -17,12 +17,7 @@ static func dot_face(expr := "smile") -> Texture2D:
 	if not ResourceLoader.exists(p):
 		return null
 	var t: Texture2D = load(p)
-	var k := float(t.get_width()) / 600.0
-	var head: Array = Palette.cast_info("dot").get("head", [170, 156, 280, 280])
-	var a := AtlasTexture.new()
-	a.atlas = t
-	a.region = Rect2(float(head[0]) * k, float(head[1]) * k, float(head[2]) * k, float(head[3]) * k)
-	return a
+	return PersonArt.face("dot", t)
 
 func _init() -> void:
 	flat = true

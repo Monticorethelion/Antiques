@@ -1,7 +1,7 @@
 """P6 Swapline: two extra looks per seller persona, so two 'savvy' sellers aren't the same woman.
 Reads the busts written by sellers.py (art/sellers/<persona>/<expr>.svg) and recolours them: a different skin
 tone, a different hair colour and the clothes rotated round the colour wheel. Output: art/sellers/<persona>_b/,
-art/sellers/<persona>_c/.  Run after sellers.py:  python3 scenes/venues/online/_src/seller_variants.py
+art/sellers/<persona>_c/.  Written by art/characters/_src/people.py, which uses the colours below.
 """
 import colorsys
 import inspect
@@ -53,33 +53,5 @@ def hue_shift(h, k):
     return "#%02x%02x%02x" % (int(r * 255), int(g * 255), int(b * 255))
 
 
-def mapping(persona, skin_i, hair_i, shift):
-    m = {}
-    for a, b in zip(SPEC_OF[persona]["skin"], SKINS[skin_i]):
-        m[a.lower()] = b
-    for a, b in zip(HAIR_OF[persona], HAIRS[hair_i]):
-        m.setdefault(a.lower(), b)
-    src = inspect.getsource(BODY_OF[persona])
-    for h in set(x.lower() for x in HEX.findall(src)):
-        if h in m or h in ("#f0ece4", "#c9c4bb", "#ffffff", "#000000"):
-            continue
-        m[h] = hue_shift(h, shift)
-    return m
-
-
-def main():
-    for persona in S.SELLERS:
-        for vi, (si, hi, sh) in enumerate(PLAN[persona]):
-            m = mapping(persona, si, hi, sh)
-            d = os.path.join(OUT, "%s_%s" % (persona, "bc"[vi]))
-            os.makedirs(d, exist_ok=True)
-            for e in S.EXPRS:
-                src = open(os.path.join(OUT, persona, e + ".svg")).read()
-                out = HEX.sub(lambda mo: m.get(mo.group(0).lower(), mo.group(0)), src)
-                with open(os.path.join(d, e + ".svg"), "w") as fh:
-                    fh.write(out)
-            print(persona, "bc"[vi], "ok")
-
-
 if __name__ == "__main__":
-    main()
+    sys.exit("The art is written by art/characters/_src/people.py (python3 people.py <game folder> [ids]); this file only holds designs it uses.")

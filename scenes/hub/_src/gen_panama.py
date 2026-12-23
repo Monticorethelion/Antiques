@@ -2,8 +2,7 @@
 Built on the shared portrait kit (art/characters/_src) and P5's rival clothing helpers, both imported
 read-only, so he matches the rope-line bidders exactly.
 
-Run: python3 scenes/hub/_src/gen_panama.py
-Out: scenes/hub/art/panama_<expr>.svg (600x900, same framing as the cast busts).
+art/characters/_src/people.py takes the head from here, dresses it and writes scenes/hub/art/panama_<expr>.svg.
 """
 import os
 import sys
@@ -103,16 +102,5 @@ F.SHAPES["panama"] = dict(fj=(386, 432), ch=(324, 474), cw=14, nj=(242, 450), ch
 F.H_SCALE["panama"] = (0.98, 1.02)
 
 
-def main():
-    os.makedirs(OUT, exist_ok=True)
-    big = 0
-    for e in EXPRS:
-        s = G.build("panama", PANAMA, e)
-        with open(os.path.join(OUT, "panama_%s.svg" % e), "w") as fh:
-            fh.write(s)
-        big = max(big, len(s))
-    print("panama ok max", big)
-
-
 if __name__ == "__main__":
-    main()
+    sys.exit("The art is written by art/characters/_src/people.py (python3 people.py <game folder> [ids]); this file only holds designs it uses.")

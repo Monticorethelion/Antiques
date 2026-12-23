@@ -2,7 +2,7 @@
 (art/characters/_src: shared 3/4 head construction, expressions, poses) so they sit in the same style as
 Ike and June. Read-only use of P2's generator modules; output goes to scenes/venues/online/art/sellers/.
 
-Run:  python3 scenes/venues/online/_src/sellers.py
+The art itself is written by art/characters/_src/people.py, which takes the heads from here.
 Personas (see swap_data.gd):
   clueless     "Kenny"  garage clear-out guy: backwards cap, shaggy hair, dusty grey hoodie, work glove in pocket
   savvy        "Rhonda" dealer: cropped natural hair, readers on the nose, denim shirt, quilted vest, tape measure
@@ -118,16 +118,16 @@ def rhonda_hair_back(d, C):
 
 def rhonda_hair_front(d, C):
     # cropped natural curls: a rounded mass with a crisp shaped hairline and small coil texture
-    outer = [(196, 330, 'c'), (184, 280), (196, 222), (240, 180), (300, 160), (364, 166), (414, 200), (432, 258),
-             (424, 312, 'c'), (402, 300), (394, 270), (370, 250), (330, 242), (290, 244), (254, 252), (232, 272),
+    outer = [(196, 330, 'c'), (184, 280), (196, 222), (240, 180), (300, 160), (364, 166), (408, 200), (416, 256),
+             (399, 308, 'c'), (391, 292), (385, 268), (366, 250), (330, 242), (290, 244), (254, 252), (232, 272),
              (220, 304), (214, 334, 'c')]
     dd = smooth(outer)
     d.shaded(dd, RH[0], [(smooth([(180, 260), (230, 250), (226, 340), (186, 340)]), RH[1]),
                          (smooth([(236, 196), (300, 172), (360, 176), (400, 200), (350, 196), (290, 196), (250, 214)]), RH[3], 0.8)],
              rim=("#e8b088", 0.5, -6, 3, 8))
     coils = ""
-    for (x, y) in [(222, 220), (250, 196), (282, 182), (316, 178), (350, 184), (382, 198), (406, 222), (214, 256),
-                   (414, 256), (240, 226), (272, 210), (306, 204), (340, 208), (372, 222), (396, 246), (204, 290)]:
+    for (x, y) in [(222, 220), (250, 196), (282, 182), (316, 178), (350, 184), (382, 198), (396, 222), (214, 256),
+                   (397, 256), (240, 226), (272, 210), (306, 204), (340, 208), (372, 222), (204, 290)]:
         coils += "M%d %dc4 -6 10 -6 12 0c2 6 -6 8 -8 4" % (x, y)
     d.path(coils, "none", RH[3], 2.2, op=0.8)
     d.line("M232 272C250 256 280 248 300 246", 1.8, op=0.5)
@@ -144,7 +144,8 @@ def rhonda_glasses(d, C):
     d.line("M300 364C310 358 324 358 334 360", 3.2)
     d.line("M236 362L214 352", 3.2)
     d.line("M248 372L262 368", 2, col="#ffffff", op=0.8)
-    d.path("M214 352C200 390 206 430 222 470", "none", "#c9a24a", 2, extra=' stroke-dasharray="2 4"')
+    chain = "M214 352C196 400 204 456 250 512" if C.get("full") else "M214 352C200 390 206 430 222 470"
+    d.path(chain, "none", "#c9a24a", 2, extra=' stroke-dasharray="2 4"')
 
 
 def rhonda_earring(d, C):
@@ -231,7 +232,8 @@ def skye_hair_front(d, C):
     d.path("M262 150C280 120 320 112 344 134M272 170C300 150 330 150 352 166M300 96C292 110 290 130 300 146",
            "none", INK, 2, op=0.55)
     # stray wisps
-    d.path("M346 104C364 84 384 90 386 72M262 110C248 92 236 96 226 84M370 160C392 160 400 176 412 172", "none", INK, 2.2)
+    if not C.get("full"):
+        d.path("M346 104C364 84 384 90 386 72M262 110C248 92 236 96 226 84M370 160C392 160 400 176 412 172", "none", INK, 2.2)
     # scrunchie
     d.path(smooth([(252, 180), (290, 194), (336, 188), (360, 172), (352, 196), (300, 208), (256, 198)]), "#8fa58a", INK, 2.6)
 
@@ -287,8 +289,8 @@ def dex_hair_back(d, C):
 
 def dex_hair_front(d, C):
     # combed straight back with product: glossy streaks, sharp fade at the temple
-    pts = [(204, 320, 'c'), (196, 270), (214, 220), (258, 186), (316, 174), (372, 184), (408, 216), (418, 262),
-           (410, 300, 'c'), (396, 282), (380, 262), (352, 250), (316, 246), (282, 250), (254, 262), (236, 282),
+    pts = [(204, 320, 'c'), (196, 270), (214, 220), (258, 186), (316, 174), (370, 184), (400, 212), (407, 254),
+           (394, 298, 'c'), (387, 278), (376, 260), (352, 250), (316, 246), (282, 250), (254, 262), (236, 282),
            (226, 310, 'c')]
     d.shaded(smooth(pts), DH[0], [(smooth([(190, 260), (234, 250), (232, 330), (196, 330)]), DH[2], 0.8)],
              rim=("#ffd0a0", 0.4, -6, 3, 8))
@@ -481,21 +483,5 @@ SELLERS = {
 }
 
 
-def main(only=None):
-    for persona, (cid, C, shape, hs) in SELLERS.items():
-        if only and persona not in only:
-            continue
-        F.SHAPES[cid] = shape
-        F.H_SCALE[cid] = hs
-        os.makedirs(os.path.join(OUT, persona), exist_ok=True)
-        for e in EXPRS:
-            s = G.build(cid, C, e)
-            with open(os.path.join(OUT, persona, e + ".svg"), "w") as fh:
-                fh.write(s)
-            if len(s) > 60000:
-                print("WARNING too big", persona, e, len(s))
-        print(persona, "ok", len(s))
-
-
 if __name__ == "__main__":
-    main(sys.argv[1:] or None)
+    sys.exit("The art is written by art/characters/_src/people.py (python3 people.py <game folder> [ids]); this file only holds designs it uses.")

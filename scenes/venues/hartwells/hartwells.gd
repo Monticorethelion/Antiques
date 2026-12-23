@@ -50,10 +50,11 @@ func _ready() -> void:
 	_pip.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_pip.anchor_top = 1.0
 	_pip.anchor_bottom = 1.0
-	_pip.offset_left = 24
-	_pip.offset_right = 24 + 420
-	_pip.offset_top = -630
-	_pip.offset_bottom = 0
+	var fr := PersonArt.figure_rect(Vector2(24, -630), 0.7)
+	_pip.offset_left = fr.position.x
+	_pip.offset_right = fr.end.x
+	_pip.offset_top = fr.position.y
+	_pip.offset_bottom = fr.end.y
 	add_child(_pip)
 	_build_panel()
 	_top = TopBar.new()
