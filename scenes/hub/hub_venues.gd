@@ -7,6 +7,8 @@ const VR := preload("res://scenes/hub/venue_rhythm.gd")
 
 const MAP_SCALE := 0.79
 const MAP_ORIGIN := Vector2(14, 100)
+## The shade over what can wait on the first morning. Any darker and its words drop under 4.5:1.
+const QUIET := Color(0.88, 0.82, 0.74)
 
 const VENUES := {
 	"estate": {"name": "Estate Sale", "kind": "Pop-up estate sale", "owner": "marisol", "travel": 60, "route": "venue_estate",
@@ -244,6 +246,14 @@ static func done_today(key: String) -> bool:
 	if key == "hartwells":
 		return load("res://autoload/hartwells.gd").sale_done()
 	return key in ["estate", "auction"] and GameState.flag("p5_%s_done_day" % key) == GameState.day
+
+## The first morning, until the first trip out: the hub pulses around Second Chances and quiets what has
+## nothing for a new player yet (everything still opens). Looking at Swapline isn't a trip; buying there is.
+static func first_morning() -> bool:
+	if GameState.day > 1 or GameState.minutes_left_today() <= 0:
+		return false
+	var out: bool = GameState.stats.get("trip_keys", []).any(func(k): return not str(k).ends_with(":online"))
+	return not out and not GameState.acquired_log.any(func(a): return int(a.get("paid", 0)) > 0)
 
 ## Short status for the map tag: [text, colour].
 static func status(key: String) -> Array:

@@ -13,6 +13,8 @@ var status_text := ""
 var status_col := Palette.MONEY
 var open := true
 var highlight := false     # story/event today: golden ring + star
+var guide := false         # the first morning (HV.first_morning): a soft brass pulse, start here
+var quiet := false         # the first morning: in the shade, it can wait
 var teaser := ""           # tiny third line: today's hook ("Sale today: the Whitcombe house")
 var badge := ""            # rw5 venue rhythm: a ribbon on the tag's top edge ("NEW RACKS TODAY", "PICKED OVER")
 var badge_col := Palette.TEAL
@@ -41,7 +43,7 @@ class _Tag extends FaceButton:
 		f.draw_rect(stripe, HV.VENUES[p.key].color)
 		var fnt: Font = Palette.font_ui_black
 		var fs := 19
-		f.draw_string(fnt, rr.position + Vector2(20, 27), p.title, HORIZONTAL_ALIGNMENT_LEFT, rr.size.x - 28, fs, Palette.INK if p.open else Palette.INK_SOFT)
+		f.draw_string(fnt, rr.position + Vector2(20, 27), p.title, HORIZONTAL_ALIGNMENT_LEFT, rr.size.x - 28, fs, Palette.INK if p.open or p.quiet else Palette.INK_SOFT)
 		var f2: Font = Palette.font_ui_bold
 		f.draw_circle(rr.position + Vector2(25, 45), 5, p.status_col)
 		f.draw_string(f2, rr.position + Vector2(36, 51), p.status_text, HORIZONTAL_ALIGNMENT_LEFT, rr.size.x - 40, 16, p.status_col.darkened(0.15))
@@ -116,8 +118,11 @@ func _size_tag() -> void:
 		_tag.position.x = -_tag.size.x - 30
 
 func refresh() -> void:
+	if quiet:
+		status_col = Palette.INK
 	if _tag:
 		_size_tag()
+		_tag.modulate = HV.QUIET if quiet else Color.WHITE
 		_tag.queue_redraw()
 		_tag._face.queue_redraw()
 	queue_redraw()
@@ -214,7 +219,11 @@ func _draw() -> void:
 	var c := Vector2(0, -2)
 	var ph := fmod(_t * 0.6, 1.0)
 	var col := Palette.GLOW if highlight else Color(1, 1, 1)
-	if open:
+	if guide:
+		var k := 0.5 + 0.5 * sin(_t * 3.0)
+		draw_arc(c + Vector2(0, -10), 42 + 5 * k, 0, TAU, 48, Color(Palette.BRASS, 0.55 + 0.4 * k), 3.5, true)
+		Palette.draw_round_rect(self, _tag.get_rect().grow(5 + 3 * k), 14, Color(Palette.GLOW, 0.35), Color(Palette.BRASS, 0.55 + 0.4 * k), 3)
+	if open and not quiet:
 		draw_arc(c, 10 + ph * 26, 0, TAU, 40, Color(col, (1.0 - ph) * (0.75 if highlight else 0.5)), 3.0, true)
 		draw_circle(c, 5, Color(Palette.INK, 0.25))
 	else:

@@ -213,6 +213,7 @@ Each subsection names where the rules live in code. Numbers are the current tuni
 ### 5.2 The day and the planner
 - Day = 08:00–21:00 (780 game minutes). Travel: thrift 30 min, antique store 30, estate 60, auction 60, online pickup 45, the Society 20, Hartwell's 90 (and an hour home).
 - The hub planner shows today's foot traffic by hour, the pace ("At this pace: +$X by Sunday, $Y spare / short", `GameState.pace()`), venue news, who's around, the rent warning, and the town days ahead.
+- On the first morning, until the first trip out, the map pulses around Second Chances and puts what has nothing for a new player yet in the shade (`HV.first_morning()`). Everything still opens.
 - Every day offers a stopping point (the evening ledger); autosave runs on leaving venues and at night. Target: about 10 real minutes per active in-game day.
 
 ### 5.3 Sourcing venues and their rhythm (`scenes/hub/venue_rhythm.gd`, `scenes/venues/*`)
