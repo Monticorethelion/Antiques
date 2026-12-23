@@ -100,7 +100,7 @@ const CAST_LINEUP := [
 	# id, expr, x centre, scale, facing, shade
 	["vivian", "neutral", 670.0, 0.48, 1.0, Color(0.7, 0.68, 0.74)],
 	["dot", "smile", 876.0, 0.54, 1.0, Color(1, 1, 1)],
-	["benny", "smile", 1104.0, 0.54, -1.0, Color(1, 1, 1)],
+	["benny", "smile", 1132.0, 0.54, -1.0, Color(1, 1, 1)],
 ]
 var _cast: Array = []
 
