@@ -7,6 +7,7 @@ extends RefCounted
 ##   GameState.flags["ws_bench_log"]   = [{uid, kind, done_at_abs_minute}]  jobs we put on the bench, so jobs
 ##                                       that finished while the player was elsewhere can be announced.
 ##   GameState.workshop_jobs           += {uid, kind, done_at_abs_minute, started_at, minutes, name}
+##   (which repairs you can do, and how well: ws_fix.gd)
 ## Item instance extras written here: repaired:bool, repair_quality:float, cleaned:bool, tells_found:[String]
 
 const MATERIALS := {
@@ -19,6 +20,11 @@ const MATERIALS := {
 }
 
 const REPAIRS := {
+	"iron": {"title": "Iron on a patch", "verb": "Patch", "blurb": "Drag the patch over the split. Then hold the iron on it, and lift when the heat is in the green."},
+	"wax": {"title": "Wax the gouges", "verb": "Wax", "blurb": "Rub the wax stick back and forth over each gouge until it's full. Off the gouge it only smears."},
+	"rub": {"title": "Wipe it over", "verb": "Wipe", "blurb": "Wipe the whole piece before the cloth runs dry. Don't go over the same place twice."},
+	"tissue": {"title": "Mend with tissue", "verb": "Mend", "blurb": "Lay each strip of tissue along the tear. Brush paste down the middle. Then press it flat."},
+	"epoxy": {"title": "Epoxy & touch-in", "verb": "Epoxy", "blurb": "Fit each piece true. Wipe the squeeze-out before it sets. Then paint along the seam."},
 	"glue": {"title": "Glue the break", "verb": "Glue", "blurb": "Fit each broken piece back into the gap. Your hand wobbles a little: let go when it sits true."},
 	"fill": {"title": "Fill & sand", "verb": "Fill & sand", "blurb": "Pack the gouges with filler, then sand it flush along the grain."},
 	"polish": {"title": "Polish & burnish", "verb": "Polish", "blurb": "Rub slow, even circles over the dark tarnish until the metal shines through. Too fast leaves swirl marks."},
@@ -68,9 +74,10 @@ const TOOLS := [
 	{"key": "cleaning", "name": "Cleaning kit", "max": 3, "cost": [80, 210, 460],
 		"levels": ["Brush, soap & polish", "+ Wood soap & crumb sponge", "+ Fabric steamer", "Conservator's kit"],
 		"does": "New cleaners for wood, paper and fabric; the top kit cleans faster and gentler."},
-	{"key": "repair", "name": "Repair kit", "max": 3, "cost": [110, 280, 590],
-		"levels": ["Starter repair kit", "Two-part epoxy & clamps", "Conservation-grade kit", "Restorer's bench"],
-		"does": "Wider sweet spots, better results and shorter cure times on the bench."},
+	{"key": "repair", "name": "Repair kit", "max": 3, "cost": [110, 240, 440],
+		"levels": ["Starter repair kit", "Good clamps & a steady lamp", "Conservation-grade kit", "Restorer's bench"],
+		"next": ["Steadier hands. Better fixes reach 87.", "Better fixes reach 90. One do-over on each.", "A finishing pass that hides the mend: up to 94."],
+		"does": "Steadies your hand and raises how good a better fix can get. Shorter cure times too."},
 ]
 const BENCH_COST := [0, 0, 420, 950]   # cost to unlock slot index (3rd slot, 4th slot)
 const BENCH_MAX := 4
@@ -79,6 +86,7 @@ const BENCH_MAX := 4
 # Tools & slots
 # --------------------------------------------------------------------------------------------
 static func tools() -> Dictionary:
+	load("res://scenes/workshop/ws_fix.gd").owned()   # before any kit level changes: an old save's kit counts as owning them
 	var t = GameState.flags.get("ws_tools", null)
 	if typeof(t) != TYPE_DICTIONARY:
 		t = {}
@@ -233,10 +241,17 @@ static func time_hint(inst: Dictionary) -> String:
 	if int(inst.get("dirt", 0)) > 3:
 		bits.append("clean %s" % ItemDB.duration_label(bench_minutes(inst, "clean")))
 	if int(inst.get("condition", 100)) < 95:
-		if INSTANT_METHODS.has(repair_kind(inst)):
-			bits.append("repair: no wait")
-		else:
-			bits.append("repair %s" % ItemDB.duration_label(bench_minutes(inst, "repair")))
+		var F = load("res://scenes/workshop/ws_fix.gd")
+		var ways := PackedStringArray()
+		for id in [F.quick_for(inst), F.better_for(inst)]:
+			if not F.owns(id) or F.blocked(inst, id) != "":
+				continue
+			var m: int = F.bench_minutes(inst, id)
+			var w := "no wait" if m <= 0 else ItemDB.duration_label(m)
+			if not ways.has(w):
+				ways.append(w)
+		if not ways.is_empty():
+			bits.append("repair " + " or ".join(ways))
 	if bits.is_empty():
 		return ""
 	return "Bench time: " + " · ".join(bits)

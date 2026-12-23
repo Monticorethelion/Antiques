@@ -10,6 +10,11 @@ Sources: project notes kept across Claude threads, the archived [design proposal
 - **Nobody changes outfits,** so clothes are not a separate piece either.
 - **People art is shown as pictures before it goes into the game.**
 
+## 2026-12-23
+- **Repairs: a quick fix and a better one for each material** ([plan](https://claude.ai/artifact/7HuoZkyb6gvwYUxry9M2KB), "Build it, unlock one by one"). Repairing was too easy and the upgrades didn't feel like much. Great results are harder at first, the first upgrades let you really start doing a better job and the later ones make you feel like a pro. The quick fix does a mediocre job when time is short; the better one is more involved, reaches higher and is bought separately for each material. Choice is the point, not making everything more involved. Cleaning stays as it is.
+- **People trying hard must not miss rent because of it.** Checked on simulated seasons before it went in.
+- **New minigames always get a proper introduction and tutorial.**
+
 ## 2026-12-22
 - **Visual fixes are open again** for three held bugs: cut-off characters (#5), floating office decorations (#23) and misplaced sewing repairs (#25). New people and poses need Monti's approval as pictures before they go into the game.
 - **A beautiful booth draws people** ([plan](https://claude.ai/artifact/3nGkUnhjW69mZUnu2WP75E), "Build all of it"). One to five hearts from color, theme, arrangement and dressing; about 60 decorations to unlock; a booth slowly becomes known for a theme and draws the people who love it; people who only looked send someone who'd love it. This replaces the earlier rule that dressing the booth never affects trade. Meant to be worth up to about 5% over a season if worked at, and nothing lost if ignored. Measured on 24 simulated seasons: −0.2% ignored (no real difference), +4.8% at its best. More visitors alone didn't cover the price of the decorations, so people also pay up to 6% more in a lovely booth (added while building, not in the plan).
