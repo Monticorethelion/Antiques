@@ -6,7 +6,8 @@
 - The game is playable start to finish: a 12-week season with endings, then a free-play year (Continue) or Start over.
 - The big rework (time, the Larkspur hunt, relationships and the late game: 22 steps) is finished and merged to `main` (PRs #5–#26).
 - A rent night the till can't cover ends the run (the mall itself always survives).
-- Newest change (22 Dec): a beautiful booth. Color tags, hearts for how it looks, 62 decorations to unlock, a booth that becomes known for a theme, and lookers who send someone who'd love it (DESIGN.md §5.4).
+- Newest change (22 Dec): office decorations sit properly in the room on every screen shape (bug #23): fixed to the picture, each on its own surface with its own shadow.
+- Also 22 Dec: a beautiful booth. Color tags, hearts for how it looks, 62 decorations to unlock, a booth that becomes known for a theme, and lookers who send someone who'd love it (DESIGN.md §5.4).
 - Also 22 Dec: the realistic booth. Every piece stands at its real size in a room you arrange and dress yourself; a table that sells with things on it is replaced by one of the mall's (DESIGN.md §5.4).
 - Also 22 Dec: 80 new items (209 in all, 11 new sets), the art of 16 older items redrawn so each shows one thing only, and stacks: matching pieces stand as one display and sell one at a time or only as a set, your choice.
 - Close friends and Kindred spirits send buyers to your booth (devotion pays a little).
@@ -16,7 +17,7 @@
 ## Next 3 steps (Monti agreed 19 Dec)
 1. Play a full season on a phone to answer the open question "is the late game too easy?" ([BACKLOG](BACKLOG.md)).
 2. Fix the requests page that shows only 8 requests ([BACKLOG](BACKLOG.md)).
-3. Decide whether visual work reopens (five on-hold art bugs, [BACKLOG](BACKLOG.md)).
+3. Visual work Monti reopened on 22 Dec: the character art (#5, new model and poses to Monti first) and the sewing repairs (#25). The rest stays on hold ([BACKLOG](BACKLOG.md)).
 
 ## Where everything is
 - [DESIGN.md](../DESIGN.md): how the game works now, plus the tech contract and art direction.
