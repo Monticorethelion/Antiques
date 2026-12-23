@@ -118,10 +118,10 @@ func _size_tag() -> void:
 		_tag.position.x = -_tag.size.x - 30
 
 func refresh() -> void:
-	if quiet:
-		status_col = Palette.INK
 	if _tag:
 		_size_tag()
+		if quiet:
+			status_col = Palette.INK
 		_tag.modulate = HV.QUIET if quiet else Color.WHITE
 		_tag.queue_redraw()
 		_tag._face.queue_redraw()

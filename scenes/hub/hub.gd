@@ -394,6 +394,8 @@ func _refresh_all() -> void:
 		if not pins.has(k):
 			_add_pin(k)
 	var first := HV.first_morning()
+	for c in [phone, standing_chip, around_chip]:
+		c.modulate = HV.QUIET if first else Color.WHITE
 	for k in pins:
 		var pin = pins[k]
 		var st: Array = HV.status(k)
@@ -429,9 +431,6 @@ func _refresh_all() -> void:
 		around_chip.refresh()
 	if fest_flyer:
 		fest_flyer.refresh()
-	for c in [phone, standing_chip, around_chip]:
-		if c:
-			c.modulate = HV.QUIET if first else Color.WHITE
 	dock["office"].badge = GameState.perk_points()
 	dock["office"].queue_redraw()
 	_swap_new = 0
