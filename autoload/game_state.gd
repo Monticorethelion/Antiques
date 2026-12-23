@@ -315,11 +315,14 @@ static func _is_sale(reason: String) -> bool:
 	var r := reason.to_lower()
 	return r.begins_with("sold") or r.contains("sale") and not r.begins_with("estate sale") or r.begins_with("commission") or r.begins_with("request")
 
+## How the lines that aren't for stock begin (never a word anywhere in the line: a piece can be called anything).
+const UPGRADE_LINES := ["workshop", "decor", "booth decor", "booth expansion", "dot's list"]
+const COST_LINES := ["dot's cut", "swapline listing fee", "swapline deposit", "hauling", "hartwell's specialist's fee", "hartwell's bought-in fee",
+	"restorer", "restoring the", "paid benny back", "paid dot back", "the historical society", "staked and lost", "coffee for the room", "returned", "refund"]
+
 static func _is_purchase(reason: String) -> bool:
-	var r := reason.to_lower()
-	if r.begins_with("rent") or r.begins_with("dot's cut") or r.begins_with("workshop") or r.begins_with("decor") or r.contains("fee") or r.contains("expansion") or r.contains("hauling") or r.contains("gas"):
-		return false
-	return true
+	# (a deposit is the first part of a piece's price)
+	return ledger_kind({"amount": -1, "reason": reason}) == "stock" or reason == "Swapline deposit"
 
 static func _sale_name(reason: String) -> String:
 	if reason.to_lower().begins_with("sold "):
@@ -334,9 +337,9 @@ static func ledger_kind(e: Dictionary) -> String:
 		return "rent"
 	if a > 0:
 		return "sale" if _is_sale(str(e.get("reason", ""))) else "other_in"
-	if r.begins_with("workshop") or r.begins_with("decor") or r.contains("expansion"):
+	if UPGRADE_LINES.any(func(s): return r.begins_with(s)):
 		return "upgrade"
-	if r.begins_with("dot's cut") or r.contains("fee") or r.contains("hauling") or r.contains("gas") or r.contains("deposit"):
+	if COST_LINES.any(func(s): return r.begins_with(s)):
 		return "costs"
 	return "stock"
 
