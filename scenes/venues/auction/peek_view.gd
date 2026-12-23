@@ -75,8 +75,8 @@ const BEAM_R := 108.0
 
 func setup(u: Dictionary, secs: float) -> void:
 	unit = u
-	seconds = secs
-	time_left = secs
+	seconds = secs * PatinaSettings.extra_time()
+	time_left = seconds
 
 func _ready() -> void:
 	ScreenFit.centre(self, true)
@@ -186,9 +186,9 @@ func dwell_for(p) -> float:
 	return d
 
 func _process(delta: float) -> void:
-	_t += delta
+	_t = PatinaSettings.loop_time(_t + delta)
 	_idle_t += delta
-	if _idle_t > 1.6 and not _dragging and running:
+	if _idle_t > 1.6 and not _dragging and running and not PatinaSettings.less_motion:
 		# drift slowly so the beam never looks frozen
 		_target += Vector2(sin(_t * 0.9) * 60.0, cos(_t * 0.7) * 20.0) * delta
 	_target.x = clampf(_target.x, _w.position.x + 40.0, _w.end.x - 40.0)
@@ -197,7 +197,7 @@ func _process(delta: float) -> void:
 	# the battery is going: the beam gets a little shaky and dim in the last second and a half
 	_flicker = 1.0
 	if running and time_left < 1.5:
-		_flicker = 0.82 + 0.18 * absf(sin(_t * 23.0) * sin(_t * 7.3))
+		_flicker = 0.9 if PatinaSettings.less_motion else 0.82 + 0.18 * absf(sin(_t * 23.0) * sin(_t * 7.3))
 	var rad := BEAM_R * _flicker + 2.0 * sin(_t * 9.0)
 	_mat.set_shader_parameter("light", _light - _w.position)
 	_mat.set_shader_parameter("radius", rad)

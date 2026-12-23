@@ -199,7 +199,7 @@ func _process(delta: float) -> void:
 	if hv == null or not is_instance_valid(hv) or str(hv.state) != "open" or VN.active:
 		return
 	_idle += delta
-	if _idle >= IDLE_RAISE_S:
+	if _idle >= IDLE_RAISE_S * PatinaSettings.extra_time():
 		_idle = 0.0
 		_raise(VIV_IDLE)
 

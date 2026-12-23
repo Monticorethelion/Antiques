@@ -137,7 +137,7 @@ func _process(dt: float) -> void:
 		dismiss()
 		return
 	_t += dt
-	if _t >= (VISIT_SECS if visit_txt != "" or gift_txt != "" else SECS):
+	if _t >= (VISIT_SECS if visit_txt != "" or gift_txt != "" else SECS) * PatinaSettings.extra_time():
 		dismiss()
 
 func _on_cam_input(e: InputEvent) -> void:

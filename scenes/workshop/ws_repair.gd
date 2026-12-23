@@ -56,6 +56,7 @@ var grade_meter
 var info_lbl: RichTextLabel
 var chip_col := Color("#efe6d6")
 var _t2 := 0.0
+var _pulse_t := 0.0
 var inside_px: PackedByteArray
 var under_fx: Control
 var cure_k := 0.0             # snapshot only: 0 = the work as it's fresh, 1 = as it looks once cured on the bench
@@ -824,7 +825,7 @@ func _glue_draw() -> void:
 		var gpts := PackedVector2Array()
 		for q in pc2.edges_uv[0]:
 			gpts.append(uv_to_screen(q))
-		fx.draw_polyline(gpts, Color(Palette.GLOW, 0.35 + 0.25 * sin(_t2 * 6.0)), 3.0, true)
+		fx.draw_polyline(gpts, Color(Palette.GLOW, 0.35 + 0.25 * sin(_pulse_t * 6.0)), 3.0, true)
 		var d: float = pc2.pos.distance_to(pc2.target)
 		var tol := _glue_tol()
 		var col := Palette.MONEY if d < tol * 0.4 else (Palette.BRASS_LIGHT if d < tol else Color(1, 1, 1, 0.5))
@@ -834,7 +835,7 @@ func _glue_draw() -> void:
 		# gentle pulse on the pieces waiting on the mat
 		for pc3 in pieces:
 			if not pc3.placed:
-				fx.draw_arc(pc3.pos, 54 + 4 * sin(_t2 * 4.0), 0, TAU, 36, Color(Palette.GLOW, 0.28), 2.0, true)
+				fx.draw_arc(pc3.pos, 54 + 4 * sin(_pulse_t * 4.0), 0, TAU, 36, Color(Palette.GLOW, 0.28), 2.0, true)
 
 # =============================================================================================
 # FILL & SAND — gouges coloured from the wood they're in; filler blends to the wood as you sand
@@ -1097,11 +1098,11 @@ func _fill_draw() -> void:
 				fx.draw_arc(g.c, g.len * 0.6 + 10, 0, TAU, 40, Color(Palette.GLOW, 0.7), 3.0, true)
 				_draw_big_fill_gauge(g, band)
 			else:
-				fx.draw_arc(g.c, g.len * 0.6 + 10, 0, TAU, 40, Color(1, 1, 1, 0.25 + 0.2 * sin(_t2 * 4.0)), 2.0, true)
+				fx.draw_arc(g.c, g.len * 0.6 + 10, 0, TAU, 40, Color(1, 1, 1, 0.25 + 0.2 * sin(_pulse_t * 4.0)), 2.0, true)
 		elif sand_phase and sand < 1.0 and not complete:
 			var a0: Vector2 = g.c + Vector2(-g.len * 0.7, g.w + 10).rotated(g.a)
 			var a1: Vector2 = g.c + Vector2(g.len * 0.7, g.w + 10).rotated(g.a)
-			fx.draw_line(a0, a1, Color(1, 1, 1, 0.3 + 0.2 * sin(_t2 * 4.0)), 2.0, true)
+			fx.draw_line(a0, a1, Color(1, 1, 1, 0.3 + 0.2 * sin(_pulse_t * 4.0)), 2.0, true)
 			for sgn2 in [-1.0, 1.0]:
 				var tip: Vector2 = a1 if sgn2 > 0 else a0
 				fx.draw_line(tip, tip + Vector2(-sgn2 * 9, -6).rotated(g.a), Color(1, 1, 1, 0.45), 2.0, true)
@@ -1321,9 +1322,9 @@ func _polish_draw() -> void:
 		if s.done or capturing:
 			continue
 		# circular arrow hint around each patch still to do
-		fx.draw_arc(s.c, s.r + 14, _t2 * 2.0, _t2 * 2.0 + PI * 1.3, 24, Color(Palette.BRASS_LIGHT, 0.6), 3.0, true)
-		var tip: Vector2 = s.c + Vector2.from_angle(_t2 * 2.0 + PI * 1.3) * (s.r + 14)
-		var tang := Vector2.from_angle(_t2 * 2.0 + PI * 1.3 + PI * 0.5)
+		fx.draw_arc(s.c, s.r + 14, _pulse_t * 2.0, _pulse_t * 2.0 + PI * 1.3, 24, Color(Palette.BRASS_LIGHT, 0.6), 3.0, true)
+		var tip: Vector2 = s.c + Vector2.from_angle(_pulse_t * 2.0 + PI * 1.3) * (s.r + 14)
+		var tang := Vector2.from_angle(_pulse_t * 2.0 + PI * 1.3 + PI * 0.5)
 		fx.draw_colored_polygon(PackedVector2Array([tip + tang * 8, tip - tang * 2 + (tip - s.c).normalized() * 6, tip - tang * 2 - (tip - s.c).normalized() * 6]), Color(Palette.BRASS_LIGHT, 0.6))
 	for w in swirl:
 		fx.draw_arc(w[0], w[1], w[2], w[2] + 1.6, 12, Color(1, 1, 1, 0.3), 1.0, true)
@@ -1470,7 +1471,7 @@ func _mend_draw() -> void:
 		fx.draw_line(w + Vector2(-6, -4), w + Vector2(6, 4), Color(Palette.INK, 0.35), 1.5)
 	if not complete:
 		var head := _tear_point(tape_prog)
-		fx.draw_circle(head, 12 + 3 * sin(_t2 * 5.0), Color(Palette.MONEY, 0.45))
+		fx.draw_circle(head, 12 + 3 * sin(_pulse_t * 5.0), Color(Palette.MONEY, 0.45))
 		fx.draw_circle(head, 7, Palette.MONEY)
 		fx.draw_arc(head, _mend_tol(), 0, TAU, 28, Color(1, 1, 1, 0.3), 1.5, true)
 
@@ -1658,6 +1659,9 @@ func _draw_stitches() -> void:
 # dispatch
 # =============================================================================================
 func _tick(d: float) -> void:
+	_pulse_t = PatinaSettings.loop_time(_pulse_t + d)
+	if method != "polish" or pass_on:   # (polishing is judged on your speed, not against a clock; its finishing pass has one)
+		d /= PatinaSettings.extra_time()
 	_t2 += d
 	_idle = 0.0 if _pressing else _idle + d
 	if pass_on:
@@ -1772,7 +1776,7 @@ func _draw_fx() -> void:
 		var on := pass_at != Vector2.INF and pass_at.distance_to(p) <= PASS_R
 		Palette.draw_glow(fx, p, 62.0, Color(Palette.GLOW, 0.55 if on else 0.3), 7)
 		fx.draw_arc(p, PASS_R, 0, TAU, 36, Color(Palette.MONEY.lightened(0.3) if on else Palette.PAPER, 0.8), 3.0, true)
-		PIcons.draw(fx, "sparkle", p, 30.0 + 5.0 * sin(_t2 * 7.0), Palette.BRASS_LIGHT)
+		PIcons.draw(fx, "sparkle", p, 30.0 + 5.0 * sin(_pulse_t * 7.0), Palette.BRASS_LIGHT)
 		if pass_at != Vector2.INF:
 			WSIcons.draw(fx, "polishcloth", pass_at + Vector2(0, 34), 56)
 
@@ -1955,13 +1959,13 @@ func _rs_draw() -> void:
 	if rs_next < stitch_pts.size():
 		var h: Vector2 = stitch_pts[rs_next]
 		if rs_phase == "thread":
-			fx.draw_arc(h, 16 + 3 * sin(_t2 * 5.0), 0, TAU, 28, Color(Palette.GLOW, 0.85), 3.0, true)
+			fx.draw_arc(h, 16 + 3 * sin(_pulse_t * 5.0), 0, TAU, 28, Color(Palette.GLOW, 0.85), 3.0, true)
 			for j in range(rs_next + 1, stitch_pts.size()):
 				fx.draw_circle(stitch_pts[j], 4, Color(Palette.GLOW, 0.45))
 			if rs_drag < 0:
 				for bd2 in beads_loose:
 					if not bd2.placed:
-						fx.draw_arc(bd2.p, 18 + 2 * sin(_t2 * 4.0), 0, TAU, 24, Color(Palette.GLOW, 0.3), 2.0, true)
+						fx.draw_arc(bd2.p, 18 + 2 * sin(_pulse_t * 4.0), 0, TAU, 24, Color(Palette.GLOW, 0.3), 2.0, true)
 		else:
 			# tension gauge around the bead being knotted
 			var band := _rs_band()

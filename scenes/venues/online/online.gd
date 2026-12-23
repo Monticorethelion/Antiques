@@ -221,7 +221,7 @@ func _announce() -> void:
 	PSfx.play("page", 1.2, -6.0)
 	# no toast (it would sit over the phone's header): the note itself wears a NEW badge and gives a little hop
 	_fresh.clear()
-	if _note:
+	if _note and not PatinaSettings.less_motion:
 		_note.pivot_offset = Vector2(145, 0)
 		var tw := _note.create_tween()
 		tw.tween_property(_note, "rotation", 0.05, 0.12)

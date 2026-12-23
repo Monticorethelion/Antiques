@@ -227,6 +227,8 @@ func react_to(e: String) -> void:
 
 ## A springy vertical hop. strength 1 ~ 22 px (two bounces).
 func hop(strength := 1.0) -> void:
+	if PatinaSettings.less_motion:
+		return
 	var tw := create_tween()
 	tw.tween_property(self, "_hop", strength, 0.11).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 	tw.tween_property(self, "_hop", 0.0, 0.14).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
@@ -258,7 +260,7 @@ func set_depth(d: String, instant := false) -> void:
 		"far":
 			sc = 0.86
 			dy = -30.0
-	if instant:
+	if instant or PatinaSettings.less_motion:
 		_depth_scale = sc
 		_depth_dy = dy
 		return
@@ -336,6 +338,8 @@ func set_focus(f: String, instant := false) -> void:
 
 ## A small forward hop + scale pop: "this person is talking now".
 func pop(strength := 1.0) -> void:
+	if PatinaSettings.less_motion:
+		return
 	if _pop_tw:
 		_pop_tw.kill()
 	_pop_tw = create_tween()
@@ -343,7 +347,7 @@ func pop(strength := 1.0) -> void:
 	_pop_tw.tween_property(self, "_pop", 0.0, 0.26).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 
 func _process(delta: float) -> void:
-	_t += delta
+	_t = PatinaSettings.loop_time(_t + delta)
 	var breathe := sin(_t * 1.7 + _phase) if bob else 0.0
 	var s := _focus_scale * _depth_scale * (1.0 + _pop * 0.025) * stage_scale
 	var fx := facing if absf(facing) > 0.02 else 0.02

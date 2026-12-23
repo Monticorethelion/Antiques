@@ -152,6 +152,8 @@ func _begin() -> void:
 	Router.goto("hub")
 
 func _shake() -> void:
+	if PatinaSettings.less_motion:
+		return
 	var tw := create_tween()
 	var x := edit.position.x
 	for i in 4:

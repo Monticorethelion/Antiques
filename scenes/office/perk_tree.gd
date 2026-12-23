@@ -136,7 +136,7 @@ func _build() -> void:
 	_set_tab(tab)
 
 func _process(d: float) -> void:
-	_t += d
+	_t = PatinaSettings.loop_time(_t + d)
 	for k in _nodes:
 		_nodes[k]._face.queue_redraw()
 

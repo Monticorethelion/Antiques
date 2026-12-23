@@ -112,8 +112,9 @@ func _draw_fx() -> void:
 	var h := _fx.size.y
 	# deepen the night a little more as it goes
 	_fx.draw_rect(Rect2(0, 0, w, h), Color(0.05, 0.07, 0.14, clampf(_t * 0.08, 0.0, 0.25)))
+	var lt := PatinaSettings.loop_time(_t)
 	for s in _stars:
-		var a := 0.45 + 0.45 * sin(_t * s.sp + s.ph)
+		var a := 0.45 + 0.45 * sin(lt * s.sp + s.ph)
 		var at: Vector2 = s.p * Vector2(w, h)
 		_fx.draw_circle(at, s.r, Color(1, 0.97, 0.85, a))
 		if s.r > 1.9:
@@ -127,8 +128,8 @@ func _draw_fx() -> void:
 	_fx.draw_polygon(PackedVector2Array([Vector2(w - 440, h - 110), Vector2(w, h - 110), Vector2(w, h), Vector2(w - 440, h)]), PackedColorArray([sh, Color(sh2, 0.5), Color(sh2, 0.85), sh]))
 	# fireflies by the planter
 	for i in 7:
-		var p := Vector2(w * (0.125 + i * 0.109) + sin(_t * 0.7 + i) * 30, h - 160 + cos(_t * 0.9 + i * 1.7) * 26)
-		var a := 0.3 + 0.3 * sin(_t * 2.2 + i * 2.0)
+		var p := Vector2(w * (0.125 + i * 0.109) + sin(lt * 0.7 + i) * 30, h - 160 + cos(lt * 0.9 + i * 1.7) * 26)
+		var a := 0.3 + 0.3 * sin(lt * 2.2 + i * 2.0)
 		Palette.draw_glow(_fx, p, 10, Color(1, 0.9, 0.5, a))
 	# caption
 	if _caption_a > 0.0:

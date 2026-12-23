@@ -411,7 +411,8 @@ func _poke(p: Vector2) -> void:
 	if best < 0:
 		return
 	var f: Dictionary = by.fillers[best]
-	f.wob = 0.0
+	if not PatinaSettings.less_motion:
+		f.wob = 0.0
 	_say_quip(Vector2(f.x, SURF[f.sh] - 110.0 * f.s), str(JUNK_QUIPS.get(f.kind, "Junk.")))
 
 func _say_quip(at: Vector2, text: String) -> void:
@@ -605,7 +606,7 @@ class BayArrow extends Control:
 			PSfx.play("click", 1.1, -6.0)
 			pressed_cb.call()
 	func _process(delta: float) -> void:
-		_p += delta
+		_p = PatinaSettings.loop_time(_p + delta)
 		queue_redraw()
 	func _draw() -> void:
 		var nudge := sin(_p * 3.0) * 3.0 * dir

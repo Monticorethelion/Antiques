@@ -133,7 +133,7 @@ func stir() -> void:
 	set_process(true)
 
 func _process(delta: float) -> void:
-	_t += delta
+	_t = PatinaSettings.loop_time(_t + delta)
 	_pop = maxf(0.0, _pop - delta * 3.0)
 	var s := 1.0 + 0.07 * sin(_pop * PI) + 0.08 * lifted
 	art.scale = Vector2(s * _flip(), s)

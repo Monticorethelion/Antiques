@@ -788,7 +788,7 @@ func _render_messages() -> void:
 		t.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		t.draw.connect(func():
 			Palette.draw_round_rect(t, Rect2(0, 0, 92, 46), 23, Color("#efe7da"))
-			var ph := Time.get_ticks_msec() / 160.0
+			var ph := PatinaSettings.loop_time(Time.get_ticks_msec() / 160.0)
 			for k in 3:
 				t.draw_circle(Vector2(26 + k * 20, 23 + sin(ph - k) * 4), 6, MUTED))
 		t.set_process(true)

@@ -119,7 +119,7 @@ func _apply_dim() -> void:
 	modulate = Color(k, k * 0.98, k * 0.96, modulate.a)
 
 func _process(delta: float) -> void:
-	_t += delta
+	_t = PatinaSettings.loop_time(_t + delta)
 	if _wiggle > 0.0:
 		_wiggle = maxf(0.0, _wiggle - delta * 2.5)
 		rotation = sin(_t * 40.0) * 0.035 * _wiggle

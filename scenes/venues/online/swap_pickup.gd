@@ -90,7 +90,7 @@ func _ready() -> void:
 	_run()
 
 func _process(delta: float) -> void:
-	_t += delta
+	_t = PatinaSettings.loop_time(_t + delta)
 	if _waiting:
 		_box.queue_redraw()
 

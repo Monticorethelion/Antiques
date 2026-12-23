@@ -141,6 +141,6 @@ func draw_trace_head(tr: Trace) -> void:
 		fx.draw_circle(Seams.at(tr.line, s), 2.6, Color(1, 1, 1, 0.65))
 		s += 18.0
 	var h := tr.head()
-	fx.draw_circle(h, 12 + 3 * sin(t * 5.0), Color(Palette.MONEY, 0.45))
+	fx.draw_circle(h, 12 + 3 * sin(g._pulse_t * 5.0), Color(Palette.MONEY, 0.45))
 	fx.draw_circle(h, 7, Palette.MONEY)
 	fx.draw_arc(h, tr.tol, 0, TAU, 28, Color(1, 1, 1, 0.35), 1.5, true)

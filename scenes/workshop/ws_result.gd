@@ -250,6 +250,8 @@ func _tag(c: Control, at: Vector2, txt: String, col: Color, a: float) -> void:
 func _sting() -> void:
 	if _quality_band() == "botched":
 		PSfx.play("error", 0.9, -6.0)
+		if PatinaSettings.less_motion:
+			return
 		var tw := after_art.create_tween()
 		for i in 4:
 			tw.tween_property(after_art, "rotation", 0.04 * (1 if i % 2 == 0 else -1), 0.05)
@@ -292,7 +294,7 @@ func _process(delta: float) -> void:
 		for cn in _coins:
 			cn.v.y += 1100.0 * delta
 			cn.p += cn.v * delta
-			cn.spin += delta * 9.0
+			cn.spin = PatinaSettings.loop_time(cn.spin + delta * 9.0)
 			cn.life -= delta
 		_coins = _coins.filter(func(cn): return cn.life > 0.0)
 		if coin_layer:

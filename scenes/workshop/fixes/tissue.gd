@@ -161,13 +161,13 @@ func draw() -> void:
 	match phase:
 		"lay":
 			var i := laid.size()
-			fx.draw_polyline(_line(i), Color(Palette.GLOW, 0.5 + 0.3 * sin(t * 5.0)), 5.0, true)
+			fx.draw_polyline(_line(i), Color(Palette.GLOW, 0.5 + 0.3 * sin(g._pulse_t * 5.0)), 5.0, true)
 			if held:
 				fx.draw_arc(_mid(i), Fix.place_tol("tissue", g.ez), 0, TAU, 36, Color(Palette.GLOW, 0.5), 2.0, true)
 			else:
 				for k in range(STRIPS - i - 1, 0, -1):
 					_strip(_line(i), rest - _mid(i) + Vector2(3, -4) * k, 0.8)
-				fx.draw_arc(rest, 56 + 4 * sin(t * 4.0), 0, TAU, 36, Color(Palette.GLOW, 0.35), 2.0, true)
+				fx.draw_arc(rest, 56 + 4 * sin(g._pulse_t * 4.0), 0, TAU, 36, Color(Palette.GLOW, 0.35), 2.0, true)
 			_strip(_line(i), at - _mid(i), 0.9)
 		"paste":
 			draw_trace_head(paste)

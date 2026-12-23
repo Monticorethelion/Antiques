@@ -282,12 +282,11 @@ void fragment() {
 	# heartbeat on the piece in your hands
 	var fr: Control = _face_holder.get_parent()
 	fr.pivot_offset = fr.size * 0.5
-	if OS.has_feature("mobile"):
-		Input.vibrate_handheld(60)
+	PatinaSettings.vibrate(60)
 	var hb := create_tween()
 	for k in 2:
 		hb.tween_callback(func(): PSfx.play("pop", 0.45, -2.0))
-		hb.tween_property(fr, "scale", Vector2(1.14, 1.14), 0.09).set_trans(Tween.TRANS_SINE)
+		hb.tween_property(fr, "scale", Vector2.ONE if PatinaSettings.less_motion else Vector2(1.14, 1.14), 0.09).set_trans(Tween.TRANS_SINE)
 		hb.tween_property(fr, "scale", Vector2.ONE, 0.22).set_trans(Tween.TRANS_SINE)
 		hb.tween_interval(0.16)
 	# inner monologue

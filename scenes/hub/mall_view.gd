@@ -44,7 +44,7 @@ func _init() -> void:
 func _process(d: float) -> void:
 	if (fresh.is_empty() and not viv_fresh) or printed:
 		return
-	_t += d
+	_t = PatinaSettings.loop_time(_t + d)
 	queue_redraw()
 
 func _col(c: Color) -> Color:

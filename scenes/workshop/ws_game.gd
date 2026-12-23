@@ -411,6 +411,8 @@ func _on_primary() -> void:
 	_primary()
 
 func shake_art(strength := 6.0) -> void:
+	if PatinaSettings.less_motion:
+		return
 	var base := item_rect.position
 	var tw := create_tween()
 	for i in 5:

@@ -175,7 +175,7 @@ func _fill_screen() -> void:
 		c.size = w.size
 
 func _process(delta: float) -> void:
-	_t += delta
+	_t = PatinaSettings.loop_time(_t + delta)
 	var kv := float(keeper_val())
 	_shown_found = move_toward(_shown_found, kv, maxf(1.0, absf(kv - _shown_found)) * delta * 4.0)
 	if _hint_warn_t > 0.0:
@@ -392,6 +392,12 @@ func _spotlight(inst: Dictionary, art: TextureRect) -> void:
 	PSfx.play("chime", 0.8, 0.0)
 	var tw := create_tween()
 	tw.set_parallel(true)
+	if PatinaSettings.less_motion:
+		# it fades in under the light instead of growing toward you
+		art.size = Vector2(big, big)
+		art.position = center - art.size * 0.5
+		art.modulate.a = 0.0
+		tw.tween_property(art, "modulate:a", 1.0, 0.6)
 	tw.tween_property(_dimmer, "color:a", 0.74, 0.6)
 	tw.tween_method(func(v): _spot.a = v, 0.0, 1.0, 0.8)
 	tw.tween_property(art, "position", center - Vector2(big, big) * 0.5, 1.1).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)

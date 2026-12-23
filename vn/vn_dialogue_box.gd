@@ -141,7 +141,7 @@ func finish() -> void:
 		typing_finished.emit()
 
 func _process(delta: float) -> void:
-	_t += delta
+	_t = PatinaSettings.loop_time(_t + delta)
 	if typing:
 		var cps := PatinaSettings.chars_per_second()
 		if cps <= 0.0:
@@ -246,7 +246,7 @@ func _draw_chevrons() -> void:
 	var speed := 2.0 if mode_tag == "AUTO" else 5.0
 	for i in n:
 		var ph := fmod(_t * speed - i * 0.33, 1.0)
-		var a := 0.35 + 0.65 * (1.0 - absf(ph - 0.5) * 2.0)
+		var a := 1.0 if PatinaSettings.less_motion else 0.35 + 0.65 * (1.0 - absf(ph - 0.5) * 2.0)
 		var cx := x0 + 16 + tw + 14 + i * 11.0
 		var cy := y0 + h * 0.5
 		_moving.draw_polyline(PackedVector2Array([Vector2(cx - 4, cy - 7), Vector2(cx + 3, cy), Vector2(cx - 4, cy + 7)]), Color(Palette.GLOW, a), 3.0, true)

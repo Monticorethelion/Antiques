@@ -400,6 +400,8 @@ func shake(id: String = "", strength: float = 1.0) -> void:
 	if skip_mode:
 		return
 	if id == "" or id == "screen" or id == "all":
+		if PatinaSettings.less_motion:
+			return
 		_cam_shake = maxf(_cam_shake, strength)
 		return
 	var p: VNPortrait = _chars.get(id)
@@ -419,7 +421,10 @@ func lean(id: String, amount: float = 1.0, hold: float = 1.2) -> void:
 		p.lean(amount, hold)
 
 ## Camera punch-in. factor 1 resets. With a character id the camera pushes toward their face.
+## With Less motion the camera stays where it is.
 func zoom(factor: float, id: String = "", time: float = 0.45) -> void:
+	if PatinaSettings.less_motion:
+		factor = 1.0
 	_open()
 	_zoom_id = id
 	var focus := _zoom_focus(id)
@@ -795,7 +800,7 @@ func _advance() -> void:
 func _process(delta: float) -> void:
 	if not active:
 		return
-	_cam_t += delta
+	_cam_t = PatinaSettings.loop_time(_cam_t + delta)
 	if _cam_shake > 0.0:
 		_cam_shake = maxf(0.0, _cam_shake - delta * 2.5)
 		var base := Vector2.ZERO if zoom_level <= 1.001 else _cam.position

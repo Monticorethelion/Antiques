@@ -574,7 +574,7 @@ func _tick_card(dt: float, calm: bool) -> void:
 		if not _card.visible:
 			return
 		_card_t += dt
-		if _card_t >= CARD_SECS:
+		if _card_t >= CARD_SECS * PatinaSettings.extra_time():
 			_close_card()
 		return
 	# rw22: never over the notebook (it sat on the People page's header and the friend's name); it waits for the next scene
