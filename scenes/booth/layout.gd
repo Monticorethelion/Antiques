@@ -972,8 +972,22 @@ static func rehome(slots: Array, first: String, old_x: Dictionary = {}) -> Array
 			write(int(s), p, str(GameState.booth[int(s)]), ids)
 	return back
 
-## Your own piece takes a stand-in's place: the mall's goes back and what stood on it moves across. `slot`'s piece must
-## be in GameState.booth already. Returns {ok, back: [uids sent to the stockroom]}.
+## What to call one of the mall's pieces: "table", "wall shelf", "potted fern".
+static func mall_noun(id: String) -> String:
+	var k := str(data().fix.get(id, {}).get("kind", ""))
+	return {"shelves": "shelves", "table": "table", "stand": "stand"}.get(k, str(KINDS.get(k, {}).get("name", "table")).to_lower())
+
+## Where a piece of yours would stand if it took the place of one of the mall's: a place, or {} (it hangs on the wall,
+## or yours is too wide). `skip`: the slot yours is in now, if it's out.
+static func swap_place(fid: String, ids: Array, skip: Array = []) -> Dictionary:
+	var f: Dictionary = data().fix.get(fid, {})
+	if f.is_empty() or str(f.on) == "wall" or (f.surf as Array).is_empty():
+		return {}
+	var p := snap(scene(on_body(fid) + skip, [fid]), ids, str(f.on), float(f.x))
+	return {} if p.is_empty() or absf(float(p.x) - float(f.x)) > 30.0 else p
+
+## Your own piece takes the place of one of the mall's: that goes back and what stood on it moves across. `slot`'s piece
+## must be in GameState.booth already. Returns {ok, back: [uids sent to the stockroom]}.
 static func replace_filler(fid: String, slot: int) -> Dictionary:
 	var d := data()
 	var f: Dictionary = d.fix.get(fid, {})
@@ -981,9 +995,8 @@ static func replace_filler(fid: String, slot: int) -> Dictionary:
 		return {"ok": false, "back": []}
 	var on_it := on_body(fid)
 	var ids := ids_at(slot)
-	var sc := scene(on_it + [slot], [fid])
-	var p := snap(sc, ids, str(f.on), float(f.x))
-	if p.is_empty() or absf(float(p.x) - float(f.x)) > 30.0:
+	var p := swap_place(fid, ids, [slot])
+	if p.is_empty():
 		return {"ok": false, "back": []}
 	var xs := {}
 	for s in on_it:
