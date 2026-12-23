@@ -62,6 +62,7 @@ var _tab_auto: VNTab
 var _tab_skip: VNTab
 var _choice: VNChoiceMenu
 var _history_panel: VNHistory
+var _hidden_cover: Control
 var _hidden_hint: Control
 var _chars: Dictionary = {}
 var _cache: Dictionary = {}
@@ -131,6 +132,12 @@ func _ready() -> void:
 	_root.add_child(_history_panel)
 	_history_panel.closed.connect(func(): _modal = false)
 
+	# over the cards and tabs while they're hidden, so a tap can't press one unseen
+	_hidden_cover = Control.new()
+	_hidden_cover.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_hidden_cover.visible = false
+	_hidden_cover.gui_input.connect(_on_stage_input)
+	_root.add_child(_hidden_cover)
 	_hidden_hint = Control.new()
 	_hidden_hint.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
 	_hidden_hint.offset_left = -150
@@ -477,8 +484,7 @@ func set_ui_hidden(on: bool) -> void:
 	var a := 0.0 if on else 1.0
 	var tw := create_tween().set_parallel(true)
 	tw.tween_property(_box, "modulate:a", a if _box_shown else 0.0, 0.2)
-	for t in _tabs.get_children():
-		t.mouse_filter = Control.MOUSE_FILTER_IGNORE if on else Control.MOUSE_FILTER_STOP
+	_hidden_cover.visible = on
 	_hidden_hint.visible = on
 	_hidden_hint.queue_redraw()
 	_choice.modulate.a = a
