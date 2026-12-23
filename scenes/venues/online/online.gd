@@ -75,13 +75,17 @@ func _ready() -> void:
 	app.pickup_requested.connect(start_pickup)
 	app.sell_pressed.connect(_on_sell)
 	app.changed.connect(_on_app_changed)
-	# Benny's sticky note (collapsible), to the right of the phone
+	# Benny's sticky note (collapsible), to the right of the phone (on the same centred 1280x720 board)
+	var side := Control.new()
+	side.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(side)
+	ScreenFit.centre(side, true)
 	_note = Control.new()
 	_note.position = Vector2(972, 108)
 	_note.size = Vector2(290, 470)
 	_note.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_note.draw.connect(_draw_note)
-	add_child(_note)
+	side.add_child(_note)
 	_note_btn = Button.new()
 	_note_btn.flat = true
 	_note_btn.focus_mode = Control.FOCUS_NONE
@@ -89,12 +93,12 @@ func _ready() -> void:
 	for k in ["normal", "hover", "pressed", "hover_pressed", "focus"]:
 		_note_btn.add_theme_stylebox_override(k, e)
 	_note_btn.pressed.connect(toggle_note)
-	add_child(_note_btn)
+	side.add_child(_note_btn)
 	_layout_note()
-	_hint = Kit.lbl("Drag to scroll · tap a listing", Palette.font_ui_bold, 19, Color(1, 1, 1, 0.75), HORIZONTAL_ALIGNMENT_CENTER)
-	_hint.position = Vector2(24, 664)
-	_hint.size = Vector2(290, 28)
-	add_child(_hint)
+	_hint = Kit.lbl("Drag to scroll · tap a listing", Palette.font_ui_bold, 17, Color(1, 1, 1, 0.75), HORIZONTAL_ALIGNMENT_CENTER)
+	_hint.position = Vector2(4, 632)
+	_hint.size = Vector2(244, 28)
+	side.add_child(_hint)
 	_top = TopBar.new()
 	_top.title = ""
 	_top.show_back = true
@@ -217,7 +221,7 @@ func _announce() -> void:
 	PSfx.play("page", 1.2, -6.0)
 	# no toast (it would sit over the phone's header): the note itself wears a NEW badge and gives a little hop
 	_fresh.clear()
-	if _note:
+	if _note and not PatinaSettings.less_motion:
 		_note.pivot_offset = Vector2(145, 0)
 		var tw := _note.create_tween()
 		tw.tween_property(_note, "rotation", 0.05, 0.12)

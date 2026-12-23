@@ -133,7 +133,7 @@ func _ready() -> void:
 	col3.add_child(le)
 
 func _cap(t: String, on_paper := false) -> Label:
-	return Palette.label(t.to_upper(), Palette.font_ui_black, 14, Palette.ROSE.darkened(0.2) if on_paper else Palette.PAPER_LIGHT)
+	return Palette.label(t.to_upper(), Palette.font_ui_black, 16, Palette.ink(Palette.ROSE) if on_paper else Palette.PAPER_LIGHT)
 
 ## Wooden desk backdrop for the gallery.
 class _Desk extends Control:

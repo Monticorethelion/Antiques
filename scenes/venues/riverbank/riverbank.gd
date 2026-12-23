@@ -102,6 +102,10 @@ func _close_note() -> String:
 	return "Light till 6 PM"
 
 # ---------------------------------------------------------------------------------------- the bank's card
+## Friends don't ask for a chat while you're down in the dig (friend_chat.gd).
+func chat_quiet() -> bool:
+	return _dig != null and _dig.visible
+
 func _build_panel() -> void:
 	_panel = PaperPanel.new()
 	_panel.look = "card"
@@ -116,7 +120,7 @@ func _build_panel() -> void:
 	var v := VBoxContainer.new()
 	v.add_theme_constant_override("separation", 8)
 	_panel.add_child(v)
-	v.add_child(Palette.label("THE RIVERBANK  ·  BELOW THE FALLS, WHERE THE WORKS STOOD", Palette.font_ui_black, 14, Palette.BRASS_DARK))
+	v.add_child(Palette.label("THE RIVERBANK  ·  BELOW THE FALLS, WHERE THE WORKS STOOD", Palette.font_ui_black, 16, Palette.ink(Palette.BRASS_DARK)))
 	var hrow := HBoxContainer.new()
 	var h := Palette.label("Where to dig", Palette.font_title_bold, 30, Palette.INK)
 	h.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -410,7 +414,7 @@ func _draw_grid() -> void:
 		var b3 := _sq_rect(RB.WINDOW_COLS[-1])
 		var tr := Rect2(Vector2(a3.position.x + 10, a3.position.y - 2), Vector2(b3.end.x - a3.position.x - 20, 24))
 		Palette.draw_round_rect(c, tr, 10, Color("#6b4a6e"))
-		c.draw_string(Palette.font_ui_black, tr.position + Vector2(0, 17), "UNDER THE THIRD WINDOW", HORIZONTAL_ALIGNMENT_CENTER, tr.size.x, 13, Palette.PAPER_LIGHT)
+		c.draw_string(Palette.font_ui_black, tr.position + Vector2(0, 17), "UNDER THE THIRD WINDOW", HORIZONTAL_ALIGNMENT_CENTER, tr.size.x, ScreenFit.text_size(Palette.font_ui_black, "UNDER THE THIRD WINDOW", tr.size.x - 8, 16), Palette.PAPER_LIGHT)
 	# r2: the creeping water on a rising day: up the bottom row, then over it
 	var cr := RB.creep()
 	if cr > 0.0:
@@ -434,7 +438,7 @@ func _probe_tag(r: Rect2, pr: String) -> void:
 	var tr := Rect2(Vector2(r.position.x + 8, r.end.y - 30), Vector2(r.size.x - 16, 24))
 	Palette.draw_round_rect(c, tr, 10, col)
 	var word: String = {"solid": "solid", "gritty": "gritty", "soft": "soft"}.get(pr, pr)
-	c.draw_string(Palette.font_ui_black, tr.position + Vector2(0, 17), word.to_upper(), HORIZONTAL_ALIGNMENT_CENTER, tr.size.x, 14, Palette.PAPER_LIGHT)
+	c.draw_string(Palette.font_ui_black, tr.position + Vector2(0, 17), word.to_upper(), HORIZONTAL_ALIGNMENT_CENTER, tr.size.x, ScreenFit.text_size(Palette.font_ui_black, word.to_upper(), tr.size.x, 16), Palette.PAPER_LIGHT)
 	# the rod's mark: a little steel pin in the silt above the tag
 	var p := Vector2(r.position.x + r.size.x - 18, r.position.y + 14)
 	c.draw_line(p, p + Vector2(0, 22), Color("#5d6b6d"), 3.0)

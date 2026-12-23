@@ -109,7 +109,7 @@ func _build() -> void:
 	quick.add_child(q)
 	_ratio = Palette.label("", Palette.font_ui_semibold, 17, Palette.INK_SOFT)
 	quick.add_child(_ratio)
-	_profit = Palette.label("", Palette.font_ui_bold, 18, Palette.MONEY)
+	_profit = Palette.label("", Palette.font_ui_bold, 18, Palette.ink(Palette.MONEY))
 	quick.add_child(_profit)
 	_set_row.add_child(quick)
 	# one at a time: what they come to, tag by tag
@@ -152,8 +152,8 @@ func _piece_row(it: Dictionary, k: int) -> Control:
 		var sub := "%s · %s" % [ItemDB.condition_label(it), ItemDB.dirt_label(it).to_lower()]
 		if next:
 			sub = "Sells next · " + sub
-		c.draw_string(Palette.font_ui_semibold, Vector2(70, 48), _cut(Palette.font_ui_semibold, sub, 15, 262), HORIZONTAL_ALIGNMENT_LEFT, -1, 15, Palette.TEAL.darkened(0.2) if next else Palette.INK_SOFT)
-		c.draw_string(Palette.font_hand, Vector2(c.size.x - 100, 40), Palette.money_str(BL.piece_ask(it)), HORIZONTAL_ALIGNMENT_RIGHT, 66, 26, Color(Palette.INK, 0.45) if _whole() else Palette.MONEY.darkened(0.2))
+		c.draw_string(Palette.font_ui_semibold, Vector2(70, 48), _cut(Palette.font_ui_semibold, sub, 16, 262), HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Palette.TEAL.darkened(0.2) if next else Palette.INK_SOFT)
+		c.draw_string(Palette.font_hand, Vector2(c.size.x - 100, 40), Palette.money_str(BL.piece_ask(it)), HORIZONTAL_ALIGNMENT_RIGHT, 66, 26, Color(Palette.INK, 0.45) if _whole() else Palette.ink(Palette.MONEY))
 		c.draw_polyline(PackedVector2Array([Vector2(c.size.x - 22, 24), Vector2(c.size.x - 15, 31), Vector2(c.size.x - 22, 38)]), Palette.INK_SOFT, 2.5, true))
 	_rows.append(c)
 	return b
@@ -218,7 +218,7 @@ func _refresh() -> void:
 		paid += int(it.get("paid", 0))
 	_profit.visible = paid > 0
 	_profit.text = ("Profit if they sell: +%s" if ask >= paid else "Loss if they sell: −%s") % Palette.money_str(absi(ask - paid))
-	_profit.add_theme_color_override("font_color", Palette.MONEY if ask >= paid else Palette.DANGER)
+	_profit.add_theme_color_override("font_color", Palette.ink(Palette.MONEY) if ask >= paid else Palette.ink(Palette.DANGER))
 	_one_row.queue_redraw()
 	for r in _rows:
 		r.queue_redraw()

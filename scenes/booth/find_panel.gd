@@ -27,11 +27,17 @@ func _ready() -> void:
 	_list.add_theme_constant_override("separation", 5)
 	_list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	sc.add_child(_list)
+	preload("res://ui/scroll_fade.gd").on(sc, Palette.WOOD_DARK)
 	var b := BrassButton.make("Done", "money", size.x - 20, 64)
 	b.icon_name = "check"
 	b.position = Vector2(10, size.y - 74)
 	b.pressed.connect(func(): done.emit())
 	add_child(b)
+	# the list gets whatever height the screen has
+	resized.connect(func():
+		sc.size.y = size.y - 62 - 82
+		b.position.y = size.y - 74
+		queue_redraw())
 
 ## [[wanted (0/1), name, uid, slot]], what's been asked for first, then by name.
 static func rows() -> Array:
@@ -85,7 +91,7 @@ func _row(r: Array) -> Control:
 		for ln in nl:
 			b.draw_string(f, Vector2(x, y), ln, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Palette.INK)
 			y += 17.0
-		b.draw_string(Palette.font_ui_semibold, Vector2(x, y + 3.0), load("res://scenes/booth/stock_drawer.gd").fit(Palette.font_ui_semibold, where, 14, w - x - 6.0), HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Palette.INK_SOFT)
+		b.draw_string(Palette.font_ui_semibold, Vector2(x, y + 3.0), load("res://scenes/booth/stock_drawer.gd").fit(Palette.font_ui_semibold, where, 16, w - x - 6.0), HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Palette.INK_SOFT)
 		if int(r[0]) == 0:
 			PIcons.draw(b, "star", Vector2(w - 18, 18), 22, Palette.BRASS_DARK))
 	b.pressed.connect(func():
@@ -102,4 +108,4 @@ func _draw() -> void:
 	Palette.draw_round_rect(self, r, 12, Palette.WOOD_DARK, Palette.INK, 3.0)
 	draw_string(Palette.font_title_bold, Vector2(16, 34), "On show", HORIZONTAL_ALIGNMENT_LEFT, -1, 26, Palette.PAPER)
 	var n := LY.live_slots().size()
-	draw_string(Palette.font_ui_semibold, Vector2(17, 53), "Nothing out yet" if n == 0 else "Tap one to go to it. ★ asked for", HORIZONTAL_ALIGNMENT_LEFT, size.x - 24, 13, Color(Palette.PAPER, 0.75))
+	draw_string(Palette.font_ui_semibold, Vector2(17, 53), "Nothing out yet" if n == 0 else "Tap one to go to it. ★ asked for", HORIZONTAL_ALIGNMENT_LEFT, size.x - 24, 16, Color(Palette.PAPER, 0.75))

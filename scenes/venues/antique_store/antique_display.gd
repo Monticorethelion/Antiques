@@ -20,6 +20,7 @@ var entries: Array = []
 var nodes: Dictionary = {}
 var tags: Dictionary = {}
 var _t := 0.0
+var _w := Rect2(0, 0, 1280, 720)   # the whole screen, in this display's coordinates
 ## Vitrine: the matched pair on the velvet riser (set id), or "".
 var pair_set := ""
 
@@ -38,7 +39,7 @@ func setup(k: String, list: Array) -> void:
 	entries = list
 
 func _ready() -> void:
-	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	ScreenFit.centre(self)
 	mouse_filter = Control.MOUSE_FILTER_PASS
 	var slots: Array = SLOTS.get(kind, SLOTS.vitrine)
 	# each piece keeps its own slot (from its stock key), so a sold piece leaves a gap, not a reshuffle
@@ -134,27 +135,25 @@ func node_center(key: String) -> Vector2:
 	return Vector2(640, 360)
 
 func _process(delta: float) -> void:
-	_t += delta
+	_t = PatinaSettings.loop_time(_t + delta)
 	if kind == "back" or kind == "case":
 		queue_redraw()
 
 # ------------------------------------------------------------------------------------------ drawing
-## The background fills a wider screen (1560 x 720 phones) to the right edge.
-func _full_w() -> float:
-	return maxf(1280.0, size.x)
-
 func _draw() -> void:
+	# the display itself is built for 1280x720 and stands centred; its room runs out to every edge
+	_w = ScreenFit.whole(self)
 	match kind:
 		"vitrine":
-			_damask_wall(Rect2(0, 80, _full_w(), 640))
+			_damask_wall(_w)
 			_draw_vitrine()
 		"wall":
-			_damask_wall(Rect2(0, 80, _full_w(), 640))
+			_damask_wall(_w)
 			_draw_wall()
 		"case":
 			_draw_case()
 		"floor":
-			_damask_wall(Rect2(0, 80, _full_w(), 420))
+			_damask_wall(Rect2(_w.position, Vector2(_w.size.x, 500 - _w.position.y)))
 			_draw_floor()
 		"back":
 			_draw_back()
@@ -162,10 +161,10 @@ func _draw() -> void:
 func _damask_wall(r: Rect2) -> void:
 	draw_rect(r, DAMASK)
 	var motif := DAMASK.lightened(0.1)
-	var y := r.position.y + 30
-	var row := 0
+	var row := floori((r.position.y - 110) / 92.0)
+	var y := 110.0 + row * 92
 	while y < r.end.y:
-		var x := 40.0 + (60.0 if row % 2 else 0.0)
+		var x := 40.0 + (60.0 if posmod(row, 2) else 0.0) + floorf(r.position.x / 120.0) * 120.0
 		while x < r.end.x + 60:
 			_fleur(Vector2(x, y), motif)
 			x += 120
@@ -243,7 +242,7 @@ func _draw_vitrine() -> void:
 		draw_rect(Rect2(x, 656, 30, 30), Palette.INK)
 		draw_rect(Rect2(x + 3, 656, 24, 27), Color("#5a2f1d"))
 	# floor
-	draw_rect(Rect2(0, 686, _full_w(), 34), Color("#5e3b26"))
+	draw_rect(Rect2(_w.position.x, 686, _w.size.x, _w.end.y - 686), Color("#5e3b26"))
 
 ## The matched pair sits together on a velvet riser under its own little light, with a brass plaque.
 func _draw_pair_riser() -> void:
@@ -258,7 +257,7 @@ func _draw_pair_riser() -> void:
 	var setn := str(ItemDB.get_set(pair_set).get("name", "A matched pair"))
 	var t := "A MATCHED PAIR · %s" % setn.to_upper()
 	var f := Palette.font_ui_black
-	var fs := 13
+	var fs := 16
 	var w := f.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
 	var pl := Rect2(422 - w * 0.5 - 12, 484, w + 24, 22)
 	Palette.draw_round_rect(self, pl.grow(1.5), 5, Palette.INK)
@@ -270,12 +269,14 @@ func _draw_pair_riser() -> void:
 
 func _draw_wall() -> void:
 	# picture rail + wainscot
-	draw_rect(Rect2(0, 120, _full_w(), 12), Color("#7a4630"))
-	draw_rect(Rect2(0, 120, _full_w(), 12), Palette.INK, false, 2)
-	draw_rect(Rect2(0, 124, _full_w(), 3), Color(Palette.BRASS, 0.7))
-	draw_rect(Rect2(0, 540, _full_w(), 180), Color("#5a2f1d"))
-	draw_rect(Rect2(0, 536, _full_w(), 10), Color("#7a4630"))
-	for i in int(_full_w() / 180.0) + 1:
+	var x0 := _w.position.x
+	var ww := _w.size.x
+	draw_rect(Rect2(x0, 120, ww, 12), Color("#7a4630"))
+	draw_rect(Rect2(x0 - 4, 120, ww + 8, 12), Palette.INK, false, 2)
+	draw_rect(Rect2(x0, 124, ww, 3), Color(Palette.BRASS, 0.7))
+	draw_rect(Rect2(x0, 540, ww, _w.end.y - 540), Color("#5a2f1d"))
+	draw_rect(Rect2(x0, 536, ww, 10), Color("#7a4630"))
+	for i in range(floori(x0 / 180.0) - 1, ceili(_w.end.x / 180.0)):
 		draw_rect(Rect2(30 + i * 180, 560, 160, 120), Color("#6a3a24"), false, 3)
 	# wires from the rail to each hung piece
 	var slots: Array = SLOTS.wall
@@ -298,9 +299,9 @@ func _draw_wall() -> void:
 
 func _draw_case() -> void:
 	# counter top in mahogany, glass lid over velvet trays, seen from above
-	draw_rect(Rect2(0, 80, _full_w(), 640), Color("#3b2418"))
-	for i in 20:
-		draw_line(Vector2(0, 90 + i * 32), Vector2(_full_w(), 96 + i * 32), Color(0, 0, 0, 0.18), 2)
+	draw_rect(_w, Color("#3b2418"))
+	for i in range(floori((_w.position.y - 90) / 32.0), ceili((_w.end.y - 90) / 32.0)):
+		draw_line(Vector2(_w.position.x, 90 + i * 32), Vector2(_w.end.x, 96 + i * 32), Color(0, 0, 0, 0.18), 2)
 	var frame := Rect2(150, 110, 980, 520)
 	draw_rect(Rect2(frame.position + Vector2(16, 18), frame.size), Color(0, 0, 0, 0.4))
 	_mahogany(frame, Color("#6a3a24"))
@@ -317,10 +318,11 @@ func _draw_case() -> void:
 			draw_rect(Rect2(cell.position + Vector2(10, 8), Vector2(cell.size.x - 20, 4)), Color(1, 1, 1, 0.08))
 	draw_rect(vel, Palette.INK, false, 3)
 	# little hand-lettered card
-	var cr := Rect2(940, 640, 210, 50)
+	# on the frame, clear of June's own card at the bottom
+	var cr := Rect2(868, 94, 236, 44)
 	draw_rect(Rect2(cr.position + Vector2(3, 4), cr.size), Color(0, 0, 0, 0.35))
 	draw_rect(cr, Color("#f7f0e2"))
-	draw_string(Palette.font_hand, cr.position + Vector2(14, 34), "Please ask to handle - J.A.", HORIZONTAL_ALIGNMENT_LEFT, -1, 22, JUNE_INK)
+	draw_string(Palette.font_hand, cr.position + Vector2(0, 30), "Please ask to handle - J.A.", HORIZONTAL_ALIGNMENT_CENTER, cr.size.x, 22, JUNE_INK)
 
 ## Reflections on the glass, drawn over the pieces (under June's tickets).
 func _draw_glass(g: Control) -> void:
@@ -334,14 +336,17 @@ func _draw_glass(g: Control) -> void:
 
 func _draw_floor() -> void:
 	# wainscot, floorboards, rug in perspective, plinths
-	draw_rect(Rect2(0, 380, _full_w(), 120), Color("#5a2f1d"))
-	for i in int(_full_w() / 180.0) + 1:
+	var x0 := _w.position.x
+	var ww := _w.size.x
+	draw_rect(Rect2(x0, 380, ww, 120), Color("#5a2f1d"))
+	for i in range(floori(x0 / 180.0) - 1, ceili(_w.end.x / 180.0)):
 		draw_rect(Rect2(30 + i * 180, 396, 160, 90), Color("#6a3a24"), false, 3)
-	draw_rect(Rect2(0, 376, _full_w(), 8), Color("#7a4630"))
-	draw_rect(Rect2(0, 500, _full_w(), 220), Color("#8a5a3b"))
-	for i in 9:
+	draw_rect(Rect2(x0, 376, ww, 8), Color("#7a4630"))
+	draw_rect(Rect2(x0, 500, ww, _w.end.y - 500), Color("#8a5a3b"))
+	for i in 13:
 		var y := 500.0 + i * i * 3.2
-		draw_line(Vector2(0, y), Vector2(_full_w(), y), Color(0, 0, 0, 0.2), 2)
+		if y < _w.end.y:
+			draw_line(Vector2(x0, y), Vector2(_w.end.x, y), Color(0, 0, 0, 0.2), 2)
 	var rug := PackedVector2Array([Vector2(240, 520), Vector2(1040, 520), Vector2(1220, 712), Vector2(60, 712)])
 	draw_colored_polygon(rug, Color("#8e2f36"))
 	var rug2 := PackedVector2Array([Vector2(280, 536), Vector2(1000, 536), Vector2(1150, 694), Vector2(130, 694)])
@@ -352,18 +357,17 @@ func _draw_floor() -> void:
 	draw_colored_polygon(PackedVector2Array([Vector2(640, 590), Vector2(710, 616), Vector2(640, 644), Vector2(570, 616)]), Color(Palette.BRASS, 0.85))
 	draw_polyline(rug + PackedVector2Array([rug[0]]), Palette.INK, 3, true)
 	# window light falling across
-	draw_colored_polygon(PackedVector2Array([Vector2(0, 80), Vector2(260, 80), Vector2(760, 720), Vector2(0, 720)]), Color(1, 0.9, 0.62, 0.07))
+	draw_colored_polygon(PackedVector2Array([Vector2(x0, 80), Vector2(260, 80), Vector2(760, 720), Vector2(x0, 720)]), Color(1, 0.9, 0.62, 0.07))
 
 func _draw_back() -> void:
-	var w := _full_w()
-	draw_rect(Rect2(0, 80, w, 640), Color("#2c2a30"))
-	# brick back wall
-	for row in 16:
+	draw_rect(_w, Color("#2c2a30"))
+	# brick back wall, out to both edges and up to the ceiling
+	for row in range(floori((_w.position.y - 80) / 28.0), 16):
 		var y := 80.0 + row * 28
-		var off := 0.0 if row % 2 == 0 else 40.0
-		var x := -off
-		while x < w:
-			draw_rect(Rect2(x + 2, y + 2, 76, 24), Color("#4a3a38") if (int(x / 80) + row) % 3 else Color("#54403c"))
+		var off := 0.0 if posmod(row, 2) == 0 else 40.0
+		var x := floorf(_w.position.x / 80.0) * 80.0 - off
+		while x < _w.end.x:
+			draw_rect(Rect2(x + 2, y + 2, 76, 24), Color("#4a3a38") if posmod(int(x / 80) + row, 3) else Color("#54403c"))
 			x += 80
 	# shelving with dust sheets
 	for sx in [40.0, 1000.0]:
@@ -397,7 +401,7 @@ func _draw_back() -> void:
 	# the bulb and its cone of light, gently swinging
 	var sw := sin(_t * 0.9) * 0.05
 	var bulb := Vector2(640, 150) + Vector2(sin(sw) * 70, 0)
-	draw_line(Vector2(640, 80), bulb, Palette.INK, 2)
+	draw_line(Vector2(640, _w.position.y), bulb, Palette.INK, 2)
 	draw_colored_polygon(PackedVector2Array([bulb, bulb + Vector2(-560, 560).rotated(sw), bulb + Vector2(560, 560).rotated(sw)]),
 		Color(1, 0.88, 0.55, 0.1))
 	Palette.draw_glow(self, bulb, 90, Color(1, 0.85, 0.5, 0.25))
@@ -407,6 +411,3 @@ func _draw_back() -> void:
 	for i in 22:
 		var p := Vector2(fmod(i * 97.0 + _t * (6 + i % 5), 900.0) + 190.0, fmod(i * 53.0 + _t * (4 + i % 3), 400.0) + 180.0)
 		draw_circle(p, 1.6 + (i % 3) * 0.6, Color(1, 0.95, 0.8, 0.35))
-	# vignette
-	for i in 8:
-		draw_rect(Rect2(0, 80, 1280, 640), Color(0, 0, 0, 0.0), false)

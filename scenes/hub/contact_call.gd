@@ -47,7 +47,7 @@ func _build() -> void:
 	_phone.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_phone.draw.connect(_draw_phone.bind(col))
 	left.add_child(_phone)
-	var cap := Palette.label("MORNING CALL", Palette.font_ui_black, 15, col.darkened(0.2))
+	var cap := Palette.label("MORNING CALL", Palette.font_ui_black, 16, col.darkened(0.2))
 	cap.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	left.add_child(cap)
 	var nm := Palette.label(str(cd.get("name", "A contact")), Palette.font_title_bold, 30, Palette.INK)
@@ -169,7 +169,7 @@ func _accept() -> void:
 	close(true)
 
 func _process(d: float) -> void:
-	_t += d
+	_t = PatinaSettings.loop_time(_t + d)
 	_ring = maxf(0.0, 1.0 - fmod(_t, 2.2) / 1.1)
 	if _phone:
 		_phone.queue_redraw()

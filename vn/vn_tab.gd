@@ -2,7 +2,8 @@ class_name VNTab
 extends FaceButton
 ## Icon-only quick-menu button pinned along the dialogue box's top-right edge
 ## (Auto / Skip / Log / Hide / Options). `text` is kept as the accessible name (not drawn).
-## The visible paper disc is 42 px, the tap target 64x64. Toggle buttons glow teal when on.
+## The visible paper disc is 42 px, its place in the row 84x64 (a finger's 48 dp across; FaceButton lets it
+## reach as far up and down). Toggle buttons glow teal when on.
 
 var icon_name := "auto"
 var seed := 0
@@ -10,7 +11,7 @@ var seed := 0
 func _init() -> void:
 	super._init()
 	hide_text = true
-	custom_minimum_size = Vector2(64, 64)
+	custom_minimum_size = Vector2(FaceButton.TOUCH, 64)
 
 func _draw_face(f: Control, r: Rect2, state: String) -> void:
 	# Quiet by default: a small paper disc with a faint brass hairline and a soft ink glyph, so the

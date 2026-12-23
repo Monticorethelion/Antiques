@@ -28,6 +28,8 @@ var _tic_n := 0
 var tell_kind := ""
 var focus := true            # only one rival at a time gets the full tell card; the rest show a "!" badge
 const W := 196.0
+## Room for the name plate: narrower when the rope line is crowded, so plates never cover each other.
+var plate_w := W - 16.0
 const PORTRAIT_H := 252.0
 const SC := 0.4              # screen pixels to a drawing pixel
 const TOP := -14.0
@@ -104,12 +106,14 @@ func head_point() -> Vector2:
 	return global_position + Vector2(W * 0.62, 64)
 
 func _process(delta: float) -> void:
-	_t += delta
+	_t = PatinaSettings.loop_time(_t + delta)
 	_pop = maxf(0.0, _pop - delta * 4.0)
 	_fidget = maxf(0.0, _fidget - delta * 1.2)
 	_tell_a = minf(1.0, _tell_a + delta * 4.0)
 	# the tic repeats while the tell is on: a twitch every second and a half
-	if tell_text != "" and not out:
+	if tell_text != "" and not out and PatinaSettings.less_motion:
+		_fidget = 1.0   # the twitch marks simply stay on
+	elif tell_text != "" and not out:
 		_tic_t += delta
 		if _tic_t > 1.5:
 			_tic_t = 0.0
@@ -150,7 +154,7 @@ func draw_overlay(ci: CanvasItem, origin: Vector2) -> void:
 		var ts := Palette.font_ui_black.get_string_size(ns, HORIZONTAL_ALIGNMENT_LEFT, -1, 26)
 		ci.draw_string(Palette.font_ui_black, pc + Vector2(-ts.x * 0.5, 9), ns, HORIZONTAL_ALIGNMENT_LEFT, -1, 26, Palette.INK)
 	# brass name plate
-	var pr := Rect2(o + Vector2(8, PORTRAIT_H - 18), Vector2(W - 16, 40))
+	var pr := Rect2(o + Vector2((W - plate_w) * 0.5, PORTRAIT_H - 18), Vector2(plate_w, 40))
 	Palette.draw_round_rect(ci, Rect2(pr.position + Vector2(0, 3), pr.size), 9, Color(0, 0, 0, 0.3))
 	Palette.draw_round_rect(ci, pr, 9, Palette.BRASS if leading else Palette.PAPER, Palette.INK, 2)
 	Palette.draw_round_rect(ci, pr.grow(-4), 6, Color(0, 0, 0, 0), Color(Palette.BRASS_DARK if leading else col, 0.7), 1)
@@ -213,7 +217,7 @@ func draw_overlay(ci: CanvasItem, origin: Vector2) -> void:
 			Palette.draw_round_rect(ci, br, 6, Color(Palette.PAPER_LIGHT, 0.94 * sa), Color(read_col, sa), 4)
 			ci.draw_rect(br.grow(-6), Color(read_col, 0.45 * sa), false, 1.5)
 			PIcons.draw(ci, "eye", Vector2(-24, -9), 15, Color(read_col, sa))
-			ci.draw_string(Palette.font_ui_black, Vector2(-12, -3), "READ", HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color(read_col, sa))
+			ci.draw_string(Palette.font_ui_black, Vector2(-12, -3), "READ", HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Color(read_col, sa))
 			ci.draw_string(Palette.font_ui_black, Vector2(-tw * 0.5, 16), txt, HORIZONTAL_ALIGNMENT_LEFT, -1, fs2, Color(read_col.darkened(0.15), sa))
 			ci.draw_set_transform(Vector2.ZERO, 0, Vector2.ONE)
 	if out:

@@ -41,7 +41,7 @@ func _ready() -> void:
 		VN.finished.connect(func(_id): if is_instance_valid(self): queue_free(), CONNECT_ONE_SHOT)
 
 func _process(d: float) -> void:
-	_t += d
+	_t = PatinaSettings.loop_time(_t + d)
 	_a = minf(1.0, _a + d * 3.0)
 	_c.queue_redraw()
 

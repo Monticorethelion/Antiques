@@ -56,7 +56,8 @@ var shoppers: Array = []
 var crowd := 0.0                    # 0..1, set by the estate scene: how packed the house feels
 var _crowd_shown := 0.0
 var _t := 0.0
-var _bg: TextureRect
+var _bg: RoomArt
+var _world: Control
 var _crowd_layer: Control
 var _shop_layer: Control
 var _dress: Control
@@ -97,15 +98,17 @@ func _new_shopper(ri: int) -> Dictionary:
 func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_bg = TextureRect.new()
-	_bg.texture = load("res://art/backgrounds/%s.svg" % room.bg)
-	_bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	_bg.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	_bg.stretch_mode = TextureRect.STRETCH_SCALE
-	_bg.flip_h = bool(room.get("flip", false))
+	_bg = RoomArt.make("res://art/backgrounds/%s.svg" % room.bg)
+	_bg.flip = bool(room.get("flip", false))
 	_bg.modulate = room.get("tint", Color.WHITE)
-	_bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_bg)
+	# everything in the room is placed on the 1280x720 picture and moves and scales with it
+	_world = Control.new()
+	_world.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_world.size = ScreenFit.BASE
+	add_child(_world)
+	_place_world()
+	resized.connect(_place_world)
 	_crowd_layer = _layer(_draw_crowd)
 	_shop_layer = _layer(Callable())
 	_dress = _layer(_draw_dressing)
@@ -115,13 +118,18 @@ func _ready() -> void:
 	_add_slips()
 	_fx = _layer(_draw_fx)
 
+func _place_world() -> void:
+	var r := ScreenFit.room(get_viewport_rect().size)
+	_world.position = r.position
+	_world.scale = Vector2.ONE * (r.size.x / ScreenFit.BASE.x)
+
 func _layer(cb: Callable) -> Control:
 	var c := Control.new()
-	c.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	c.size = ScreenFit.BASE
 	c.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	if cb.is_valid():
 		c.draw.connect(cb)
-	add_child(c)
+	_world.add_child(c)
 	return c
 
 func _item_px(e: Dictionary) -> float:
@@ -248,7 +256,7 @@ func entry_center(e: Dictionary) -> Vector2:
 	if n.is_empty():
 		return Vector2(640, 500)
 	var h: Control = n.holder
-	return h.global_position + h.size * 0.5
+	return h.get_global_transform() * (h.size * 0.5)
 
 func tag_center(e: Dictionary) -> Vector2:
 	var n: Dictionary = nodes.get(int(e.eid), {})
@@ -339,11 +347,11 @@ func _move_to_free_slot(s: Dictionary, avoid_x := -9999.0) -> void:
 	s.speed = rng.randf_range(60, 85)
 
 func _process(delta: float) -> void:
-	_t += delta
+	_t = PatinaSettings.loop_time(_t + delta)
 	_crowd_shown = lerpf(_crowd_shown, crowd, minf(1.0, delta * 1.5))
 	var leaving: Array = []
 	for s in shoppers:
-		s.t += delta
+		s.t = PatinaSettings.loop_time(float(s.t) + delta)
 		if float(s.say_t) > 0.0:
 			s.say_t = float(s.say_t) - delta
 		if s.state == "leave":
@@ -363,7 +371,9 @@ func _process(delta: float) -> void:
 		var dx := float(s.tx) - float(s.x)
 		if absf(dx) > 3.0:
 			s.dir = signf(dx)
-			s.x = float(s.x) + signf(dx) * minf(absf(dx), float(s.speed) * delta)
+			# on the way to grab something, they're racing you
+			var pace := delta / PatinaSettings.extra_time() if s.state == "go" else delta
+			s.x = float(s.x) + signf(dx) * minf(absf(dx), float(s.speed) * pace)
 			continue
 		match str(s.state):
 			"go":
@@ -377,7 +387,7 @@ func _process(delta: float) -> void:
 					# you got there first: the tag already says MINE
 					_beaten(s)
 				else:
-					s.reach = float(s.reach) + delta / REACH_SECS
+					s.reach = float(s.reach) + delta / (REACH_SECS * PatinaSettings.extra_time())
 				if s.state == "reach" and float(s.reach) >= 1.0:
 					e.state = "sold"
 					refresh(e)
@@ -481,7 +491,7 @@ func _draw_dressing() -> void:
 	_dress.draw_rect(cr, Palette.INK, false, 1.5)
 	var msg := "Ask me! — M."
 	var w := Palette.font_hand.get_string_size(msg, HORIZONTAL_ALIGNMENT_LEFT, -1, 20).x
-	_dress.draw_string(Palette.font_hand, Vector2(-w * 0.5, 7), msg, HORIZONTAL_ALIGNMENT_LEFT, -1, 20, Palette.ROSE.darkened(0.2))
+	_dress.draw_string(Palette.font_hand, Vector2(-w * 0.5, 7), msg, HORIZONTAL_ALIGNMENT_LEFT, -1, 20, Palette.ink(Palette.ROSE))
 	_dress.draw_set_transform(Vector2.ZERO, 0, Vector2.ONE)
 	# the background's little paper slips get real handwritten prices
 	for sl in room.get("slips", []):

@@ -136,7 +136,7 @@ func draw() -> void:
 			fx.draw_arc(home, Fix.place_tol("iron", g.ez), 0, TAU, 40, Color(Palette.GLOW, 0.5), 2.0, true)
 			fx.draw_circle(home, 4, Color(Palette.GLOW, 0.9))
 		else:
-			fx.draw_arc(at, 60 + 4 * sin(t * 4.0), 0, TAU, 36, Color(Palette.GLOW, 0.35), 2.0, true)
+			fx.draw_arc(at, 60 + 4 * sin(g._pulse_t * 4.0), 0, TAU, 36, Color(Palette.GLOW, 0.35), 2.0, true)
 	else:
 		WSIcons.draw(fx, "iron", home + (Vector2(0, -6) if ironing else Vector2(70, -70)), 96)
 		if ironing:

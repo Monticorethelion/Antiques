@@ -29,7 +29,7 @@ func _build() -> void:
 	body.add_child(heading(title_text, 32))
 	body.add_child(ornament())
 	if body_text != "":
-		var p := para("[center]" + body_text + "[/center]", 22, 520)
+		var p := para("[center]" + body_text + "[/center]", PatinaSettings.story_size(22), 520)
 		body.add_child(p)
 	var sp := Control.new()
 	sp.custom_minimum_size = Vector2(0, 6)

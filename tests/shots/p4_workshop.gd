@@ -5,7 +5,11 @@ extends "res://tools/shot_script_base.gd"
 
 const WS := preload("res://scenes/workshop/ws_common.gd")
 
+## Where the bench view's own top left corner is on the screen (it stands centred on a wide phone).
+var aim := Vector2.ZERO
+
 func mouse_down(p: Vector2) -> void:
+	p += aim
 	var ev := InputEventMouseButton.new()
 	ev.button_index = MOUSE_BUTTON_LEFT
 	ev.pressed = true
@@ -15,6 +19,7 @@ func mouse_down(p: Vector2) -> void:
 	await tree.process_frame
 
 func mouse_up(p: Vector2) -> void:
+	p += aim
 	var ev := InputEventMouseButton.new()
 	ev.button_index = MOUSE_BUTTON_LEFT
 	ev.pressed = false
@@ -24,6 +29,7 @@ func mouse_up(p: Vector2) -> void:
 	await tree.process_frame
 
 func mouse_move(p: Vector2, rel: Vector2 = Vector2.ZERO) -> void:
+	p += aim
 	var mv := InputEventMouseMotion.new()
 	mv.position = p
 	mv.global_position = p
@@ -83,6 +89,16 @@ func sweep_spots(g, max_n := 9, shoot_first := "", shoot_fake := "") -> void:
 			await shot(shoot_first)
 		if n >= max_n:
 			return
+
+## Taps through what Dot has to say (however long) until the bench is free for the next job.
+func finish_job(ws) -> void:
+	for i in 40:
+		await wait(0.4)
+		if not ws.busy and not VN.active:
+			break
+		if VN.active:
+			await advance_dialogue(1, 0.4)
+	check(not ws.busy, "the bench is free again")
 
 func run() -> void:
 	GameState.load_preset("midgame")
@@ -175,9 +191,7 @@ func run() -> void:
 	await wait(2.6)
 	await shot("valuation_reproduction")
 	await press_button("Note it down")
-	await wait(1.2)
-	await advance_dialogue(1, 0.8)
-	await wait(0.6)
+	await finish_job(ws)
 	# --- a fake that slips through: basic loupe, no keen eye, no price guide, and you stop
 	# looking once you've seen the maker's mark. Nothing on the card says "copy".
 	GameState.perks.erase("keen_eye")
@@ -204,9 +218,7 @@ func run() -> void:
 	await wait(2.6)
 	await shot("valuation_fake_slipped_through")
 	await press_button("Note it down")
-	await wait(1.2)
-	await advance_dialogue(1, 0.8)
-	await wait(0.6)
+	await finish_job(ws)
 	WS.set_tool_level("loupe", 3)
 	WS.set_tool_level("books", 3)
 	# --- the bench: two jobs mid-way

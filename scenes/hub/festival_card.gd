@@ -74,7 +74,7 @@ func _build() -> void:
 		strip.custom_minimum_size = Vector2(940, 84)
 		strip.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		body.add_child(strip)
-	var kick := Palette.label(str(kicks[k]), Palette.font_ui_black, 16, Palette.BRASS_DARK)
+	var kick := Palette.label(str(kicks[k]), Palette.font_ui_black, 16, Palette.ink(Palette.BRASS_DARK))
 	kick.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	body.add_child(kick)
 	body.add_child(heading(str(heads[k]), 30))
@@ -175,7 +175,7 @@ func _tile(i: int) -> Control:
 	b.draw.connect(func():
 		var on := chosen.has(i)
 		var r := Rect2(Vector2(2, 2), b.size - Vector2(4, 4))
-		Palette.draw_round_rect(b, r, 10, Palette.PAPER_LIGHT if on else Color(Palette.PAPER_DARK, 0.6), Palette.TEAL if on else Color(Palette.INK, 0.25), 3 if on else 2)
+		Palette.draw_round_rect(b, r, 10, Palette.PAPER_LIGHT, Palette.TEAL if on else Color(Palette.INK, 0.45), 4 if on else 2)
 		var y0 := 10.0
 		if k == "porch":
 			b.draw_string(Palette.font_hand, Vector2(8, 26), str(cd.who), HORIZONTAL_ALIGNMENT_CENTER, b.size.x - (52 if on else 16), 18 if not on or Palette.font_hand.get_string_size(str(cd.who), HORIZONTAL_ALIGNMENT_LEFT, -1, 18).x <= b.size.x - 52 else 15, Palette.PLUM.darkened(0.1))
@@ -183,9 +183,9 @@ func _tile(i: int) -> Control:
 		var tex := ItemDB.thumb(str(inst.get("id", cd.get("id", ""))), 128)
 		if tex:
 			var s := 90.0
-			b.draw_texture_rect(tex, Rect2(Vector2((b.size.x - s) * 0.5, y0), Vector2(s, s)), false, Color(1, 1, 1, 1.0 if on else 0.6))
+			b.draw_texture_rect(tex, Rect2(Vector2((b.size.x - s) * 0.5, y0), Vector2(s, s)), false)
 		var nm := ItemDB.display_name(inst) if not inst.is_empty() else str(cd.get("name", ""))
-		b.draw_multiline_string(Palette.font_ui_bold, Vector2(8, y0 + 108), nm, HORIZONTAL_ALIGNMENT_CENTER, b.size.x - 16, 14, 2, Palette.INK if on else Palette.INK_SOFT)
+		b.draw_multiline_string(Palette.font_ui_bold, Vector2(8, y0 + 108), nm, HORIZONTAL_ALIGNMENT_CENTER, b.size.x - 16, 16, 2, Palette.INK)
 		var foot := ""
 		var greyed := k == "porch" and not on and not FS.porch_affordable(_cost(), int(cd.price))
 		if k == "porch":
@@ -199,15 +199,15 @@ func _tile(i: int) -> Control:
 		if k == "porch" and bool(cd.get("good", false)):
 			var gr := Rect2(Vector2(b.size.x - 96, y0 + 2), Vector2(88, 20))
 			b.draw_rect(gr, Palette.ROSE.darkened(0.1))
-			b.draw_string(Palette.font_ui_black, gr.position + Vector2(0, 15), "TOO GOOD?", HORIZONTAL_ALIGNMENT_CENTER, gr.size.x, 12, Palette.PAPER_LIGHT)
+			b.draw_string(Palette.font_ui_black, gr.position + Vector2(0, 15), "TOO GOOD?", HORIZONTAL_ALIGNMENT_CENTER, gr.size.x, 14, Palette.PAPER_LIGHT)
 		if k == "boats" and on and order.find(i) == 0 and load("res://autoload/society.gd").unlocked():
 			b.draw_string(Palette.font_hand, Vector2(10, y0 + 18), "Hazel's", HORIZONTAL_ALIGNMENT_LEFT, -1, 18, Palette.PLUM)
-		b.draw_string(Palette.font_ui_black, Vector2(8, b.size.y - 12), foot, HORIZONTAL_ALIGNMENT_CENTER, b.size.x - 16, 15, Palette.MONEY if on else Palette.INK_SOFT)
+		b.draw_string(Palette.font_ui_black, Vector2(8, b.size.y - 12), foot, HORIZONTAL_ALIGNMENT_CENTER, b.size.x - 16, ScreenFit.text_size(Palette.font_ui_black, foot, b.size.x - 16, 16), Palette.INK_SOFT if greyed else Palette.ink(Palette.MONEY))
 		var th: Dictionary = cd.get("theme", {})
 		if not th.is_empty():
 			var rr := Rect2(Vector2(6, y0 + 70), Vector2(b.size.x - 12, 22))
-			b.draw_rect(rr, Palette.PLUM if on else Color(Palette.PLUM, 0.6))
-			b.draw_string(Palette.font_ui_black, rr.position + Vector2(0, 16), str(th.get("short", th.get("label", ""))).to_upper(), HORIZONTAL_ALIGNMENT_CENTER, rr.size.x, 12, Palette.PAPER_LIGHT)
+			b.draw_rect(rr, Palette.PLUM)
+			b.draw_string(Palette.font_ui_black, rr.position + Vector2(0, 16), str(th.get("short", th.get("label", ""))).to_upper(), HORIZONTAL_ALIGNMENT_CENTER, rr.size.x, ScreenFit.text_size(Palette.font_ui_black, str(th.get("short", th.get("label", ""))).to_upper(), rr.size.x, 16), Palette.PAPER_LIGHT)
 		if on:
 			var cc := Vector2(b.size.x - 20, 20)
 			b.draw_circle(cc, 13, Palette.TEAL)

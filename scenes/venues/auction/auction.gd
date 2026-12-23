@@ -50,7 +50,7 @@ func _ready() -> void:
 	_bg.texture = load("res://art/backgrounds/storage_facility.svg")
 	_bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_bg.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	_bg.stretch_mode = TextureRect.STRETCH_SCALE
+	_bg.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
 	_bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_bg)
 	_stage = Control.new()
@@ -175,6 +175,7 @@ func _bid_current(spotted: Array) -> void:
 	var w := str(res.winner)
 	var price := int(res.price)
 	if w == "you":
+		GameState.hold_saves = true   # till what's inside is in the truck
 		GameState.spend(price, "Storage unit %s" % u.label)
 		haul_paid += price
 		results[cur] = {"status": "won", "winner": "you", "price": price, "note": ""}
@@ -213,6 +214,7 @@ func _uncover_current(price: int) -> void:
 			haul_paid += cost
 	_add_items(r.kept, price, r.gut)
 	GameState.advance_time(int(r.minutes))
+	GameState.hold_saves = false
 	GameState.autosave("auction haul")
 	_top.refresh()
 	var dumped: Array = r.dumped
@@ -326,18 +328,22 @@ func _build_sheet() -> Control:
 	dim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	dim.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	root.add_child(dim)
+	var desk := Control.new()   # the sheet and the note stay together, in the middle of any screen
+	desk.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	root.add_child(desk)
+	ScreenFit.centre(desk)
 	var card := PaperPanel.new()
 	card.look = "card"
 	card.tape = true
 	card.padding = 26
 	card.seed = 21
-	card.position = Vector2(150, 102)
+	card.position = Vector2(150, 98)
 	card.custom_minimum_size = Vector2(760, 600)
 	card.size = card.custom_minimum_size
 	card.rotation = -0.008
-	root.add_child(card)
+	desk.add_child(card)
 	var v := VBoxContainer.new()
-	v.add_theme_constant_override("separation", 8)
+	v.add_theme_constant_override("separation", 3 if units.size() > 3 else 8)   # four lots still end above the edge
 	card.add_child(v)
 	var hdr := HBoxContainer.new()
 	v.add_child(hdr)
@@ -345,13 +351,13 @@ func _build_sheet() -> Control:
 	tcol.add_theme_constant_override("separation", -2)
 	tcol.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	hdr.add_child(tcol)
-	tcol.add_child(Palette.label("PELLERIN STORAGE AUCTIONS · %s" % Palette.weekday(GameState.day).to_upper(), Palette.font_ui_black, 14, Palette.ROSE.darkened(0.1)))
+	tcol.add_child(Palette.label("PELLERIN STORAGE AUCTIONS · %s" % Palette.weekday(GameState.day).to_upper(), Palette.font_ui_black, 16, Palette.ink(Palette.ROSE)))
 	tcol.add_child(Palette.label("Gus's run sheet", Palette.font_title_bold, 36, Palette.INK))
 	# who's on the rope today
 	var rope := VBoxContainer.new()
 	rope.add_theme_constant_override("separation", 4)
 	hdr.add_child(rope)
-	rope.add_child(Palette.label("ON THE ROPE TODAY", Palette.font_ui_black, 12, Palette.INK_SOFT))
+	rope.add_child(Palette.label("ON THE ROPE TODAY", Palette.font_ui_black, 16, Palette.INK_SOFT))
 	var faces := HBoxContainer.new()
 	faces.add_theme_constant_override("separation", 6)
 	rope.add_child(faces)
@@ -400,7 +406,7 @@ func _build_sheet() -> Control:
 	note.position = Vector2(934, 170)
 	note.custom_minimum_size = Vector2(300, 0)
 	note.rotation = 0.03
-	root.add_child(note)
+	desk.add_child(note)
 	var nl := Label.new()
 	nl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	nl.custom_minimum_size = Vector2(262, 0)
@@ -431,7 +437,7 @@ func _truck_strip() -> Control:
 	col.add_theme_constant_override("separation", -2)
 	col.alignment = BoxContainer.ALIGNMENT_CENTER
 	h.add_child(col)
-	col.add_child(Palette.label("IN THE TRUCK", Palette.font_ui_black, 13, Palette.INK_SOFT))
+	col.add_child(Palette.label("IN THE TRUCK", Palette.font_ui_black, 16, Palette.INK_SOFT))
 	if haul_items.is_empty():
 		col.add_child(Palette.label("Nothing yet. Cash in pocket: %s" % Palette.money_str(GameState.money), Palette.font_ui_bold, 17, Palette.INK))
 		return p
@@ -495,13 +501,13 @@ func _sheet_row(i: int) -> Control:
 		if nods.has(i):
 			var ntx := "GUS'S NOD" if nods.size() == 1 else "ONE OF TWO"
 			var ux := 96.0 + Palette.font_title_bold.get_string_size("Unit %s" % u.label, HORIZONTAL_ALIGNMENT_LEFT, -1, 26).x + 14.0
-			var nw := Palette.font_ui_black.get_string_size(ntx, HORIZONTAL_ALIGNMENT_LEFT, -1, 15).x + 24.0
+			var nw := Palette.font_ui_black.get_string_size(ntx, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x + 24.0
 			Palette.draw_round_rect(row, Rect2(ux, 14, nw, 28), 14, Color(Palette.PLUM, 0.9), Palette.INK, 1.5)
-			row.draw_string(Palette.font_ui_black, Vector2(ux + 12, 34), ntx, HORIZONTAL_ALIGNMENT_LEFT, -1, 15, Palette.PAPER_LIGHT)
+			row.draw_string(Palette.font_ui_black, Vector2(ux + 12, 34), ntx, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Palette.PAPER_LIGHT)
 		var sub := "%s  ·  rent unpaid since %s" % [u.size_label, u.paid_month]
 		if str(res.status) == "lost":
 			sub = str(res.note)
-		row.draw_string(Palette.font_ui_bold, Vector2(96, 62), sub, HORIZONTAL_ALIGNMENT_LEFT, 440, 15, Palette.INK_SOFT)
+		row.draw_string(Palette.font_ui_bold, Vector2(96, 62), sub, HORIZONTAL_ALIGNMENT_LEFT, 440, ScreenFit.text_size(Palette.font_ui_bold, sub, 440, 16), Palette.INK_SOFT)
 		var st := ""
 		var col := Palette.INK_SOFT
 		match str(res.status):

@@ -174,9 +174,10 @@ func select_person(id: String) -> void:
 	_swap_right()
 	_highlight_rows()
 
-## rw12: on a screen wider than 1280 the book (and its desk props) sit in the middle.
+## rw12: on a screen wider (or, unfolded, taller) than 1280x720 the book (and its desk props) sit in the
+## middle.
 func _props_off() -> Vector2:
-	return Vector2(maxf(0.0, (get_viewport_rect().size.x - 1280.0) * 0.5), 0)
+	return ScreenFit.margin(get_viewport_rect().size)
 
 func _layout() -> void:
 	if stage:
@@ -755,8 +756,8 @@ func _set_row(sid: String) -> Control:
 				# rw7: in stock, not checked: a pencilled "?" instead of a tick
 				r.draw_string(Palette.font_hand, bx + Vector2(0, 24), "?", HORIZONTAL_ALIGNMENT_CENTER, 27, 28, Palette.BRASS.darkened(0.3))
 		var txt := "complete!" if prog.complete else "%d of %d" % [prog.count, prog.total]
-		r.draw_string(Palette.font_hand, Vector2(26 + pieces.size() * 36, 71), txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 25, Palette.MONEY if prog.complete else PENCIL)
-		r.draw_string(Palette.font_hand, Vector2(r.size.x - 110, 71), "×%.1f" % float(sd.multiplier), HORIZONTAL_ALIGNMENT_RIGHT, 100, 25, Palette.TEAL))
+		r.draw_string(Palette.font_hand, Vector2(26 + pieces.size() * 36, 71), txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 25, Palette.ink(Palette.MONEY) if prog.complete else PENCIL)
+		r.draw_string(Palette.font_hand, Vector2(r.size.x - 110, 71), "×%.1f" % float(sd.multiplier), HORIZONTAL_ALIGNMENT_RIGHT, 100, 25, Palette.ink(Palette.TEAL)))
 	return r
 
 func _right_sets(root: Control) -> void:
@@ -888,11 +889,11 @@ func _lark_row(id: String) -> Control:
 	var fu: Font = Palette.font_ui_bold
 	head.draw.connect(func():
 		# the state as a little rubber stamp, right of the name
-		var tw := fu.get_string_size(stamp, HORIZONTAL_ALIGNMENT_LEFT, -1, 15).x
+		var tw := fu.get_string_size(stamp, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x
 		var r := Rect2(Vector2(452 - tw - 18, 6), Vector2(tw + 18, 26))
 		head.draw_rect(r, Color(stamp_col, 0.1))
 		head.draw_rect(r, Color(stamp_col, 0.85), false, 2.0)
-		head.draw_string(fu, r.position + Vector2(9, 19), stamp, HORIZONTAL_ALIGNMENT_LEFT, -1, 15, stamp_col))
+		head.draw_string(fu, r.position + Vector2(9, 19), stamp, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, stamp_col))
 	c.draw.connect(func():
 		# a dotted leader under the row
 		var y := c.size.y - 4
@@ -921,7 +922,7 @@ func _set_tally(sd: Dictionary, prog: Dictionary, w: float) -> Control:
 			pts.append(Vector2(cx, 66) + Vector2(cos(a) * rr.x * (1.0 + 0.04 * sin(a * 3)), sin(a) * rr.y))
 		c.draw_polyline(pts, Color(col, 0.55), 2.2, true)
 		var sub := "×%.1f as a set" % mult
-		c.draw_string(fh, Vector2(0, 150), sub, HORIZONTAL_ALIGNMENT_CENTER, w, 25, Palette.TEAL)
+		c.draw_string(fh, Vector2(0, 150), sub, HORIZONTAL_ALIGNMENT_CENTER, w, 25, Palette.ink(Palette.TEAL))
 		if int(prog.get("check", 0)) > 0:
 			c.draw_string(fh, Vector2(0, 180), "%d to check" % int(prog.check), HORIZONTAL_ALIGNMENT_CENTER, w, 23, Palette.BRASS.darkened(0.25))
 		elif not prog.complete:
@@ -967,7 +968,7 @@ func _set_slip(sd: Dictionary, prog: Dictionary) -> Control:
 		slip.draw_string(fh, Vector2(56, y2), "Mine (%d of %d)" % [prog.count, prog.total], HORIZONTAL_ALIGNMENT_LEFT, -1, 25, BLUE_PEN)
 		slip.draw_string(fh, Vector2(c1, y2), Palette.money_str(prog.value_single) if prog.count > 0 else "—", HORIZONTAL_ALIGNMENT_RIGHT, 110, 26, BLUE_PEN)
 		var set_txt := Palette.money_str(as_set) if prog.complete else "%d to find" % (prog.total - prog.count)
-		slip.draw_string(fh, Vector2(c2, y2), set_txt, HORIZONTAL_ALIGNMENT_RIGHT, 110, 26 if prog.complete else 24, Palette.MONEY if prog.complete else PENCIL))
+		slip.draw_string(fh, Vector2(c2, y2), set_txt, HORIZONTAL_ALIGNMENT_RIGHT, 110, 26 if prog.complete else 24, Palette.ink(Palette.MONEY) if prog.complete else PENCIL))
 	return slip
 
 func _short_piece_name(id: String) -> String:
@@ -1307,7 +1308,7 @@ func _sticky_request(req: Dictionary) -> Control:
 		note.draw_rect(Rect2(0, 0, 420, 30), Color("#efd26e"))
 		note.draw_string(Palette.font_hand, Vector2(16, 23), "LOOKING FOR", HORIZONTAL_ALIGNMENT_LEFT, -1, 22, Color(RED_PEN, 0.9))
 		if reward > 0:
-			note.draw_string(Palette.font_hand, Vector2(220, 23), "will pay %s" % Palette.money_str(reward), HORIZONTAL_ALIGNMENT_RIGHT, 190, 23, Palette.MONEY))
+			note.draw_string(Palette.font_hand, Vector2(220, 23), "will pay %s" % Palette.money_str(reward), HORIZONTAL_ALIGNMENT_RIGHT, 190, 23, Palette.ink(Palette.MONEY)))
 	var l := _wrap_hand(rtxt, 390, 27, Palette.INK)
 	l.position = Vector2(16, 36)
 	note.add_child(l)
@@ -1325,7 +1326,7 @@ func _budget_row(level: int, txt: String) -> Control:
 		c.draw_string(Palette.font_hand, Vector2(6, 28), "Spends", HORIZONTAL_ALIGNMENT_LEFT, -1, 24, Palette.INK)
 		for i in 3:
 			var on := i < level
-			c.draw_string(Palette.font_hand, Vector2(74 + i * 17, 29), "$", HORIZONTAL_ALIGNMENT_LEFT, -1, 27, Palette.MONEY if on else Color(PENCIL, 0.3)))
+			c.draw_string(Palette.font_hand, Vector2(74 + i * 17, 29), "$", HORIZONTAL_ALIGNMENT_LEFT, -1, 27, Palette.ink(Palette.MONEY) if on else Color(PENCIL, 0.3)))
 	return c
 
 func _visits_row(days: Array, purchases: int) -> Control:
@@ -1538,12 +1539,22 @@ func _build_back() -> void:
 	b.position = Vector2(8, 14)
 	b.face_color = Palette.WOOD_DARK
 	b.caption_color = Palette.PAPER
+	# Settings stands under Back and moves with it
+	var gear := SettingsGear.new()
+	gear.position = Vector2(-5, 96)
+	gear.custom_minimum_size = Vector2(84, 88)
+	gear.show_caption = true
+	gear.diameter = 58
+	gear.face_color = Palette.WOOD_DARK
+	gear.caption_color = Palette.PAPER
+	b.add_child(gear)
 	# rw12: opened from a friend's celebration card: Back returns there (the hub, or the booth)
 	var back := "hub"
 	if Router.current_key == "notebook" and str(Router.params.get("back", "")) in ["hub", "booth"]:
 		back = str(Router.params.get("back"))
 	b.pressed.connect(func(): Router.goto(back))
 	add_child(b)
+	ScreenFit.to_left(b)
 
 # ============================================================================================
 # Drawing: desk, cover, pages, tabs
@@ -1673,7 +1684,7 @@ func _draw_book(ci: CanvasItem = null) -> void:
 		var active := i == tab
 		var ty := TAB_Y0 + i * TAB_STEP
 		var x0 := COVER.end.x - 30
-		var w := 116.0 if active else 100.0
+		var w := 124.0 if active else 108.0
 		var col: Color = TABS[i].color
 		var tr := Rect2(x0, ty, w, TAB_H)
 		ci.draw_rect(Rect2(tr.position + Vector2(4, 5), tr.size), Color(0, 0, 0, 0.25))
@@ -1682,7 +1693,7 @@ func _draw_book(ci: CanvasItem = null) -> void:
 		var label: String = TABS[i].label
 		var icon: String = TAB_ICONS.get(str(TABS[i].key), "note")
 		PIcons.draw(ci, icon, Vector2(x0 + 30 + w * 0.5 - 2, ty + 34), 30, Palette.PAPER_LIGHT)
-		ci.draw_string(Palette.font_hand, Vector2(x0 + 30, ty + 80), label, HORIZONTAL_ALIGNMENT_CENTER, w - 34, 24, Palette.PAPER_LIGHT)
+		ci.draw_string(Palette.font_hand, Vector2(x0 + 33, ty + 80), label, HORIZONTAL_ALIGNMENT_CENTER, w - 37, 24, Palette.PAPER_LIGHT)
 	# leather cover
 	ci.draw_rect(Rect2(COVER.position + Vector2(8, 12), COVER.size), Color(0, 0, 0, 0.35))
 	Palette.draw_round_rect(ci, COVER, 22, Color("#6e3f28"), Color("#2e1a10"), 3)

@@ -65,12 +65,12 @@ class _Node extends FaceButton:
 			f.draw_circle(bc, 12, Palette.INK)
 			f.draw_circle(bc, 10.5, Palette.ROSE)
 			var ts := str(cost)
-			var tw := Palette.font_ui_black.get_string_size(ts, HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x
-			f.draw_string(Palette.font_ui_black, bc + Vector2(-tw * 0.5, 5), ts, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Palette.PAPER)
+			var tw := Palette.font_ui_black.get_string_size(ts, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x
+			f.draw_string(Palette.font_ui_black, bc + Vector2(-tw * 0.5, 5), ts, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Palette.PAPER)
 		# name
 		var nm := str(p.get("name", pid))
 		var fnt: Font = Palette.font_ui_black
-		var fs := 15
+		var fs := 16
 		var words := nm.split(" ")
 		var lines: Array = []
 		var cur := ""
@@ -136,7 +136,7 @@ func _build() -> void:
 	_set_tab(tab)
 
 func _process(d: float) -> void:
-	_t += d
+	_t = PatinaSettings.loop_time(_t + d)
 	for k in _nodes:
 		_nodes[k]._face.queue_redraw()
 
@@ -233,7 +233,7 @@ func _label_bottom(id: String) -> float:
 	if n == null:
 		return 44.0
 	var nm := str(GameState.perk_def(id).get("name", id))
-	var two: bool = Palette.font_ui_black.get_string_size(nm, HORIZONTAL_ALIGNMENT_LEFT, -1, 15).x > float(n.label_w)
+	var two: bool = Palette.font_ui_black.get_string_size(nm, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x > float(n.label_w)
 	return 80.0 if two else 62.0
 
 func _draw_board() -> void:
@@ -259,9 +259,9 @@ func _draw_board() -> void:
 			var col := Color(str(b.color))
 			var cx := colw * (i + 0.5)
 			var nm := str(b.name).to_upper()
-			var fw := Palette.font_ui_black.get_string_size(nm, HORIZONTAL_ALIGNMENT_LEFT, -1, 15).x
+			var fw := Palette.font_ui_black.get_string_size(nm, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x
 			Palette.draw_round_rect(_board, Rect2(cx - fw * 0.5 - 12, 12, fw + 24, 26), 13, Color(col, 0.18))
-			_board.draw_string(Palette.font_ui_black, Vector2(cx - fw * 0.5, 31), nm, HORIZONTAL_ALIGNMENT_LEFT, -1, 15, col.darkened(0.25))
+			_board.draw_string(Palette.font_ui_black, Vector2(cx - fw * 0.5, 31), nm, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, col.darkened(0.25))
 			if i > 0:
 				_board.draw_line(Vector2(colw * i, 50), Vector2(colw * i, r.size.y - 16), Color(Palette.INK, 0.1), 1.5)
 	else:
@@ -272,7 +272,7 @@ func _draw_board() -> void:
 			var gy := 18.0 + (i / 3) * 214.0
 			var gr := Rect2(gx + 6, gy, (BOARD.x - 40) / 3.0 - 12, 200)
 			Palette.draw_round_rect(_board, gr, 12, Color(col, 0.07), Color(col, 0.35), 2)
-			_board.draw_string(Palette.font_ui_black, gr.position + Vector2(14, 26), str(b.name).to_upper(), HORIZONTAL_ALIGNMENT_LEFT, gr.size.x - 20, 14, col.darkened(0.25))
+			_board.draw_string(Palette.font_ui_black, gr.position + Vector2(14, 26), str(b.name).to_upper(), HORIZONTAL_ALIGNMENT_LEFT, gr.size.x - 20, ScreenFit.text_size(Palette.font_ui_black, str(b.name).to_upper(), gr.size.x - 20, 16), col.darkened(0.25))
 	# prerequisite lines
 	for id in _nodes:
 		var p := GameState.perk_def(id)
@@ -318,7 +318,7 @@ func _refresh() -> void:
 	var p := GameState.perk_def(sel)
 	var br := _branch(str(p.branch))
 	var col := Color(str(br.get("color", "#8a5a3b")))
-	var cap := Palette.label(str(br.get("name", "")).to_upper() + "  ·  " + ("TIER %d" % (int(p.tier) + 1)), Palette.font_ui_black, 13, col.darkened(0.2))
+	var cap := Palette.label(str(br.get("name", "")).to_upper() + "  ·  " + ("TIER %d" % (int(p.tier) + 1)), Palette.font_ui_black, 16, col.darkened(0.2))
 	_detail.add_child(cap)
 	var nl := Palette.label(str(p.name), Palette.font_title_bold, 30, Palette.INK)
 	nl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -343,13 +343,13 @@ func _refresh() -> void:
 	for r in p.get("requires", []):
 		reqs.append(str(GameState.perk_def(str(r)).get("name", r)))
 	if not reqs.is_empty():
-		_detail.add_child(Palette.label("Requires: " + ", ".join(reqs), Palette.font_ui_bold, 15, Palette.INK_SOFT))
+		_detail.add_child(Palette.label("Requires: " + ", ".join(reqs), Palette.font_ui_bold, 16, Palette.INK_SOFT))
 	var sp := Control.new()
 	sp.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_detail.add_child(sp)
 	var cost := int(p.get("cost", 1))
 	if GameState.has_perk(sel):
-		var l := Palette.label("Learned", Palette.font_hand, 30, Palette.MONEY.darkened(0.15))
+		var l := Palette.label("Learned", Palette.font_hand, 30, Palette.ink(Palette.MONEY))
 		_detail.add_child(l)
 	else:
 		var why := GameState.perk_block_reason(sel)
@@ -358,7 +358,7 @@ func _refresh() -> void:
 		b.pressed.connect(_buy)
 		_detail.add_child(b)
 		if why != "":
-			var l := Palette.label(why, Palette.font_hand, 22, Palette.DANGER)
+			var l := Palette.label(why, Palette.font_hand, 22, Palette.ink(Palette.DANGER))
 			_detail.add_child(l)
 
 ## "What changes" rows: an icon and a plain sentence for each effect.

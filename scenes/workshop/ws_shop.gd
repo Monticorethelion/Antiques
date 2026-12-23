@@ -39,7 +39,7 @@ func _build() -> void:
 			_fill())
 		tabs.add_child(tb)
 		_tabs[t[0]] = tb
-	_money = Palette.label("", Palette.font_ui_black, 22, Palette.MONEY.darkened(0.15))
+	_money = Palette.label("", Palette.font_ui_black, 22, Palette.ink(Palette.MONEY))
 	_money.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	top.add_child(_money)
 	var close_b := BrassButton.make("Done", "wood", 130, 64)
@@ -110,12 +110,12 @@ func _row(glyph: String, name: String, lvl: int, mx: int, now: String, nxt: Stri
 			pips.draw_circle(c, 5.5, Palette.BRASS if i < lvl else Palette.PAPER_DARK))
 	tl.add_child(pips)
 	tl.add_child(Palette.label(now, Palette.font_hand, 20, Palette.TEAL.darkened(0.1)))
-	var dl := Palette.label(does, Palette.font_ui_semibold, 14, Palette.INK_SOFT)
+	var dl := Palette.label(does, Palette.font_ui_semibold, 16, Palette.INK_SOFT)
 	dl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	dl.custom_minimum_size.x = 520
 	vb.add_child(dl)
 	if nxt != "" and full == "Maxed":
-		var nl := Palette.label("Next: " + nxt, Palette.font_ui_bold, 14, Palette.PLUM)
+		var nl := Palette.label("Next: " + nxt, Palette.font_ui_bold, 16, Palette.PLUM)
 		vb.add_child(nl)
 	var b: BrassButton
 	if nxt == "":

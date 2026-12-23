@@ -74,7 +74,7 @@ func draw() -> void:
 		var gg: Dictionary = g.gouges[i]
 		if gg.done:
 			continue
-		fx.draw_arc(gg.c, gg.len * 0.6 + 10, 0, TAU, 40, Color(Palette.GLOW if i == cur else Color.WHITE, 0.3 + 0.2 * sin(t * 4.0)), 2.5, true)
+		fx.draw_arc(gg.c, gg.len * 0.6 + 10, 0, TAU, 40, Color(Palette.GLOW if i == cur else Color.WHITE, 0.3 + 0.2 * sin(g._pulse_t * 4.0)), 2.5, true)
 		if gg.fill > 0.0:
 			fx.draw_arc(gg.c, gg.len * 0.6 + 16, -PI * 0.5, -PI * 0.5 + TAU * gg.fill, 40, Palette.MONEY, 5.0, true)
 	if tip != Vector2.INF:

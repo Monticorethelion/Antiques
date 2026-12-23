@@ -46,6 +46,8 @@ const MS := preload("res://autoload/mall_standing.gd")
 const RG := preload("res://autoload/regulars.gd")
 
 const PANEL_W := 264.0
+const DRAWER_W := 300.0
+const DRAWER_WIDE := 414.0   # three cards across, where the screen has room
 const COL_W := 196.0
 const DRAG_START := 14.0
 
@@ -119,6 +121,7 @@ func _ready() -> void:
 	BL.register_cast()
 	BL.ensure_booth()
 	_build()
+	Toast.set_right_inset(316.0)   # clear of the buttons and panels down the right side
 	_refresh_all(true)
 	var gone := BL.expire_requests()
 	SW.catch_up()
@@ -175,14 +178,13 @@ func _build() -> void:
 	# left: how the booth appeals, at a glance (tap: the full card and tips)
 	appeal_card = AppealCard.new()
 	appeal_card.compact = true
-	appeal_card.size = Vector2(168, 186)
-	appeal_card.scale = Vector2(0.62, 0.62)
+	appeal_card.size = Vector2(148, 142)
 	appeal_card.position = Vector2(6, 98)
 	appeal_card.tapped.connect(_show_appeal_tips)
 	add_child(appeal_card)
 	looks_card = LooksCard.new()
-	looks_card.size = Vector2(104, 92)
-	looks_card.position = Vector2(6, 222)
+	looks_card.size = Vector2(148, 92)
+	looks_card.position = Vector2(6, 250)
 	looks_card.tapped.connect(_show_looks)
 	add_child(looks_card)
 	# right: what you can do here
@@ -244,7 +246,7 @@ func _build() -> void:
 	add_child(btn_undo)
 	# right-hand panels
 	drawer = StockDrawer.new()
-	drawer.size = Vector2(PANEL_W, 616)
+	drawer.size = Vector2(DRAWER_W, 616)
 	drawer.visible = false
 	add_child(drawer)
 	drawer.fill_pressed.connect(fill_shelves)
@@ -300,48 +302,73 @@ func _nav_btn(txt: String, variant: String, w: float, what: Callable) -> BrassBu
 	nav.add_child(b)
 	return b
 
+## Friends don't ask for a chat while the booth's open and customers are at the counter (friend_chat.gd).
+func chat_quiet() -> bool:
+	return mode == "shift"
+
+## (scenes/hub/friend_chat.gd) Their "Chat with" tag makes room for the line on what to tap; the cameo stays.
+func chat_tag_folded() -> bool:
+	return hint.visible
+
+func refit() -> void:
+	_layout(true)
+
 ## Puts everything where it goes for this screen: phones run from 16:9 to 20:9.
 func _layout(instant := false) -> void:
 	var vp := get_viewport_rect().size
 	var looking := mode == "curate" and panel == ""
 	var leaned := stage.view >= 0
-	column.position = Vector2(vp.x - COL_W - 8.0, 96)
+	# the booth itself runs edge to edge; what you tap and read stays clear of a camera cutout
+	var cut := ScreenFit.safe_sides()
+	var rx := vp.x - cut.y
+	column.position = Vector2(rx - COL_W - 8.0, 96)
 	column.visible = looking and not leaned
 	appeal_card.visible = looking and not leaned
 	looks_card.visible = appeal_card.visible
-	btn_sold.position = Vector2(10, vp.y - 78.0)
+	appeal_card.position.x = 6.0 + cut.x
+	looks_card.position.x = 6.0 + cut.x
+	# next door: beside the top bar, or a small card under the hearts when there's no room there
+	var roomy := rx - cut.x >= 1360.0
+	neighbour_sign.fit(not roomy)
+	neighbour_sign.position = Vector2(rx - neighbour_sign.size.x - 6.0, 4) if roomy else Vector2(6.0 + cut.x, 352)
+	neighbour_sign.visible = roomy or appeal_card.visible
+	btn_sold.position = Vector2(10.0 + cut.x, vp.y - 78.0)
 	nav.visible = mode == "curate" and leaned
 	btn_lean_stock.visible = panel == ""
 	btn_prev.visible = stage.views.size() > 1
 	btn_next.visible = btn_prev.visible
-	btn_prev.position = Vector2(10, vp.y - 82.0)
-	btn_next.position = Vector2(102, vp.y - 82.0)
+	btn_prev.position = Vector2(10.0 + cut.x, vp.y - 82.0)
+	btn_next.position = Vector2(102.0 + cut.x, vp.y - 82.0)
 	var lent := _leaned_mall()
 	btn_remove.visible = lent != ""
 	if lent != "":
 		btn_remove.text = "Remove %s" % LY.mall_noun(lent)
-	btn_remove.position = Vector2(btn_next.position.x + 98.0 if panel == "" else 396.0, vp.y - 82.0)
+	btn_remove.position = Vector2(btn_next.position.x + 98.0 if panel == "" else 396.0 + cut.x, vp.y - 82.0)
 	if panel == "":
-		btn_back.position = Vector2(vp.x - 196.0, vp.y - 82.0)
-		btn_lean_stock.position = Vector2(vp.x - 356.0, vp.y - 82.0)
+		btn_back.position = Vector2(rx - 196.0, vp.y - 82.0)
+		btn_lean_stock.position = Vector2(rx - 356.0, vp.y - 82.0)
 	else:
-		btn_back.position = Vector2(200, vp.y - 82.0)
-	drawer.position = Vector2(vp.x - PANEL_W - 6.0, 98)
+		btn_back.position = Vector2(200.0 + cut.x, vp.y - 82.0)
+	var dw := DRAWER_WIDE if vp.x >= 1500.0 else DRAWER_W
+	drawer.fit_to(Vector2(dw, vp.y - 104.0))
+	drawer.position = Vector2(rx - dw - 6.0, 98)
 	drawer.visible = mode == "curate" and panel == "stock"
-	find_panel.position = drawer.position
+	find_panel.position = Vector2(rx - PANEL_W - 6.0, 98)
+	find_panel.size.y = vp.y - 104.0
 	find_panel.visible = mode == "curate" and panel == "find"
-	dress_panel.position = Vector2(vp.x - PANEL_W - 46.0, 98)
+	dress_panel.position = Vector2(rx - PANEL_W - 46.0, 98)
+	dress_panel.size.y = vp.y - 104.0
 	dress_panel.visible = mode == "curate" and panel == "dress"
-	shift_bar.position = Vector2(clampf((vp.x - 360.0 - 794.0) * 0.5, 8.0, 400.0), vp.y - 86.0)
+	shift_bar.position = Vector2(clampf((rx + cut.x - 360.0 - 794.0) * 0.5, 8.0 + cut.x, 400.0 + cut.x), vp.y - 86.0)
 	var bottom := vp.y - (92.0 if leaned or mode == "shift" else 6.0)
-	var left := 112.0 if looking and not leaned else 8.0
-	var right := vp.x - 8.0
+	var left := (112.0 if looking and not leaned else 8.0) + cut.x
+	var right := rx - 8.0
 	if mode == "shift":
-		right = vp.x - 350.0
+		right = rx - 350.0
 	elif panel == "dress":
 		right = dress_panel.position.x - 8.0
 	elif panel != "":
-		right = drawer.position.x - 10.0
+		right = (drawer if panel == "stock" else find_panel).position.x - 10.0
 	elif not leaned:
 		right = column.position.x - 8.0
 	stage.frame = Rect2(left, 90, right - left, bottom - 90.0)
@@ -454,8 +481,10 @@ func _draw_hint() -> void:
 		return
 	var f: Font = Palette.font_hand
 	var w := minf(stage.frame.size.x - 20.0, f.get_string_size(_hint_text, HORIZONTAL_ALIGNMENT_LEFT, -1, 25).x + 40.0)
-	# (clear of the friend's cameo, which waits at the top left)
-	var r := Rect2(maxf((hint.size.x - w) * 0.5, 296.0 - hint.position.x), 0, w, 42)
+	# clear of the friend's cameo at the top left, and of its "Chat with" tag where there's room for both
+	var cut := ScreenFit.safe_sides().x
+	var left := maxf(296.0 + cut, minf(428.0 + cut, stage.frame.end.x - w - 8.0)) - hint.position.x
+	var r := Rect2(maxf((hint.size.x - w) * 0.5, left), 0, w, 42)
 	Palette.draw_paper(hint, r, 12, Palette.PAPER_LIGHT, {"amp": 1.5})
 	hint.draw_string(f, r.position + Vector2(0, 30), _hint_text, HORIZONTAL_ALIGNMENT_CENTER, w, 25, Palette.INK)
 
@@ -535,10 +564,10 @@ func _build_shift_bar() -> void:
 	_shift_progress.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_shift_progress.draw.connect(_draw_shift_progress)
 	card.add_child(_shift_progress)
-	_takings_l = Palette.label("$0", Palette.font_title_black, 30, Palette.MONEY)
+	_takings_l = Palette.label("$0", Palette.font_title_black, 30, Palette.ink(Palette.MONEY))
 	_takings_l.position = Vector2(388, 6)
 	card.add_child(_takings_l)
-	_visitors_l = Palette.label("", Palette.font_ui_semibold, 14, Palette.INK_SOFT)
+	_visitors_l = Palette.label("", Palette.font_ui_semibold, 16, Palette.INK_SOFT)
 	_visitors_l.position = Vector2(390, 44)
 	card.add_child(_visitors_l)
 	var close_b := BrassButton.make("Close early", "wood", 210, 70)
@@ -551,7 +580,7 @@ func _draw_shift_progress() -> void:
 	var c := _shift_progress
 	var span := float(maxi(1, _shift_end - _shift_start))
 	var f := clampf(float(GameState.minute - _shift_start) / span, 0.0, 1.0)
-	c.draw_string(Palette.font_ui_black, Vector2(0, 14), "UNTIL %s" % Palette.time_str(_shift_end), HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Palette.INK_SOFT)
+	c.draw_string(Palette.font_ui_black, Vector2(0, 14), "UNTIL %s" % Palette.time_str(_shift_end), HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Palette.INK_SOFT)
 	var r := Rect2(0, 24, c.size.x, 14)
 	Palette.draw_round_rect(c, r, 7, Color(Palette.INK, 0.12), Color(Palette.INK, 0.5), 1.5)
 	if f > 0.01:
@@ -784,12 +813,12 @@ func _set_badge(b: Control, txt: String, col: Color) -> void:
 			if t == "":
 				return
 			var c: Color = bd.get_meta("c", Palette.ROSE)
-			var w := maxf(28.0, Palette.font_ui_black.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, 15).x + 16.0)
+			var w := maxf(28.0, Palette.font_ui_black.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x + 16.0)
 			var r := Rect2(bd.size.x - w, 0, w, 28)
 			bd.draw_rect(Rect2(r.position + Vector2(1, 3), r.size), Color(0, 0, 0, 0.0))
 			Palette.draw_round_rect(bd, r.grow(1), 14, Color(0, 0, 0, 0.25))
 			Palette.draw_round_rect(bd, r, 14, c, Palette.PAPER_LIGHT, 2)
-			bd.draw_string(Palette.font_ui_black, Vector2(r.position.x, 20), t, HORIZONTAL_ALIGNMENT_CENTER, w, 15, Palette.PAPER_LIGHT))
+			bd.draw_string(Palette.font_ui_black, Vector2(r.position.x, 20), t, HORIZONTAL_ALIGNMENT_CENTER, w, 16, Palette.PAPER_LIGHT))
 		b.add_child(bd)
 	bd.size = Vector2(b.custom_minimum_size.x + 10, 30)
 	bd.position = Vector2(0, -12)
@@ -848,6 +877,7 @@ func _on_dot_toggled(on: bool) -> void:
 		BL.note("Dot's off the clock. The booth only sells while you're here.", "info", "clock", 3.0)
 
 func _exit_tree() -> void:
+	Toast.set_right_inset()
 	# leaving mid-shift (app closed, scene changed): you're not behind the counter any more
 	if mode == "shift":
 		GameState.tending_booth = false
@@ -903,7 +933,7 @@ func _input(e: InputEvent) -> void:
 func _covered(p: Vector2) -> bool:
 	if p.y < 90.0:
 		return true
-	for c in [appeal_card, looks_card, btn_sold, find_panel, dress_panel, drawer, btn_prev, btn_next, btn_back, btn_lean_stock, btn_remove, btn_undo]:
+	for c in [appeal_card, looks_card, neighbour_sign, btn_sold, find_panel, dress_panel, drawer, btn_prev, btn_next, btn_back, btn_lean_stock, btn_remove, btn_undo]:
 		if c.is_visible_in_tree() and c.get_global_rect().has_point(p):
 			return true
 	if column.is_visible_in_tree():
@@ -1744,9 +1774,10 @@ func _open_sign(hours: String) -> void:
 	PSfx.play("door_bell")
 	var tw := create_tween()
 	tw.tween_property(sign, "position:y", 150.0, 0.55).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-	tw.parallel().tween_property(sign, "rotation", 0.06, 0.3)
-	tw.tween_property(sign, "rotation", -0.04, 0.35).set_trans(Tween.TRANS_SINE)
-	tw.tween_property(sign, "rotation", 0.015, 0.35).set_trans(Tween.TRANS_SINE)
+	var swing := 0.0 if PatinaSettings.less_motion else 1.0
+	tw.parallel().tween_property(sign, "rotation", 0.06 * swing, 0.3)
+	tw.tween_property(sign, "rotation", -0.04 * swing, 0.35).set_trans(Tween.TRANS_SINE)
+	tw.tween_property(sign, "rotation", 0.015 * swing, 0.35).set_trans(Tween.TRANS_SINE)
 	tw.tween_property(sign, "rotation", 0.0, 0.3).set_trans(Tween.TRANS_SINE)
 	tw.tween_interval(0.35)
 	tw.tween_property(sign, "position:y", -330.0, 0.45).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN)
@@ -1764,6 +1795,8 @@ func _refresh_shift_bar() -> void:
 		tk += int(s.price)
 	_takings_l.text = Palette.money_str(tk)
 	_visitors_l.text = BL.visit_summary(report)
+	var wide := Palette.font_ui_semibold.get_string_size(_visitors_l.text, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x
+	_visitors_l.add_theme_font_size_override("font_size", clampi(int(16.0 * 162.0 / maxf(wide, 1.0)), 12, 16))
 	_shift_progress.queue_redraw()
 
 func _end_shift() -> void:
@@ -1793,7 +1826,7 @@ func _enter(cid: String) -> void:
 	_cust.stage_scale = 0.8
 	_cust.set_facing(-1.0, true)
 	# stands in the aisle at the right, whole head in frame and below their name card
-	_cust.base_y = 720.0 + 110.0 - _cust.size.y
+	_cust.base_y = get_viewport_rect().size.y + 110.0 - _cust.size.y
 	var vw := get_viewport_rect().size.x
 	_cust.base_x = vw + 40.0
 	_cust.position = Vector2(vw + 40.0, _cust.base_y)
@@ -1830,28 +1863,37 @@ func _make_cust_card(cid: String) -> Control:
 	var d := BL.cdef(cid)
 	var st := BL.cstate(cid)
 	var c := Control.new()
-	c.position = Vector2(get_viewport_rect().size.x - 262.0, 98)
+	c.position = Vector2(get_viewport_rect().size.x - ScreenFit.safe_sides().y - 262.0, 98)
 	c.size = Vector2(250, 150)
 	c.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var known := BL.traits_known(cid)
 	var favs: Array = d.get("favourites", [])
+	if known and not BL.styles_for(cid).is_empty():
+		# a second row of traits needs its own line, or their taste lands on their likes
+		var tx := 16.0
+		for t in d.get("traits", []):
+			var tw := Palette.font_ui_bold.get_string_size(str(BL.TRAITS[t].name), HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x + 16
+			if tx + tw > c.size.x - 8:
+				tx = 16.0
+				c.size.y += 24.0
+			tx += tw + 6
 	c.draw.connect(func():
 		Palette.draw_paper(c, Rect2(Vector2.ZERO, c.size), 5 + cid.length(), Palette.PAPER, {"amp": 2.0})
 		var col := BL.ccolor(cid)
 		c.draw_rect(Rect2(0, 0, 6, c.size.y), col)
 		c.draw_string(Palette.font_title_bold, Vector2(16, 32), str(d.get("full_name", BL.cname(cid))), HORIZONTAL_ALIGNMENT_LEFT, c.size.x - 24, 21, Palette.INK)
-		c.draw_string(Palette.font_ui_semibold, Vector2(16, 52), StockDrawer.fit(Palette.font_ui_semibold, str(d.get("who", "")), 13, c.size.x - 26), HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Palette.INK_SOFT)
+		c.draw_string(Palette.font_ui_semibold, Vector2(16, 52), StockDrawer.fit(Palette.font_ui_semibold, str(d.get("who", "")), 14, c.size.x - 26), HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Palette.INK_SOFT)
 		var y := 78.0
 		if known:
 			var x := 16.0
 			for t in d.get("traits", []):
 				var nm := str(BL.TRAITS[t].name)
-				var w := Palette.font_ui_bold.get_string_size(nm, HORIZONTAL_ALIGNMENT_LEFT, -1, 12).x + 16
+				var w := Palette.font_ui_bold.get_string_size(nm, HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x + 16
 				if x + w > c.size.x - 8:
 					x = 16.0
 					y += 24.0
 				Palette.draw_round_rect(c, Rect2(x, y - 15, w, 21), 10, Color(col, 0.16), Color(col, 0.7), 1.2)
-				c.draw_string(Palette.font_ui_bold, Vector2(x + 8, y), nm, HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Palette.INK)
+				c.draw_string(Palette.font_ui_bold, Vector2(x + 8, y), nm, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Palette.INK)
 				x += w + 6
 		else:
 			c.draw_string(Palette.font_hand, Vector2(16, y), "New face — who are they?", HORIZONTAL_ALIGNMENT_LEFT, -1, 19, Palette.INK_SOFT)
@@ -1861,11 +1903,11 @@ func _make_cust_card(cid: String) -> Control:
 		var sty: Array = BL.styles_for(cid)
 		if known and not sty.is_empty():
 			var stt := "Taste: " + ", ".join(sty.map(func(f): return ItemDB.style_label(str(f))))
-			c.draw_string(Palette.font_hand, Vector2(16, minf(y + 22.0, c.size.y - 8.0)), StockDrawer.fit(Palette.font_hand, stt, 18, c.size.x - 26), HORIZONTAL_ALIGNMENT_LEFT, -1, 18, Palette.ROSE.darkened(0.2))
+			c.draw_string(Palette.font_hand, Vector2(16, minf(y + 22.0, c.size.y - 8.0)), StockDrawer.fit(Palette.font_hand, stt, 18, c.size.x - 26), HORIZONTAL_ALIGNMENT_LEFT, -1, 18, Palette.ink(Palette.ROSE))
 		if bool(st.regular):
 			c.draw_set_transform(Vector2(c.size.x - 52, 24), -0.18, Vector2.ONE)
 			Palette.draw_round_rect(c, Rect2(-44, -13, 88, 26), 4, Color(0, 0, 0, 0), Color(Palette.DANGER, 0.8), 2.5)
-			c.draw_string(Palette.font_ui_black, Vector2(-44, 6), "REGULAR", HORIZONTAL_ALIGNMENT_CENTER, 88, 14, Color(Palette.DANGER, 0.85))
+			c.draw_string(Palette.font_ui_black, Vector2(-44, 6), "REGULAR", HORIZONTAL_ALIGNMENT_CENTER, 88, 16, Color(Palette.DANGER, 0.85))
 			c.draw_set_transform(Vector2.ZERO, 0, Vector2.ONE))
 	return c
 
@@ -1956,7 +1998,7 @@ func _lookers_beat(cids: Array) -> void:
 func _lookers_slip(cids: Array, head: String, sub: String, teller := "") -> Control:
 	var c := Control.new()
 	c.name = "LookersSlip"
-	c.position = Vector2(get_viewport_rect().size.x - 314.0, 250)
+	c.position = Vector2(get_viewport_rect().size.x - ScreenFit.safe_sides().y - 314.0, 250)
 	c.size = Vector2(300, 196 if teller == "" else 216)
 	c.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var faces: Array = []

@@ -21,7 +21,7 @@ func _build() -> void:
 	panel.padding = 28
 	panel.tape = true
 	body.add_theme_constant_override("separation", 10)
-	var cap := Palette.label(str(info.get("subtitle", "")).to_upper(), Palette.font_ui_black, 15, Palette.ROSE.darkened(0.1))
+	var cap := Palette.label(str(info.get("subtitle", "")).to_upper(), Palette.font_ui_black, 16, Palette.ink(Palette.ROSE))
 	cap.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	body.add_child(cap)
 	body.add_child(heading(str(info.get("title", "The haul")), 36))
@@ -76,7 +76,7 @@ func _build() -> void:
 		np.add_theme_color_override("default_color", Palette.INK_SOFT)
 		np.add_theme_font_override("normal_font", Palette.font_body_italic)
 		body.add_child(np)
-	var foot := Palette.label("Values are gut feel until the workshop appraises them.", Palette.font_ui_semibold, 14, Palette.INK_SOFT)
+	var foot := Palette.label("Values are gut feel until the workshop appraises them.", Palette.font_ui_semibold, 16, Palette.INK_SOFT)
 	foot.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	body.add_child(foot)
 	var b := BrassButton.make(str(info.get("button", "Back to town")), "teal", 300, 72)
@@ -88,7 +88,11 @@ func _build() -> void:
 
 func _cell(it: Dictionary, v: int) -> Control:
 	var c := Control.new()
-	c.custom_minimum_size = Vector2(122, 132)
+	var f := Palette.font_ui_bold
+	var nm := ItemDB.display_name(it)
+	# a long name goes on two lines
+	var long := f.get_string_size(nm, HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x > 116
+	c.custom_minimum_size = Vector2(122, 148 if long else 132)
 	c.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var def := ItemDB.get_def(str(it.id))
 	var rare := int(def.get("rarity", 1)) >= 4
@@ -96,19 +100,16 @@ func _cell(it: Dictionary, v: int) -> Control:
 		var r := Rect2(4, 2, 114, 100)
 		Palette.draw_round_rect(c, Rect2(r.position + Vector2(0, 3), r.size), 8, Color(0, 0, 0, 0.12))
 		Palette.draw_round_rect(c, r, 8, Palette.PAPER_LIGHT, Palette.BRASS if rare else Color(Palette.INK, 0.25), 2 if rare else 1)
-		var nm := ItemDB.display_name(it)
-		var f := Palette.font_ui_bold
-		var fs := 13
-		var s := nm
-		while f.get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x > 118 and s.length() > 4:
-			s = s.substr(0, s.length() - 2)
-		if s != nm:
-			s = s.strip_edges() + "…"
-		var w := f.get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
-		c.draw_string(f, Vector2(61 - w * 0.5, 118), s, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Palette.INK)
+		if long:
+			var fs := 14
+			while fs > 11 and f.get_multiline_string_size(nm, HORIZONTAL_ALIGNMENT_CENTER, 122, fs).y > f.get_height(fs) * 2.0 + 1.0:
+				fs -= 1
+			c.draw_multiline_string(f, Vector2(0, 118), nm, HORIZONTAL_ALIGNMENT_CENTER, 122, fs, 2, Palette.INK)
+		else:
+			c.draw_string(f, Vector2(0, 118), nm, HORIZONTAL_ALIGNMENT_CENTER, 122, ScreenFit.text_size(f, nm, 122, 16, 14), Palette.INK)
 		var vs := "~" + Palette.money_str(v)
 		var vw := Palette.font_hand.get_string_size(vs, HORIZONTAL_ALIGNMENT_LEFT, -1, 18).x
-		c.draw_string(Palette.font_hand, Vector2(112 - vw, 98), vs, HORIZONTAL_ALIGNMENT_LEFT, -1, 18, Palette.MONEY.darkened(0.2)))
+		c.draw_string(Palette.font_hand, Vector2(112 - vw, 98), vs, HORIZONTAL_ALIGNMENT_LEFT, -1, 18, Palette.ink(Palette.MONEY)))
 	var art := ItemDB.make_art(it, 96)
 	art.custom_minimum_size = Vector2.ZERO
 	art.position = Vector2(17, 2)
@@ -127,7 +128,7 @@ func _stat(cap: String, val: String, col: Color) -> Control:
 	var v := VBoxContainer.new()
 	v.add_theme_constant_override("separation", 0)
 	p.add_child(v)
-	var c := Palette.label(cap, Palette.font_ui_black, 13, Palette.INK_SOFT)
+	var c := Palette.label(cap, Palette.font_ui_black, 16, Palette.INK_SOFT)
 	c.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	v.add_child(c)
 	var l := Palette.label(val, Palette.font_title_bold, 30, col)

@@ -167,6 +167,9 @@ var _dm: GDScript = null
 var rng := RandomNumberGenerator.new()
 var _uid_counter: int = 0
 var autosave_enabled := true
+## True between paying for a storage unit and carrying its contents home: slot 0 waits, so the app being
+## closed in between can't leave a save with the money gone and nothing bought. (Not saved.)
+var hold_saves := false
 
 var _perk_cache: Dictionary = {}
 var _perk_list: Array = []
@@ -1819,9 +1822,19 @@ func _to_dict() -> Dictionary:
 	}
 
 func save_game(slot: int = 0) -> void:
-	var f := FileAccess.open(SAVE_PATH % slot, FileAccess.WRITE)
-	if f:
-		f.store_string(JSON.stringify(_to_dict()))
+	if hold_saves and slot == 0:
+		return
+	# written next to the old save and swapped in when it's whole: a phone that dies half way through
+	# still has the old one
+	var path := SAVE_PATH % slot
+	var f := FileAccess.open(path + ".new", FileAccess.WRITE)
+	if f == null:
+		return
+	f.store_string(JSON.stringify(_to_dict()))
+	var whole := f.get_error() == OK
+	f.close()
+	if whole:
+		DirAccess.rename_absolute(path + ".new", path)
 
 func has_save(slot: int = 0) -> bool:
 	return FileAccess.file_exists(SAVE_PATH % slot)

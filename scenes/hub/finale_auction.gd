@@ -79,7 +79,7 @@ func _ready() -> void:
 	bg.texture = load("res://art/backgrounds/storage_facility.svg")
 	bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	bg.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	bg.stretch_mode = TextureRect.STRETCH_SCALE
+	bg.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
 	bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(bg)
 	_stage = Control.new()
@@ -355,7 +355,7 @@ class WarChest extends PModal:
 
 	func _build() -> void:
 		body.add_theme_constant_override("separation", 10)
-		var cap := Palette.label("PELLERIN STORAGE · UNIT 31C · ONE LOT ONLY", Palette.font_ui_black, 14, Palette.ROSE.darkened(0.1))
+		var cap := Palette.label("PELLERIN STORAGE · UNIT 31C · ONE LOT ONLY", Palette.font_ui_black, 16, Palette.ink(Palette.ROSE))
 		cap.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		body.add_child(cap)
 		var h := Palette.label("Your war chest", Palette.font_title_bold, 40, Palette.INK)
@@ -381,7 +381,7 @@ class WarChest extends PModal:
 		var tl := Palette.label("You can bid up to", Palette.font_ui_black, 20, Palette.INK)
 		tl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		tot.add_child(tl)
-		tot.add_child(Palette.label(Palette.money_str(GameState.money), Palette.font_title_bold, 34, Palette.MONEY.darkened(0.15)))
+		tot.add_child(Palette.label(Palette.money_str(GameState.money), Palette.font_title_bold, 34, Palette.ink(Palette.MONEY)))
 		var fine := ""
 		if fa.mode == "ally":
 			fine = "Partnership: Vivian covers up to half the price from her stake. Whatever's left goes back to her."
@@ -401,7 +401,7 @@ class WarChest extends PModal:
 		right.custom_minimum_size = Vector2(330, 0)
 		right.add_theme_constant_override("separation", 8)
 		row.add_child(right)
-		right.add_child(Palette.label("ON THE ROPE", Palette.font_ui_black, 14, Palette.INK_SOFT))
+		right.add_child(Palette.label("ON THE ROPE", Palette.font_ui_black, 16, Palette.INK_SOFT))
 		for id in fa.rivals:
 			right.add_child(_rival_row(str(id)))
 		if GameState.has_perk("auction_nerve"):
@@ -438,7 +438,7 @@ class WarChest extends PModal:
 		l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 		h.add_child(l)
-		var a := Palette.label(("+" if plus else "") + Palette.money_str(amount), Palette.font_ui_black, 22, Palette.MONEY.darkened(0.15) if plus else Palette.INK)
+		var a := Palette.label(("+" if plus else "") + Palette.money_str(amount), Palette.font_ui_black, 22, Palette.ink(Palette.MONEY) if plus else Palette.INK)
 		a.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 		h.add_child(a)
 		return h
@@ -499,7 +499,7 @@ class WarChest extends PModal:
 				nm = "Hank Dobrowski"
 				sub = "Here for the show, mostly."
 		col.add_child(Palette.label(nm, Palette.font_ui_black, 18, Palette.INK))
-		var s := Palette.label(sub, Palette.font_body_italic, 15, Palette.INK_SOFT)
+		var s := Palette.label(sub, Palette.font_body_italic, 16, Palette.INK_SOFT)
 		s.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		s.custom_minimum_size = Vector2(250, 0)
 		col.add_child(s)

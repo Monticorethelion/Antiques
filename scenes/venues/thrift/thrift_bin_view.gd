@@ -33,7 +33,7 @@ func setup(list: Array, d: Dictionary, day: int) -> void:
 	keen = GameState.has_perk("keen_eye")
 
 func _ready() -> void:
-	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	ScreenFit.centre(self)
 	mouse_filter = Control.MOUSE_FILTER_PASS
 	var rng := RandomNumberGenerator.new()
 	rng.seed = _seed
@@ -218,14 +218,13 @@ func _sparkle(p: Vector2) -> void:
 
 func _draw() -> void:
 	# store floor (checker, slightly from above)
-	# a wider screen (1560 x 720 phones): the background runs to the right edge
-	var full_w := maxf(1280.0, size.x)
-	draw_rect(Rect2(0, 0, full_w, 720), Color("#c2ccb6"))
-	for y in 8:
-		for x in int(full_w / 96.0) + 1:
-			if (x + y) % 2 == 0:
+	var scr := ScreenFit.whole(self)
+	draw_rect(scr, Color("#c2ccb6"))
+	for y in range(floori((scr.position.y - 88) / 96.0), ceili((scr.end.y - 88) / 96.0)):
+		for x in range(floori(scr.position.x / 96.0), ceili(scr.end.x / 96.0)):
+			if posmod(x + y, 2) == 0:
 				draw_rect(Rect2(x * 96.0, 88 + y * 96.0, 96, 96), Color("#a9b8a2", 0.7))
-	draw_rect(Rect2(0, 0, full_w, 720), Color(0.23, 0.16, 0.12, 0.08))
+	draw_rect(scr, Color(0.23, 0.16, 0.12, 0.08))
 	# crate shadow
 	Palette.draw_round_rect(self, Rect2(OUTER.position + Vector2(16, 20), OUTER.size), 14, Color(0.23, 0.16, 0.12, 0.35))
 	# outer rim

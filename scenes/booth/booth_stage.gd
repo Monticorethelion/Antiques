@@ -68,7 +68,7 @@ func _ready() -> void:
 	add_child(_tags)
 
 func _process(delta: float) -> void:
-	_t += delta
+	_t = PatinaSettings.loop_time(_t + delta)
 	if STY.get_style("lamps") != "none" and Engine.get_process_frames() % 3 == 0:
 		_lamps.queue_redraw()
 		_back.queue_redraw()
@@ -279,7 +279,7 @@ func aim(instant := false) -> void:
 	var c := _cam(view)
 	if _tw:
 		_tw.kill()
-	if instant or not is_inside_tree():
+	if instant or PatinaSettings.less_motion or not is_inside_tree():
 		_set_cam(1.0, float(c[0]), c[1], float(c[0]), c[1])
 		return
 	_tw = create_tween()
@@ -599,10 +599,10 @@ func _small_tag(c: Control, s: int, taken: Array) -> void:
 	_tag_rects[s] = tr
 	var uf: Font = Palette.font_ui_black
 	if margin != "":
-		var mw := uf.get_string_size(margin, HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x + 10.0
+		var mw := uf.get_string_size(margin, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x + 10.0
 		var mr := Rect2(tr.get_center().x - mw * 0.5, tr.end.y - 1.0, mw, 19.0)
 		c.draw_rect(mr, Color(Palette.MONEY.darkened(0.1) if margin.begins_with("+") else Palette.DANGER, 0.95))
-		c.draw_string(uf, mr.position + Vector2(5, 14.5), margin, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Palette.PAPER_LIGHT)
+		c.draw_string(uf, mr.position + Vector2(5, 14.5), margin, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Palette.PAPER_LIGHT)
 		taken.append(mr)
 	if it.uids.size() > 1 and not it.sold:
 		var ct := ("SET ×%d" if it.whole else "×%d") % it.uids.size()
@@ -614,16 +614,16 @@ func _small_tag(c: Control, s: int, taken: Array) -> void:
 		c.draw_set_transform(Vector2(r.position.x + minf(6.0, r.size.x * 0.2), r.position.y + 2.0), -0.14, Vector2.ONE)
 		c.draw_rect(Rect2(-22, -11, 46, 22), Palette.TEAL)
 		c.draw_rect(Rect2(-22, -11, 46, 22), Palette.PAPER_LIGHT, false, 1.5)
-		c.draw_string(uf, Vector2(-22, 6), "NEW", HORIZONTAL_ALIGNMENT_CENTER, 46, 15, Palette.PAPER_LIGHT)
+		c.draw_string(uf, Vector2(-22, 6), "NEW", HORIZONTAL_ALIGNMENT_CENTER, 46, 16, Palette.PAPER_LIGHT)
 		c.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 	elif it.age_state == "stale" and not it.sold:
 		_cobweb(c, r)
 		var dt := "%d days" % SA.age(it.inst)
-		var dw := uf.get_string_size(dt, HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x + 12.0
+		var dw := uf.get_string_size(dt, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x + 12.0
 		var dr := Rect2(r.end.x - dw * 0.5, r.position.y - 6.0, dw, 20.0)
 		c.draw_rect(dr, Color("#8a7d6c"))
 		c.draw_rect(dr, Palette.PAPER_LIGHT, false, 1.5)
-		c.draw_string(uf, dr.position + Vector2(6, 15), dt, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Palette.PAPER_LIGHT)
+		c.draw_string(uf, dr.position + Vector2(6, 15), dt, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Palette.PAPER_LIGHT)
 
 func _cobweb(c: Control, r: Rect2) -> void:
 	var rad := clampf(minf(r.size.x, r.size.y) * 0.4, 18.0, 44.0)

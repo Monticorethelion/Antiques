@@ -26,6 +26,7 @@ func _init() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 
 func _ready() -> void:
+	Toast.make_way()
 	dimmer = ColorRect.new()
 	dimmer.color = Color(Palette.NIGHT, 0.0)
 	dimmer.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -35,6 +36,9 @@ func _ready() -> void:
 	var cc := CenterContainer.new()
 	cc.set_anchors_preset(Control.PRESET_FULL_RECT)
 	cc.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	# a panel taller than the screen makes this box grow: both ways, or the shrunk panel hangs off the bottom
+	cc.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	cc.grow_vertical = Control.GROW_DIRECTION_BOTH
 	add_child(cc)
 	_wrap = Control.new()
 	_wrap.mouse_filter = Control.MOUSE_FILTER_IGNORE

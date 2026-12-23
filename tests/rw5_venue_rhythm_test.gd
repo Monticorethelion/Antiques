@@ -176,6 +176,19 @@ func run() -> void:
 	VR.record_visit("thrift", 8)
 	check(not VR.picked_over("thrift", 9), "new racks are never picked over, even the day after a visit")
 	check(str(VR.status("thrift", 9).kind) == "rack" and str(VR.status("thrift", 9).badge) == "NEW RACKS TODAY", "the rhythm says so: new racks")
+	# the day planner agrees with the map's ribbon, on day 1 too
+	var pl = load("res://scenes/hub/planner.gd").new()
+	fresh()
+	for d in [1, 9]:
+		GameState.day = d
+		eq(str(VR.status("thrift", d).badge), "NEW RACKS TODAY", "day %d: the map says new racks today" % d)
+		eq(str(pl.rhythm_note().get("text", "")), "New racks at Second Chances today", "day %d: the planner says so too" % d)
+	GameState.day = 1
+	VR.record_visit("thrift", 1)
+	eq(str(pl.rhythm_note().get("text", "")), "New racks at Second Chances tomorrow", "day 1, once you've been: the next racks")
+	pl.free()
+	fresh()
+	VR.record_visit("thrift", 8)
 	VR.record_visit("thrift", 9)
 	GameState.day = 10
 	check(str(VR.status("thrift", 10).badge) == "PICKED OVER", "...and picked over the day after")

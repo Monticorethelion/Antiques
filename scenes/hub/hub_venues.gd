@@ -7,6 +7,8 @@ const VR := preload("res://scenes/hub/venue_rhythm.gd")
 
 const MAP_SCALE := 0.79
 const MAP_ORIGIN := Vector2(14, 100)
+## The shade over what can wait on the first morning. Any darker and its words drop under 4.5:1.
+const QUIET := Color(0.88, 0.82, 0.74)
 
 const VENUES := {
 	"estate": {"name": "Estate Sale", "kind": "Pop-up estate sale", "owner": "marisol", "travel": 60, "route": "venue_estate",
@@ -19,13 +21,13 @@ const VENUES := {
 		"bg": "thrift_store", "pin": Vector2(300, 428), "tag": Vector2(30, -8), "color": Color("#c9a24a"),
 		"blurb": "Cheap, chaotic, mostly junk. Ike's sticker prices are firm, and the dig bin hides the odd sleeper."},
 	"mall": {"name": "The Magpie's Nest", "kind": "Your booth at the mall", "owner": "dot", "travel": 0, "route": "booth",
-		"bg": "mall_interior", "pin": Vector2(640, 312), "tag": Vector2(34, 18), "color": Color("#c46a5a"),
+		"bg": "mall_interior", "pin": Vector2(640, 312), "tag": Vector2(34, 25), "color": Color("#c46a5a"),
 		"blurb": "Rosalind's booth, now yours. Stock the shelves, set the tags, and charm the regulars."},
 	"antique": {"name": "Albright's Antiques", "kind": "Antique store", "owner": "june", "travel": 30, "route": "venue_antique",
-		"bg": "antique_store", "pin": Vector2(930, 198), "tag": Vector2(32, 8), "color": Color("#6b4a6e"),
+		"bg": "antique_store", "pin": Vector2(930, 198), "tag": Vector2(-22, 12), "tag_exact": true, "tag_w": 288, "color": Color("#6b4a6e"),
 		"blurb": "The finest stock in the county, at prices to match. June Albright haggles like it's a blood sport."},
 	"auction": {"name": "Pellerin Storage", "kind": "Storage-unit auction", "owner": "gus", "travel": 60, "route": "venue_auction",
-		"bg": "storage_facility", "pin": Vector2(1060, 480), "tag": Vector2(-206, 4), "color": Color("#2f6f73"),
+		"bg": "storage_facility", "pin": Vector2(1060, 480), "tag": Vector2(-206, -13), "color": Color("#2f6f73"),
 		"blurb": "Gus rolls up the doors, you get one peek, then bid against the regulars. Vivian rarely misses one."},
 	"online": {"name": "Swapline", "kind": "Online marketplace", "owner": "benny", "travel": 45, "route": "venue_online",
 		"bg": "", "pin": Vector2(-1, -1), "color": Color("#2f6f73"),
@@ -180,7 +182,8 @@ static func pin_teaser(key: String) -> String:
 				return "Estate sale today"
 			return ""
 		"auction":
-			return "Units at 10 AM" if GameState.venue_open("auction") else ""
+			# (nothing about the start once it has started)
+			return "Units at 10 AM" if GameState.venue_open("auction") and GameState.minute <= 600 else ""
 		"society":
 			return ""
 		"hartwells":
@@ -244,6 +247,14 @@ static func done_today(key: String) -> bool:
 	if key == "hartwells":
 		return load("res://autoload/hartwells.gd").sale_done()
 	return key in ["estate", "auction"] and GameState.flag("p5_%s_done_day" % key) == GameState.day
+
+## The first morning, until the first trip out: the hub pulses around Second Chances and quiets what has
+## nothing for a new player yet (everything still opens). Looking at Swapline isn't a trip; buying there is.
+static func first_morning() -> bool:
+	if GameState.day > 1 or GameState.minutes_left_today() <= 0:
+		return false
+	var out: bool = GameState.stats.get("trip_keys", []).any(func(k): return not str(k).ends_with(":online"))
+	return not out and not GameState.acquired_log.any(func(a): return int(a.get("paid", 0)) > 0)
 
 ## Short status for the map tag: [text, colour].
 static func status(key: String) -> Array:

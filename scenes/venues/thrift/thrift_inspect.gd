@@ -86,7 +86,7 @@ func _build() -> void:
 	col.add_theme_constant_override("separation", 8)
 	col.custom_minimum_size = Vector2(560, 0)
 	row.add_child(col)
-	col.add_child(Kit_lbl("IKE'S MASKING-TAPE LABEL", Palette.font_ui_black, 14, Palette.INK_SOFT))
+	col.add_child(Kit_lbl("IKE'S MASKING-TAPE LABEL", Palette.font_ui_black, 16, Palette.INK_SOFT))
 	var tape := TapeLabel.new()
 	tape.text = str(cl.label)
 	col.add_child(tape)
@@ -159,7 +159,7 @@ func _clue(col: VBoxContainer, icon: String, cap: String, txt: String) -> Label:
 	ic.custom_minimum_size = Vector2(30, 30)
 	ic.draw.connect(func(): PIcons.draw(ic, icon, Vector2(15, 15), 24, Palette.TEAL))
 	h.add_child(ic)
-	var c := Palette.label(cap, Palette.font_ui_black, 15, Palette.INK_SOFT)
+	var c := Palette.label(cap, Palette.font_ui_black, 16, Palette.INK_SOFT)
 	c.custom_minimum_size = Vector2(108, 0)
 	h.add_child(c)
 	var v := Palette.label(txt, Palette.font_body_medium, 19, Palette.INK)
@@ -282,12 +282,11 @@ void fragment() {
 	# heartbeat on the piece in your hands
 	var fr: Control = _face_holder.get_parent()
 	fr.pivot_offset = fr.size * 0.5
-	if OS.has_feature("mobile"):
-		Input.vibrate_handheld(60)
+	PatinaSettings.vibrate(60)
 	var hb := create_tween()
 	for k in 2:
 		hb.tween_callback(func(): PSfx.play("pop", 0.45, -2.0))
-		hb.tween_property(fr, "scale", Vector2(1.14, 1.14), 0.09).set_trans(Tween.TRANS_SINE)
+		hb.tween_property(fr, "scale", Vector2.ONE if PatinaSettings.less_motion else Vector2(1.14, 1.14), 0.09).set_trans(Tween.TRANS_SINE)
 		hb.tween_property(fr, "scale", Vector2.ONE, 0.22).set_trans(Tween.TRANS_SINE)
 		hb.tween_interval(0.16)
 	# inner monologue

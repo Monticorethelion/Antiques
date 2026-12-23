@@ -287,7 +287,7 @@ static func _story_row(nb, r: Dictionary) -> Control:
 			# a numbered ink circle
 			ic.draw_circle(Vector2(15, 18), 11, Color(Palette.PLUM, 0.16))
 			ic.draw_arc(Vector2(15, 18), 11, 0, TAU, 20, Palette.PLUM, 1.6, true)
-			ic.draw_string(Palette.font_ui_black, Vector2(4, 24), str(r.n), HORIZONTAL_ALIGNMENT_CENTER, 22, 15, Palette.PLUM)
+			ic.draw_string(Palette.font_ui_black, Vector2(4, 24), str(r.n), HORIZONTAL_ALIGNMENT_CENTER, 22, 16, Palette.PLUM)
 		elif st == "ready":
 			_letter(ic, Vector2(15, 18), nb.RED_PEN)
 		else:
@@ -522,7 +522,7 @@ static func _lately(nb, hist: Array) -> Control:
 			c.draw_string(Palette.font_hand, Vector2(14, yy), dtxt, HORIZONTAL_ALIGNMENT_LEFT, 110, 23, nb.PENCIL)
 			c.draw_multiline_string(Palette.font_hand, Vector2(126, yy), str(texts[j]), HORIZONTAL_ALIGNMENT_LEFT, 300, 23, -1, Palette.INK)
 			var mark := "+" if n > 0 else ("-" if n < 0 else "·")
-			c.draw_string(Palette.font_hand, Vector2(436, yy + 1), mark, HORIZONTAL_ALIGNMENT_LEFT, -1, 28, Palette.MONEY if n > 0 else (Palette.DANGER if n < 0 else nb.PENCIL))
+			c.draw_string(Palette.font_hand, Vector2(436, yy + 1), mark, HORIZONTAL_ALIGNMENT_LEFT, -1, 28, Palette.ink(Palette.MONEY) if n > 0 else (Palette.ink(Palette.DANGER) if n < 0 else nb.PENCIL))
 			var next_y: float = (ys[j + 1] if j + 1 < show else c.custom_minimum_size.y - 6.0)
 			c.draw_line(Vector2(10, next_y - 4), Vector2(456, next_y - 4), Color(nb.PENCIL, 0.16), 1.0))
 	return c

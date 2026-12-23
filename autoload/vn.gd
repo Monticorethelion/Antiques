@@ -33,7 +33,7 @@ const POSITIONS := {"farleft": 0.14, "left": 0.3, "center": 0.5, "right": 0.7, "
 ## Bust scale by number of characters on stage (crowded scenes shrink a touch to stay apart).
 const CROWD_SCALE := [1.0, 1.0, 1.0, 0.92, 0.84, 0.78]
 ## Dialogue box geometry at 1280x720 (paper is BOX_H - VNDialogueBox.PAPER_TOP tall).
-const BOX_H := 156.0
+const BOX_H := VNDialogueBox.BASE_H
 const BOX_MARGIN_X := 118.0
 ## How far the head-and-chest box (PersonArt.BUST) tucks under the top of the dialogue paper.
 const BUST_TUCK := 50.0
@@ -54,6 +54,7 @@ var _cam: Control
 var _cam_shake := 0.0
 var _cam_t := 0.0
 var zoom_level := 1.0
+var _zoom_id := ""
 var _chars_layer: Control
 var _box: VNDialogueBox
 var _tabs: HBoxContainer      # == _box.quick_bar
@@ -97,7 +98,6 @@ func _ready() -> void:
 	_cam.add_child(_bg)
 	_floor = VNStageFloor.new()
 	_floor.portraits = func(): return _stage_order()
-	_floor.floor_y = 720.0 - 10.0 - BOX_H + VNDialogueBox.PAPER_TOP
 	_cam.add_child(_floor)
 	_chars_layer = Control.new()
 	_chars_layer.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -117,6 +117,7 @@ func _ready() -> void:
 	_box.modulate.a = 0.0
 	_root.add_child(_box)
 	_box.typing_finished.connect(_on_typing_done)
+	_box.extra_changed.connect(_on_box_extra)
 
 	# icon-only quick menu, pinned along the box's top-right edge (never floating over the scene)
 	_tabs = _box.quick_bar
@@ -140,6 +141,34 @@ func _ready() -> void:
 	_hidden_hint.visible = false
 	_hidden_hint.draw.connect(_draw_hidden_hint)
 	_root.add_child(_hidden_hint)
+	_root.resized.connect(_on_stage_resized)
+	_on_stage_resized()
+
+## y of the top of the dialogue paper: the floor line the busts stand behind.
+func _paper_y() -> float:
+	return _stage_size().y - 10.0 - BOX_H + VNDialogueBox.PAPER_TOP
+
+func _stage_size() -> Vector2:
+	return _root.size if _root.size.x > 0 else get_viewport().get_visible_rect().size
+
+func _bust_y(p: VNPortrait) -> float:
+	return _paper_y() + BUST_TUCK - p.size.y
+
+## A long line makes the paper taller; the choice cards above it move up by as much.
+func _on_box_extra(extra: float) -> void:
+	_box.offset_top = -BOX_H - 10 - extra
+	_choice.lift = extra
+
+## The screen changed shape (a foldable opening or closing mid-scene): everyone on stage goes back to
+## standing behind the box, in their slots, and a zoomed camera looks at the same face again.
+func _on_stage_resized() -> void:
+	_floor.floor_y = _paper_y()
+	for p in _stage_order():
+		p.base_y = _bust_y(p)
+	_relayout()
+	if zoom_level > 1.001:
+		_cam.pivot_offset = _zoom_focus(_zoom_id)
+		_cam.position = Vector2.ZERO
 
 ## "Tap to show text" pill shown while the UI is hidden (the whole screen is the tap target).
 func _draw_hidden_hint() -> void:
@@ -330,9 +359,9 @@ func show_char(id: String, expr: String = "neutral", pos: String = "center", dep
 	_update_scrim()
 	_join += 1
 	p.set_meta("join", _join)
-	var vs := _root.size if _root.size.x > 0 else get_viewport().get_visible_rect().size
+	var vs := _stage_size()
 	# bottom of the bust tucks just under the dialogue paper: head to mid-chest stays visible
-	p.base_y = vs.y - 10.0 - BOX_H + VNDialogueBox.PAPER_TOP + BUST_TUCK - p.size.y
+	p.base_y = _bust_y(p)
 	var targets := _relayout(p)
 	var frac: float = targets.get(id, 0.5)
 	var target := vs.x * frac - p.size.x * 0.5
@@ -355,7 +384,7 @@ func hide_char(id: String) -> void:
 		_update_scrim()
 	if p == null or not is_instance_valid(p):
 		return
-	var vs := _root.size if _root.size.x > 0 else get_viewport().get_visible_rect().size
+	var vs := _stage_size()
 	var dir := -50.0 if p.position.x + p.size.x * 0.5 < vs.x * 0.5 else 50.0
 	var tw := p.create_tween().set_parallel(true)
 	tw.tween_property(p, "modulate:a", 0.0, 0.25)
@@ -371,6 +400,8 @@ func shake(id: String = "", strength: float = 1.0) -> void:
 	if skip_mode:
 		return
 	if id == "" or id == "screen" or id == "all":
+		if PatinaSettings.less_motion:
+			return
 		_cam_shake = maxf(_cam_shake, strength)
 		return
 	var p: VNPortrait = _chars.get(id)
@@ -390,13 +421,13 @@ func lean(id: String, amount: float = 1.0, hold: float = 1.2) -> void:
 		p.lean(amount, hold)
 
 ## Camera punch-in. factor 1 resets. With a character id the camera pushes toward their face.
+## With Less motion the camera stays where it is.
 func zoom(factor: float, id: String = "", time: float = 0.45) -> void:
+	if PatinaSettings.less_motion:
+		factor = 1.0
 	_open()
-	var vs := _root.size if _root.size.x > 0 else get_viewport().get_visible_rect().size
-	var focus := Vector2(vs.x * 0.5, vs.y * 0.4)
-	var p: VNPortrait = _chars.get(id)
-	if p and is_instance_valid(p):
-		focus = Vector2(p.base_x + p.size.x * 0.5, p.base_y + p.size.y * 0.36)
+	_zoom_id = id
+	var focus := _zoom_focus(id)
 	if factor > 1.001:
 		# re-pivot without a visible jump: keep the current on-screen mapping, then tween
 		var cur := _cam.scale.x
@@ -409,6 +440,13 @@ func zoom(factor: float, id: String = "", time: float = 0.45) -> void:
 	tw.tween_property(_cam, "scale", Vector2(factor, factor), t).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 	if factor <= 1.001:
 		tw.tween_property(_cam, "position", Vector2.ZERO, t).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+
+## Where the camera looks: a character's face, or just above the middle of the stage.
+func _zoom_focus(id: String) -> Vector2:
+	var p: VNPortrait = _chars.get(id)
+	if p and is_instance_valid(p):
+		return Vector2(p.base_x + p.size.x * 0.5, p.base_y + p.size.y * 0.36)
+	return Vector2(_stage_size().x * 0.5, _stage_size().y * 0.4)
 
 ## id -> res://art/backgrounds/<id>.svg ("none" clears to the underlying scene).
 func set_bg(id: String, time: float = 0.6) -> void:
@@ -490,6 +528,7 @@ func _open() -> void:
 	if active and _root.visible and _root.modulate.a > 0.99:
 		return
 	active = true
+	Toast.make_way()   # off the speaker's face
 	_root.visible = true
 	var tw := create_tween()
 	tw.tween_property(_root, "modulate:a", 1.0, 0.2)
@@ -761,7 +800,7 @@ func _advance() -> void:
 func _process(delta: float) -> void:
 	if not active:
 		return
-	_cam_t += delta
+	_cam_t = PatinaSettings.loop_time(_cam_t + delta)
 	if _cam_shake > 0.0:
 		_cam_shake = maxf(0.0, _cam_shake - delta * 2.5)
 		var base := Vector2.ZERO if zoom_level <= 1.001 else _cam.position
@@ -847,7 +886,7 @@ func _stage_order() -> Array:
 ## shrinks crowded scenes slightly. `fresh` (a portrait that is just sliding in) is only assigned
 ## a slot; the caller animates its entrance. Returns {id: x_fraction}.
 func _relayout(fresh: VNPortrait = null) -> Dictionary:
-	var vs := _root.size if _root.size.x > 0 else get_viewport().get_visible_rect().size
+	var vs := _stage_size()
 	var ps := _stage_order()
 	var n := ps.size()
 	if n == 0:
@@ -880,5 +919,5 @@ func _facing_for(pos: String) -> float:
 	return -1.0 if float(POSITIONS.get(pos, 0.5)) > 0.5 else 1.0
 
 func _slot_x(pos: String, p: Control) -> float:
-	var vs := _root.size if _root.size.x > 0 else get_viewport().get_visible_rect().size
+	var vs := _stage_size()
 	return vs.x * float(POSITIONS.get(pos, 0.5)) - p.size.x * 0.5

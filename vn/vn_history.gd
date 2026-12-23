@@ -155,8 +155,8 @@ func _entry(name: String, col: Color, bb: String, who: String = "") -> Control:
 	r.text = bb
 	r.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	r.mouse_filter = Control.MOUSE_FILTER_PASS
-	r.add_theme_font_size_override("normal_font_size", 21)
-	r.add_theme_font_size_override("italics_font_size", 21)
+	r.add_theme_font_size_override("normal_font_size", PatinaSettings.story_size(21))
+	r.add_theme_font_size_override("italics_font_size", PatinaSettings.story_size(21))
 	r.add_theme_color_override("default_color", Palette.INK if name != "" else Palette.INK_SOFT)
 	row.add_child(r)
 	return row
@@ -187,7 +187,7 @@ func _choice_entry(text: String) -> Control:
 		ic.draw_circle(Vector2(14, 14), 13, Palette.TEAL)
 		PIcons.draw(ic, "check", Vector2(14, 14), 16, Palette.PAPER_LIGHT))
 	h.add_child(ic)
-	var l := Palette.label("YOU CHOSE", Palette.font_ui_black, 14, Palette.TEAL)
+	var l := Palette.label("YOU CHOSE", Palette.font_ui_black, 16, Palette.TEAL)
 	h.add_child(l)
 	var r := RichTextLabel.new()
 	r.bbcode_enabled = true
@@ -197,7 +197,7 @@ func _choice_entry(text: String) -> Control:
 	r.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	r.mouse_filter = Control.MOUSE_FILTER_PASS
 	r.add_theme_font_override("normal_font", Palette.font_body_medium)
-	r.add_theme_font_size_override("normal_font_size", 21)
+	r.add_theme_font_size_override("normal_font_size", PatinaSettings.story_size(21))
 	r.add_theme_color_override("default_color", Palette.TEAL.darkened(0.35))
 	h.add_child(r)
 	return m
@@ -250,7 +250,7 @@ class _Avatar extends Control:
 			return
 		var f: Font = Palette.font_title_bold
 		var s := "You" if who == "you" else Palette.cast_name(who).substr(0, 1)
-		var fs := 15 if who == "you" else 22
+		var fs := 16 if who == "you" else 22
 		var w := f.get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
 		draw_circle(c, r, col)
 		draw_string(f, c + Vector2(-w * 0.5, fs * 0.36), s, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Palette.PAPER_LIGHT)

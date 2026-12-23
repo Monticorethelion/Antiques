@@ -32,7 +32,7 @@ func _build() -> void:
 	var sub_t := "%s, Day %d  ·  %s" % [Palette.weekday(GameState.day), GameState.day, Palette.time_str(mini(GameState.minute, 1440 - 1))]
 	if early and can_cancel:
 		sub_t += "  ·  locking up early skips the rest of today"
-	var sub := Palette.label(sub_t, Palette.font_ui_bold, 15, Palette.DANGER if early else Palette.INK_SOFT)
+	var sub := Palette.label(sub_t, Palette.font_ui_bold, 16, Palette.ink(Palette.DANGER) if early else Palette.INK_SOFT)
 	var hv := VBoxContainer.new()
 	hv.add_theme_constant_override("separation", 0)
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -49,6 +49,7 @@ func _build() -> void:
 	scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
 	scroll.follow_focus = false
 	scroll.add_child(cols)
+	preload("res://ui/scroll_fade.gd").on(scroll)
 	body.add_child(scroll)
 	var eve_opts: Array = Visits.evening_options()
 	var eve_note := Visits.evening_note() if eve_opts.is_empty() else ""
@@ -245,10 +246,10 @@ func _visit_btn(o: Dictionary, n: int) -> Control:
 			# rw15: their chapter plays tonight: a rose tag on the button's corner, and the foot says so
 			foot = "ends the day · a chapter of %s story" % CH.pron(npc) + Visits.gift_note(npc, true)
 			var tg := "ON %s MIND" % CH.pron(npc).to_upper()
-			var tw2 := Palette.font_ui_black.get_string_size(tg, HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x + 18.0
+			var tw2 := Palette.font_ui_black.get_string_size(tg, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x + 18.0
 			var tr := Rect2(r.end.x - tw2 - 6.0, r.position.y - 8.0, tw2, 22.0)
 			Palette.draw_round_rect(b, tr, 6, Color("#a8443a"), Palette.PAPER_LIGHT, 1)
-			b.draw_string(Palette.font_ui_black, Vector2(tr.position.x + 9, tr.position.y + 16), tg, HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Palette.PAPER_LIGHT)
+			b.draw_string(Palette.font_ui_black, Vector2(tr.position.x + 9, tr.position.y + 16), tg, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Palette.PAPER_LIGHT)
 		b.draw_string(Palette.font_hand, Vector2(100, r.end.y - 8), foot, HORIZONTAL_ALIGNMENT_LEFT, w - 108.0, 18, Palette.BRASS_LIGHT))
 	b.button_down.connect(func(): b.queue_redraw())
 	b.button_up.connect(func(): b.queue_redraw())
@@ -277,12 +278,12 @@ func _stat(cap: String, val: String, col: Color) -> Control:
 	c.draw.connect(func():
 		var r := Rect2(Vector2.ZERO, c.size)
 		Palette.draw_round_rect(c, r, 10, Color(col, 0.08), Color(col, 0.35), 2)
-		c.draw_string(Palette.font_ui_bold, Vector2(12, 24), cap.to_upper(), HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Palette.INK_SOFT)
+		c.draw_string(Palette.font_ui_bold, Vector2(12, 24), cap.to_upper(), HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Palette.INK_SOFT)
 		c.draw_string(Palette.font_ui_black, Vector2(12, 58), val, HORIZONTAL_ALIGNMENT_LEFT, c.size.x - 16, 26, col))
 	return c
 
 func _section(t: String) -> Control:
-	var l := Palette.label(t.to_upper(), Palette.font_ui_black, 14, Palette.TEAL)
+	var l := Palette.label(t.to_upper(), Palette.font_ui_black, 16, Palette.ink(Palette.TEAL))
 	return l
 
 func _hand(t: String, col: Color) -> RichTextLabel:
@@ -309,11 +310,11 @@ func _thumb(id: String, paid: int, inst: Dictionary = {}) -> Control:
 			var fake := not bool(inst.get("authentic", true))
 			var sc := Palette.DANGER if fake else Palette.PLUM
 			var lab := "FAKE" if fake else "READ"
-			c.draw_set_transform(Vector2(52, 14), 0.2, Vector2.ONE)
-			var lw := Palette.font_ui_black.get_string_size(lab, HORIZONTAL_ALIGNMENT_LEFT, -1, 12).x
+			c.draw_set_transform(Vector2(47, 14), 0.2, Vector2.ONE)
+			var lw := Palette.font_ui_black.get_string_size(lab, HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x
 			c.draw_rect(Rect2(-lw * 0.5 - 5, -9, lw + 10, 18), Color(Palette.PAPER, 0.92))
 			c.draw_rect(Rect2(-lw * 0.5 - 5, -9, lw + 10, 18), sc, false, 2.0)
-			c.draw_string(Palette.font_ui_black, Vector2(-lw * 0.5, 5), lab, HORIZONTAL_ALIGNMENT_LEFT, -1, 12, sc)
+			c.draw_string(Palette.font_ui_black, Vector2(-lw * 0.5, 5), lab, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, sc)
 			c.draw_set_transform(Vector2.ZERO, 0, Vector2.ONE))
 	return c
 

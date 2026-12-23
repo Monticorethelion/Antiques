@@ -205,20 +205,23 @@ func _add_art(id: String, centre: Vector2, px: float) -> void:
 	_arts.append(tr)
 
 func _process(d: float) -> void:
-	_t += d
+	_t = PatinaSettings.loop_time(_t + d)
 	_fx.queue_redraw()
 
 func _draw_fx() -> void:
 	var ci := _fx
-	# velvet-dark room
-	ci.draw_rect(Rect2(0, 0, 1280, 720), Color("#16121a"))
+	# velvet-dark room, to every edge of the screen
+	var room := Rect2(-offset, ci.get_viewport_rect().size)
+	ci.draw_rect(room, Color("#16121a"))
 	var top := PackedColorArray([Color("#2a1e26"), Color("#2a1e26"), Color("#0e0b10"), Color("#0e0b10")])
-	ci.draw_polygon(PackedVector2Array([Vector2(0, 0), Vector2(1280, 0), Vector2(1280, 720), Vector2(0, 720)]), top)
+	ci.draw_polygon(PackedVector2Array([room.position, Vector2(room.end.x, room.position.y), room.end, Vector2(room.position.x, room.end.y)]), top)
 	var d: Dictionary = KINDS[kind]
 	var cx := 520.0 if str(d.note) != "" else 640.0
 	# god-ray cone from above
 	var sway := sin(_t * 0.6) * 10.0
-	ci.draw_polygon(PackedVector2Array([Vector2(cx - 70 + sway, -10), Vector2(cx + 70 + sway, -10), Vector2(cx + 330, 560), Vector2(cx - 330, 560)]),
+	var ray_y := room.position.y - 10.0
+	var ray_w := maxf(24.0, 70.0 + (ray_y + 10.0) * 260.0 / 570.0)   # the same slope, from further up
+	ci.draw_polygon(PackedVector2Array([Vector2(cx - ray_w + sway, ray_y), Vector2(cx + ray_w + sway, ray_y), Vector2(cx + 330, 560), Vector2(cx - 330, 560)]),
 		PackedColorArray([Color(1, 0.86, 0.6, 0.16), Color(1, 0.86, 0.6, 0.16), Color(1, 0.86, 0.6, 0.0), Color(1, 0.86, 0.6, 0.0)]))
 	Palette.draw_glow(ci, Vector2(cx, 360), 380, Color(1.0, 0.82, 0.5, 0.26), 40)
 	# a cloth / table edge the piece sits on
@@ -272,7 +275,7 @@ func _draw_fx() -> void:
 	# vignette
 	for k in 6:
 		var w := 60.0 + k * 22.0
-		ci.draw_rect(Rect2(-w + 60, -w + 60, 1280 + 2 * w - 120, 720 + 2 * w - 120), Color(0, 0, 0, 0.07), false, w * 0.5)
+		ci.draw_rect(room.grow(w - 60.0), Color(0, 0, 0, 0.07), false, w * 0.5)
 
 func _draw_lid(ci: CanvasItem, c: Vector2) -> void:
 	ci.draw_set_transform(c, -0.05, Vector2.ONE)

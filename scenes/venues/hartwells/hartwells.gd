@@ -60,7 +60,6 @@ func _ready() -> void:
 	_top = TopBar.new()
 	_top.title = "Hartwell's"
 	_top.show_back = true
-	_top.close_note = "Sale at 2 · desk till 4:30"
 	_top.back_pressed.connect(_on_back)
 	add_child(_top)
 	var p: Dictionary = Router.params if Router.current_key == "venue_hartwells" else {}
@@ -97,7 +96,7 @@ func _build_panel() -> void:
 	var v := VBoxContainer.new()
 	v.add_theme_constant_override("separation", 8)
 	_panel.add_child(v)
-	v.add_child(Palette.label("HARTWELL & SONS, AUCTIONEERS  ·  EST. 1931", Palette.font_ui_black, 14, Palette.BRASS_DARK))
+	v.add_child(Palette.label("HARTWELL & SONS, AUCTIONEERS  ·  EST. 1931", Palette.font_ui_black, 16, Palette.ink(Palette.BRASS_DARK)))
 	var hrow := HBoxContainer.new()
 	var h := Palette.label("The saleroom", Palette.font_title_bold, 30, Palette.INK)
 	h.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -271,6 +270,7 @@ func _refresh() -> void:
 		bits.append("No reputation here and no favours: what you win is what you take home.")
 	_foot_l.text = "\n".join(bits)
 	if _top:
+		_top.close_note = "Desk till 4:30" if HW.sale_done() else "Sale at 2 PM"
 		_top.refresh()
 
 # ---------------------------------------------------------------------------------------- talk

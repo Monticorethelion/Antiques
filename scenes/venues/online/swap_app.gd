@@ -10,6 +10,7 @@ signal sell_pressed()
 signal changed()
 
 const SData := preload("res://scenes/venues/online/swap_data.gd")
+const StockDrawer := preload("res://scenes/booth/stock_drawer.gd")
 const Photo := preload("res://scenes/venues/online/swap_photo.gd")
 const Scroll := preload("res://scenes/venues/online/swap_scroll.gd")
 const Kit := preload("res://scenes/venues/thrift/p6_kit.gd")
@@ -58,9 +59,6 @@ func _ready() -> void:
 	_root.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_root)
 	open_feed()
-
-func _process(_d: float) -> void:
-	queue_redraw()
 
 func _draw() -> void:
 	draw_rect(Rect2(0, 0, W, H), CREAM)
@@ -610,8 +608,8 @@ func open_inbox() -> void:
 				row.draw_rect(Rect2(0, 0, W, RH), Color("#fff4dc"))
 			row.draw_line(Vector2(108, RH - 1), Vector2(W, RH - 1), LINE, 2)
 			row.draw_string(Palette.font_ui_black, Vector2(108, 36), str(l.seller.name), HORIZONTAL_ALIGNMENT_LEFT, W - 290, 22, TXT)
-			row.draw_string(Palette.font_ui_bold, Vector2(108, 64), str(l.title), HORIZONTAL_ALIGNMENT_LEFT, W - 130, 18, MUTED)
-			row.draw_string(Palette.font_ui_semibold, Vector2(108, 94), last, HORIZONTAL_ALIGNMENT_LEFT, W - 130, 19, TXT)
+			row.draw_string(Palette.font_ui_bold, Vector2(108, 64), StockDrawer.fit(Palette.font_ui_bold, str(l.title), 18, W - 130), HORIZONTAL_ALIGNMENT_LEFT, -1, 18, MUTED)
+			row.draw_string(Palette.font_ui_semibold, Vector2(108, 94), StockDrawer.fit(Palette.font_ui_semibold, last, 19, W - 130), HORIZONTAL_ALIGNMENT_LEFT, -1, 19, TXT)
 			var tag: String = {"agreed": "Deal: $%d" % int(c.agreed), "deposit": "Wants deposit", "blocked": "Blocked", "ghosted": "No reply", "done": "Bought $%d" % int(c.agreed),
 				"noshow": "No-show", "walked": "Passed", "closed": "Closed", "open": "Chatting"}.get(st, "")
 			if tag != "":
@@ -718,7 +716,7 @@ func open_chat(l: Dictionary) -> void:
 	strip.draw.connect(func():
 		strip.draw_rect(Rect2(0, 0, W, STRIP_H), Color.WHITE)
 		strip.draw_line(Vector2(0, STRIP_H - 1), Vector2(W, STRIP_H - 1), LINE, 2)
-		strip.draw_string(Palette.font_ui_bold, Vector2(96, 34), str(l.title), HORIZONTAL_ALIGNMENT_LEFT, W - 112, 20, TXT)
+		strip.draw_string(Palette.font_ui_bold, Vector2(96, 34), StockDrawer.fit(Palette.font_ui_bold, str(l.title), 20, W - 112), HORIZONTAL_ALIGNMENT_LEFT, -1, 20, TXT)
 		var st := str(chat.status)
 		var t := "Asking $%d" % int(chat.ask)
 		var col := MUTED
@@ -790,7 +788,7 @@ func _render_messages() -> void:
 		t.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		t.draw.connect(func():
 			Palette.draw_round_rect(t, Rect2(0, 0, 92, 46), 23, Color("#efe7da"))
-			var ph := Time.get_ticks_msec() / 160.0
+			var ph := PatinaSettings.loop_time(Time.get_ticks_msec() / 160.0)
 			for k in 3:
 				t.draw_circle(Vector2(26 + k * 20, 23 + sin(ph - k) * 4), 6, MUTED))
 		t.set_process(true)

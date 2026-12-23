@@ -25,6 +25,7 @@ uniform vec4 age_col : source_color = vec4(0.30, 0.36, 0.22, 1.0);
 uniform vec4 chip_col : source_color = vec4(0.93, 0.90, 0.82, 1.0);
 uniform float seed = 0.0;
 uniform float shine = 0.0;
+global uniform bool less_motion;   // Settings: the glint stays off the piece
 // rw3: a piece that's sat on the booth shelf a week or more: washed-out and greyed (0 = off, 1 = stale)
 uniform float stale : hint_range(0.0, 1.0) = 0.0;
 
@@ -282,7 +283,7 @@ void fragment() {
 	// --- shine: a soft glint sweep on clean, sound pieces -----------------------------------------
 	if (shine > 0.0 && c.a > 0.5) {
 		float lum2 = dot(outc.rgb, vec3(0.299, 0.587, 0.114));
-		float band = fract(TIME * 0.18 + seed * 0.13) * 2.6 - 0.8;
+		float band = less_motion ? -0.8 : fract(TIME * 0.18 + seed * 0.13) * 2.6 - 0.8;
 		float sweep = 1.0 - smoothstep(0.0, 0.07, abs(UV.x + UV.y * 0.6 - band));
 		float ink2 = 1.0 - smoothstep(0.07, 0.17, distance(outc.rgb, INK));
 		vec3 sc = mix(outc.rgb, vec3(1.0, 0.98, 0.9), sweep * 0.32 * shine * smoothstep(0.35, 0.8, lum2 + 0.2) * (1.0 - ink2));

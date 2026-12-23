@@ -162,6 +162,14 @@ It copies the project to a private temp dir (so parallel agents don't clash), im
 
 Every feature ships at least one shotscript in `tests/shots/` that walks through its main screens and screenshots each meaningful state, so critics can review real output. Test layouts at 1280 and at the test phones' ~1560–1600 px landscape width; many shots take `RWnn_W=1280` / `1560`. Run at most ~3 Godot shot/test scripts in parallel (import contention gives false failures). A background drawn in code runs to `maxf(1280.0, size.x)`; `tests/shots/wide_backgrounds.gd` checks for a seam at 1280.
 
+### 2.6 Screens, settings and touch (`ui/screen_fit.gd`, `ui/settings.gd`, `ui/face_button.gd`)
+- **Every screen shape** goes through `ScreenFit`: a wide phone is about 1600x720, an open foldable up to about 1280x1153. Nothing assumes 1280 or 720 is the edge, and what you tap stays clear of camera cutouts.
+- **Settings** opens from the gear in the top bar on every screen (the notebook has its own); the game stands still behind it. Only the map and the office offer "Title screen" there, where the day can be saved as it stands.
+- **Switches**: larger story text (`story_size()`), less motion (`loop_time()`), relaxed timers (`extra_time()`, 1.75 times as long, rivals included, so prices don't change), vibration (`vibrate()`). New pulses, timers and story text use these.
+- **Touch**: small buttons take taps up to 84 units across, never over a neighbour. Words on paper in an accent colour use `Palette.ink()`.
+- **Saves** are written whole before they replace the old one, and wait while a storage unit you paid for isn't home yet (`GameState.hold_saves`).
+- **Frame limit** on phones: an even share of the screen's rate, at least 60 (`Router.frame_cap()`).
+
 ---
 
 ## 3. Art direction
@@ -213,6 +221,7 @@ Each subsection names where the rules live in code. Numbers are the current tuni
 ### 5.2 The day and the planner
 - Day = 08:00–21:00 (780 game minutes). Travel: thrift 30 min, antique store 30, estate 60, auction 60, online pickup 45, the Society 20, Hartwell's 90 (and an hour home).
 - The hub planner shows today's foot traffic by hour, the pace ("At this pace: +$X by Sunday, $Y spare / short", `GameState.pace()`), venue news, who's around, the rent warning, and the town days ahead.
+- On the first morning, until the first trip out, the map pulses around Second Chances and puts what has nothing for a new player yet in the shade (`HV.first_morning()`). Everything still opens.
 - Every day offers a stopping point (the evening ledger); autosave runs on leaving venues and at night. Target: about 10 real minutes per active in-game day.
 
 ### 5.3 Sourcing venues and their rhythm (`scenes/hub/venue_rhythm.gd`, `scenes/venues/*`)

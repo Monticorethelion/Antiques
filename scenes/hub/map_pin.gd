@@ -13,6 +13,8 @@ var status_text := ""
 var status_col := Palette.MONEY
 var open := true
 var highlight := false     # story/event today: golden ring + star
+var guide := false         # the first morning (HV.first_morning): a soft brass pulse, start here
+var quiet := false         # the first morning: in the shade, it can wait
 var teaser := ""           # tiny third line: today's hook ("Sale today: the Whitcombe house")
 var badge := ""            # rw5 venue rhythm: a ribbon on the tag's top edge ("NEW RACKS TODAY", "PICKED OVER")
 var badge_col := Palette.TEAL
@@ -41,14 +43,14 @@ class _Tag extends FaceButton:
 		f.draw_rect(stripe, HV.VENUES[p.key].color)
 		var fnt: Font = Palette.font_ui_black
 		var fs := 19
-		f.draw_string(fnt, rr.position + Vector2(20, 27), p.title, HORIZONTAL_ALIGNMENT_LEFT, rr.size.x - 28, fs, Palette.INK if p.open else Palette.INK_SOFT)
+		f.draw_string(fnt, rr.position + Vector2(20, 27), p.title, HORIZONTAL_ALIGNMENT_LEFT, rr.size.x - 28, fs, Palette.INK if p.open or p.quiet else Palette.INK_SOFT)
 		var f2: Font = Palette.font_ui_bold
 		f.draw_circle(rr.position + Vector2(25, 45), 5, p.status_col)
-		f.draw_string(f2, rr.position + Vector2(36, 51), p.status_text, HORIZONTAL_ALIGNMENT_LEFT, rr.size.x - 40, 16, p.status_col.darkened(0.15))
+		f.draw_string(f2, rr.position + Vector2(36, 51), p.status_text, HORIZONTAL_ALIGNMENT_LEFT, rr.size.x - 40, 16, Palette.ink(p.status_col))
 		if p.teaser != "":
-			var tc := Palette.PLUM.darkened(0.1) if not p.highlight else Palette.ROSE.darkened(0.25)
-			f.draw_line(rr.position + Vector2(18, 61), rr.position + Vector2(rr.size.x - 12, 61), Color(Palette.INK, 0.15), 1.0)
-			f.draw_string(Palette.font_hand, rr.position + Vector2(18, 84), p.teaser, HORIZONTAL_ALIGNMENT_LEFT, rr.size.x - 28, 21, tc)
+			var tc := Palette.PLUM.darkened(0.1) if not p.highlight else Palette.ink(Palette.ROSE)
+			f.draw_line(rr.position + Vector2(18, 60), rr.position + Vector2(rr.size.x - 12, 60), Color(Palette.INK, 0.15), 1.0)
+			f.draw_string(Palette.font_hand, rr.position + Vector2(18, 80), p.teaser, HORIZONTAL_ALIGNMENT_LEFT, rr.size.x - 28, 21, tc)
 		if p.highlight and p.badge == "":
 			PIcons.draw(f, "star", rr.position + Vector2(rr.size.x - 14, 14), 18, Palette.BRASS_DARK)
 		if p.badge != "":
@@ -59,10 +61,10 @@ class _Tag extends FaceButton:
 
 	## The rhythm ribbon: a little paper label pinned over the tag's top-right corner, tilted.
 	func _draw_badge(f: Control, rr: Rect2, p) -> void:
-		var fs := 15
+		var fs := 16
 		var tw := Palette.font_ui_black.get_string_size(p.badge, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
 		var w := tw + 22
-		var c := Vector2(rr.end.x - w * 0.5 - 4, rr.position.y - 4)
+		var c := Vector2(rr.end.x - w * 0.5 - 4, rr.position.y - 9)
 		f.draw_set_transform(c, 0.035, Vector2.ONE)
 		var r := Rect2(-w * 0.5, -13, w, 26)
 		f.draw_rect(Rect2(r.position + Vector2(2, 3), r.size), Color(0, 0, 0, 0.22))
@@ -101,7 +103,7 @@ func _ready() -> void:
 func _size_tag() -> void:
 	var w := maxf(Palette.font_ui_black.get_string_size(title, HORIZONTAL_ALIGNMENT_LEFT, -1, 19).x, Palette.font_ui_bold.get_string_size(status_text, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x + 14) + 42
 	if badge != "":
-		w = maxf(w, Palette.font_ui_black.get_string_size(badge, HORIZONTAL_ALIGNMENT_LEFT, -1, 15).x + 60)
+		w = maxf(w, Palette.font_ui_black.get_string_size(badge, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x + 60)
 	if teaser != "":
 		w = maxf(w, Palette.font_hand.get_string_size(teaser, HORIZONTAL_ALIGNMENT_LEFT, -1, 21).x + 34)
 	w = clampf(w, 190, maxf(190.0, tag_max_w))
@@ -116,14 +118,18 @@ func _size_tag() -> void:
 		_tag.position.x = -_tag.size.x - 30
 
 func refresh() -> void:
+	set_process(open)   # only an open place has the moving ring
 	if _tag:
 		_size_tag()
+		if quiet:
+			status_col = Palette.INK
+		_tag.modulate = HV.QUIET if quiet else Color.WHITE
 		_tag.queue_redraw()
 		_tag._face.queue_redraw()
 	queue_redraw()
 
 func _process(d: float) -> void:
-	_t += d
+	_t = PatinaSettings.loop_time(_t + d)
 	queue_redraw()
 
 ## rw19: the Historical Society isn't on the painted map: a little white schoolhouse with a bell cupola on the
@@ -214,7 +220,11 @@ func _draw() -> void:
 	var c := Vector2(0, -2)
 	var ph := fmod(_t * 0.6, 1.0)
 	var col := Palette.GLOW if highlight else Color(1, 1, 1)
-	if open:
+	if guide:
+		var k := 0.5 + 0.5 * sin(_t * 3.0)
+		draw_arc(c + Vector2(0, -10), 42 + 5 * k, 0, TAU, 48, Color(Palette.BRASS, 0.55 + 0.4 * k), 3.5, true)
+		Palette.draw_round_rect(self, _tag.get_rect().grow(5 + 3 * k), 14, Color(Palette.GLOW, 0.35), Color(Palette.BRASS, 0.55 + 0.4 * k), 3)
+	if open and not quiet:
 		draw_arc(c, 10 + ph * 26, 0, TAU, 40, Color(col, (1.0 - ph) * (0.75 if highlight else 0.5)), 3.0, true)
 		draw_circle(c, 5, Color(Palette.INK, 0.25))
 	else:

@@ -5,6 +5,7 @@ extends Control
 ## finish(result) or cancel(). The overlay frees itself after emitting `done`.
 
 signal done(result: Dictionary)
+signal howto_asked()
 
 const WS := preload("res://scenes/workshop/ws_common.gd")
 const Look := preload("res://scenes/workshop/ws_look.gd")
@@ -34,6 +35,7 @@ var note_text: RichTextLabel
 var note_extra: VBoxContainer
 var btn_primary: BrassButton
 var btn_cancel: BrassButton
+var btn_help: BrassButton     # the how-to card again (workshop.gd shows it)
 var alpha_img: Image
 var item_bounds := Rect2(0.2, 0.2, 0.6, 0.6)
 var t := 0.0
@@ -55,7 +57,7 @@ func setup(instance: Dictionary) -> void:
 	inst = instance
 
 func _ready() -> void:
-	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	ScreenFit.centre(self)
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	alpha_img = WS.alpha_image(str(inst.get("id", "")))
 	item_bounds = WS.bounds(alpha_img)
@@ -65,6 +67,7 @@ func _ready() -> void:
 	back.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	back.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	back.draw.connect(_draw_backdrop.bind(back))
+	get_viewport().size_changed.connect(back.queue_redraw)
 	add_child(back)
 	art = TextureRect.new()
 	art.texture = ItemDB.art(str(inst.get("id", "")))
@@ -118,6 +121,10 @@ func _fit_item() -> void:
 	var pos := centre - item_bounds.get_center() * ITEM_PX
 	item_rect = Rect2(pos, Vector2(ITEM_PX, ITEM_PX))
 
+## Nothing behind the work view takes a tap, wherever the screen's edges are.
+func _has_point(p: Vector2) -> bool:
+	return ScreenFit.whole(self).has_point(p)
+
 func _process(delta: float) -> void:
 	t += delta
 	_tick(delta)
@@ -129,12 +136,14 @@ func _process(delta: float) -> void:
 # ---- layout ---------------------------------------------------------------------------------
 func _draw_backdrop(c: Control) -> void:
 	# opaque: nothing of the workshop behind may ghost through the work view
-	# (to the right edge on phones, which are wider than 1280)
-	var full_w := maxf(1280.0, c.size.x)
-	c.draw_rect(Rect2(0, 0, full_w, 720), Color(0.105, 0.078, 0.058))
-	for i in 9:
-		var y := 96.0 + i * 70.0
-		c.draw_line(Vector2(0, y), Vector2(full_w, y), Color(0, 0, 0, 0.18), 2.0)
+	var w := ScreenFit.whole(self)
+	c.draw_rect(w, Color(0.105, 0.078, 0.058))
+	var y0 := 96.0
+	while y0 - 70.0 > w.position.y:
+		y0 -= 70.0
+	while y0 < w.end.y:
+		c.draw_line(Vector2(w.position.x, y0), Vector2(w.end.x, y0), Color(0, 0, 0, 0.18), 2.0)
+		y0 += 70.0
 	Palette.draw_glow(c, Vector2(150, 400), 260, Color(Palette.GLOW, 0.035), 6)
 	Palette.draw_glow(c, Vector2(1130, 400), 260, Color(Palette.GLOW, 0.035), 6)
 	Palette.draw_glow(c, ITEM_C + Vector2(0, -20), 520, Color(Palette.GLOW, 0.10), 12)
@@ -205,8 +214,16 @@ func _build_note() -> void:
 	note.add_child(note_box)
 	note_title = Palette.label(title_text, Palette.font_title_bold, 26, Palette.INK)
 	note_title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	note_title.custom_minimum_size.x = NOTE.size.x - 44
-	note_box.add_child(note_title)
+	note_title.custom_minimum_size.x = NOTE.size.x - 44 - 54
+	note_title.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	var head := HBoxContainer.new()
+	head.add_theme_constant_override("separation", 6)
+	note_box.add_child(head)
+	head.add_child(note_title)
+	btn_help = BrassButton.make("?", "paper", 48, 48)
+	btn_help.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	btn_help.pressed.connect(func(): if not _closing: howto_asked.emit())
+	head.add_child(btn_help)
 	note_text = RichTextLabel.new()
 	note_text.bbcode_enabled = true
 	note_text.fit_content = true
@@ -394,6 +411,8 @@ func _on_primary() -> void:
 	_primary()
 
 func shake_art(strength := 6.0) -> void:
+	if PatinaSettings.less_motion:
+		return
 	var base := item_rect.position
 	var tw := create_tween()
 	for i in 5:
@@ -436,7 +455,9 @@ func float_text(txt: String, at: Vector2, col: Color = Palette.PAPER, size := 26
 func flash(col: Color) -> void:
 	var r := ColorRect.new()
 	r.color = Color(col, 0.0)
-	r.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	var w := ScreenFit.whole(self)
+	r.position = w.position
+	r.size = w.size
 	r.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(r)
 	var tw := r.create_tween()
@@ -491,10 +512,10 @@ class Meter extends Control:
 		mouse_filter = Control.MOUSE_FILTER_IGNORE
 	func _draw() -> void:
 		var f: Font = Palette.font_ui_bold
-		draw_string(f, Vector2(0, 15), caption.to_upper(), HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Palette.INK_SOFT)
+		draw_string(f, Vector2(0, 15), caption.to_upper(), HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Palette.INK_SOFT)
 		if word != "":
-			var w := f.get_string_size(word, HORIZONTAL_ALIGNMENT_LEFT, -1, 15).x
-			draw_string(f, Vector2(size.x - w, 15), word, HORIZONTAL_ALIGNMENT_LEFT, -1, 15, Palette.INK)
+			var w := f.get_string_size(word, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x
+			draw_string(f, Vector2(size.x - w, 15), word, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Palette.INK)
 		var r := Rect2(0, 22, size.x, 16)
 		Palette.draw_round_rect(self, r, 8, Palette.PAPER_DARK, Palette.INK, 2)
 		for m in marks:

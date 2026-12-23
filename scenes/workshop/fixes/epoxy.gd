@@ -146,7 +146,7 @@ func draw() -> void:
 	if phase == "wipe":
 		for b in blobs:
 			if b.left > 0.02:
-				fx.draw_arc(b.p, 20 + 3 * sin(t * 5.0), 0, TAU, 24, Color(Palette.GLOW, 0.5), 2.0, true)
+				fx.draw_arc(b.p, 20 + 3 * sin(g._pulse_t * 5.0), 0, TAU, 24, Color(Palette.GLOW, 0.5), 2.0, true)
 		if brush != Vector2.INF:
 			WSIcons.draw(fx, "polishcloth", brush, 58)
 	elif phase == "paint":

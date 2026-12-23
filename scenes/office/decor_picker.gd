@@ -79,7 +79,7 @@ func _row(d: Dictionary) -> Control:
 	v.add_child(Palette.label(str(d.name), Palette.font_ui_black, 20, Palette.INK))
 	var desc := para(str(d.desc), 16, 440)
 	v.add_child(desc)
-	var bt := Palette.label(str(d.get("buff_text", "")).to_upper(), Palette.font_ui_bold, 15, Palette.TEAL.darkened(0.1) if not (d.get("buff", {}) as Dictionary).is_empty() else Palette.INK_SOFT)
+	var bt := Palette.label(str(d.get("buff_text", "")).to_upper(), Palette.font_ui_bold, 16, Palette.TEAL.darkened(0.1) if not (d.get("buff", {}) as Dictionary).is_empty() else Palette.INK_SOFT)
 	v.add_child(bt)
 	var act := VBoxContainer.new()
 	act.alignment = BoxContainer.ALIGNMENT_CENTER
@@ -92,7 +92,7 @@ func _row(d: Dictionary) -> Control:
 			PSfx.play("page")
 			_fill())
 		act.add_child(b)
-		var l := Palette.label("On display", Palette.font_hand, 20, Palette.MONEY.darkened(0.2))
+		var l := Palette.label("On display", Palette.font_hand, 20, Palette.ink(Palette.MONEY))
 		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		act.add_child(l)
 	elif owned:
@@ -117,7 +117,7 @@ func _row(d: Dictionary) -> Control:
 				close(true))
 		act.add_child(b)
 		if GameState.money < price:
-			var l := Palette.label("Not enough cash", Palette.font_hand, 18, Palette.DANGER)
+			var l := Palette.label("Not enough cash", Palette.font_hand, 18, Palette.ink(Palette.DANGER))
 			l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 			act.add_child(l)
 	return pc

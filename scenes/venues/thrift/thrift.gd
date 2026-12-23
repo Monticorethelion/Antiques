@@ -36,6 +36,7 @@ var _visited: Dictionary = {}
 var _top: TopBar
 var _bg: TextureRect
 var _floor: Control
+var _spots: Array = []
 var _stage: Control
 var _hud: Control
 var _nav: Dictionary = {}
@@ -137,22 +138,26 @@ func _build_floor() -> void:
 	var spots := [
 		["rack", Vector2(262, 330), "Clothes rack", "bag"],
 		["shelves", Vector2(878, 392), "Housewares", "search"],
-		["bin", Vector2(1168, 430), "Dig bin", "sparkle"],
+		["bin", Vector2(365, 528), "Dig bin", "sparkle"],   # the crate of toys by the door
 		["ike", Vector2(640, 352), "Ike's counter", "speech"],
 	]
 	for s in spots:
 		var h = Hotspot.new()
 		h.caption = s[2]
 		h.glyph = s[3]
-		h.position = _bg_point(s[1]) - Vector2(80, 44)
+		h.set_meta("at", s[1])
 		h.pressed.connect(_on_spot.bind(s[0]))
 		_floor.add_child(h)
+		_spots.append(h)
+	_place_spots()
+	resized.connect(_place_spots)
 	# today's deal: a hand-lettered sign taped to the wall
 	var sign := DealSign.new()
 	sign.text = TData.deal_text(deal)
 	sign.kind = str(deal.kind)
 	sign.color = TData.TAG_COLORS.get(str(deal.get("color", "yellow")), Palette.BRASS)
 	sign.position = Vector2(24, 104)
+	ScreenFit.to_left(sign)
 	_floor.add_child(sign)
 	# rw5: the floor's rhythm on a second card (new racks today / picked over / when the next racks go out)
 	var rs := RhythmSign.new()
@@ -161,16 +166,16 @@ func _build_floor() -> void:
 	rs.next_txt = "tomorrow" if nr == GameState.day + 1 else Palette.weekday(nr)
 	rs.since_txt = Palette.weekday(VR.rack_day(GameState.day))
 	rs.position = Vector2(30, 216)
+	ScreenFit.to_left(rs)
 	_floor.add_child(rs)
 
-## A point on the 1280x720 background art, where it lands on screen: the art covers a wider screen
-## (1560 x 720 phones) scaled up and centred, so the hotspots follow the shelves and the bin they mark.
-func _bg_point(p: Vector2) -> Vector2:
+## The markers follow the shelves and the bin they mark on every screen shape; one whose spot is cropped
+## off the side of a tall screen waits at the edge, and none hides its name behind the buttons.
+func _place_spots() -> void:
 	var vs := get_viewport_rect().size
-	if vs.x <= 0.0 or vs.y <= 0.0:
-		return p
-	var k := maxf(vs.x / 1280.0, vs.y / 720.0)
-	return p * k + (vs - Vector2(1280, 720) * k) * 0.5
+	for h in _spots:
+		var p := ScreenFit.on_art(h.get_meta("at"), vs)
+		h.position = Vector2(clampf(p.x, 88.0, vs.x - 88.0), minf(p.y, vs.y - 160.0)) - Vector2(80, 44)
 
 func _on_spot(id: String) -> void:
 	if busy:
@@ -213,7 +218,7 @@ func open_station(id: String) -> void:
 				_check_time())
 		_stage.add_child(view)
 		view.modulate.a = 0.0
-		view.scale = Vector2(1.04, 1.04)
+		view.scale = Vector2.ONE if PatinaSettings.less_motion else Vector2(1.04, 1.04)
 		view.pivot_offset = Vector2(640, 380)
 		var tw := view.create_tween().set_parallel(true)
 		tw.tween_property(view, "modulate:a", 1.0, 0.22)
@@ -269,8 +274,10 @@ func _build_hud() -> void:
 	row.add_theme_constant_override("separation", 8)
 	row.position = Vector2(14, 638)
 	_hud.add_child(row)
+	ScreenFit.to_bottom(row)
+	ScreenFit.to_left(row)
 	for s in [["floor", "Floor", "home"], ["shelves", "Shelves", ""], ["rack", "Rack", ""], ["bin", "Dig bin", ""]]:
-		var b := BrassButton.make(s[1], "teal" if s[0] == "floor" else "paper", 138 if s[0] != "floor" else 150, 70)
+		var b := BrassButton.make(s[1], "teal" if s[0] == "floor" else "paper", (138 if s[0] != "floor" else 150) - ScreenFit.squeeze(4, 30), 70)
 		b.font_size = 20
 		if s[2] != "":
 			b.icon_name = s[2]
@@ -287,6 +294,8 @@ func _build_hud() -> void:
 	_tray.custom_minimum_size = Vector2(626, 110)
 	_tray.size = _tray.custom_minimum_size
 	_hud.add_child(_tray)
+	ScreenFit.to_bottom(_tray)
+	ScreenFit.to_right(_tray)
 	var h := HBoxContainer.new()
 	h.add_theme_constant_override("separation", 10)
 	_tray.add_child(h)
@@ -296,9 +305,9 @@ func _build_hud() -> void:
 	h.add_child(left)
 	var hdr := HBoxContainer.new()
 	left.add_child(hdr)
-	_tray_total = Palette.label("", Palette.font_ui_black, 15, Palette.INK)
+	_tray_total = Palette.label("", Palette.font_ui_black, 16, Palette.INK)
 	hdr.add_child(_tray_total)
-	_tray_deal = Palette.label("", Palette.font_hand, 19, Palette.ROSE.darkened(0.15))
+	_tray_deal = Palette.label("", Palette.font_hand, 19, Palette.ink(Palette.ROSE))
 	_tray_deal.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_tray_deal.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	hdr.add_child(_tray_deal)
@@ -336,9 +345,16 @@ func _refresh_tray(bump := false) -> void:
 		_tray_off = 0
 	if basket.size() <= 6:
 		_tray_off = 0
+	# the pieces share the free room, so each takes a tap up to a finger's width
+	var n := mini(basket.size(), per)
+	var room := 416.0 if basket.size() <= 6 else 354.0   # (less the "+N" button)
+	var slot_w := clampf((room - 4.0 * (n - 1)) / n, 58.0, FaceButton.TOUCH)
 	for e in basket.slice(_tray_off, _tray_off + per):
+		var slot := Control.new()
+		slot.custom_minimum_size = Vector2(slot_w, 58)
 		var f := Control.new()
-		f.custom_minimum_size = Vector2(58, 58)
+		f.position.x = (slot_w - 58.0) * 0.5
+		f.size = Vector2(58, 58)
 		var bgc := Panel.new()
 		bgc.add_theme_stylebox_override("panel", Palette.sb_flat(Palette.PAPER_LIGHT, Palette.PAPER_SHADE, 2, 8))
 		bgc.size = Vector2(58, 58)
@@ -369,13 +385,18 @@ func _refresh_tray(bump := false) -> void:
 		f.add_child(x)
 		for ch in f.get_children():
 			ch.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		f.mouse_filter = Control.MOUSE_FILTER_STOP
-		f.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
-		f.tooltip_text = "Put back"
-		f.gui_input.connect(func(ev: InputEvent):
+		f.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		slot.add_child(f)
+		var hit := Control.new()
+		hit.position.y = 66.0 - FaceButton.TOUCH   # up over the words above, a little below
+		hit.size = Vector2(slot_w, FaceButton.TOUCH)
+		hit.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+		hit.tooltip_text = "Put back"
+		hit.gui_input.connect(func(ev: InputEvent):
 			if ev is InputEventMouseButton and ev.button_index == MOUSE_BUTTON_LEFT and not ev.pressed:
 				ask_put_back(e))
-		_tray_thumbs.add_child(f)
+		slot.add_child(hit)
+		_tray_thumbs.add_child(slot)
 		if bump and e == basket[-1]:
 			f.pivot_offset = Vector2(29, 29)
 			f.scale = Vector2(0.4, 0.4)
@@ -517,7 +538,7 @@ func _look_up(list: Array) -> void:
 			if best.is_empty() or ItemDB.market_value(e.inst) > ItemDB.market_value(best.inst):
 				best = e
 	if not best.is_empty():
-		var th = Thrill.play(get_tree(), Rect2(560, 250, 160, 160), best.inst, int(best.inst.get("paid", 0)))
+		var th = Thrill.play(get_tree(), Rect2(size * 0.5 - Vector2(80, 110), Vector2(160, 160)), best.inst, int(best.inst.get("paid", 0)))
 		await th.done
 	await Lookup.present(list, "Head home" if _closing else "Back inside")
 
@@ -649,7 +670,7 @@ class DealSign extends Control:
 		var r := Rect2(0, 0, 290, 100)
 		Palette.draw_paper(self, r, 77, Palette.PAPER_LIGHT, {"shadow": 5.0})
 		draw_rect(Rect2(110, -8, 70, 18), Color(1, 1, 1, 0.55))
-		draw_string(Palette.font_ui_black, Vector2(18, 30), "TODAY AT SECOND CHANCES", HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Palette.INK_SOFT)
+		draw_string(Palette.font_ui_black, Vector2(18, 30), "TODAY AT SECOND CHANCES", HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Palette.INK_SOFT)
 		var x := 18.0
 		if kind == "color":
 			draw_circle(Vector2(40, 64), 20, color.darkened(0.25))
@@ -661,4 +682,4 @@ class DealSign extends Control:
 			draw_polyline(PackedVector2Array([Vector2(24, 48), Vector2(56, 48), Vector2(60, 88), Vector2(20, 88), Vector2(24, 48)]), Palette.INK, 2.5)
 			draw_line(Vector2(24, 54), Vector2(56, 54), Color(Palette.INK, 0.4), 2)
 			x = 70.0
-		draw_string(Palette.font_hand, Vector2(x, 76), text.to_lower(), HORIZONTAL_ALIGNMENT_LEFT, 290 - x - 8, 30, Palette.ROSE.darkened(0.2))
+		draw_string(Palette.font_hand, Vector2(x, 76), text.to_lower(), HORIZONTAL_ALIGNMENT_LEFT, 290 - x - 8, 30, Palette.ink(Palette.ROSE))

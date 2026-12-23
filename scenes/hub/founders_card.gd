@@ -41,7 +41,7 @@ func _build() -> void:
 	for i in mini(FD.SHOWCASE_MAX, cands.size()):
 		chosen[i] = true
 	var win := ev == "window"
-	var kick := Palette.label("THE WINDOW WALK  ·  THE NEST'S FRONT WINDOW" if win else "FOUNDERS' DAY  ·  THE CASE BY THE FRONT DOOR", Palette.font_ui_black, 16, Palette.BRASS_DARK)
+	var kick := Palette.label("THE WINDOW WALK  ·  THE NEST'S FRONT WINDOW" if win else "FOUNDERS' DAY  ·  THE CASE BY THE FRONT DOOR", Palette.font_ui_black, 16, Palette.ink(Palette.BRASS_DARK))
 	kick.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	body.add_child(kick)
 	body.add_child(heading("What goes in the window" if win else "What goes on show", 30))
@@ -49,7 +49,7 @@ func _build() -> void:
 		"[center]The whole town walks Main Street today, and most of it comes through the Nest. Your Larkspur pieces go in the case. Pick up to %d for the showcase beside it.[/center]") % FD.SHOWCASE_MAX, 17, 900)
 	body.add_child(sub)
 	body.add_child(_case_row())
-	var sh := Palette.label("THE SHOWCASE  ·  tap to choose (up to %d)  ·  a ribboned piece tells a story: it counts for more" % FD.SHOWCASE_MAX, Palette.font_ui_black, 14, Palette.INK_SOFT)
+	var sh := Palette.label("THE SHOWCASE  ·  tap to choose (up to %d)  ·  a ribboned piece tells a story: it counts for more" % FD.SHOWCASE_MAX, Palette.font_ui_black, 16, Palette.INK_SOFT)
 	body.add_child(sh)
 	var row := HBoxContainer.new()
 	row.alignment = BoxContainer.ALIGNMENT_CENTER
@@ -131,7 +131,7 @@ func _case_row() -> Control:
 					var b := pr.position + Vector2(pr.size.x * k / 8.0, pr.size.y)
 					c.draw_line(b, b + Vector2(pr.size.x / 16.0, 0), Color(Palette.PAPER, 0.45), 2)
 				c.draw_string(Palette.font_hand, Vector2(cx - 50, base - 30), "still out there", HORIZONTAL_ALIGNMENT_CENTER, 100, 16, Color(Palette.PAPER, 0.75))
-			c.draw_string(Palette.font_ui_bold, Vector2(cx - 70, base + 22), str(LK.SHORT.get(id, id)).to_upper(), HORIZONTAL_ALIGNMENT_CENTER, 140, 12, Palette.BRASS_LIGHT if held else Color(Palette.PAPER, 0.5))
+			c.draw_string(Palette.font_ui_bold, Vector2(cx - 70, base + 22), str(LK.SHORT.get(id, id)).to_upper(), HORIZONTAL_ALIGNMENT_CENTER, 140, 16, Palette.BRASS_LIGHT if held else Color(Palette.PAPER, 0.5))
 		# glass sheen
 		c.draw_colored_polygon(PackedVector2Array([r.position + Vector2(40, 10), r.position + Vector2(110, 10), r.position + Vector2(50, r.size.y - 10), r.position + Vector2(-20 + 40, r.size.y - 10)]), Color(1, 1, 1, 0.06)))
 	return c
@@ -162,18 +162,18 @@ func _tile(i: int) -> Control:
 			var s := 92.0
 			b.draw_texture_rect(tex, Rect2(Vector2((b.size.x - s) * 0.5, 10), Vector2(s, s)), false, Color(1, 1, 1, 1.0 if on else 0.55))
 		var nm := str(cd.name)
-		b.draw_multiline_string(Palette.font_ui_bold, Vector2(8, 118), nm, HORIZONTAL_ALIGNMENT_CENTER, b.size.x - 16, 13, 2, Palette.INK if on else Palette.INK_SOFT)
-		b.draw_string(Palette.font_ui_black, Vector2(8, b.size.y - 12), "%s  ·  +%d" % [Palette.money_str(int(cd.value)), int(cd.pts)], HORIZONTAL_ALIGNMENT_CENTER, b.size.x - 16, 14, Palette.MONEY if on else Palette.INK_SOFT)
+		b.draw_multiline_string(Palette.font_ui_bold, Vector2(8, 118), nm, HORIZONTAL_ALIGNMENT_CENTER, b.size.x - 16, 16, 2, Palette.INK if on else Palette.INK_SOFT)
+		b.draw_string(Palette.font_ui_black, Vector2(8, b.size.y - 12), "%s  ·  +%d" % [Palette.money_str(int(cd.value)), int(cd.pts)], HORIZONTAL_ALIGNMENT_CENTER, b.size.x - 16, ScreenFit.text_size(Palette.font_ui_black, "%s  ·  +%d" % [Palette.money_str(int(cd.value)), int(cd.pts)], b.size.x - 16, 16), Palette.ink(Palette.MONEY) if on else Palette.INK_SOFT)
 		if str(cd.kind) == "set":
-			b.draw_string(Palette.font_ui_black, Vector2(10, 22), "SET", HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Palette.PLUM)
+			b.draw_string(Palette.font_ui_black, Vector2(10, 22), "SET", HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Palette.PLUM)
 		# round 2: a piece that tells a story wears a ribbon across the top of its picture
 		var th: Dictionary = cd.get("theme", {})
 		if not th.is_empty():
 			var rr := Rect2(Vector2(6, 78), Vector2(b.size.x - 12, 22))
 			b.draw_rect(rr, Palette.PLUM if on else Color(Palette.PLUM, 0.6))
-			b.draw_string(Palette.font_ui_black, rr.position + Vector2(0, 16), str(th.get("short", th.label)).to_upper(), HORIZONTAL_ALIGNMENT_CENTER, rr.size.x, 12, Palette.PAPER_LIGHT)
+			b.draw_string(Palette.font_ui_black, rr.position + Vector2(0, 16), str(th.get("short", th.label)).to_upper(), HORIZONTAL_ALIGNMENT_CENTER, rr.size.x, ScreenFit.text_size(Palette.font_ui_black, str(th.get("short", th.label)).to_upper(), rr.size.x, 16), Palette.PAPER_LIGHT)
 		if bool(cd.get("keep", false)):
-			b.draw_string(Palette.font_ui_black, Vector2(10, 38), "KEEPSAKE", HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Palette.BRASS_DARK)
+			b.draw_string(Palette.font_ui_black, Vector2(10, 38), "KEEPSAKE", HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Palette.ink(Palette.BRASS_DARK))
 		if on:
 			var cc := Vector2(b.size.x - 20, 20)
 			b.draw_circle(cc, 13, Palette.TEAL)

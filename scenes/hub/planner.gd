@@ -35,7 +35,7 @@ func rhythm_note() -> Dictionary:
 	var VR = load("res://scenes/hub/venue_rhythm.gd")
 	var d := GameState.day
 	var been: bool = VR.visited_on("thrift", d)
-	if VR.is_rack_day(d) and d > 1 and not been:
+	if VR.is_rack_day(d) and not been:
 		return {"text": "New racks at Second Chances today", "col": Palette.TEAL.darkened(0.1), "icon": "sparkle"}
 	if VR.june_new_today(d) and not VR.visited_on("antique", d):
 		return {"text": "New stock at Albright's today", "col": Palette.PLUM, "icon": "sparkle"}
@@ -140,7 +140,7 @@ func _draw() -> void:
 	var ink := Palette.INK
 	var wd := Palette.weekday(GameState.day)
 	draw_string(Palette.font_title_bold, Vector2(18, 48), wd, HORIZONTAL_ALIGNMENT_LEFT, -1, 30, ink)
-	draw_string(Palette.font_ui_bold, Vector2(19, 72), ("DAY %d  ·  %s" % [GameState.day, load("res://scenes/hub/season_end.gd").week_label()]), HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Palette.INK_SOFT)
+	draw_string(Palette.font_ui_bold, Vector2(19, 72), ("DAY %d  ·  %s" % [GameState.day, load("res://scenes/hub/season_end.gd").week_label()]), HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Palette.INK_SOFT)
 	# today's foot traffic (rw1): the clock and the crowd in one chart
 	_draw_traffic(Rect2(14, 80, size.x - 28, CHART_H))
 	# rent line
@@ -149,7 +149,7 @@ func _draw() -> void:
 	var dl := GameState.days_until_rent()
 	var rent_txt := "Rent %s %s" % [Palette.money_str(GameState.next_rent()), "due TONIGHT" if dl == 0 else ("due tomorrow" if dl == 1 else "in %d days" % dl)]
 	PIcons.draw(self, "rent", Vector2(28, y + 21), 20, Palette.DANGER if dl <= 1 else Palette.ROSE)
-	draw_string(Palette.font_ui_bold, Vector2(44, y + 27), rent_txt, HORIZONTAL_ALIGNMENT_LEFT, size.x - 52, 15, Palette.DANGER if dl <= 1 else ink)
+	draw_string(Palette.font_ui_bold, Vector2(44, y + 27), rent_txt, HORIZONTAL_ALIGNMENT_LEFT, size.x - 50, 15 if dl <= 1 else 16, Palette.ink(Palette.DANGER) if dl <= 1 else ink)
 	# the pace line: where this week is heading, so falling behind shows before rent night
 	var fnt: Font = Palette.font_hand
 	var pc := pace_text()
@@ -194,7 +194,7 @@ func _draw_traffic(r: Rect2) -> void:
 	var left := GameState.minutes_left_today()
 	var lt := ("%dh %02dm left" % [left / 60, left % 60]) if left > 0 else "Day's over"
 	var lw := Palette.font_hand.get_string_size(lt, HORIZONTAL_ALIGNMENT_LEFT, -1, 19).x
-	draw_string(Palette.font_hand, Vector2(r.end.x - lw - 2, r.position.y + 18), lt, HORIZONTAL_ALIGNMENT_LEFT, -1, 19, Palette.ROSE.darkened(0.2) if left < 120 else Palette.INK_SOFT)
+	draw_string(Palette.font_hand, Vector2(r.end.x - lw - 2, r.position.y + 18), lt, HORIZONTAL_ALIGNMENT_LEFT, -1, 19, Palette.ink(Palette.ROSE) if left < 120 else Palette.INK_SOFT)
 	var curve := BL.traffic_curve(d)
 	var h0 := GameState.day_start_minute() / 60
 	var h1 := GameState.DAY_END / 60   # exclusive
@@ -277,11 +277,11 @@ func _draw_traffic(r: Rect2) -> void:
 			continue
 		var hx := r.position.x + slot * (h - h0)
 		var lab := _hr(h * 60)
-		var hw := Palette.font_ui_bold.get_string_size(lab, HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x
+		var hw := Palette.font_ui_bold.get_string_size(lab, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x
 		draw_line(Vector2(hx, base_y + 1), Vector2(hx, base_y + 5), Color(Palette.INK, 0.5), 1.0)
 		if absf(hx - nx) < hw * 0.5 + 9:
 			continue
-		draw_string(Palette.font_ui_bold, Vector2(hx - hw * 0.5, base_y + 20), lab, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Palette.INK_SOFT)
+		draw_string(Palette.font_ui_bold, Vector2(hx - hw * 0.5, base_y + 20), lab, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Palette.INK_SOFT)
 	if nx > 0:
 		var sp := Vector2(nx, base_y + 7)
 		Palette.draw_glow(self, sp, 16, Color(Palette.GLOW, 0.7))

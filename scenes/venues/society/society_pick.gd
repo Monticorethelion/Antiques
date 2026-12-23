@@ -36,7 +36,7 @@ func _init() -> void:
 func _build() -> void:
 	panel.padding = 26
 	body.add_theme_constant_override("separation", 10)
-	var kick := Palette.label("THE HISTORICAL SOCIETY  ·  THE READING ROOM", Palette.font_ui_black, 15, Palette.BRASS_DARK)
+	var kick := Palette.label("THE HISTORICAL SOCIETY  ·  THE READING ROOM", Palette.font_ui_black, 16, Palette.ink(Palette.BRASS_DARK))
 	body.add_child(kick)
 	if mode == "research":
 		body.add_child(heading("What shall we look up?", 30))

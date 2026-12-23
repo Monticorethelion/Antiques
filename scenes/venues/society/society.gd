@@ -104,7 +104,7 @@ func _build_panel() -> void:
 	var v := VBoxContainer.new()
 	v.add_theme_constant_override("separation", 8)
 	_panel.add_child(v)
-	var kick := Palette.label("THE HISTORICAL SOCIETY  ·  THE OLD NUMBER TWO SCHOOLHOUSE", Palette.font_ui_black, 14, Palette.BRASS_DARK)
+	var kick := Palette.label("THE HISTORICAL SOCIETY  ·  THE OLD NUMBER TWO SCHOOLHOUSE", Palette.font_ui_black, 16, Palette.ink(Palette.BRASS_DARK))
 	v.add_child(kick)
 	var hrow := HBoxContainer.new()
 	var h := Palette.label("The reading room", Palette.font_title_bold, 30, Palette.INK)

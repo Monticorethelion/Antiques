@@ -17,7 +17,7 @@ const NAME_W := 150.0
 const ROW_H := 70.0
 const HEAD_H := 30.0
 const PILL_H := 23.0
-const FS := 15
+const FS := 16
 ## a day column: wider on a wider screen
 var col_w := 130.0
 const VENUE_COLS := {
@@ -95,7 +95,7 @@ func _draw_grid(g: Control, ppl: Array) -> void:
 			Palette.draw_round_rect(g, Rect2(x + 2, 0, col_w - 4, HEAD_H + ROW_H * ppl.size()), 8, Color(Palette.BRASS, 0.16), Color(Palette.BRASS, 0.7), 2)
 		var t := "%s %d" % [FR.WD[i], d] if not today else "TODAY"
 		var tw := Palette.font_ui_black.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x
-		g.draw_string(Palette.font_ui_black, Vector2(x + (col_w - tw) * 0.5, 21), t, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Palette.BRASS_DARK if today else Palette.INK_SOFT)
+		g.draw_string(Palette.font_ui_black, Vector2(x + (col_w - tw) * 0.5, 21), t, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Palette.ink(Palette.BRASS_DARK) if today else Palette.INK_SOFT)
 	for r in ppl.size():
 		var npc := str(ppl[r])
 		var y := HEAD_H + r * ROW_H
@@ -152,5 +152,5 @@ func _draw_legend(l: Control) -> void:
 	l.draw_string(Palette.font_hand, Vector2(4, y + 30), "Dashed: somewhere you can't drop in. One evening visit a night: set off between four and six.", HORIZONTAL_ALIGNMENT_LEFT, -1, 19, Palette.INK_SOFT)
 	if FV.level("marisol") > 0:
 		Palette.draw_round_rect(l, Rect2(4, y + 42, 76, 19), 9, Palette.PLUM, Palette.INK, 1)
-		l.draw_string(Palette.font_ui_black, Vector2(11, y + 57), "PREVIEW", HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Palette.PAPER_LIGHT)
+		l.draw_string(Palette.font_ui_black, Vector2(11, y + 57), "PREVIEW", HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Palette.PAPER_LIGHT)
 		l.draw_string(Palette.font_hand, Vector2(90, y + 58), "Marisol walks you round before her sale: tap the estate sale on the map that day.", HORIZONTAL_ALIGNMENT_LEFT, l.size.x - 94, 19, Palette.PLUM.darkened(0.2))
