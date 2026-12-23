@@ -256,12 +256,15 @@ func _late(id: String) -> void:
 		await _step(g)
 		await frames(1)
 	g.scores[-1] = 0.4   # (it went badly)
+	g.pass_hit = g.PASS_SEC
 	g._end_pass()
 	await frames(2)
 	check(not g.btn_over.disabled, id + ": the last step can still be done over after the finishing pass")
 	g.btn_over.pressed.emit()
 	await frames(2)
 	check(not g.complete and g.btn_primary.disabled, id + ": it's open again")
+	await wait(0.7)
+	eq(g.fx.modulate.a, 1.0, id + ": and the work shows as clearly as before the finishing pass")
 	while not g.complete and steps < 80:
 		steps += 1
 		await _step(g)

@@ -49,6 +49,7 @@ var pass_hit := 0.0
 var pass_q := -1.0
 var pass_line: PackedVector2Array
 var pass_at := Vector2.INF
+var pass_fade: Tween
 var scores: Array = []
 var stage := 0
 var complete := false
@@ -313,6 +314,8 @@ func do_over() -> void:
 	btn_primary.disabled = true
 	after_tex = null
 	fresh_tex = null
+	if pass_fade != null:
+		pass_fade.kill()
 	fx.modulate.a = 1.0
 	var f := undo_fn
 	undo_fn = Callable()
@@ -382,7 +385,8 @@ func _end_pass() -> void:
 	PSfx.play("chime", 1.3, -6.0)
 	set_note("That's as far as a pair of hands can take it.")
 	_set_info("")
-	create_tween().tween_property(fx, "modulate:a", 1.0 - 0.85 * pass_q, 0.6)
+	pass_fade = create_tween()
+	pass_fade.tween_property(fx, "modulate:a", 1.0 - 0.85 * pass_q, 0.6)
 	pop_art()
 	_offer_over()
 
