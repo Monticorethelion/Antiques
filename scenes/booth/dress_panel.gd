@@ -129,11 +129,11 @@ func _sections() -> void:
 	g.add_theme_constant_override("v_separation", 5)
 	_list.add_child(g)
 	for sec in ROOM:
-		var b := _bare(Vector2((size.x - 26.0 - 15.0) / 4.0, 52))
+		var b := _bare(Vector2((size.x - 26.0 - 15.0) / 4.0, 64))
 		var on := section == str(sec[0])
 		b.draw.connect(func():
 			Palette.draw_round_rect(b, Rect2(Vector2(1, 1), b.size - Vector2(2, 2)), 8, Palette.TEAL if on else Palette.PAPER_DARK, Palette.GLOW if on else Palette.INK, 2)
-			b.draw_string(Palette.font_ui_black, Vector2(0, 32), str(sec[1]), HORIZONTAL_ALIGNMENT_CENTER, b.size.x, 15, Palette.PAPER_LIGHT if on else Palette.INK))
+			b.draw_string(Palette.font_ui_black, Vector2(0, 38), str(sec[1]), HORIZONTAL_ALIGNMENT_CENTER, b.size.x, ScreenFit.text_size(Palette.font_ui_black, str(sec[1]), b.size.x - 12.0, 15), Palette.PAPER_LIGHT if on else Palette.INK))
 		b.pressed.connect(func():
 			PSfx.play("click", 1.1, -6)
 			section = str(sec[0])

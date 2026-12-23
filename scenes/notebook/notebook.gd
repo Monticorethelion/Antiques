@@ -1675,7 +1675,7 @@ func _draw_book(ci: CanvasItem = null) -> void:
 		var active := i == tab
 		var ty := TAB_Y0 + i * TAB_STEP
 		var x0 := COVER.end.x - 30
-		var w := 116.0 if active else 100.0
+		var w := 124.0 if active else 108.0
 		var col: Color = TABS[i].color
 		var tr := Rect2(x0, ty, w, TAB_H)
 		ci.draw_rect(Rect2(tr.position + Vector2(4, 5), tr.size), Color(0, 0, 0, 0.25))
@@ -1684,7 +1684,7 @@ func _draw_book(ci: CanvasItem = null) -> void:
 		var label: String = TABS[i].label
 		var icon: String = TAB_ICONS.get(str(TABS[i].key), "note")
 		PIcons.draw(ci, icon, Vector2(x0 + 30 + w * 0.5 - 2, ty + 34), 30, Palette.PAPER_LIGHT)
-		ci.draw_string(Palette.font_hand, Vector2(x0 + 30, ty + 80), label, HORIZONTAL_ALIGNMENT_CENTER, w - 34, 24, Palette.PAPER_LIGHT)
+		ci.draw_string(Palette.font_hand, Vector2(x0 + 33, ty + 80), label, HORIZONTAL_ALIGNMENT_CENTER, w - 37, 24, Palette.PAPER_LIGHT)
 	# leather cover
 	ci.draw_rect(Rect2(COVER.position + Vector2(8, 12), COVER.size), Color(0, 0, 0, 0.35))
 	Palette.draw_round_rect(ci, COVER, 22, Color("#6e3f28"), Color("#2e1a10"), 3)

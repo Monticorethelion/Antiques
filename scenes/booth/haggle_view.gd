@@ -231,7 +231,7 @@ func _build_card() -> void:
 	var trow := HBoxContainer.new()
 	trow.add_theme_constant_override("separation", 4)
 	# text-only moves with fitted widths (sum 422 + gaps = the card's inner 434), never clipped
-	var tw_map := {"story": 98, "condition": 124, "rival": 92, "read": 108}
+	var tw_map := {"story": 98, "condition": 124, "rival": 84, "read": 116}
 	var tl_map := {"story": "Its story", "condition": "Condition", "rival": "Rival", "read": "Read them"}
 	for t in ["story", "condition", "rival", "read"]:
 		var b := BrassButton.make(str(tl_map[t]), "paper", tw_map[t], 64)
