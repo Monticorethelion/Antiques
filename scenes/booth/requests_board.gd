@@ -24,12 +24,7 @@ static func face_texture(cid: String) -> Texture2D:
 	if not ResourceLoader.exists(p):
 		return null
 	var t: Texture2D = load(p)
-	var k := float(t.get_width()) / 600.0
-	var head: Array = Palette.cast_info(cid).get("head", [165, 150, 290, 290])
-	var a := AtlasTexture.new()
-	a.atlas = t
-	a.region = Rect2(float(head[0]) * k, float(head[1]) * k, float(head[2]) * k, float(head[3]) * k)
-	return a
+	return PersonArt.face(cid, t)
 
 func _build() -> void:
 	BL.register_cast()

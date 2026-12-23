@@ -2,7 +2,7 @@
 (art/characters/_src: shared 3/4 head construction, expressions, poses) so they sit in the same style as
 Ike and June. Read-only use of P2's generator modules; output goes to scenes/venues/online/art/sellers/.
 
-Run:  python3 scenes/venues/online/_src/sellers.py
+The art itself is written by art/characters/_src/people.py, which takes the heads from here.
 Personas (see swap_data.gd):
   clueless     "Kenny"  garage clear-out guy: backwards cap, shaggy hair, dusty grey hoodie, work glove in pocket
   savvy        "Rhonda" dealer: cropped natural hair, readers on the nose, denim shirt, quilted vest, tape measure
@@ -483,21 +483,5 @@ SELLERS = {
 }
 
 
-def main(only=None):
-    for persona, (cid, C, shape, hs) in SELLERS.items():
-        if only and persona not in only:
-            continue
-        F.SHAPES[cid] = shape
-        F.H_SCALE[cid] = hs
-        os.makedirs(os.path.join(OUT, persona), exist_ok=True)
-        for e in EXPRS:
-            s = G.build(cid, C, e)
-            with open(os.path.join(OUT, persona, e + ".svg"), "w") as fh:
-                fh.write(s)
-            if len(s) > 60000:
-                print("WARNING too big", persona, e, len(s))
-        print(persona, "ok", len(s))
-
-
 if __name__ == "__main__":
-    main(sys.argv[1:] or None)
+    sys.exit("The art is written by art/characters/_src/people.py (python3 people.py <game folder> [ids]); this file only holds designs it uses.")

@@ -1,6 +1,5 @@
-"""Generate the walk-in shoppers and Mr. Ambrose Pell: art/customers/<id>/<expr>.svg (600x900).
-
-Run:  python3 art/customers/_src/gen_walkins.py [ids...]
+"""Designs of the walk-in shoppers and Mr. Ambrose Pell. people.py (art/characters/_src) takes their heads from
+here, dresses them and writes the art.
 
 Walk-ins (walkin_a .. walkin_h) are one-off visitors to the booth. They are assembled from reusable,
 colour-parametric pieces (a handful of hair shapes, tops and face accessories) so each one is a short
@@ -792,28 +791,5 @@ AMBROSE = dict(
 ALL = dict(WALKINS, ambrose=AMBROSE)
 
 
-def main(only=None):
-    for cid, C in ALL.items():
-        if only and cid not in only:
-            continue
-        C = dict(C)
-        F.SHAPES[cid] = C.pop("shape")
-        F.H_SCALE[cid] = C.pop("hscale")
-        for k in ("hairshadow", "earring", "hair_back", "mustache", "beard", "extras"):
-            if C.get(k) is None:
-                C.pop(k, None)
-        os.makedirs(os.path.join(OUT, cid), exist_ok=True)
-        big = 0
-        for e in F.EXPRESSIONS:
-            s = G.build(cid, C, e)
-            p = os.path.join(OUT, cid, e + ".svg")
-            with open(p, "w") as fh:
-                fh.write(s)
-            big = max(big, len(s))
-            if len(s) > 60000:
-                print("WARNING too big", p, len(s))
-        print(cid, "ok max", big)
-
-
 if __name__ == "__main__":
-    main(sys.argv[1:] or None)
+    sys.exit("The art is written by art/characters/_src/people.py (python3 people.py <game folder> [ids]); this file only holds designs it uses.")

@@ -98,9 +98,9 @@ func _tex_rect(t: Texture2D) -> TextureRect:
 ## Uses the VN portraits (idle bob & breathing included); silhouette placeholders if art is missing.
 const CAST_LINEUP := [
 	# id, expr, x centre, scale, facing, shade
-	["vivian", "smile", 676.0, 0.48, 1.0, Color(0.7, 0.68, 0.74)],
-	["dot", "smile", 880.0, 0.54, 1.0, Color(1, 1, 1)],
-	["benny", "laugh", 1098.0, 0.54, -1.0, Color(1, 1, 1)],
+	["vivian", "neutral", 670.0, 0.48, 1.0, Color(0.7, 0.68, 0.74)],
+	["dot", "smile", 876.0, 0.54, 1.0, Color(1, 1, 1)],
+	["benny", "smile", 1104.0, 0.54, -1.0, Color(1, 1, 1)],
 ]
 var _cast: Array = []
 

@@ -224,16 +224,8 @@ class _Avatar extends Control:
 		mask.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		mask.draw.connect(func(): mask.draw_circle(mask.size * 0.5, mask.size.x * 0.5, Color.WHITE))
 		add_child(mask)
-		var at := AtlasTexture.new()
-		at.atlas = tex
-		var ts := tex.get_size()
-		var k := ts.x / 600.0
-		# face crop: per-character head box from data/cast.json ("head": [x, y, w, h] on the
-		# 600x900 canvas), so hands / props near the face never fill the thumbnail
-		var hb: Array = Palette.cast_info(who).get("head", [160, 150, 280, 280])
-		at.region = Rect2(Vector2(float(hb[0]), float(hb[1])) * k, Vector2(float(hb[2]), float(hb[3])) * k)
 		var tr := TextureRect.new()
-		tr.texture = at
+		tr.texture = PersonArt.face(who, tex)
 		tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		tr.stretch_mode = TextureRect.STRETCH_SCALE
 		tr.set_anchors_preset(Control.PRESET_FULL_RECT)

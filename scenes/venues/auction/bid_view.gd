@@ -101,9 +101,10 @@ func _build() -> void:
 	_gus_tex = TextureRect.new()
 	_gus_tex.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	_gus_tex.stretch_mode = TextureRect.STRETCH_SCALE
-	_gus_tex.size = Vector2(600, 900) * 0.62
+	var gr := PersonArt.figure_rect(Vector2(-20, 24), 0.62)
+	_gus_tex.size = gr.size
 	_gus_tex.flip_h = true
-	_gus_tex.position = Vector2(-20, 24)
+	_gus_tex.position = gr.position
 	_gus_tex.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	gclip.add_child(_gus_tex)
 	_set_gus("smile")

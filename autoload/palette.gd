@@ -112,7 +112,7 @@ func _load_cast() -> void:
 
 ## Booth customers (data/customers.json) join the cast at startup so they can speak in .vn
 ## scripts, show up in the VN log and anywhere else, not only inside the booth. The story cast
-## wins on an id clash. Portraits: res://art/customers/<id>/<expr>.svg (same 600x900 rig).
+## wins on an id clash. Portraits: res://art/customers/<id>/<expr>.svg (see PersonArt).
 func _load_customers() -> void:
 	var p := "res://data/customers.json"
 	if not FileAccess.file_exists(p):
@@ -128,7 +128,7 @@ func _load_customers() -> void:
 			continue
 		var c: Dictionary = custs[cid]
 		cast[cid] = {"name": c.get("name", str(cid).capitalize()), "full_name": c.get("full_name", ""),
-			"color": c.get("color", "#6b5a50"), "head": c.get("head", [165, 150, 290, 290]),
+			"color": c.get("color", "#6b5a50"),
 			"portrait_dir": "res://art/customers/%s/" % cid, "customer": true,
 			"expressions": ["neutral", "smile", "laugh", "worried", "annoyed", "surprised", "thinking"]}
 

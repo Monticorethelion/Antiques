@@ -141,7 +141,7 @@ static func walkin_def(cid: String) -> Dictionary:
 		Palette.cast[cid].full_name = nm[1]
 		Palette.cast[cid].color = d.color
 	else:
-		Palette.cast[cid] = {"name": nm[0], "full_name": nm[1], "color": d.color, "head": [165, 150, 290, 290],
+		Palette.cast[cid] = {"name": nm[0], "full_name": nm[1], "color": d.color,
 			"portrait_dir": "res://art/customers/%s/" % cid, "customer": true,
 			"expressions": ["neutral", "smile", "laugh", "worried", "annoyed", "surprised", "thinking"]}
 	return d
@@ -172,7 +172,7 @@ static func register_cast() -> void:
 			continue
 		var d: Dictionary = defs()[cid]
 		Palette.cast[cid] = {"name": d.get("name", cid), "full_name": d.get("full_name", ""), "color": d.get("color", "#6b5a50"),
-			"head": [165, 150, 290, 290], "portrait_dir": "res://art/customers/%s/" % cid,
+			"portrait_dir": "res://art/customers/%s/" % cid,
 			"expressions": ["neutral", "smile", "laugh", "worried", "annoyed", "surprised", "thinking"]}
 
 ## A customer's line for `key`, with substitutions filled in and *emphasis* turned into BBCode italics.

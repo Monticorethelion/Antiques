@@ -142,7 +142,7 @@ wait 0.5
 sfx name                          # optional, may be a no-op
 end
 ```
-Characters are defined in `data/cast.json`: `{ id: {name, color, portrait_dir:"res://art/characters/<id>/", expressions:[...]} }`. Portraits are `art/characters/<id>/<expr>.svg`, bust-up, 600×900 canvas, character facing roughly 3/4, consistent baseline.
+Characters are defined in `data/cast.json`: `{ id: {name, color, portrait_dir:"res://art/characters/<id>/", expressions:[...]} }`. Pictures are `art/characters/<id>/<expr>.svg`: the whole person from crown to mid-thigh on a 900×1400 canvas, facing right in 3/4 view, one flat drawing per mood (body, clothes, arms and face together). Screens place them with `PersonArt` (`vn/person_art.gd`): a person stands by their head-and-chest box, with arms and legs carrying on outside it; `data/faces.json` says where each face is, for medallions and small pictures.
 
 ### 2.4 Router
 ```

@@ -1,10 +1,12 @@
 class_name VNPortrait
 extends Control
-## One bust portrait on the VN stage. Loads art/characters/<id>/<expr>.svg (600x900 canvas);
+## One person on the VN stage. Loads art/characters/<id>/<expr>.svg (see PersonArt). The control is the
+## head-and-chest box the stage is laid out by; the drawing carries on past its sides and bottom.
+##
 ## falls back to the neutral pose, then to a tasteful silhouette in the character's colour.
 ## Handles expression crossfades, idle bob/breathing and speaking focus (highlight vs dim).
 
-const CANVAS := Vector2(600, 900)
+const CANVAS := Vector2(600, 900)   # PersonArt.BUST: what the stage positions
 ## On-stage scale: at 0.76 the bust reads from the crown down to mid-chest above the dialogue
 ## box, so signature props (Dot's loupe, Benny's phone, Vivian's pearls) stay in view.
 const DISPLAY_SCALE := 0.76
@@ -178,6 +180,11 @@ func _make_layer(e: String) -> Control:
 	n.use_parent_material = true
 	n.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	n.set_anchors_preset(Control.PRESET_FULL_RECT)
+	if tex:
+		var r := PersonArt.figure_rect(Vector2.ZERO, DISPLAY_SCALE)
+		n.set_anchors_preset(Control.PRESET_TOP_LEFT)
+		n.position = r.position
+		n.size = r.size
 	return n
 
 ## Changes expression with a crossfade. Unless `react` is false, the new expression also plays its

@@ -198,10 +198,10 @@ func _portrait(expr: String) -> Control:
 	var tex: Texture2D = load(p) if ResourceLoader.exists(p) else null
 	var bust: Texture2D = null
 	if tex:
-		var k := float(tex.get_width()) / 600.0
 		var a := AtlasTexture.new()
 		a.atlas = tex
-		a.region = Rect2(95 * k, 95 * k, 430 * k, 400 * k)
+		var fr := PersonArt.face_rect("dot", tex)
+		a.region = Rect2(fr.get_center() - fr.size * Vector2(0.8, 0.72), fr.size * Vector2(1.6, 1.49))
 		bust = a
 	c.draw.connect(func():
 		var fr := Rect2(Vector2(6, 2), Vector2(238, 180))

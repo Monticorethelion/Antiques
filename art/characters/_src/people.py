@@ -6,7 +6,7 @@ import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.normpath(os.path.join(HERE, "..", "..", ".."))
-for p in ("art/customers/_src", "scenes/venues/online/_src"):
+for p in ("art/customers/_src", "scenes/venues/online/_src", "scenes/venues/auction/_src", "scenes/hub/_src"):
     sys.path.append(os.path.join(ROOT, p))
 sys.dont_write_bytecode = True
 
@@ -84,7 +84,7 @@ def gus_head(d, C, e):
 
 
 SP["gus"] = person(dict(K.GUS, extras=gus_head), "stout", gus_wear, dict(sleeve=GSH, cuff=dict(col=GSH[1:], len=32, button="#f8f2e6"), over=W.vest_shoulder(GV, W.STOUT)),
-                   back_of(GSH[1], 6), front=gus_front, rest="carry", talk="one", near="carry", carried=(W.clipboard("#a87a4e"), 0.86), prop=("pinch", W.pencil("#c0494a")), k=0.99)
+                   back_of(GSH[1], 6), front=gus_front, rest="carry", talk="one", near="carry", carried=(W.clipboard("#a87a4e"), 0.86), prop=("pinch", W.pencil("#c0494a")), k=0.96)
 
 # ---------------------------------------------------------------- MARISOL: estate sales
 MCH, MTE = ("#7fa2b4", "#5f8396", "#486676", "#a8c6d3"), pal("#6b4a6e")
@@ -103,7 +103,7 @@ def marisol_front(d, C, pose):
     W.lanyard(d, "#2f6f73", 480, 720)
 
 
-SP["marisol"] = person(K.MARISOL, "slim", marisol_wear, dict(sleeve=MCH, roll=0.42, rollcuff=dict(col=(MCH[3], MCH[0]), len=30, puff=8)),
+SP["marisol"] = person(K.MARISOL, "slim", marisol_wear, dict(sleeve=MCH, roll=0.42, rollcuff=dict(col=(MCH[3], MCH[0]), len=30, puff=8), over=W.collar_over(lambda d, s: W.jacket_collar(d, MCH, side=s))),
                        back_of(MCH[1]), front=marisol_front, rest="carry", near="carry", carried=(W.clipboard("#8a5a3b", "#c9a24a"), 0.8),
                        talk="one", prop=("drop", W.drop_keys("#2f6f73")), k=0.97)
 
@@ -209,32 +209,36 @@ SP["pip"] = person(K.PIP, "slim", pip_wear, dict(sleeve=PN, cuff=dict(col=CREAM,
 
 
 # ============================================================================ the booth's customers
+import gen_rivals as GR  # noqa: E402  (first: it names two of its shapes like customers)
+import gen_panama as GP  # noqa: E402
+
+RIVAL_SHAPES = {k: (F.SHAPES[k], F.H_SCALE[k]) for k in ("hank", "rico", "dolores", "walt", "panama")}
 import gen_customers as GC  # noqa: E402
 import gen_walkins as GW  # noqa: E402
 
 TCOL = ("#2f6f73", "#24565a", "#1b4245", "#4a8d8f")
 
 
-def beanie(d, C, e=None):
+def beanie(d, C, e=None, t=TCOL, hair="#1e1410", rim="#9fd0c2", pin=True):
     """Knitted cap pulled down evenly all round, close-cut hair in front of the ear."""
-    t = TCOL
-    d.path(smooth([(206, 280, 'c'), (240, 276, 'c'), (237, 312), (231, 344, 'c'), (223, 342, 'c'), (217, 318), (206, 308, 'c')]), "#1e1410")
+    d.path(smooth([(206, 280, 'c'), (240, 276, 'c'), (237, 312), (231, 344, 'c'), (223, 342, 'c'), (217, 318), (206, 308, 'c')]), hair)
     crown = smooth([(198, 284, 'c'), (194, 236), (212, 190), (252, 158), (304, 148), (354, 156), (392, 188), (410, 234), (410, 278, 'c'), (300, 262)])
     d.shaded(crown, t[0], [(smooth([(180, 220), (224, 180), (236, 240), (244, 300), (180, 300)]), t[1]),
-                           (smooth([(326, 158), (366, 170), (396, 206), (402, 244), (382, 222), (354, 188)]), t[3], 0.9)], rim=("#9fd0c2", 0.55, -6, 4, 8))
+                           (smooth([(326, 158), (366, 170), (396, 206), (402, 244), (382, 222), (354, 188)]), t[3], 0.9)], rim=(rim, 0.55, -6, 4, 8))
     d.begin(clip=d.clip(crown))
     for i in range(-5, 6):
         x = 304 + i * 20
         d.path("M%d 276Q%s 210 %s 146" % (x, f(304 + i * 21.0), f(304 + i * 5.0)), "none", INK, 2, 0.32)
     d.end()
     cuff = smooth([(192, 262, 'c'), (246, 246), (304, 241), (364, 246), (414, 258, 'c'), (417, 280), (412, 298, 'c'), (364, 288), (304, 284), (246, 290), (198, 306, 'c'), (191, 284)])
-    d.shaded(cuff, t[1], [(smooth([(190, 292), (304, 270), (420, 284), (420, 310), (190, 316)]), t[2], 0.8)], rim=("#9fd0c2", 0.4, -4, 3, 6))
+    d.shaded(cuff, t[1], [(smooth([(190, 292), (304, 270), (420, 284), (420, 310), (190, 316)]), t[2], 0.8)], rim=(rim, 0.4, -4, 3, 6))
     for i in range(15):
         x = 206 + i * 14.4
         y = 242 + ((x - 304) / 110.0) ** 2 * 18
         d.line("M%s %sL%s %s" % (f(x), f(y + 6), f(x), f(y + 37)), 1.7, op=0.4)
-    d.circle(364, 268, 8.5, "#c9a24a", INK, 2.2)
-    d.circle(362, 266, 2.6, "#f3dc9a")
+    if pin:
+        d.circle(364, 268, 8.5, "#c9a24a", INK, 2.2)
+        d.circle(362, 266, 2.6, "#f3dc9a")
 
 
 def rail_cap(d, C, e=None):
@@ -323,7 +327,7 @@ def priya_front(d, C, pose):
     W.jacket_collar(d, PJ)
 
 
-cust("priya", "slim", priya_wear, dict(sleeve=PJ, roll=0.44, rollcuff=dict(col=(PJ[3], PJ[0]), len=30, puff=8)), back_of(PJ[1]), front=priya_front,
+cust("priya", "slim", priya_wear, dict(sleeve=PJ, roll=0.44, rollcuff=dict(col=(PJ[3], PJ[0]), len=30, puff=8), over=W.collar_over(lambda d, s: W.jacket_collar(d, PJ, side=s))), back_of(PJ[1]), front=priya_front,
      rest="hip", talk="one", near="hip", prop=("drop", W.brass_tape), k=0.97)
 
 # ---------------------------------------------------------------- THEO
@@ -345,7 +349,7 @@ def theo_front(d, C, pose):
     W.jacket_collar(d, TJ)
 
 
-cust("theo", "broad", theo_wear, dict(sleeve=TJ, cuff=dict(col=TJ[1:], len=30, button="#d9b45a")), back_of(TJ[1], 6), front=theo_front, rest="pockets",
+cust("theo", "broad", theo_wear, dict(sleeve=TJ, cuff=dict(col=TJ[1:], len=30, button="#d9b45a"), over=W.collar_over(lambda d, s: W.jacket_collar(d, TJ, side=s))), back_of(TJ[1], 6), front=theo_front, rest="pockets",
      talk="both", prop=("grip", lambda d: (d.begin(transform="translate(0 -52) scale(1.12)"), W.robot(d), d.end())), aw=(108, 98, 92, 82, 62), k=0.99)
 
 # ---------------------------------------------------------------- HANK
@@ -370,7 +374,7 @@ def hank_front(d, C, pose):
     W.jacket_collar(d, CORD, 4)
 
 
-cust("hank", "stout", hank_wear, dict(sleeve=HJ, cuff=dict(col=HJ[1:], len=30, button=BRASS)), back_of(CORD[1], 7), front=hank_front, rest="pockets",
+cust("hank", "stout", hank_wear, dict(sleeve=HJ, cuff=dict(col=HJ[1:], len=30, button=BRASS), over=W.collar_over(lambda d, s: W.jacket_collar(d, CORD, 4, s))), back_of(CORD[1], 7), front=hank_front, rest="pockets",
      talk="one", near="side", prop=("grip", W.wrench), k=0.98)
 
 # ---------------------------------------------------------------- CELESTE
@@ -548,7 +552,7 @@ def hoodie_wear(c, legs, pocket=True, art=None):
     return wear
 
 
-cust("walkin_a", "soft", hoodie_wear(HD, JEAN), dict(sleeve=HD, cuff=dict(col=HD[1:], len=30, rib=True)), lambda d, C: W.hood_back(d, HD),
+cust("walkin_a", "soft", hoodie_wear(HD, JEAN), dict(sleeve=HD, cuff=dict(col=HD[1:], len=30, rib=True), over=W.collar_over(lambda d, s: W.hood_front(d, HD, side=s))), lambda d, C: W.hood_back(d, HD),
      front=lambda d, C, p: W.hood_front(d, HD), rest="folded", talk="both", prop=("phone", None), aw=(112, 102, 96, 86, 64), k=0.95)
 
 BSH = ("#ecdcc4", "#cdb796", "#a8906c", "#fbf0de")
@@ -627,7 +631,7 @@ def we_wear(d, B, C, pose):
         line(d, [a, b], 2, None, EJ[3])
 
 
-cust("walkin_e", "broad", we_wear, dict(sleeve=EJ, cuff=dict(col=ERIB, len=32, rib=True)), back_of(ERIB[1], 8),
+cust("walkin_e", "broad", we_wear, dict(sleeve=EJ, cuff=dict(col=ERIB, len=32, rib=True), over=W.collar_over(lambda d, s: W.rib_collar(d, ERIB, s))), back_of(ERIB[1], 8),
      front=lambda d, C, p: (W.crew(d, ET, 14), W.rib_collar(d, ERIB)), rest="pockets", talk="one", prop=("phone", None), k=1.0)
 
 FS_, FCB = pal("#3657a0"), W.cable("#22386c", "#6a88cc", xs=(338, 420, 540, 598))
@@ -653,8 +657,8 @@ def wg_wear(d, B, C, pose):
     W.patch_pocket(d, GS, 346, 664, 70, 76)
 
 
-cust("walkin_g", "slim", wg_wear, dict(sleeve=GS, pattern=GPL[1], shop=0.45, roll=0.42, rollcuff=dict(col=(GS[3], GS[0]), len=32, puff=8)), back_of(GS[1]),
-     front=lambda d, C, p: (W.crew(d, GT, 14), W.jacket_collar(d, GS)), rest="pockets", talk="both", prop=("grip", W.paper_cup("#3e6a4e")), aw=(108, 98, 90, 80, 60), hand_s=1.02, k=1.02)
+cust("walkin_g", "slim", wg_wear, dict(sleeve=GS, pattern=GPL[1], shop=0.45, roll=0.42, rollcuff=dict(col=(GS[3], GS[0]), len=32, puff=8), over=W.collar_over(lambda d, s: W.jacket_collar(d, GS, side=s))), back_of(GS[1]),
+     front=lambda d, C, p: (W.crew(d, GT, 14), W.jacket_collar(d, GS)), rest="pockets", talk="both", prop=("grip", W.paper_cup("#3e6a4e")), aw=(108, 98, 90, 80, 60), hand_s=1.02, k=1.0)
 
 VP = pal("#7a2e4a")
 
@@ -729,7 +733,7 @@ def kenny_art(d, B, C):
     d.shaded(smooth([(560, 900, 'c'), (590, 892, 'c'), (606, 940), (604, 990), (592, 1010), (582, 984), (576, 1006), (566, 976), (560, 940)]), "#d8a848", [(smooth([(556, 940), (580, 950), (576, 1012), (556, 1000)]), "#a87c2c")], sw=3)
 
 
-seller("clueless", "soft", hoodie_wear(KG, JEAN, art=kenny_art), dict(sleeve=KG, cuff=dict(col=KG[1:], len=30, rib=True)), lambda d, C: W.hood_back(d, KG),
+seller("clueless", "soft", hoodie_wear(KG, JEAN, art=kenny_art), dict(sleeve=KG, cuff=dict(col=KG[1:], len=30, rib=True), over=W.collar_over(lambda d, s: W.hood_front(d, KG, side=s))), lambda d, C: W.hood_back(d, KG),
        front=lambda d, C, p: W.hood_front(d, KG), rest="folded", talk="both", prop=("phone", None), aw=(112, 102, 96, 86, 64), hand_s=1.0, k=0.98)
 
 RS, RV = ("#7a9cc0", "#5c7ea4", "#446386", "#a4bfda"), pal("#3d5a45")
@@ -794,6 +798,182 @@ def marj_wear(d, B, C, pose):
 
 seller("sentimental", "soft", marj_wear, dict(sleeve=MD, pattern=MFL[1], shop=0.6, cuff=dict(col=(MD[3], MD[1]), len=24, puff=4), over=W.shawl(MS)), back_of("#e8e2d8"),
        front=lambda d, C, p: (W.shawl_front(d, MS), W.pearls(d, 556, 46), W.peterpan(d, ("#fbf8f0", "#e0dacd"))), rest="folded", talk="belt", prop=("pinch", W.photo), k=0.93)
+
+
+# ============================================================================ the storage auction's rival bidders
+def flat_cap(d, C, e=None):
+    """Tweed flat cap: the crown slopes forward and is stitched down onto a short stiff brim."""
+    t = ("#8c7f6c", "#6e6253", "#55493d", "#ab9e88")
+    d.path(smooth([(206, 280, 'c'), (240, 276, 'c'), (237, 310), (231, 342, 'c'), (223, 340, 'c'), (217, 316), (206, 308, 'c')]), "#cfc8bc")
+    d.path(smooth([(236, 286), (300, 278), (392, 274), (394, 300), (330, 306), (262, 304), (232, 304)]), C["skin"][1], op=0.75)
+    crown = smooth([(200, 300, 'c'), (188, 262), (194, 222), (226, 190), (276, 174), (330, 174), (378, 192), (412, 226), (428, 262, 'c'), (376, 262), (326, 264), (276, 272), (236, 286)])
+    d.shaded(crown, t[0], [(smooth([(180, 230), (222, 200), (236, 250), (244, 300), (184, 320)]), t[1]), (smooth([(316, 182), (366, 194), (400, 224), (410, 250), (380, 234), (344, 208)]), t[3], 0.8),
+                           (smooth([(230, 286), (280, 264), (330, 254), (430, 252), (430, 280), (236, 300)]), t[2], 0.4)], rim=("#ffd8a0", 0.5, -6, 4, 8))
+    d.begin(clip=d.clip(crown))
+    for i in range(-3, 14):
+        d.line("M%d 160L%d 310" % (190 + i * 20, 170 + i * 20), 1.6, col="#e0d4bc", op=0.4)
+        d.line("M%d 160L%d 310" % (176 + i * 20, 216 + i * 20), 1.6, col="#3f352b", op=0.35)
+    d.end()
+    d.path(crown, "none", INK, 4)
+    line(d, [(284, 174), (262, 204), (250, 240), (252, 280)], 2.2, 0.5)
+    line(d, [(296, 174), (344, 196), (376, 228), (388, 262)], 2.2, 0.5)
+    d.ellipse(290, 174, 10, 4.5, t[2], INK, 2.6)
+    brim = smooth([(268, 276, 'c'), (322, 262), (376, 258), (428, 260, 'c'), (452, 270), (462, 284), (448, 294), (410, 294), (360, 290), (308, 290)])
+    d.shaded(brim, t[1], [(smooth([(276, 284), (360, 284), (464, 282), (450, 302), (300, 300)]), t[2])], rim=("#ffd8a0", 0.35, -3, 3, 5))
+
+
+def pompom_hat(d, C, e=None):
+    b = ("#d77f86", "#b25e66", "#8e4650", "#efa6aa")
+    d.circle(300, 134, 27, b[3], INK, 3.4)
+    for x, y in ((286, 124), (304, 118), (316, 134), (292, 142), (306, 136)):
+        d.line("M%d %dl6 5" % (x, y), 2, col=b[1], op=0.9)
+    beanie(d, C, t=b, hair="#b0603e", rim="#ffe0b0", pin=False)
+
+
+def mesh_cap(d, C, e=None):
+    """Walt's trucker cap: green front, cream mesh behind it, a little truck on the patch."""
+    def mesh(d):
+        back = smooth([(180, 330), (180, 160), (306, 160), (268, 194), (250, 236), (256, 292)])
+        d.path(back, "#e4dac4")
+        d.path(smooth([(180, 330), (180, 230), (222, 200), (232, 250), (240, 310)]), "#c4b896")
+        for y in range(180, 300, 13):
+            for x in range(196, 296, 13):
+                if x < 262 + max(0, (200 - y)):
+                    d.circle(x + (y // 13 % 2) * 6, y, 2, "#9a8c6c", op=0.8)
+    G.ball_cap(d, C, ("#4f7a44", "#3e6136", "#2e4a28", "#73a064"), hair="#6b3f26", rim="#c8e0b0", patch=False, cloth=mesh)
+    d.path(smooth([(306, 196), (338, 192), (366, 197), (373, 218), (366, 240), (338, 244), (308, 241), (300, 218)]), "#f4ead7", INK, 3)
+    d.rect(311, 208, 31, 17, "#c46a5a", INK, 1.8)
+    d.path("M342 213L356 213L363 221L363 225L342 225Z", "#c46a5a", INK, 1.8)
+    d.circle(322, 227, 4.4, INK)
+    d.circle(352, 227, 4.4, INK)
+
+
+def bidder(cid, src, shape, *a, **kw):
+    F.SHAPES[cid], F.H_SCALE[cid] = RIVAL_SHAPES[shape]
+    SP[cid] = person({k: v for k, v in src.items() if k not in ("poses", "arm")}, *a, **kw)
+
+
+RJ, RT = ("#5f7f9e", "#4a6680", "#384f64", "#86a3bd"), pal("#d9cdb4")
+RUST = ("#b0563e", "#8a3f2d", "#6c3022", "#d07a5e")
+
+
+def rv_hank_wear(d, B, C, pose):
+    W.trousers(d, B, pal("#6a5c4a"), top=970)
+    W.inner(d, RT, 1010, placket=True)
+    W.layer(d, B, RJ, 1080, "open", stitch="#d8c8a0")
+    W.patch_pocket(d, RJ, 342, 930, 86, 96, stitch="#d8c8a0")
+    line(d, [(598, 636), (600, 700)], 13)
+    line(d, [(598, 636), (600, 700)], 8, None, "#e8c060")
+    W.patch_pocket(d, RJ, 570, 668, 64, 72)
+
+
+def rv_hank_neck(d, side=0):
+    W.jacket_collar(d, RJ, 4, side)
+    d.begin(clip=d.clip("M200 400H%dV620H200Z" % (421 if side < 0 else 740) if side <= 0 else "M508 400H740V620H508Z"))
+    d.shaded(smooth([(388, 452), (374, 490), (404, 528), (468, 546), (530, 528), (560, 490), (544, 452), (506, 480), (468, 488), (426, 480)]), RUST[0], [(smooth([(372, 494), (468, 520), (564, 494), (540, 552), (396, 552)]), RUST[1])], sw=3.8)
+    for x0, y0, x1, y1 in ((404, 474, 398, 516), (430, 490, 426, 532), (458, 497, 456, 540), (486, 497, 490, 540), (514, 488, 522, 528), (536, 472, 548, 508)):
+        d.line("M%d %dL%d %d" % (x0, y0, x1, y1), 2, op=0.35)
+    d.end()
+
+
+def rv_hank_front(d, C, p):
+    # knitted scarf, wound once, one end hanging
+    d.shaded(smooth([(506, 520, 'c'), (546, 520, 'c'), (562, 640), (560, 752, 'c'), (512, 756, 'c'), (508, 640)]), RUST[0], [(smooth([(540, 520), (570, 520), (570, 760), (544, 760)]), RUST[1])], sw=3.6)
+    for y in (610, 650, 690, 726):
+        line(d, [(512, y), (536, y + 5), (558, y)], 2.4, 0.8, RUST[3])
+    for x in (516, 526, 536, 546, 556):
+        line(d, [(x, 752), (x - 1, 776)], 3.2, None, RUST[1])
+    rv_hank_neck(d)
+
+
+bidder("rv_hank", dict(GR.HANK, extras=lambda d, C, e: (GR.hank_stubble(d, C), flat_cap(d, C)), hairshadow=None, hair_back=None), "hank", "broad", rv_hank_wear, dict(sleeve=RJ, cuff=dict(col=RJ[1:], len=30, button=BRASS), over=W.collar_over(lambda d, s: rv_hank_neck(d, s))),
+       back_of(RJ[1], 8), front=rv_hank_front, rest="pockets", talk="one", prop=("pinch", W.pencil()), k=0.96)
+
+def rico_hair(d, C):
+    """Short faded sides and a combed-back quiff, rounded off over the far temple."""
+    h = ("#2a1f1a", "#17110e", "#5a463c")
+    d.path(smooth([(203, 268, 'c'), (232, 250, 'c'), (238, 290), (232, 326), (224, 346, 'c'), (215, 342, 'c'), (208, 312)]), "#4a382e", INK, 2.6)
+    q = smooth([(206, 280, 'c'), (198, 236), (216, 188), (262, 154), (322, 144), (378, 156), (412, 188), (418, 228), (404, 268, 'c'), (392, 246), (364, 236), (322, 238), (276, 238), (242, 250), (222, 276, 'c')])
+    d.shaded(q, h[0], [(smooth([(190, 230), (226, 206), (240, 246), (226, 290), (196, 290)]), h[1]), (smooth([(262, 176), (322, 158), (378, 172), (400, 200), (350, 186), (296, 188)]), h[2], 0.9)],
+             rim=("#ffd8a0", 0.45, -5, 3, 6))
+    for p in ([(224, 246), (254, 206), (312, 188), (374, 196)], [(250, 244), (286, 216), (342, 208), (396, 226)], [(292, 236), (326, 222), (364, 222), (396, 240)]):
+        line(d, p, 2, 0.8, h[2])
+
+
+YJ, YT = ("#e0b33e", "#b88d2a", "#8f6a1c", "#f2d27a"), pal("#2f3138")
+
+
+def rico_wear(d, B, C, pose):
+    W.trousers(d, B, pal("#3e4250"), top=960)
+    W.inner(d, YT, 1010)
+    W.layer(d, B, YJ, 1000, "open", rib=("#2f6f73", "#24565a"))
+    for e in W.edges("open", 994):
+        d.path(smooth(e, False), "none", "#e8e4da", 3, None, ' stroke-dasharray="4 4"')
+    # contrast band across the chest
+    for side, e, n in ((B["L"], W.edges("open", 994)[0], 1), (B["R"], W.edges("open", 994)[1], 0)):
+        a, b = W.at(side, 690), W.at(e, 690)
+        d.path("M%s 668L%s 676L%s 712L%s 704Z" % (f(a + (3 if n else -3)), f(b + (-3 if n else 3)), f(b + (-3 if n else 3)), f(a + (3 if n else -3))), "#2f6f73", INK, 2.6)
+
+
+bidder("rv_rico", dict(GR.RICO, hair_back=None, hair_front=rico_hair), "rico", "slim", rico_wear, dict(sleeve=YJ, cuff=dict(col=("#2f6f73", "#24565a", "#1b4245"), len=30, rib=True), over=W.collar_over(lambda d, s: W.rib_collar(d, ("#2f6f73", "#24565a"), s))), back_of("#24565a", 6),
+       front=lambda d, C, p: (W.crew(d, YT, 14), [d.path("M424 540C436 584 456 602 472 602C492 602 508 582 518 540", "none", c, w) for c, w in ((INK, 6), ("#e4c25a", 3.2))], W.rib_collar(d, ("#2f6f73", "#24565a"))), rest="hip", talk="both", near="hip", prop=("phone", None), aw=(110, 100, 94, 84, 62), hand_s=1.02, k=1.0)
+
+PK, PKT = ("#5d8a6a", "#486e54", "#375640", "#82ab8c"), pal("#efe4cf")
+
+
+def dolores_wear(d, B, C, pose):
+    W.trousers(d, B, pal("#5c5060"), top=1010)
+    W.inner(d, PKT, 1040)
+    W.layer(d, B, PK, 1090, "open", quilt=True)
+    for e in W.edges("open", 1086):
+        d.path(smooth(e, False), "none", "#c9a24a", 3, None, ' stroke-dasharray="4 4"')
+
+
+bidder("rv_dolores", dict(GR.DOLORES, extras=lambda d, C, e: (pompom_hat(d, C), GR.dolores_glasses(d, C)), hairshadow=None), "dolores", "soft", dolores_wear, dict(sleeve=PK, cuff=dict(col=PK[1:], len=28, rib=True), over=W.collar_over(lambda d, s: W.jacket_collar(d, ("#486e54", "#375640", "#2a4432", "#5d8a6a"), 6, s))), back_of(PK[2], 8),
+       front=lambda d, C, p: (W.crew(d, PKT, 18), W.jacket_collar(d, ("#486e54", "#375640", "#2a4432", "#5d8a6a"), 6)), rest="folded", talk="one", prop=("grip", W.paper_cup("#c46a5a")), aw=(114, 104, 98, 88, 64), k=0.95)
+
+VJ, SHERPA = ("#a8463a", "#86352c", "#682820", "#c8665a"), ("#efe4cf", "#d8c9ab", "#b8a884", "#fbf4e4")
+
+
+def rv_walt_wear(d, B, C, pose):
+    W.trousers(d, B, pal("#5a5348"), top=980)
+    W.inner(d, pal("#3b3a40"), 1010)
+    W.layer(d, B, VJ, 1060, "open")
+    W.button_row(d, [(560, 640), (563, 760), (558, 880), (556, 1000)], "#3b2a20", 8)
+    W.patch_pocket(d, VJ, 330, 910, 90, 100)
+    d.rect(352, 876, 46, 46, "#e0b84a", INK, 3.4, rx=8)
+    d.circle(375, 899, 11, "#3b2a20")
+    d.circle(375, 899, 4, "#e0b84a")
+    W.patch_pocket(d, VJ, 336, 664, 74, 78, flap=True, button="#3b2a20")
+
+
+def sherpa(d, side=0):
+    W.jacket_collar(d, SHERPA, 7, side)
+    for x, y in ((372, 480), (364, 506), (384, 500), (366, 532), (390, 530), (392, 474), (560, 480), (566, 506), (548, 500), (564, 530), (550, 536)):
+        if side == 0 or (x > 470) == (side > 0):
+            d.circle(x, y, 4, "#ffffff", op=0.85)
+
+
+bidder("rv_walt", dict(GR.WALT, extras=lambda d, C, e: mesh_cap(d, C), hairshadow=None, hair_back=None), "walt", "stout", rv_walt_wear, dict(sleeve=VJ, cuff=dict(col=SHERPA, len=26, puff=10), over=W.collar_over(lambda d, s: sherpa(d, s))), back_of(SHERPA[1], 12),
+       front=lambda d, C, p: (W.crew(d, pal("#3b3a40"), 16), sherpa(d)), rest="hip", talk="one", near="hip", prop=("drop", W.brass_tape), k=0.99)
+
+LN, LS = ("#e6d6b4", "#cdb98e", "#a8946a", "#f6ead0"), pal("#9fc0cc")
+
+
+def panama_wear(d, B, C, pose):
+    W.trousers(d, B, LN, top=950, crease=True, pockets=False)
+    W.inner(d, LS, 965, placket=True)
+    W.necktie(d, pal("#2d3e5c"), 880)
+    W.layer(d, B, LN, 1098, "blazer")
+    W.lapels(d, LN, "notch", (LN[3], LN[0], LN[1], "#fdf6e4"))
+    W.button_row(d, [(494, 846), (502, 930)], "#8a6a44", 8.5)
+    W.welt(d, LN, 564, 666, 60, "#c46a5a")
+    W.flap(d, LN, 330, 966, 84)
+    W.flap(d, LN, 542, 972, 74, True)
+
+
+bidder("rv_panama", dict(GP.PANAMA), "panama", "broad", panama_wear, dict(sleeve=LN, cuff=dict(col=LS, len=18, puff=0)), back_of(LS[1], 4), front=lambda d, C, p: W.shirt_collar(d, LS, w=4),
+       rest="carry", talk="one", near="carry", carried=(W.book("#2d3e5c"), 0.8), prop=("grip", W.lens()), aw=(110, 100, 94, 84, 62), k=0.98)
 
 
 # plain, clean brows for everyone who had the loose-haired "thick" ones (Monti: hair poking through looks wrong)
@@ -875,24 +1055,53 @@ def pose_for(cid, mood):
 
 
 def folder(cid):
+    """Where the game keeps this person: a folder, or (the rivals) a file name to start from."""
+    if cid == "rv_panama":
+        return "scenes/hub/art/panama_"
+    if cid.startswith("rv_"):
+        return "scenes/venues/auction/rivals/" + cid[3:] + "_"
     base = cid.split("_")[0]
     if base in SE.SELLERS:
-        return "scenes/venues/online/art/sellers/" + cid
-    return ("art/customers/" if cid in CUST else "art/characters/") + cid
+        return "scenes/venues/online/art/sellers/" + cid + "/"
+    return ("art/customers/" if cid in CUST else "art/characters/") + cid + "/"
+
+
+def moods_of(cid):
+    if cid.startswith("rv_"):
+        return GR.EXPRS
+    return SE.EXPRS if cid.split("_")[0] in SE.SELLERS else F.EXPRESSIONS
 
 
 EVERYONE = list(SP) + list(VARIANTS)
 
 
+# the square round each face that small pictures (medallions, notes, the log) cut out, in head-local coordinates
+FACE_BOX = dict(dot=(170, 156, 280), benny=(160, 150, 280), vivian=(175, 148, 270), gus=(145, 185, 300), marisol=(165, 150, 290),
+                ike=(145, 145, 300), june=(170, 155, 290), celeste=(150, 165, 300), rv_panama=(145, 190, 300), rv_hank=(155, 180, 295),
+                rv_walt=(155, 172, 300), rv_dolores=(155, 165, 300))
+
+
+def face_box(cid):
+    """The same square on the finished 900x1400 drawing."""
+    S = SP[VARIANTS[cid][0]] if cid in VARIANTS else SP[cid]
+    x, y, w = FACE_BOX.get(cid, (165, 150, 290))
+    k = S["k"]
+    dy = 1400 * (1 - k) if k < 1 else 440 * (1 - k) + 2
+    return [round(460 * (1 - k) + k * (G.HX + G.HK * x)), round(dy + k * (G.HY + G.HK * y)), round(w * k * G.HK), round(w * k * G.HK)]
+
+
 def main(root, only=None):
-    """python3 people.py <game folder> [ids]: writes every mood of everyone, one flat 900x1400 SVG each."""
+    """python3 people.py <game folder> [ids]: writes every mood of everyone, one flat 900x1400 SVG each, and
+    data/faces.json (where each face is on its drawing)."""
+    with open(os.path.join(root, "data", "faces.json"), "w") as fh:
+        fh.write("{\n" + ",\n".join(' "%s": %s' % (c, face_box(c)) for c in EVERYONE) + "\n}\n")
     for cid in only or EVERYONE:
         out = os.path.join(root, folder(cid))
-        os.makedirs(out, exist_ok=True)
+        os.makedirs(os.path.dirname(out), exist_ok=True)
         big = 0
-        for mood in (SE.EXPRS if cid.split("_")[0] in SE.SELLERS else F.EXPRESSIONS):
+        for mood in moods_of(cid):
             s = build(cid, pose_for(cid, mood), mood)
-            with open(os.path.join(out, mood + ".svg"), "w") as fh:
+            with open(out + mood + ".svg", "w") as fh:
                 fh.write(s)
             big = max(big, len(s))
         print(cid, big)
