@@ -181,8 +181,7 @@ func _ready() -> void:
 	_shown_money = GameState.money
 	refresh()
 
-## Shrink the title type (30 -> 22 px), then set a name of several words on two lines, before it would
-## need an ellipsis.
+## Shrink the title type (30 -> 22 px) before it would need an ellipsis.
 func _fit_title() -> void:
 	if _title_l == null or _title_l.text == "":
 		return
@@ -200,6 +199,7 @@ func _fit_title() -> void:
 		fs -= 2
 	if _title_l.get_theme_font_size("font_size") != fs:
 		_title_l.add_theme_font_size_override("font_size", fs)
+	# a name of several words that still does not fit goes on two lines
 	var one_line := Palette.font_title_bold.get_string_size(_title_l.text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x <= avail
 	_title_l.autowrap_mode = TextServer.AUTOWRAP_OFF if one_line else TextServer.AUTOWRAP_WORD
 
