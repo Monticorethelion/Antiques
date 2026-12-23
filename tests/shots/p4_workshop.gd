@@ -84,6 +84,16 @@ func sweep_spots(g, max_n := 9, shoot_first := "", shoot_fake := "") -> void:
 		if n >= max_n:
 			return
 
+## Taps through what Dot has to say (however long) until the bench is free for the next job.
+func finish_job(ws) -> void:
+	for i in 40:
+		await wait(0.4)
+		if not ws.busy and not VN.active:
+			break
+		if VN.active:
+			await advance_dialogue(1, 0.4)
+	check(not ws.busy, "the bench is free again")
+
 func run() -> void:
 	GameState.load_preset("midgame")
 	GameState.minute = 9 * 60 + 30
@@ -175,9 +185,7 @@ func run() -> void:
 	await wait(2.6)
 	await shot("valuation_reproduction")
 	await press_button("Note it down")
-	await wait(1.2)
-	await advance_dialogue(1, 0.8)
-	await wait(0.6)
+	await finish_job(ws)
 	# --- a fake that slips through: basic loupe, no keen eye, no price guide, and you stop
 	# looking once you've seen the maker's mark. Nothing on the card says "copy".
 	GameState.perks.erase("keen_eye")
@@ -204,9 +212,7 @@ func run() -> void:
 	await wait(2.6)
 	await shot("valuation_fake_slipped_through")
 	await press_button("Note it down")
-	await wait(1.2)
-	await advance_dialogue(1, 0.8)
-	await wait(0.6)
+	await finish_job(ws)
 	WS.set_tool_level("loupe", 3)
 	WS.set_tool_level("books", 3)
 	# --- the bench: two jobs mid-way
