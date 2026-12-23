@@ -41,18 +41,20 @@ func _ready() -> void:
 	_card.position.y -= 40
 	var tw := create_tween().set_parallel(true)
 	tw.tween_property(_card, "modulate:a", 1.0, 0.2)
-	tw.tween_property(_card, "position:y", 150.0, 0.35).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-	tw.finished.connect(func(): _settled = true)
+	_drop = create_tween()
+	_drop.tween_property(_card, "position:y", 150.0, 0.35).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	PSfx.play("pop", 0.8, -10)
 
-var _settled := false
+var _drop: Tween
+var _docked := false
 const TOP_MARGIN := 84.0   # clear of the booth's top bar
 const CLEAR := 24.0
 
-## Tracker #16: the card used to sit on top of the docked choice buttons. Once the choices are up,
-## shrink the card into the space above them, right-aligned with the column.
+## Tracker #16: the card used to sit on top of the docked choice buttons. Once the choices are up it
+## goes into the space above them, right-aligned with the column. Where that space is too low for it at
+## full size, it stands between the speaker and the choices if there's room (a wide phone), or shrinks.
 func _process(_d: float) -> void:
-	if not _settled or _card == null or bool(spec.get("center", false)):
+	if _card == null or bool(spec.get("center", false)):
 		return
 	var ch = VN.get("_choice")
 	if ch == null or not ch.visible or (ch._cards as Array).is_empty():
@@ -65,12 +67,32 @@ func _process(_d: float) -> void:
 	var sc := clampf(room / _card.size.y, 0.5, 1.0)
 	var right: float = (ch._dock_x + VNChoiceMenu.DOCK_W) if ch.docked else ch.size.x - 24.0
 	var want_pos := Vector2(right - _card.size.x * sc - 4.0, maxf(TOP_MARGIN, top - gap - _card.size.y * sc))
+	if sc < 1.0 and ch.docked:
+		var side: float = ch._dock_x - 28.0 - _card.size.x
+		if side >= _speakers_edge(ch.size.x) + 12.0:
+			sc = 1.0
+			want_pos = Vector2(side, clampf(ch.size.y - VNChoiceMenu.STACK_BOTTOM - ch.lift - _card.size.y, TOP_MARGIN, 150.0))
 	_card.pivot_offset = Vector2.ZERO
+	if not _docked:   # it drops in where it stays, never over the choices first
+		_docked = true
+		if _drop:
+			_drop.kill()
+		_card.rotation = 0.0
+		_card.scale = Vector2.ONE * sc
+		_card.position = want_pos - Vector2(0, 40)
 	# (rw18 round 2: eased by time, not by frame, so a slow frame rate still settles it clear of the choices)
 	var k := 1.0 - exp(-14.0 * _d)
 	_card.rotation = lerpf(_card.rotation, 0.0, k)
 	_card.scale = _card.scale.lerp(Vector2.ONE * sc, k)
 	_card.position = _card.position.lerp(want_pos, k)
+
+## How far right the people on stage reach once they've stepped aside for the choices.
+static func _speakers_edge(screen_w: float) -> float:
+	var ps: Array = VN._stage_order()
+	if ps.is_empty():
+		return 0.0
+	var fr: Array = VN._layout_fracs(ps.size(), str(ps[0].get_meta("pos", "center")))
+	return screen_w * lerpf(VN.ASIDE_RANGE.x, VN.ASIDE_RANGE.y, fr[-1]) + ps[-1].size.x * VN.ASIDE_SCALE * 0.42
 
 func dismiss() -> void:
 	if not is_inside_tree():
