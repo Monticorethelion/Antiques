@@ -115,6 +115,23 @@ static func mark(b: Dictionary) -> void:
 	if b.has("chapter"):
 		GameState.set_flag("chapter", int(b.chapter))
 
+## A save from when closing the app during the opening lost it: still day 1, the opening behind you and neither
+## the sugar bowl nor Rosalind's boxes given. It plays again. What its first lines already gave (Dot, Benny and
+## Vivian's first impressions) goes back to the start, so nothing counts twice. Called by GameState.load_game.
+static func on_load() -> void:
+	var f := GameState.flags
+	if GameState.day != 1 or not f.has("beat_ch1_intro"):
+		return
+	if f.has("rosalind_sugar_bowl") or f.has("starter_stock") or f.has("intro_done"):
+		return
+	for k in ["beat_ch1_intro", "beat_ch1_intro_at", "hat_first", "vow_stay", "vow_unsure", "vivian_first"]:
+		f.erase(k)
+	for npc in ["dot", "benny", "vivian"]:
+		GameState.relationships.erase(npc)
+		GameState.friendship.erase(npc)
+	GameState.relationships["vivian"] = GameState.VIVIAN_START
+	GameState.FR.migrate()
+
 ## Plays a beat (chapter card first when it has one). Await it.
 static func play(b: Dictionary) -> void:
 	var held: bool = GameState.begin_scene()

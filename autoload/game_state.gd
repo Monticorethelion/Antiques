@@ -1985,6 +1985,7 @@ func load_game(slot: int = 0) -> bool:
 	tending_booth = false
 	# rw11: a save past the season's end that never chose Continue or Start over gets the choice again
 	load("res://scenes/hub/season_end.gd").on_load()
+	load("res://scenes/hub/story_director.gd").on_load()
 	# a save from before fresh and stale stock (rw3) may carry rw2 shelf stamps weeks old: bring them
 	# up to the day before yesterday at the earliest, once, so nothing loads stale out of the blue
 	dot_minder().migrate_shelf_days()

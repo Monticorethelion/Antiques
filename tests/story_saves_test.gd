@@ -19,6 +19,7 @@ func run() -> void:
 func sections() -> void:
 	await _opening()
 	print("the opening: done")
+	_lost_opening()
 	await _evening()
 	print("the evening: done")
 	await _set_piece()
@@ -120,6 +121,32 @@ func _opening() -> void:
 	GameState.load_game()
 	eq(_bowls(), 1, "the bowl is in the save")
 	check(SD.seen(SD.beats()[0]), "and the opening stays behind you")
+
+## A save from before this: the opening marked as seen, a few lines in, and nothing given.
+func _lost_opening() -> void:
+	GameState.new_game()
+	GameState.player_name = "Zach"
+	var bare := [GameState.rel("dot"), GameState.rel("vivian"), GameState.friend_points("dot"), GameState.friend_points("vivian")]
+	SD.mark(SD.beats()[0])
+	GameState.add_rel("dot", 1, "story:ch1_intro")
+	GameState.add_rel("vivian", 1, "story:ch1_intro")
+	GameState.set_flag("vow_stay", 1)
+	GameState.money = 365
+	GameState.save_game(0)
+	GameState.load_game()
+	check(SD.morning_beats().any(func(b): return str(b.id) == "ch1_intro"), "a lost opening plays on Continue")
+	eq([GameState.rel("dot"), GameState.rel("vivian"), GameState.friend_points("dot"), GameState.friend_points("vivian")], bare, "its first impressions count once")
+	eq([GameState.player_name, GameState.money], ["Zach", 365], "the name and the till stay")
+	for later in ["rosalind_sugar_bowl", "starter_stock", "day two"]:
+		GameState.new_game()
+		SD.mark(SD.beats()[0])
+		if later == "day two":
+			GameState.day = 2
+		else:
+			GameState.set_flag(later, 1)
+		GameState.save_game(0)
+		GameState.load_game()
+		check(SD.seen(SD.beats()[0]), "the opening doesn't play twice (%s)" % later)
 
 func _day(d: int, m := 600) -> void:
 	GameState.load_preset("midgame")
