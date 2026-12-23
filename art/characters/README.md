@@ -59,3 +59,12 @@ Conventions
   Marisol headscarf, lanyard + badge, clipboard; Ike apron with price-tag gun + paper tags in the pouch and a feather duster tucked in the tie, reading glasses on head; June cat-eye
   glasses (upswept outer points with brass rivets), brooch, short silver coils. Ike has a full short beard that
   wraps the jaw from both sideburns. All torsos share sleeve creases (`gen.sleeve_folds`).
+
+Full figures (Dec 2026, awaiting Monti's approval, not used by the game yet)
+- `_src/rig.py` + `_src/figures.py` draw whole people, crown to mid-thigh, on a 900x1400 canvas: posable hands,
+  sleeved arms with a real elbow, and a torso designed with them. Each (person, pose, mood) is written out as ONE
+  flat SVG; nothing is layered or moved in the game. Heads still come from `cast.py` / `face.py`.
+- Poses: rest, talk, fold, worry, think, special (the person's own prop). So far: dot, benny, vivian.
+- Preview: `python3 art/characters/_src/figures.py <outdir> [ids]` writes `<id>_<pose>.svg` (no game files touched).
+- Every other view still expects 600x900 portraits. `vn_portrait.gd` would need to take the taller canvas (keep the
+  feet of the old 900 px canvas as the pivot so scaling and placement stay the same).
