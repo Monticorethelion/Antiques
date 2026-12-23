@@ -35,7 +35,7 @@ func rhythm_note() -> Dictionary:
 	var VR = load("res://scenes/hub/venue_rhythm.gd")
 	var d := GameState.day
 	var been: bool = VR.visited_on("thrift", d)
-	if VR.is_rack_day(d) and d > 1 and not been:
+	if VR.is_rack_day(d) and not been:
 		return {"text": "New racks at Second Chances today", "col": Palette.TEAL.darkened(0.1), "icon": "sparkle"}
 	if VR.june_new_today(d) and not VR.visited_on("antique", d):
 		return {"text": "New stock at Albright's today", "col": Palette.PLUM, "icon": "sparkle"}
