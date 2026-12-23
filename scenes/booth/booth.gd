@@ -315,8 +315,8 @@ func _layout(instant := false) -> void:
 	looks_card.visible = appeal_card.visible
 	appeal_card.position.x = 6.0 + cut.x
 	looks_card.position.x = 6.0 + cut.x
-	# next door: beside the top bar, or a small card under the hearts when a camera leaves no room there
-	var roomy := rx - cut.x >= 1250.0
+	# next door: beside the top bar, or a small card under the hearts when there's no room there
+	var roomy := rx - cut.x >= 1360.0
 	neighbour_sign.fit(not roomy)
 	neighbour_sign.position = Vector2(rx - neighbour_sign.size.x - 6.0, 4) if roomy else Vector2(6.0 + cut.x, 352)
 	neighbour_sign.visible = roomy or appeal_card.visible

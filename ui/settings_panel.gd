@@ -4,7 +4,7 @@ extends PModal
 ## larger story text and the comfort ones).
 ## Values persist to user://settings.cfg via PatinaSettings.
 ##   await SettingsPanel.open()                 from the title and from a conversation
-##   await SettingsPanel.open_in_game()         from the hub and the Office: "Title screen" is in here too
+##   await SettingsPanel.open_in_game()         from the Office (and the map's gear): "Title screen" is in here too
 
 const SAMPLE := "The bell over the door gives a small, polite cough as you step inside."
 
@@ -24,8 +24,10 @@ static func open(can_leave := false) -> Variant:
 ## The same panel with a way back to the title screen (asked first, and saved on the way out). Done,
 ## Back or a tap outside just closes it.
 static func open_in_game() -> void:
-	if str(await open(true)) != "title":
-		return
+	if str(await open(true)) == "title":
+		await leave_to_title()
+
+static func leave_to_title() -> void:
 	if await ConfirmDialog.ask("Back to the title?", "The day's saved just as it stands, and Continue picks it up from there.", "Save & quit", "Stay", "rose"):
 		GameState.save_game(0)
 		Router.goto("title")

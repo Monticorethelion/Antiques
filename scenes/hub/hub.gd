@@ -102,17 +102,8 @@ func _ready() -> void:
 	top = TopBar.new()
 	top.title = ""
 	add_child(top)
-	# Settings, where Back sits on every other screen (there's nowhere to go back to from the map)
-	var gear := IconButton.make("gear", "Settings", 56)
-	gear.show_caption = false
-	gear.face_color = Palette.WOOD
-	gear.position = Vector2(12, 2)
-	gear.size = Vector2(76, 70)
-	gear.pressed.connect(func():
-		if not busy and not VN.active:
-			SettingsPanel.open_in_game())
-	top.add_child(gear)
-	ScreenFit.to_left(gear)
+	# the map is where you can stop for the day: its Settings also leads to the title
+	top.gear.can_leave = func(): return not busy and not VN.active
 	_center_on_wide_screens.call_deferred()
 	GameState.time_changed.connect(_on_time_changed)
 	_refresh_all()

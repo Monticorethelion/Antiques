@@ -35,6 +35,8 @@ var _row: HBoxContainer
 var _title_l: Label
 var _spacer: Control
 var _back: BrassButton
+## Opens Settings, next to Back. A screen with its own Settings button hides it.
+var gear: SettingsGear
 var _money_chip: _Chip
 var _day_chip: _Chip
 var _clock_chip: _Chip
@@ -128,15 +130,17 @@ func _ready() -> void:
 	add_to_group("patina_refit")
 	row.offset_top = 6
 	row.offset_bottom = -10
-	row.add_theme_constant_override("separation", 10)
+	row.add_theme_constant_override("separation", 6)
 	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(row)
-	_back = BrassButton.make("Back", "wood", 128, 64)
+	_back = BrassButton.make("Back", "wood", 116, 64)
 	_back.icon_name = "back"
 	_back.font_size = 20
 	_back.visible = show_back
 	_back.pressed.connect(func(): back_pressed.emit())
 	row.add_child(_back)
+	gear = SettingsGear.new()
+	row.add_child(gear)
 	_title_l = Palette.label(title, Palette.font_title_bold, 30, Palette.PAPER)
 	_title_l.add_theme_color_override("font_shadow_color", Color(Palette.INK, 0.8))
 	_title_l.add_theme_constant_override("shadow_offset_y", 2)
@@ -147,6 +151,7 @@ func _ready() -> void:
 	_title_l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	_title_l.size_flags_vertical = Control.SIZE_FILL
 	_title_l.clip_text = true
+	_title_l.add_theme_constant_override("line_spacing", -4)
 	_title_l.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	_title_l.custom_minimum_size.x = 80
 	_title_l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -191,9 +196,11 @@ func refit() -> void:
 func _fit_title() -> void:
 	if _title_l == null or _title_l.text == "":
 		return
-	# never squeeze the title below what it needs at the smallest size (capped, so a long title
-	# still ellipsises instead of pushing the chips off screen)
-	var need := ceilf(Palette.font_title_bold.get_string_size(_title_l.text, HORIZONTAL_ALIGNMENT_LEFT, -1, 22).x) + 4.0
+	# never squeeze the title below what its longest word needs at the smallest size (capped, so a long
+	# title still ellipsises instead of pushing the chips off screen)
+	var need := 0.0
+	for word in _title_l.text.split(" "):
+		need = maxf(need, ceilf(Palette.font_title_bold.get_string_size(word, HORIZONTAL_ALIGNMENT_LEFT, -1, 22).x) + 4.0)
 	var mw := clampf(need, 80.0, 220.0)
 	if not is_equal_approx(_title_l.custom_minimum_size.x, mw):
 		_title_l.custom_minimum_size.x = mw
@@ -203,6 +210,9 @@ func _fit_title() -> void:
 		fs -= 2
 	if _title_l.get_theme_font_size("font_size") != fs:
 		_title_l.add_theme_font_size_override("font_size", fs)
+	# a name of several words that still does not fit goes on two lines
+	var one_line := Palette.font_title_bold.get_string_size(_title_l.text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x <= avail
+	_title_l.autowrap_mode = TextServer.AUTOWRAP_OFF if one_line else TextServer.AUTOWRAP_WORD
 
 func _mk_chip(icon: String, col: Color, s: int) -> _Chip:
 	var c := _Chip.new()

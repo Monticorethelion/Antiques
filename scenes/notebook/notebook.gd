@@ -1539,6 +1539,15 @@ func _build_back() -> void:
 	b.position = Vector2(8, 14)
 	b.face_color = Palette.WOOD_DARK
 	b.caption_color = Palette.PAPER
+	# Settings stands under Back and moves with it
+	var gear := SettingsGear.new()
+	gear.position = Vector2(-5, 96)
+	gear.custom_minimum_size = Vector2(84, 88)
+	gear.show_caption = true
+	gear.diameter = 58
+	gear.face_color = Palette.WOOD_DARK
+	gear.caption_color = Palette.PAPER
+	b.add_child(gear)
 	# rw12: opened from a friend's celebration card: Back returns there (the hub, or the booth)
 	var back := "hub"
 	if Router.current_key == "notebook" and str(Router.params.get("back", "")) in ["hub", "booth"]:
