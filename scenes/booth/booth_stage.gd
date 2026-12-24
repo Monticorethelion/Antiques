@@ -119,6 +119,7 @@ func rebuild() -> void:
 	for e in todo:
 		_stuff.add_child(e[2])
 	_make_views()
+	_fade_front(true)
 	_room.queue_redraw()
 	_lamps.queue_redraw()
 	_back.queue_redraw()
@@ -316,7 +317,7 @@ func next_view(by: int) -> void:
 	lean(posmod(view + by, views.size()))
 
 ## Low pieces standing in front fade while you're leaning in to something behind them.
-func _fade_front() -> void:
+func _fade_front(instant := false) -> void:
 	for s in items:
 		var p := LY.pos_of(s)
 		var on := str(p.get("on", ""))
@@ -327,7 +328,9 @@ func _fade_front() -> void:
 			var r := Rect2(items[s].position.x - items[s].w * 0.5, items[s].position.y - items[s].h, items[s].w, items[s].h)
 			if r.intersects(views[view].rect):
 				a = 0.25
-		if absf(items[s].modulate.a - a) > 0.01 and not items[s].dim:
+		if instant:
+			items[s].modulate.a = a
+		elif absf(items[s].modulate.a - a) > 0.01 and not items[s].dim:
 			create_tween().tween_property(items[s], "modulate:a", a, 0.25)
 
 # ============================================================================================ what's under a finger
