@@ -5,6 +5,7 @@ extends "res://tests/lib/visits.gd"
 func run() -> void:
 	await _basket()
 	await _late()
+	await _table()
 	Engine.time_scale = 1.0
 
 func _house(minute := 600):
@@ -36,3 +37,15 @@ func _late() -> void:
 	await until("the way home", func(): return Router.current_key == "hub" and not Router._busy)
 	eq(calls[0], 1, "one last call")
 	VN.line_shown.disconnect(heard)
+
+## The quick lines at Marisol's table fit their buttons.
+func _table() -> void:
+	var s = await _house()
+	await until("the doors", func(): return s._browsing)
+	s._put_in_basket(s._free_entries()[0])
+	s.checkout()
+	await frames(3)
+	for b in s.haggle._chips.get_children():
+		var w := Palette.font_ui_black.get_string_size(b.text, HORIZONTAL_ALIGNMENT_LEFT, -1, b.font_size).x
+		var face := BrassButton.enamel_rect(Rect2(Vector2.ZERO, b.size), false).size.x
+		check(w <= face - 8.0, "%s is %d wide on a face of %d" % [b.text, w, face])
