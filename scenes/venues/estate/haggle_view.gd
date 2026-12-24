@@ -423,7 +423,7 @@ func _maybe_offer_leave() -> void:
 		_leave_from = ask
 	# it follows her price for everything down, and is always a step below it
 	_leave_amt = maxi(EData.basket_floor(rest), _nice(float(_leave_first) * ask / _leave_from))
-	_leave_amt = maxi(1, mini(_leave_amt, ask - _step()))
+	_leave_amt = maxi(1, mini(_leave_amt, mini(ask - _step(), _sum_tags(rest))))   # (nor above their tags)
 	if _leave_offered:
 		_word_leave_panel(rest)
 		return
