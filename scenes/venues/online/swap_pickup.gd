@@ -29,6 +29,8 @@ var chat: Dictionary = {}
 var rng := RandomNumberGenerator.new()
 var kind := "porch"
 var _bg: TextureRect
+## The seller, the talk and the inspection on a 1280x720 board that stays at the bottom middle of any screen.
+var _desk: Control
 var _bust: Control
 var _item: Control
 var _box: Control
@@ -64,15 +66,20 @@ func _ready() -> void:
 	var big := str(ItemDB.get_def(id).get("size", "m")) == "l"
 	var px := Kit.fit_px(id, 280 if big else 220, 250 if big else 190)
 	_item.setup(listing.inst, px, false)
-	_item.place(STAND[kind])
 	_item.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_item.visible = false
 	add_child(_item)
+	resized.connect(_stand)
+	_stand()
+	_desk = Control.new()
+	_desk.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(_desk)
+	ScreenFit.centre(_desk, true)
 	_bust = Bust.new()
 	_bust.setup(listing.seller, str(listing.persona))
 	_bust.position = BUST_POS + Vector2(-460, 0)
 	_bust.modulate.a = 0.0
-	add_child(_bust)
+	_desk.add_child(_bust)
 	_build_box()
 	_choices = VBoxContainer.new()
 	_choices.add_theme_constant_override("separation", 10)
@@ -80,15 +87,22 @@ func _ready() -> void:
 	_choices.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_choices.position = Vector2(404, 120)
 	_choices.size = Vector2(470, 420)
-	add_child(_choices)
+	_desk.add_child(_choices)
 	_bubble = Bubble.new()
 	_bubble.max_w = 300.0
-	add_child(_bubble)
+	_desk.add_child(_bubble)
 	_top = TopBar.new()
 	_top.title = ""
 	add_child(_top)
 	price = int(chat.agreed)
 	_run()
+
+## The piece stands on the bench (or in the open boot) wherever the picture has it. A tall screen cuts the bench off
+## at the side, so there it stands nearer.
+func _stand() -> void:
+	var at := ScreenFit.on_art(STAND[kind], size)
+	at.x = minf(at.x, size.x - _item.visible_rect().size.x * 0.5 - 12.0)
+	_item.place(at)
 
 func _process(delta: float) -> void:
 	_t = PatinaSettings.loop_time(_t + delta)
@@ -202,8 +216,8 @@ func _inspect() -> String:
 	_ins = Inspect.new()
 	_ins.setup(listing, spots, price, int(chat.deposit))
 	_ins.asked = _asked
-	add_child(_ins)
-	move_child(_ins, _bust.get_index())
+	_desk.add_child(_ins)
+	_desk.move_child(_ins, _bust.get_index())
 	var it := create_tween()
 	it.tween_property(_item, "modulate:a", 0.0, 0.2)
 	_ins.spot_checked.connect(func(s: Dictionary):
@@ -298,7 +312,7 @@ func _build_box() -> void:
 	_box.gui_input.connect(func(e):
 		if e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT:
 			_tap())
-	add_child(_box)
+	_desk.add_child(_box)
 	_text = RichTextLabel.new()
 	_text.visible_characters_behavior = TextServer.VC_CHARS_AFTER_SHAPING
 	_text.bbcode_enabled = true
