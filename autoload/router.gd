@@ -143,9 +143,9 @@ func handle_back() -> String:
 			top.call("close")
 			return "modal"
 		return "blocked"
-	# 2) a conversation is playing: Back doesn't skip story
+	# 2) a conversation is playing: Back closes its Log or brings hidden text back, but doesn't skip story
 	if VN.active:
-		return "blocked"
+		return "talk" if VN.on_back_request() else "blocked"
 	var scene := get_tree().current_scene
 	if scene and scene.has_method("on_back_request") and scene.call("on_back_request"):
 		return "scene"

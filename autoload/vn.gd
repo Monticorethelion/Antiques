@@ -491,6 +491,16 @@ func set_ui_hidden(on: bool) -> void:
 	_hidden_hint.queue_redraw()
 	_choice.modulate.a = a
 
+## The phone's Back (Router): puts the Log away, or brings the text back. False when there's nothing to undo.
+func on_back_request() -> bool:
+	if _history_panel.visible:
+		_history_panel.close()
+		return true
+	if ui_hidden:
+		set_ui_hidden(false)
+		return true
+	return false
+
 func open_history() -> void:
 	_modal = true
 	_history_panel.open(history)
