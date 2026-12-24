@@ -155,7 +155,7 @@ func _build() -> void:
 	var bm := BrassButton.make("Market", "sage", 136, 64)
 	bm.font_size = 19
 	# rw4: "Market" means this week's market (the Gazette's hot / cold categories move it)
-	bm.pressed.connect(func(): _set_price(week_market(inst, int(kv.value)), true))
+	bm.pressed.connect(func(): _set_price(week_market(inst, int(BL.known_value(inst).value)), true))
 	var bp := BrassButton.make("+10%", "paper", 104, 64)
 	bp.font_size = 19
 	bp.pressed.connect(func(): _set_price(BL.nice(price * 1.1)))
@@ -291,6 +291,7 @@ func _on_viv() -> void:
 	if not res.is_empty() and _know:
 		var kv: Dictionary = BL.known_value(inst)
 		_know.text = "[b]Vivian's opinion[/b] %s – %s%s" % [Palette.money_str(int(kv.low)), Palette.money_str(int(kv.high)), "   ·   [color=#b0493a][b]a copy[/b][/color]" if bool(inst.get("repro_known", false)) else "   ·   [color=#5a5148]nothing wrong she can see from a photo[/color]"]
+		_set_price(BL.default_ask(inst) if _auto and bool(inst.get("repro_known", false)) else price, _auto)   # (a copy: the booth's own tag comes down)
 	_favour_labels()
 
 func _res(action: String) -> Dictionary:
