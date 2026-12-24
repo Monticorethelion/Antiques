@@ -142,7 +142,7 @@ func flyer() -> void:
 	eq(str(FS.flyer().status), "Tap to go · 2½ h", "short status: %s" % str(FS.flyer().status))
 	FS.attend("porch", [], false)
 	eq(str(FS.flyer().status), "You went this year", "went: %s" % str(FS.flyer().status))
-	for st in ["Tap to go · 2½ h", "From 5:00 PM · 1½ h", "You went this year", "Over for this year", "Tomorrow, 8 AM till 1", "Tomorrow, 1 till 6"]:
+	for st in ["Tap to go · 2½ h", "From 5:00 PM · 1½ h", "You went this year", "Too late to set off", "Over for this year", "Tomorrow, 8 AM till 1", "Tomorrow, 1 till 6"]:
 		check(Palette.font_hand.get_string_size(st, HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x <= 196 - 18, "'%s' fits the flyer at its smallest size" % st)
 	# r2: rent the night after a festival, said and kept
 	fresh(20, 300)
@@ -163,6 +163,14 @@ func flyer() -> void:
 	fresh(20)
 	GameState.minute = 760
 	eq(FS.enter_reason("porch"), "late", "porches packing up after 12")
+	# too late to set off isn't over yet: that's when its own hours end
+	for c in [[20, 720, 780], [62, 990, 1080], [69, 1170, 1260]]:
+		fresh(c[0])
+		for m in [[c[1], "Tap to go"], [c[1] + 1, "Too late to set off"], [c[2] - 1, "Too late to set off"], [c[2], "Over for this year"]]:
+			GameState.minute = m[0]
+			var fl := FS.flyer()
+			check(str(fl.status).begins_with(m[1]), "%s, %s: %s" % [str(fl.title), Palette.time_str(m[0]), str(fl.status)])
+			eq(bool(fl.can), m[1] == "Tap to go", "...and whether you can go")
 	fresh(21)
 	check(FS.flyer().is_empty(), "no flyer the day after")
 	fresh(61)
