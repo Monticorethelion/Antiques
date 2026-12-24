@@ -622,7 +622,7 @@ func _first_time_howto(key: String) -> void:
 	if _harness_running() and not GameState.flag("ws_tut_force"):
 		return
 	GameState.set_flag("ws_tut_" + key)
-	await get_tree().create_timer(0.35).timeout
+	await get_tree().create_timer(0.35, false).timeout   # (not while Settings is open)
 	_howto(key)
 
 static func _harness_running() -> bool:

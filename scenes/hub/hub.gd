@@ -515,9 +515,13 @@ func _process(d: float) -> void:
 		phone.queue_redraw()
 
 # ------------------------------------------------------------------------------------------ flow
+## The next thing waits while Settings is open.
+func _pause(secs: float) -> SceneTreeTimer:
+	return get_tree().create_timer(secs, false)
+
 func _enter_flow() -> void:
 	busy = true
-	await get_tree().create_timer(0.35).timeout
+	await _pause(0.35).timeout
 	await _present_events()
 	if GameState.flag("game_over") or _leaving:
 		return
@@ -525,7 +529,7 @@ func _enter_flow() -> void:
 		if await _play_beat(b, 0, str(b.get("when", "")) == "arrival"):
 			return
 		_refresh_all()
-		await get_tree().create_timer(0.2).timeout
+		await _pause(0.2).timeout
 	await _flush_quiet_toasts()
 	# rw22 (missing rent ends the game): Dot's note the morning before rent night and on the day, while the till is short
 	if await RentWarning.present_if_due():
@@ -611,9 +615,10 @@ func _enter_flow() -> void:
 		return
 	if GameState.minutes_left_today() <= 0:
 		Toast.show_toast("The day is over. Time to lock up.", "info", "clock", 3.0)
-		await get_tree().create_timer(0.6).timeout
-		if not busy:
-			_on_end_day()
+		busy = true   # nothing else opens before the ledger
+		await _pause(0.6).timeout
+		busy = false
+		_on_end_day()
 
 ## Rent / game-over / season-end events queued by GameState.end_day().
 func _present_events() -> void:
@@ -706,7 +711,7 @@ func _present_call() -> void:
 	var c := GameState.todays_call()
 	if str(c.get("kind", "")) == "" or bool(c.get("done", true)):
 		return
-	await get_tree().create_timer(0.3).timeout
+	await _pause(0.3).timeout
 	await ContactCall.present(c)
 	_refresh_all()
 
@@ -866,11 +871,11 @@ var _lark_news: Array = []   # rw8: "Word from June: ..." lines from the night's
 func _flush_quiet_toasts() -> void:
 	for t in _quiet_toasts:
 		Toast.show_toast(str(t[0]), str(t[1]), str(t[2]), 3.5)
-		await get_tree().create_timer(0.25).timeout
+		await _pause(0.25).timeout
 	_quiet_toasts.clear()
 	for l in _lark_news:
 		Toast.show_toast(str(l), "story", "speech", 7.0)
-		await get_tree().create_timer(0.25).timeout
+		await _pause(0.25).timeout
 	_lark_news.clear()
 
 func _go_place(key: String) -> void:
@@ -896,7 +901,7 @@ func _drive_to(key: String) -> void:
 		van_pos = p
 		van.position = p - van.pivot_offset, 0.0, 1.0, 0.9).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 	await tw.finished
-	await get_tree().create_timer(0.15).timeout
+	await _pause(0.15).timeout
 
 func _on_end_day() -> void:
 	if busy or VN.active:
