@@ -1895,11 +1895,17 @@ func _make_cust_card(cid: String) -> Control:
 				tx = 16.0
 				c.size.y += 24.0
 			tx += tw + 6
+	var full := str(d.get("full_name", BL.cname(cid)))
+	var name_size := ScreenFit.text_size(Palette.font_title_bold, full, c.size.x - 24, 21)
+	# a long name goes below the REGULAR stamp, not under it
+	var top := 26.0 if bool(st.regular) and Palette.font_title_bold.get_string_size(full, HORIZONTAL_ALIGNMENT_LEFT, -1, name_size).x > c.size.x - 116 else 0.0
+	c.size.y += top
 	c.draw.connect(func():
 		Palette.draw_paper(c, Rect2(Vector2.ZERO, c.size), 5 + cid.length(), Palette.PAPER, {"amp": 2.0})
 		var col := BL.ccolor(cid)
 		c.draw_rect(Rect2(0, 0, 6, c.size.y), col)
-		c.draw_string(Palette.font_title_bold, Vector2(16, 32), str(d.get("full_name", BL.cname(cid))), HORIZONTAL_ALIGNMENT_LEFT, c.size.x - 24, 21, Palette.INK)
+		c.draw_set_transform(Vector2(0, top))
+		c.draw_string(Palette.font_title_bold, Vector2(16, 32), full, HORIZONTAL_ALIGNMENT_LEFT, -1, name_size, Palette.INK)
 		c.draw_string(Palette.font_ui_semibold, Vector2(16, 52), StockDrawer.fit(Palette.font_ui_semibold, str(d.get("who", "")), 14, c.size.x - 26), HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Palette.INK_SOFT)
 		var y := 78.0
 		if known:
@@ -1921,7 +1927,8 @@ func _make_cust_card(cid: String) -> Control:
 		var sty: Array = BL.styles_for(cid)
 		if known and not sty.is_empty():
 			var stt := "Taste: " + ", ".join(sty.map(func(f): return ItemDB.style_label(str(f))))
-			c.draw_string(Palette.font_hand, Vector2(16, minf(y + 22.0, c.size.y - 8.0)), StockDrawer.fit(Palette.font_hand, stt, 18, c.size.x - 26), HORIZONTAL_ALIGNMENT_LEFT, -1, 18, Palette.ink(Palette.ROSE))
+			c.draw_string(Palette.font_hand, Vector2(16, minf(y + 22.0, c.size.y - top - 8.0)), StockDrawer.fit(Palette.font_hand, stt, 18, c.size.x - 26), HORIZONTAL_ALIGNMENT_LEFT, -1, 18, Palette.ink(Palette.ROSE))
+		c.draw_set_transform(Vector2.ZERO)
 		if bool(st.regular):
 			c.draw_set_transform(Vector2(c.size.x - 52, 24), -0.18, Vector2.ONE)
 			Palette.draw_round_rect(c, Rect2(-44, -13, 88, 26), 4, Color(0, 0, 0, 0), Color(Palette.DANGER, 0.8), 2.5)
