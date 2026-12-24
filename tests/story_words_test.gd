@@ -50,7 +50,25 @@ func run() -> void:
 	var w4 := FileAccess.get_file_as_string("res://data/story/w4_pick_a_lane.vn")
 	eq(w4.count(" weeks"), 2, "both answers name the weeks")
 	eq(w4.count(left), 2, "both say " + left)
+	await _pieces_owned()
 	await _small_words()
+
+## What's said about the Larkspur pieces you have, with one piece and with two.
+func _pieces_owned() -> void:
+	Engine.time_scale = 6.0
+	for c in [["w6_vivian_june", "won", "larkspur_cake_stand", "You've got two."], ["w6_vivian_june", "won_asking", "larkspur_cake_stand", "You've got two."],
+			["w7_teapot_hunt", "got_real", "larkspur_teapot", "next to the other pieces"]]:
+		for more in [false, true]:
+			GameState.new_game()
+			GameState.day = 45
+			if more:
+				GameState.story_give("larkspur_creamer", "estate", 0)
+			GameState.add_item(ItemDB.make_instance(c[2], "estate", RandomNumberGenerator.new()).merged({"authentic": true}, true))
+			eq(GameState.larkspur_count(), 2 if more else 1, "the pieces you have")
+			GameState.flags["larkspur_count"] = 0   # as it stood before the piece came home
+			var said: Array[String] = await _said(c[0], c[1])
+			check(said.any(func(t): return t.contains(c[3])) == more, "%s, %s, with %s: %s" % [c[0], c[1], "two pieces" if more else "one piece", " / ".join(said)])
+	Engine.time_scale = 1.0
 
 ## The little words around a name or a number the game fills in.
 func _small_words() -> void:
