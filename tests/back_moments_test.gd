@@ -7,6 +7,7 @@ func run() -> void:
 	await _arrivals()
 	await _night()
 	await _hidden_text()
+	await _talk()
 	print("back moments: every section ran (%d failures)" % failures)
 
 func _up() -> Array:
@@ -114,3 +115,26 @@ func _say_lines(n: int) -> void:
 	for i in n:
 		await VN.say("dot", "Line %d." % (i + 1))
 	await VN.finish()
+
+## In a conversation Back closes the Log and brings hidden text back, and does no more than that.
+func _talk() -> void:
+	await _fresh()
+	await goto("hub", {"skip_flow": true})
+	_say_lines(1)
+	await wait(1.0)
+	var state := VN._state
+	VN.open_history()
+	await wait(0.4)
+	Router.handle_back()
+	await wait(0.4)
+	check(not VN._history_panel.visible and not VN._modal, "Back closes the Log")
+	VN.set_ui_hidden(true)
+	await wait(0.3)
+	Router.handle_back()
+	check(not VN.ui_hidden, "Back brings the text back")
+	eq(Router.handle_back(), "blocked", "and leaves the story alone")
+	check(VN.active and VN._state == state, "the line is still up")
+	VN._history_panel.visible = false
+	VN._modal = false
+	VN.set_ui_hidden(false)
+	await settle()

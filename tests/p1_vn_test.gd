@@ -195,7 +195,10 @@ func _hidden_choice() -> void:
 		await frames(2)
 		check(not VN.ui_hidden, "and Enter" + how)
 		VN.set_ui_hidden(true)
-		eq(Router.handle_back(), "blocked", "Back leaves the choice alone" + how)
+		Router.handle_back()
+		check(not VN.ui_hidden, "and Back" + how)
+		eq(Router.handle_back(), "blocked", "which leaves the choice alone" + how)
+		VN.set_ui_hidden(true)
 		VN._choice.open(["First", "Second"])   # cards dealt while the text is hidden
 		await wait(0.9)
 		await _click(card)
