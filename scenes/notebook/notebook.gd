@@ -1052,9 +1052,12 @@ func _customer_list() -> Array:
 			"fav": favs if typeof(favs) == TYPE_ARRAY else [], "traits": d.get("traits", []),
 			"look": d.get("look", pf.look), "budget": int(d.get("budget", pf.get("budget", 1))),
 			"budget_txt": str(pf.get("budget_txt", "")), "seen": str(pf.get("seen", "")),
-			"purchases": int(st.get("purchases", 0)), "visits": int(st.get("visits", 0)),
+			"purchases": int(st.get("purchases", 0)), "visits": int(st.get("visits", 0)), "last_visit": int(st.get("last_visit", -1)),
 			"bought": st.get("bought", st.get("history", [])),
 			"regular": bool(st.get("regular", false)), "request": st.get("request", null), "placeholder": false})
+		# Dot's sales aren't in those two counts (pieces sold together are one purchase)
+		out[-1].purchases = maxi(out[-1].purchases, _sales(out[-1]).filter(func(b): return not bool(b.get("with", false))).size())
+		out[-1].visits = maxi(out[-1].visits, _days_in(out[-1]).size())
 	out.sort_custom(func(a, b):
 		if a.regular != b.regular: return a.regular
 		return a.purchases > b.purchases)
@@ -1075,7 +1078,8 @@ func _bought_items(c: Dictionary) -> Array:
 		for x in b:
 			var id := str(x.get("id", "")) if typeof(x) == TYPE_DICTIONARY else str(x)
 			if not ItemDB.get_def(id).is_empty():
-				out.append({"id": id, "price": int(x.get("price", 0)) if typeof(x) == TYPE_DICTIONARY else 0})
+				out.append({"id": id, "price": int(x.get("price", 0)) if typeof(x) == TYPE_DICTIONARY else 0,
+					"day": int(x.get("day", 0)) if typeof(x) == TYPE_DICTIONARY else 0})
 	if not out.is_empty() or c.get("placeholder", false):
 		return out
 	var pool: Array = []
@@ -1100,16 +1104,28 @@ func _bought_items(c: Dictionary) -> Array:
 		out.append({"id": id, "price": int(round((g.x + g.y) * 0.5 / 5.0)) * 5})
 	return out
 
-func _visit_days(c: Dictionary) -> Array:
-	var n: int = maxi(int(c.get("visits", 0)), int(c.purchases) + 1 + Folks._hash(str(c.id)) % 3)
-	n = mini(n, 8)
+## The days they bought something, the earliest first (pieces Dot sold them too).
+func _days_bought(c: Dictionary) -> Array:
 	var days: Array = []
-	var d: int = maxi(int(GameState.day), n)
-	var h: int = Folks._hash(str(c.id))
-	for i in n:
-		days.push_front(maxi(1, d))
-		d -= 1 + (h / (i + 3)) % 3
+	for b in _sales(c):
+		var d := int(b.get("day", 0))
+		if d > 0 and not days.has(d):
+			days.append(d)
+	days.sort()
 	return days
+
+## Every day we know they were in: those, and the last time they came by. (The other visits are only counted.)
+func _days_in(c: Dictionary) -> Array:
+	var days := _days_bought(c)
+	var last := int(c.get("last_visit", -1))
+	if last > 0 and not days.has(last):
+		days.append(last)
+		days.sort()
+	return days
+
+func _sales(c: Dictionary) -> Array:
+	var b = c.get("bought", [])
+	return b.filter(func(x): return typeof(x) == TYPE_DICTIONARY) if typeof(b) == TYPE_ARRAY else []
 
 func _left_customers(root: Control) -> void:
 	var list := _customer_list()
@@ -1232,8 +1248,7 @@ func _right_customers(root: Control) -> void:
 	col.add_child(_wrap_hand(str(c.name), 262, 34 if str(c.name).length() < 16 else 29, PENCIL if ph else Palette.INK))
 	if str(c.get("who", "")) != "":
 		col.add_child(_wrap_hand(str(c.who), 262, 24, PENCIL))
-	var visits := _visit_days(c)
-	var meta := "sketched from memory" if ph else "%d purchase%s · %d visits" % [c.purchases, "" if c.purchases == 1 else "s", visits.size()]
+	var meta := "sketched from memory" if ph else "%d purchase%s · %d visit%s" % [c.purchases, "" if c.purchases == 1 else "s", c.visits, "" if c.visits == 1 else "s"]
 	col.add_child(_wrap_hand(meta, 262, 24, BLUE_PEN if not ph else PENCIL))
 	top.add_child(col)
 	if c.get("regular", false):
@@ -1243,9 +1258,9 @@ func _right_customers(root: Control) -> void:
 	var req = c.get("request", null)
 	if req != null and typeof(req) == TYPE_DICTIONARY and not req.is_empty():
 		sc.add_row(_sticky_request(req))
-	if not ph:
-		sc.add_row(_section("Visits  (day by day)"))
-		sc.add_row(_visits_row(visits, int(c.purchases)))
+	if not ph and not _days_in(c).is_empty():
+		sc.add_row(_section("Visits  (the days I noted)"))
+		sc.add_row(_visits_row(_days_in(c).slice(-8), _days_bought(c)))
 	# --- likes + budget ----------------------------------------------------------------------------
 	sc.add_row(_section("Likes" if not ph else "Seemed to like"))
 	var favs: Array = c.get("fav", [])
@@ -1266,7 +1281,7 @@ func _right_customers(root: Control) -> void:
 		var bought := _bought_items(c)
 		if not bought.is_empty():
 			sc.add_row(_section("Bought from me"))
-			sc.add_row(_bought_block(c, bought, visits))
+			sc.add_row(_bought_block(c, bought))
 	# --- notes -------------------------------------------------------------------------------------
 	var note := str(c.get("note", ""))
 	if note != "":
@@ -1329,14 +1344,14 @@ func _budget_row(level: int, txt: String) -> Control:
 			c.draw_string(Palette.font_hand, Vector2(74 + i * 17, 29), "$", HORIZONTAL_ALIGNMENT_LEFT, -1, 27, Palette.ink(Palette.MONEY) if on else Color(PENCIL, 0.3)))
 	return c
 
-func _visits_row(days: Array, purchases: int) -> Control:
+func _visits_row(days: Array, days_bought: Array) -> Control:
 	var c := Control.new()
 	c.custom_minimum_size = Vector2(470, 100)
 	c.draw.connect(func():
 		var n := days.size()
 		for i in n:
 			var p := Vector2(8 + i * 57, 4)
-			var bought := i >= n - purchases
+			var bought := days_bought.has(days[i])
 			# little torn calendar leaf
 			c.draw_rect(Rect2(p + Vector2(2, 3), Vector2(50, 56)), Color(Palette.INK, 0.12))
 			c.draw_rect(Rect2(p, Vector2(50, 56)), Color("#fdfaf2"))
@@ -1349,7 +1364,7 @@ func _visits_row(days: Array, purchases: int) -> Control:
 		c.draw_string(Palette.font_hand, Vector2(34, 92), "= bought something that day", HORIZONTAL_ALIGNMENT_LEFT, -1, 22, PENCIL))
 	return c
 
-func _bought_block(c: Dictionary, bought: Array, days: Array) -> Control:
+func _bought_block(c: Dictionary, bought: Array) -> Control:
 	var blk := Control.new()
 	var cols := 4
 	var rows := int(ceil(bought.size() / float(cols)))
@@ -1371,13 +1386,16 @@ func _bought_block(c: Dictionary, bought: Array, days: Array) -> Control:
 		pl.position = Vector2(6, 74)
 		cell.add_child(pl)
 		blk.add_child(cell)
-	# taped-in receipt for the latest sale
+	# taped-in receipt for the latest sales
 	var rc := Control.new()
 	rc.position = Vector2(44, gy)
 	rc.size = Vector2(384, rh)
 	rc.pivot_offset = rc.size * 0.5
 	rc.rotation = -0.025
-	var last_day: int = days[-1] if not days.is_empty() else GameState.day
+	var days := bought.slice(-lines).map(func(b): return int(b.get("day", 0))).filter(func(d): return d > 0)
+	var when := ""
+	if not days.is_empty():
+		when = "  ·  Day %d" % days[-1] if days[0] == days[-1] else "  ·  Days %d – %d" % [days[0], days[-1]]
 	rc.draw.connect(func():
 		var w := 384.0
 		var pts := PackedVector2Array([Vector2(0, 0), Vector2(w, 0)])
@@ -1394,7 +1412,7 @@ func _bought_block(c: Dictionary, bought: Array, days: Array) -> Control:
 		rc.draw_colored_polygon(pts, Color("#fcfaf3"))
 		var f: Font = Palette.font_ui_bold
 		rc.draw_string(f, Vector2(0, 26), "THE MAGPIE'S NEST", HORIZONTAL_ALIGNMENT_CENTER, w, 20, Palette.INK_SOFT)
-		rc.draw_string(Palette.font_ui, Vector2(0, 48), ("Booth 14  ·  Days %d – %d" % [days[0], last_day]) if days.size() > 1 else ("Booth 14  ·  Day %d" % last_day), HORIZONTAL_ALIGNMENT_CENTER, w, 18, Palette.INK_SOFT)
+		rc.draw_string(Palette.font_ui, Vector2(0, 48), "Booth 14" + when, HORIZONTAL_ALIGNMENT_CENTER, w, 18, Palette.INK_SOFT)
 		rc.draw_dashed_line(Vector2(12, 62), Vector2(w - 12, 62), Color(Palette.INK, 0.35), 1.2, 4.0)
 		var total := 0
 		var y := 90.0
