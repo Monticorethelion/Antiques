@@ -77,6 +77,9 @@ func play(_travel: int) -> String:
 	_make_listings()
 	var hunt: Dictionary = GameState.flags.get("teapot_hunt", {}) if typeof(GameState.flags.get("teapot_hunt", {})) == TYPE_DICTIONARY else {}
 	chats = hunt.get("chats", {}) if typeof(hunt.get("chats", {})) == TYPE_DICTIONARY else {}
+	# the day's ordinary listings are Swapline's own: bought or blocked in one place is so in the other
+	var feed: Dictionary = SData.feed_state().chats
+	chats.merge(feed, true)
 	await get_tree().create_timer(0.2).timeout
 	phase_changed.emit("intro")
 	if not bool(hunt.get("intro", false)):
@@ -90,7 +93,10 @@ func play(_travel: int) -> String:
 	_benny_say("start")
 	outcome = await _closed
 	GameState.set_flag("teapot_hunt_result", outcome)
-	hunt["chats"] = chats
+	hunt["chats"] = {}
+	for id in chats:
+		var to: Dictionary = hunt.chats if id in [DECOY_ID, REAL_ID] else feed
+		to[id] = chats[id]
 	GameState.flags["teapot_hunt"] = hunt
 	phase_changed.emit("payoff")
 	var tw := create_tween()
