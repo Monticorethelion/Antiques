@@ -658,14 +658,15 @@ func _page_chat() -> void:
 	elif st == "open" and int(t.amount) > 0:
 		var a := _app_button("Accept %s" % Palette.money_str(int(t.amount)), MINT, 150)
 		a.pressed.connect(func(): _accept(l, t))
-		var c := _app_button("Counter", CORAL, 104)
-		c.pressed.connect(func(): _open_counter(l, t))
 		var d := _app_button("✕", GREY, 64)
 		d.pressed.connect(func():
 			SW.decline(l, t)
 			show_page("chat"))
 		bar.add_child(a)
-		bar.add_child(c)
+		if int(t.amount) < int(l.price):   # (after a price cut they may offer all of it already)
+			var c := _app_button("Counter", CORAL, 104)
+			c.pressed.connect(func(): _open_counter(l, t))
+			bar.add_child(c)
 		bar.add_child(d)
 	else:
 		var note: String = {"countered": "Waiting for their reply…", "asked": "Waiting for their offer…", "declined": "You passed on this one.", "gone": "This buyer has moved on.", "accepted": "Sold! They'll pick it up at the mall."}.get(st, "")
