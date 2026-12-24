@@ -1,6 +1,6 @@
 extends "res://tests/lib/visits.gd"
 ## The Swapline phone's price buttons: "−5%" always lowers the price, and a counter-offer never asks for more than
-## the piece is listed at.
+## the piece is listed at, or for less than the buyer already offers.
 ## Run: tools/test.sh tests/swapline_price_buttons_test.gd
 
 const BL := preload("res://scenes/booth/booth_logic.gd")
@@ -45,9 +45,9 @@ func five_percent() -> void:
 		await press_button("−5%")
 		eq(int(l.price), want, "press after press")
 
-## [listed, offered, where the counter-offer starts]
+## [listed, offered, where the counter-offer starts: 0 when there's nothing left to ask for]
 func counters() -> void:
-	for c in [[100, 98, 100], [100, 100, 100], [30, 29, 30], [60, 52, 57], [100, 60, 80], [95, 100, 95]]:
+	for c in [[100, 98, 100], [100, 100, 0], [30, 29, 30], [60, 52, 57], [100, 60, 80], [95, 100, 0], [90, 95, 0]]:
 		SW.reprice(l, c[0])
 		var t := {"tid": "T1", "buyer": "Ana", "handle": "ana", "seed": 5, "kind": "serious", "amount": c[1], "limit": c[1], "state": "open", "unread": true,
 			"msgs": [{"from": "them", "text": "I can do that", "at": GameState.abs_minute(), "amount": c[1]}]}
@@ -55,19 +55,20 @@ func counters() -> void:
 		phone.cur_thread = t
 		phone.show_page("chat")
 		await frames(3)
-		await press_button("Counter")
 		var said := "listed $%d, they offer $%d" % [c[0], c[1]]
+		eq(find_button("Counter") != null, c[2] > 0, said + ": Counter is offered")
+		check(find_button("Accept $%d" % c[1]) != null, said + ": Accept is")
+		if c[2] == 0:
+			continue
+		await press_button("Counter")
 		eq(phone.counter_amt, c[2], said + ": it starts at")
 		for b in ["−", "−", "−", "+", "+", "+"]:
 			var was: int = phone.counter_amt
 			await press_exact(b)
-			check(phone.counter_amt <= c[0], "%s: %s gives $%d" % [said, b, phone.counter_amt])
+			check(phone.counter_amt <= c[0] and phone.counter_amt > c[1], "%s: %s gives $%d" % [said, b, phone.counter_amt])
 			check(phone.counter_amt <= was if b == "−" else phone.counter_amt >= was, "%s: %s went from $%d to $%d" % [said, b, was, phone.counter_amt])
 		await press_button("Send counter")
 		eq([int(t.counter), str(t.state)], [phone.counter_amt, "countered"], said + ": sent")
-		if c[1] >= c[0]:
-			SW._buyer_reply(l, GameState.get_item(str(l.uid)), t, GameState.abs_minute(), RandomNumberGenerator.new())
-			eq([bool(t.get("agreed", false)), int(t.amount)], [true, c[0]], said + ": asking for your own price is a deal")
 
 func press_exact(text: String) -> void:
 	for b in phone.find_children("*", "BaseButton", true, false):
