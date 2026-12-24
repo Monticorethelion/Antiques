@@ -37,6 +37,7 @@ var _box: Control
 var _name := ""
 var _name_col := Palette.INK
 var _text: RichTextLabel
+var _typing: Tween
 var _choices: VBoxContainer
 var _bubble: Control
 var _waiting := false
@@ -261,10 +262,10 @@ func say(who: String, text: String, expr := "") -> void:
 	bb = re.sub(bb, "[i]$1[/i]", true)
 	_text.text = ("[color=#5a4536][i]%s[/i][/color]" % bb) if who == "" else bb
 	_text.visible_ratio = 0.0
-	var tw := create_tween()
+	_typing = create_tween()
 	var cps := maxf(PatinaSettings.chars_per_second(), 0.0)
 	var dur := 0.0 if cps <= 0.0 else float(text.length()) / cps
-	tw.tween_property(_text, "visible_ratio", 1.0, dur)
+	_typing.tween_property(_text, "visible_ratio", 1.0, dur)
 	_waiting = true
 	await _advance
 	_waiting = false
@@ -335,6 +336,7 @@ func _tap() -> void:
 	if not _waiting:
 		return
 	if _text.visible_ratio < 1.0:
+		_typing.kill()
 		_text.visible_ratio = 1.0
 		return
 	PSfx.play("page", 1.0, -10.0)
