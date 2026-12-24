@@ -816,9 +816,12 @@ static func settle() -> Array:
 			else:
 				vacate(s)
 	# a place on something that's gone is no place
+	var turned: Array = []
 	for k in d.pos.keys():
 		var on := str(d.pos[k].on)
 		if on.contains(":") and holder(on).is_empty():
+			if bool(d.pos[k].get("flip", false)):
+				turned.append(int(k))
 			d.pos.erase(k)
 	var homeless: Array = []
 	for i in GameState.booth.size():
@@ -839,6 +842,7 @@ static func settle() -> Array:
 			lost.append_array(ST().uids_at(int(h[0])))
 			ST().clear(int(h[0]))
 			continue
+		p2["flip"] = turned.has(int(h[0]))
 		write(int(h[0]), p2, str(h[1].uid), ids)
 	spread(fresh)
 	if not lost.is_empty():
@@ -966,6 +970,7 @@ static func remove_fixture(id: String) -> Array:
 ## anywhere. Returns the uids sent to the stockroom.
 static func rehome(slots: Array, first: String, old_x: Dictionary = {}) -> Array:
 	var back: Array = []
+	var turned := slots.filter(func(s): return bool(pos_of(int(s)).get("flip", false)))
 	for s in slots:
 		data().pos.erase(str(s))
 	slots = slots.duplicate()
@@ -988,6 +993,7 @@ static func rehome(slots: Array, first: String, old_x: Dictionary = {}) -> Array
 			back.append_array(ST().uids_at(int(s)))
 			ST().clear(int(s))
 		else:
+			p["flip"] = turned.has(s)
 			write(int(s), p, str(GameState.booth[int(s)]), ids)
 	return back
 
@@ -1022,6 +1028,7 @@ static func replace_filler(fid: String, slot: int) -> Dictionary:
 		xs[s] = rect_of_slot(int(s)).get_center().x
 	d.fix.erase(fid)
 	d["sold"] = (d.sold as Array).filter(func(t): return not str(t.on).begins_with(fid + ":"))
+	p["flip"] = bool(pos_of(slot).get("flip", false))
 	write(slot, p, str(GameState.booth[slot]), ids)
 	return {"ok": true, "back": rehome(on_it, "s%d" % slot, xs)}
 
