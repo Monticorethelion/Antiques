@@ -97,7 +97,6 @@ func _close_overlays() -> void:
 		if cur and cur.is_ancestor_of(m):
 			continue   # freed with the scene anyway
 		m.queue_free()
-	_quit_asking = false
 
 # ------------------------------------------------------------------------------ Android lifecycle
 ## The system Back button / gesture (project setting quit_on_go_back is off, so it lands here) and the
@@ -111,14 +110,12 @@ func _notification(what: int) -> void:
 		NOTIFICATION_WM_CLOSE_REQUEST:
 			GameState.autosave("close")
 
-var _quit_asking := false
-
 ## Back = close the top pop-up; else the scene's own Back (its TopBar back button); else the hub;
 ## at the hub or title it asks before quitting. A scene that has put its Back away (bidding, unpacking a
 ## unit you've paid for, the till) is in the middle of something: it says so and stays. Returns what it
 ## did (for tests).
 func handle_back() -> String:
-	if _busy or _quit_asking:
+	if _busy:
 		return "busy"
 	# 1) the top-most modal pop-up
 	var top: Node = null
@@ -185,9 +182,7 @@ func _find_back_bar(n: Node) -> TopBar:
 	return null
 
 func _ask_quit() -> void:
-	_quit_asking = true
 	var ok: bool = await ConfirmDialog.ask("Close Patina?", "Your day so far is saved. The Magpie's Nest will be right here when you come back.", "Close the game", "Keep playing", "rose")
-	_quit_asking = false
 	if ok:
 		GameState.autosave("quit")
 		get_tree().quit()
