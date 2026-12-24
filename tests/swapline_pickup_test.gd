@@ -14,6 +14,7 @@ func run() -> void:
 	await _on_the_bench()
 	await _tap_finishes_line()
 	await _larger_text()
+	await _quiet()
 	Engine.time_scale = 1.0
 
 ## Out at an honest seller's place, with a price agreed.
@@ -124,3 +125,12 @@ func _larger_text() -> void:
 	PatinaSettings.large_text = was
 	Palette.settings_changed.emit()
 	p.queue_free()
+
+## No friend's "Chat with" over the seller's name while you're dealing.
+func _quiet() -> void:
+	var p = _at()
+	await frames(2)
+	check(GameState.friend_chat()._hands_full(), "your hands are full at a pickup")
+	p.queue_free()
+	await frames(2)
+	check(not GameState.friend_chat()._hands_full(), "...and free again after it")
