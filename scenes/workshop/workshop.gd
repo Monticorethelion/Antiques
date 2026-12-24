@@ -674,6 +674,7 @@ func _finish_appraise(inst: Dictionary, r: Dictionary) -> void:
 	if fake and (r.get("caught_fake", false) or inst.get("repro_known", false)):
 		inst["repro_known"] = true
 		res = ItemDB.appraise(inst, skill, tools_n)
+		load("res://scenes/booth/booth_logic.gd").copy_found_out(inst)   # (its tag; the estimate is the bench's)
 	elif fake:
 		# not caught at the bench: it gets written up as the real thing — that's the risk
 		inst["authentic"] = true

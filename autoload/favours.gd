@@ -892,6 +892,8 @@ static func viv_opinion(inst: Dictionary) -> Dictionary:
 	if copy:
 		inst["repro_known"] = true
 	var res: Dictionary = ItemDB.appraise(inst, 1.0, 3, r)
+	if copy:
+		load("res://scenes/booth/booth_logic.gd").copy_found_out(inst)   # (its tag; the estimate is hers)
 	inst["appraised_by"] = "vivian"
 	var e := ent("vivian")
 	if int(e.get("wk", -1)) != _week():
