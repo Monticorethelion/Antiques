@@ -5,6 +5,7 @@ extends "res://tests/settings_everywhere_test.gd"
 func run() -> void:
 	GameState.autosave_enabled = false
 	await _arrivals()
+	await _night()
 	print("back moments: every section ran (%d failures)" % failures)
 
 func _up() -> Array:
@@ -52,3 +53,27 @@ func _arrivals() -> void:
 		eq(Router.current_key, "hub" if shut else key, "%s: Back skipped nothing" % at)
 		VN._hold = 0
 		await VN.close()
+
+## Back all through the night and the morning after it: nothing asks whether to close the game.
+func _night() -> void:
+	await _fresh()
+	GameState.day = 23
+	GameState.minute = GameState.DAY_END
+	await goto("hub", {"skip_flow": true})
+	var h = scene()
+	h.skip_call = true
+	h._night()
+	var asked := []
+	for i in 200:
+		if not h.busy:
+			break
+		if Router.handle_back() == "blocked":
+			_tap_on()
+		for m in _up():
+			if m is ConfirmDialog and m.title_text == "Close Patina?":
+				asked.append("day %d" % GameState.day)
+				m.close(false)
+		await wait(0.2)
+	eq(GameState.day, 24, "the night went by")
+	check(not h.busy, "and the map is yours")
+	eq(asked, [], "'Close Patina?' was asked behind the night")
