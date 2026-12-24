@@ -151,6 +151,23 @@ func run() -> void:
 				if str(res.result) in ["counter", "final"] and (int(res.offer) < last or int(res.offer) > int(hn.max)):
 					fell.append("%s, %s: $%d, then %s $%d (limit $%d)" % [cid, id, last, res.result, int(res.offer), int(hn.max)])
 	check(fell.is_empty(), "%d offers went down or past the limit, e.g. %s" % [fell.size(), str(fell.slice(0, 3))])
+	# nor when "Point out the condition" backfires just before their last word
+	fell.clear()
+	for id in ["mantel_clock", "tin_robot", "music_box", "brass_telescope"]:
+		for k in 5:
+			var worn := _give(id, r, 65, 30)
+			worn["ask_price"] = int(BL.default_ask(worn) * (1.0 + k * 0.05)) + 1
+			for cid in defs:
+				var hn := BL.neg_start(cid, worn, 60, r)
+				while str(hn.state) == "open":
+					var last := int(hn.offer)
+					if int(hn.patience) <= 1 and BL.tactic_available(hn, "condition", worn) == "":
+						BL.neg_tactic(hn, "condition", worn, r)
+					var res := BL.neg_counter(hn, maxi(last + 1, (last + int(worn.ask_price)) / 2), r)
+					if str(res.result) in ["counter", "final"] and int(res.offer) < last:
+						fell.append("%s, %s: $%d, then %s $%d" % [cid, id, last, res.result, int(res.offer)])
+			GameState.remove_item(str(worn.uid))
+	check(fell.is_empty(), "%d offers went down after a failed tactic, e.g. %s" % [fell.size(), str(fell.slice(0, 3))])
 	# --- Swapline ---------------------------------------------------------------------------------
 	var item := _give("mantel_clock", r, 90, 5)
 	var m0 := GameState.money
