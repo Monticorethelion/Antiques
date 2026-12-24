@@ -44,15 +44,15 @@ const BL := preload("res://scenes/booth/booth_logic.gd")
 
 const SCRIPT := "rw22_festivals"
 const EVERY := 84
-## open: the earliest you can set off; last: the latest; mins: what it takes, there and back.
+## open: the earliest you can set off; last: the latest; end: when it's over; mins: what it takes, there and back.
 const FEST := {
-	"porch": {"first": 20, "name": "Porch Sale Saturday", "short": "Porch Sale", "place": "the hill road", "open": 480, "last": 720, "mins": 150,
+	"porch": {"first": 20, "name": "Porch Sale Saturday", "short": "Porch Sale", "place": "the hill road", "open": 480, "last": 720, "end": 780, "mins": 150,
 		"when": "8 AM till 1", "col": Color("#6f8a6a"), "bg": "porch_sale",
 		"what": "Every porch on the hill road has a card table out: five with something worth a look, one piece each, priced to clear. One looks too good to be true."},
-	"social": {"first": 62, "name": "The Harvest Social", "short": "Harvest Social", "place": "St. Brigid's hall, Ferry Street", "open": 780, "last": 990, "mins": 120,
+	"social": {"first": 62, "name": "The Harvest Social", "short": "Harvest Social", "place": "St. Brigid's hall, Ferry Street", "open": 780, "last": 990, "end": 1080, "mins": 120,
 		"when": "1 till 6", "col": Color("#a0522d"), "bg": "parish_hall",
 		"what": "The tea dance at St. Brigid's parish hall. The raffle's for the roof: give a piece as the top prize, and the hall hears the Nest's name."},
-	"boats": {"first": 69, "name": "Candle Boats", "short": "Candle Boats", "place": "the old works landing", "open": 1020, "last": 1170, "mins": 90,
+	"boats": {"first": 69, "name": "Candle Boats", "short": "Candle Boats", "place": "the old works landing", "open": 1020, "last": 1170, "end": 1260, "mins": 90,
 		"when": "from 5 PM", "col": Color("#3f5f8f"), "bg": "candle_boats",
 		"what": "At dusk the town floats candle boats down from the old works landing. There's a table for things the river gave back: bring the town's past."},
 }
@@ -221,7 +221,7 @@ static func flyer() -> Dictionary:
 		"early":
 			status = "From %s · %s" % [Palette.time_str(int(d.open)), _hours_short(int(d.mins))]
 		"late":
-			status = "Over for this year"
+			status = "Over for this year" if GameState.minute >= int(d.end) else "Too late to set off"
 		"done":
 			status = "You went this year"
 	if tomorrow:
