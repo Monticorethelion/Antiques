@@ -31,15 +31,20 @@ static func face(id: String, tex: Texture2D) -> AtlasTexture:
 	a.region = face_rect(id, tex)
 	return a
 
+## The square of the drawing that a round frame shows: the face with a little air, so that a circle keeps hat and chin.
+static func round_box(id: String) -> Rect2:
+	var b := face_box(id)
+	return Rect2(b.position - b.size * Vector2(0.07, 0.11), b.size * 1.14)
+
 ## The face of `tex` in a round frame, drawn straight onto `ci` (for a _draw or a draw signal).
 static func draw_face(ci: CanvasItem, id: String, tex: Texture2D, c: Vector2, r: float, tint := Color.WHITE) -> void:
-	var b := face_rect(id, tex)
+	var b := round_box(id)
 	var pts := PackedVector2Array()
 	var uvs := PackedVector2Array()
 	for i in 40:
 		var d := Vector2.from_angle(TAU * i / 40.0)
 		pts.append(c + d * r)
-		uvs.append((b.get_center() + b.size * Vector2(0.0, -0.04) + d * b.size * 0.57) / tex.get_size())
+		uvs.append((b.get_center() + d * b.size * 0.5) / CANVAS)
 	ci.draw_colored_polygon(pts, tint, uvs, tex)
 
 ## Where the whole drawing goes so that its head-and-chest box sits at `pos`, `k` screen pixels to a drawing pixel.
