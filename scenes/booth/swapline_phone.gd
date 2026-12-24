@@ -710,7 +710,7 @@ func _open_counter(l: Dictionary, t: Dictionary) -> void:
 	if _counter_open:
 		return
 	_counter_open = true
-	counter_amt = maxi(int(t.amount) + BL.step_for(int(t.amount)), BL.round_offer((int(t.amount) + int(l.price)) * 0.5))
+	counter_amt = mini(int(l.price), maxi(int(t.amount) + BL.step_for(int(t.amount)), BL.round_offer((int(t.amount) + int(l.price)) * 0.5)))
 	var sheet := Control.new()
 	sheet.position = Vector2(0, _content.size.y - 210)
 	sheet.size = Vector2(SCREEN.size.x, 210)
@@ -732,7 +732,7 @@ func _open_counter(l: Dictionary, t: Dictionary) -> void:
 	var mi := _app_button("−", DEEP, 64, 64)
 	mi.position = Vector2(20, 40)
 	mi.pressed.connect(func():
-		counter_amt = maxi(int(t.amount) + 1, counter_amt - BL.step_for(counter_amt))
+		counter_amt = mini(int(l.price), maxi(int(t.amount) + 1, counter_amt - BL.step_for(counter_amt)))
 		amt_l.text = Palette.money_str(counter_amt))
 	var pl := _app_button("+", DEEP, 64, 64)
 	pl.position = Vector2(SCREEN.size.x - 84, 40)
