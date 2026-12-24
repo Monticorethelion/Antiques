@@ -76,6 +76,7 @@ func run() -> void:
 	await _specialist(ws)
 	await _beads(ws)
 	await _beads_paid_and_booked(ws)
+	await _back_after_done(ws)
 	await _double_tap(ws)
 	_copy_found_out()
 	ws.queue_free()
@@ -215,6 +216,22 @@ func _beads_paid_and_booked(ws) -> void:
 	GameState.workshop_jobs.clear()
 
 
+## Back in the second after "Done" keeps the finished cleaning, as it does in a repair.
+func _back_after_done(ws) -> void:
+	var cup := _piece("hollis_bluebird_teacup", 80)
+	cup.dirt = 70
+	ws.select(str(cup.uid))
+	var g = ws.open_game("clean")
+	await wait(0.3)
+	g.coverage = 0.95
+	g.btn_primary.disabled = false
+	g.btn_primary.pressed.emit()
+	await wait(0.4)
+	ws._leave()
+	await wait(1.5)
+	await _close_cards()
+	check(int(cup.dirt) <= 2 and not WS.job_for(str(cup.uid)).is_empty(), "Back just after Done: the cup is clean and drying (grime %d)" % cup.dirt)
+	GameState.workshop_jobs.clear()
 
 ## A double tap on a price in the tools shop buys once; a later tap on the next price buys again.
 func _double_tap(ws) -> void:
