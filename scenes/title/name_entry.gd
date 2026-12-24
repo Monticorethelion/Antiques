@@ -94,6 +94,11 @@ func _build() -> void:
 	go.pressed.connect(_begin)
 	row.add_child(go)
 
+## The phone's Back does what the card's own Back button does.
+func on_back_request() -> bool:
+	close(null)
+	return true
+
 ## Lift the card so the signature line sits above the phone's keyboard while you type.
 func _process(_d: float) -> void:
 	if not is_instance_valid(edit) or panel == null:
