@@ -1193,7 +1193,7 @@ func _target_at(p: Vector2, uid: String) -> Dictionary:
 ## instead, unless that's only a stand-in.
 func _may_swap(fid: String, ids: Array) -> bool:
 	var f: Dictionary = LY.data().fix[fid]
-	return LY.holder_id(ids) != "" and str(f.on) == "floor" and not (f.surf as Array).is_empty() and (bool(f.get("fill", false)) or not LY.goes(str(ids[-1]), "top"))
+	return LY.holder_id(ids) != "" and str(f.on) != "wall" and not (f.surf as Array).is_empty() and (bool(f.get("fill", false)) or not LY.goes(str(ids[-1]), "top"))
 
 func _joins(slot: int, moving: Array) -> bool:
 	if ST.group_for(ST.ids_of(ST.uids_at(slot) + moving)) == "":

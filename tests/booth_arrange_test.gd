@@ -234,3 +234,23 @@ func test_a_table_joins_the_one_next_to_it() -> void:
 	b.place(U[NEST[2]], t)
 	eq(at(NEST[2]), at(NEST[0]), "they share a place")
 	roomy("large off its place beside the small one")
+
+# ---------------------------------------------------------------------------------------- the mall's stand-in
+func test_a_stand_in_in_front_can_be_swapped() -> void:
+	await fresh(["harrowgate_table_middle", "steamer_trunk", "tin_robot"])
+	b.open_panel("stock")
+	put("harrowgate_table_middle", "front", 60.0)
+	put("tin_robot", "s%d:0" % at("harrowgate_table_middle"))
+	BL.record_sale("priya", GameState.get_item(U.harrowgate_table_middle), 90)
+	b._refresh_all()
+	b.stage.aim(true)
+	var f := str(stand_ins()[0])
+	eq(str(LY.data().fix[f].on), "front", "the mall's stand-in is in the front row")
+	b.set_selected(U.steamer_trunk)
+	check(b.stage.swaps.has(f), "it lights up for the trunk")
+	b._press_slot = -1
+	b._tap_stocking(on_fixture(f))
+	check(not LY.data().fix.has(f), "a tap sends the stand-in back")
+	eq(on("steamer_trunk"), "front", "the trunk has its place")
+	roomy("trunk in front")
+	check(at("tin_robot") >= 0, "the robot is still out")
