@@ -338,21 +338,23 @@ static func ensure_booth() -> void:
 ## True if this piece can go on top of what's on the spot (stacks.gd): they belong together, and there's the
 ## height for one more.
 static func can_stack(i: int, inst: Dictionary) -> bool:
-	if i < 0 or i >= GameState.booth.size() or not ST.can_join(i, inst):
-		return false
+	return i >= 0 and i < GameState.booth.size() and ST.can_join(i, inst) and room_to_join(i, [str(inst.uid)])
+
+## Is there the height and the width on this spot for these pieces as well? (`uids`: all that move together)
+static func room_to_join(i: int, uids: Array) -> bool:
 	var p := LY.pos_of(i)
 	if p.is_empty():
 		return true
 	if str(p.on) == "wall":
 		return false
+	var ids := ST.ids_of(ST.uids_at(i) + uids)
 	var h := LY.holder(str(p.on))
-	if h.is_empty():
-		return true
-	var ids := ST.ids_of(ST.uids_at(i)) + [str(inst.id)]
-	var sz := LY.dims(ids)
-	if float(h.sf[4]) > 0.0 and sz.y > float(h.sf[4]) + 0.5:
+	if not h.is_empty() and float(h.sf[4]) > 0.0 and LY.dims(ids).y > float(h.sf[4]) + 0.5:
 		return false
-	return sz.x <= float(p.w) + 0.5 or not LY.snap(LY.scene([i]), ids, str(p.on), LY.rect_of(p).get_center().x, 0.0, false).is_empty()
+	# (the place they leave is free, unless the mall's stand-in will be needed there)
+	var from := slot_of(str(uids[0]))
+	var leaves := from >= 0 and ST.uids_at(from).size() == uids.size() and LY.on_body("s%d" % from).is_empty()
+	return not LY.widened(i, ids, [from] if leaves else []).is_empty()
 
 ## A spot already showing something this piece stacks with, for "Put out new stock" once there's no room of its
 ## own: only stacks sold one at a time (a lot you've put together stays as you made it). -1 if there's none.

@@ -144,3 +144,93 @@ func test_no_cloth_for_sale_without_a_table_to_put_it_on() -> void:
 		await frames(2)
 		check(dp.selected != f, "%s: the table isn't picked any more" % way)
 		check(find_button("Buy it", dp) == null, "%s: no cloth is offered" % way)
+
+# ---------------------------------------------------------------------------------------- stacks that need more room
+## Everything stands inside the booth, or on its surface, and shares its row or surface with nothing.
+func roomy(what: String) -> void:
+	var rows := {}
+	for f in LY.data().fix:
+		var body := LY.body(f)
+		if str(body.row) != "wall":
+			rows.get_or_add(str(body.row), []).append([float(body.x) - float(body.w) * 0.5, float(body.x) + float(body.w) * 0.5])
+	for s in LY.live_slots():
+		var p := LY.pos_of(s)
+		var h := LY.holder(str(p.on))
+		var edge := [0.0, LY.width()] if h.is_empty() else [float(h.sf[2]), float(h.sf[3])]
+		var x0 := float(p.x) - float(p.w) * 0.5
+		var x1 := float(p.x) + float(p.w) * 0.5
+		check(x0 >= edge[0] - 0.1 and x1 <= edge[1] + 0.1, "%s: %s stands inside %s (%.1f to %.1f)" % [what, LY.ids_at(s), edge, x0, x1])
+		for o in rows.get(str(p.on), []):
+			check(LY._overlap(x0, x1, o[0], o[1]) < 0.1, "%s: %s has its place to itself (%.1f to %.1f, %s)" % [what, LY.ids_at(s), x0, x1, o])
+		rows.get_or_add(str(p.on), []).append([x0, x1])
+
+const NEST := ["harrowgate_table_small", "harrowgate_table_middle", "harrowgate_table_large"]
+
+func test_bigger_table_joins_beside_the_wall() -> void:
+	await fresh(NEST + ["tin_robot"])
+	b.open_panel("stock")
+	for f in LY.data().fix.keys():
+		LY.remove_fixture(f)
+	put(NEST[0], "floor", 200.0)
+	put("tin_robot", "s%d:0" % at(NEST[0]))
+	var x := float(LY.pos_of(at(NEST[0])).x)
+	check(b.place(U[NEST[2]], {"join": at(NEST[0])}), "the large one joins")
+	eq(at(NEST[2]), at(NEST[0]), "they share a place")
+	roomy("large on small by the wall")
+	check(absf(float(LY.pos_of(at(NEST[0])).x) - x) < 15.0, "only as far as it must")
+	eq(on("tin_robot"), "s%d:0" % at(NEST[0]), "what stood on the small one stands on them")
+	eq(stand_ins(), [], "nothing of the mall's comes in")
+
+func test_bigger_table_is_not_offered_without_room() -> void:
+	await fresh(NEST)
+	b.open_panel("stock")
+	for f in LY.data().fix.keys():
+		LY.remove_fixture(f)
+	put(NEST[0], "floor", 60.0)
+	var i := at(NEST[0])
+	var w := LY.width()
+	var fix: Dictionary = LY.data().fix
+	for side in [[2.0, 50.0], [70.0, w - 2.0]]:
+		var f := LY._add_fix(LY.data(), "table", (side[0] + side[1]) * 0.5)
+		fix[f]["w"] = side[1] - side[0]
+	b._refresh_all()
+	b.stage.aim(true)
+	var p: Vector2 = b.stage.slot_screen_rect(i).get_center()
+	for id in [NEST[1], NEST[2]]:
+		check(not b._target_at(p, U[id]).has("join"), "%s isn't offered the small one's place" % id)
+	b.fill_shelves()
+	roomy("Put out new stock")
+	# the two bigger ones, kept as a set, as one
+	var s := LY.blank_slot()
+	GameState.booth[s] = U[NEST[1]]
+	LY.write(s, {"on": "front", "x": 30.0, "y": 0.0, "d": 0}, U[NEST[1]], [NEST[1]])
+	check(ST.add(s, U[NEST[2]]), "large and middle together")
+	ST.set_whole(s, true)
+	check(not b._target_at(p, U[NEST[1]]).has("join"), "nor is a set of two")
+
+func test_a_wider_bowl_joins_at_the_edge_of_a_shelf() -> void:
+	await fresh(["harvest_bowl_blue", "harvest_bowl_yellow", "harvest_bowl_green"])
+	b.open_panel("stock")
+	put("harvest_bowl_blue", mall("table") + ":0", 40.0)
+	check(b.place(U.harvest_bowl_yellow, {"join": at("harvest_bowl_blue")}), "the big bowl goes under the small one")
+	roomy("bowls at the edge")
+	check(b.place(U.harvest_bowl_green, {"join": at("harvest_bowl_blue")}), "and the middle one between")
+	eq(ST.uids_at(at("harvest_bowl_blue")).size(), 3, "all three")
+	roomy("three bowls at the edge")
+
+func test_a_table_joins_the_one_next_to_it() -> void:
+	await fresh(NEST)
+	b.open_panel("stock")
+	for f in LY.data().fix.keys():
+		LY.remove_fixture(f)
+	put(NEST[2], "floor", 0.0)
+	put(NEST[0], "floor", 41.0)
+	var f := LY._add_fix(LY.data(), "table", 0.0)
+	LY.data().fix[f]["x"] = LY.rect_of_slot(at(NEST[0])).end.x + 23.0
+	b._refresh_all()
+	b.stage.aim(true)
+	var t: Dictionary = b._target_at(b.stage.slot_screen_rect(at(NEST[0])).get_center(), U[NEST[2]])
+	check(t.has("join"), "the large one leaves room enough behind it")
+	b.place(U[NEST[2]], t)
+	eq(at(NEST[2]), at(NEST[0]), "they share a place")
+	roomy("large off its place beside the small one")

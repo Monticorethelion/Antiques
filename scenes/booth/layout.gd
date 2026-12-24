@@ -32,6 +32,8 @@ const FRONT_H := 36.0
 const FRONT_SHARE := 0.4
 ## Room left either side of a piece the game places itself.
 const PAD := 0.7
+## How far furniture may shift to fit in a place that was another piece's, or narrower.
+const SHIFT := 30.0
 ## Pieces narrower than this get a little velvet pad, and that much room.
 const TINY := 3.0
 const MIN_SPOTS := 15
@@ -411,7 +413,8 @@ static func snap(sc: Dictionary, ids: Array, where: String, x: float, y := 60.0,
 	var w := maxf(sz.x, TINY + 0.4)
 	match where:
 		"floor", "front":
-			if not goes(id, "floor") or sz.y > (FRONT_H if where == "front" else CEIL):
+			# (a stack stands on its bottom piece)
+			if not goes(str(ids[0]), "floor") or sz.y > (FRONT_H if where == "front" else CEIL):
 				return {}
 			var occ: Array = sc.occ.get(where, [])
 			if where == "front":
@@ -707,13 +710,29 @@ static func on_changed(slot: int) -> void:
 		vacate(slot)
 		return
 	var ids := ids_at(slot)
-	if str(p.get("hold", "")) != "" and holder_id(ids) != str(p.hold):
+	var hold := holder_id(ids)
+	# (on a wider table that joins, what stands here has room as it is)
+	if str(p.get("hold", "")) != "" and hold != str(p.hold) and (hold == "" or float(size_of(hold).w) < float(size_of(str(p.hold)).w)):
 		_leave_filler(slot, p)
 	var sz := dims(ids)
+	var q := widened(slot, ids)
+	if not q.is_empty():
+		p["x"] = q.x
+		p["d"] = q.get("d", 0)
 	p["for"] = uid
 	p["w"] = sz.x
 	p["h"] = sz.y
-	p["hold"] = holder_id(ids)
+	p["hold"] = hold
+
+## Where a display stands once it holds all of `ids`: where it is, or the nearest place on the same row or surface
+## that's wide enough. {} if there's none near. `skip`: slots about to be empty.
+static func widened(slot: int, ids: Array, skip: Array = []) -> Dictionary:
+	var p := pos_of(slot)
+	if dims(ids).x <= float(p.w) + 0.5:
+		return p
+	var x := float(p.x)
+	var q := snap(scene([slot] + skip), ids, str(p.on), rect_of(p).get_center().x, 0.0, false)
+	return {} if q.is_empty() or absf(float(q.x) - x) > SHIFT else q
 
 ## A display has left its place. If things were standing on it, one of the mall's own pieces takes over: same
 ## height, same width, so nothing on it moves.
@@ -984,7 +1003,7 @@ static func swap_place(fid: String, ids: Array, skip: Array = []) -> Dictionary:
 	if f.is_empty() or str(f.on) == "wall" or (f.surf as Array).is_empty():
 		return {}
 	var p := snap(scene(on_body(fid) + skip, [fid]), ids, str(f.on), float(f.x))
-	return {} if p.is_empty() or absf(float(p.x) - float(f.x)) > 30.0 else p
+	return {} if p.is_empty() or absf(float(p.x) - float(f.x)) > SHIFT else p
 
 ## Your own piece takes the place of one of the mall's: that goes back and what stood on it moves across. `slot`'s piece
 ## must be in GameState.booth already. Returns {ok, back: [uids sent to the stockroom]}.

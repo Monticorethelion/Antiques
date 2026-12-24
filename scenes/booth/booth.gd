@@ -1198,7 +1198,7 @@ func _may_swap(fid: String, ids: Array) -> bool:
 func _joins(slot: int, moving: Array) -> bool:
 	if ST.group_for(ST.ids_of(ST.uids_at(slot) + moving)) == "":
 		return false
-	return moving.size() > 1 or BL.can_stack(slot, GameState.get_item(str(moving[0])))
+	return BL.room_to_join(slot, moving)
 
 ## Lights the places that would take a piece ("" for none).
 func _light_up(uid: String) -> void:
@@ -1247,6 +1247,8 @@ func place(uid: String, where: Dictionary = {}) -> bool:
 	var moving := _moving(uid)
 	if where.has("join"):
 		var n0 := ST.uids_at(int(where.join)).size()
+		for u in moving:
+			ST.remove(str(u))   # (all of them first: the room they leave may be needed)
 		for u in moving:
 			ST.add(int(where.join), str(u))
 			BL.auto_tag(GameState.get_item(str(u)))
