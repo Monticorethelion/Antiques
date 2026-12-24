@@ -508,11 +508,16 @@ func blocked_reason(kind: String) -> String:
 		return "It's already spotless."
 	if kind == "repair" and int(inst.condition) >= 95:
 		return "Nothing to fix. Leave well alone."
-	if kind == "repair" and WS.is_beads(inst) and Fix.blocked(inst, "restring") != "":
+	var strung := kind == "repair" and _strung(inst)
+	if strung and not RepairGame.pro_helps(inst):
 		return "It's strung as well as your kit allows."
-	if kind != "appraise" and WS.free_slots() <= 0 and not (kind == "repair" and _can_sew(inst)):
+	if kind != "appraise" and WS.free_slots() <= 0 and not (kind == "repair" and _can_sew(inst) and not strung):
 		return "Bench is full. Wait, or buy space in Tools."
 	return ""
+
+## Beads your kit can't better: only the restorer can.
+func _strung(inst: Dictionary) -> bool:
+	return WS.is_beads(inst) and Fix.blocked(inst, "restring") != ""
 
 ## Sewing and restringing need no room on the bench.
 func _can_sew(inst: Dictionary) -> bool:
@@ -531,7 +536,7 @@ func open_game(kind: String, method := "") -> Control:
 	if kind == "repair" and _mw_open(inst):
 		_masterwork(inst)
 		return null
-	if kind == "repair" and method == "" and not WS.is_beads(inst):
+	if kind == "repair" and method == "" and (not WS.is_beads(inst) or _strung(inst)):
 		_choose_fix(inst)
 		return null
 	busy = true

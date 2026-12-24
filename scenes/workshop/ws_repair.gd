@@ -1994,6 +1994,10 @@ static func pro_available(i: Dictionary) -> bool:
 	var def := ItemDB.get_def(str(i.get("id", "")))
 	return int(def.get("rarity", 1)) >= 3 or float(def.get("base_value", 0)) >= 150.0
 
+## Would the restorer leave it better than it is? (They bring a piece back at 93.)
+static func pro_helps(i: Dictionary) -> bool:
+	return pro_available(i) and int(i.get("condition", 100)) < 93
+
 static func pro_cost(i: Dictionary) -> int:
 	var def := ItemDB.get_def(str(i.get("id", "")))
 	var dmg := 1.0 - float(i.get("condition", 100)) / 100.0

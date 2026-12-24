@@ -38,7 +38,7 @@ func _build() -> void:
 	foot.add_theme_constant_override("separation", 20)
 	body.add_child(foot)
 	var Rep = load("res://scenes/workshop/ws_repair.gd")
-	if Rep.pro_available(inst) and int(inst.condition) < 93:
+	if Rep.pro_helps(inst):
 		var pb := BrassButton.make("Send to a restorer · %s" % Palette.money_str(Rep.pro_cost(inst)), "plum", COL_W, 64)
 		pb.icon_name = "coin"
 		pb.font_size = 19
@@ -55,7 +55,8 @@ func _fill() -> void:
 		_row.remove_child(c)
 		c.queue_free()
 	_row.add_child(_card(Fix.quick_for(inst)))
-	_row.add_child(_card(Fix.better_for(inst)))
+	if not WS.is_beads(inst):   # (one way to mend those)
+		_row.add_child(_card(Fix.better_for(inst)))
 
 func _card(id: String) -> Control:
 	var info: Dictionary = Fix.INFO[id]
@@ -84,9 +85,10 @@ func _card(id: String) -> Control:
 	tv.add_theme_constant_override("separation", 0)
 	tv.alignment = BoxContainer.ALIGNMENT_CENTER
 	top.add_child(tv)
-	tv.add_child(Palette.label("QUICK FIX" if quick else "BETTER FIX", Palette.font_ui_black, 16, Palette.ink(Palette.TEAL if quick else Palette.ROSE)))
+	if Fix.tier(id) != "beads":
+		tv.add_child(Palette.label("QUICK FIX" if quick else "BETTER FIX", Palette.font_ui_black, 16, Palette.ink(Palette.TEAL if quick else Palette.ROSE)))
 	tv.add_child(Palette.label(str(info.name), Palette.font_title_bold, 25, Palette.INK))
-	var bl := Palette.label(str(info.blurb), Palette.font_ui_semibold, 16, Palette.INK_SOFT)
+	var bl := Palette.label(str(info.blurb) if str(info.blurb) != "" else str(WS.REPAIRS[id].blurb), Palette.font_ui_semibold, 16, Palette.INK_SOFT)
 	bl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	bl.custom_minimum_size = Vector2(COL_W - 36, 66)
 	v.add_child(bl)
