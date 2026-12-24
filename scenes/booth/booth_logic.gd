@@ -1485,7 +1485,7 @@ static func neg_counter(neg: Dictionary, price: int, rng: RandomNumberGenerator)
 	var target := mini(price, mx)
 	var step := float(target - offer) * float(neg.concession) * rng.randf_range(0.8, 1.15)
 	var nxt := round_offer(offer + maxf(step, 1.0))
-	nxt = clampi(nxt, offer + 1, maxi(offer + 1, mini(mx, price - 1)))
+	nxt = offer if offer >= mx else clampi(nxt, offer + 1, maxi(offer + 1, mini(mx, price - 1)))
 	if nxt >= price:
 		nxt = price
 	neg.offer = nxt
@@ -1498,7 +1498,7 @@ static func neg_counter(neg: Dictionary, price: int, rng: RandomNumberGenerator)
 			return {"result": "walk", "offer": offer, "key": "walk", "expr": "annoyed"}
 		# last word: a final offer, take it or leave it
 		neg.state = "final"
-		neg.offer = mini(mx, round_offer(nxt + (mx - nxt) * 0.5))
+		neg.offer = mini(mx, maxi(nxt, round_offer(nxt + (mx - nxt) * 0.5)))
 		return {"result": "final", "offer": int(neg.offer), "key": "final", "expr": "annoyed" if gap > 0.3 else "thinking"}
 	var expr := "thinking"
 	if gap > 0.4:
