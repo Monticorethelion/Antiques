@@ -136,11 +136,15 @@ func _draw_canvas() -> void:
 		_draw_stamp(Vector2(x + 60 + vs.x - 250, c.y + 10))
 
 ## The rows the second line is drawn in, for that much room between the calendar page and the stamp.
-static func sub_rows(t: String, _room: float) -> Array:
-	return [t]
+## Two when it would need letters under 22 to fit on one.
+static func sub_rows(t: String, room: float) -> Array:
+	var cut := t.rfind("  ·  ")
+	if cut < 0 or Palette.font_body_italic.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, 22).x <= room:
+		return [t]
+	return [t.left(cut), t.substr(cut + 5)]
 
-static func sub_size(_rows: Array, _room: float) -> int:
-	return 28
+static func sub_size(rows: Array, room: float) -> int:
+	return rows.map(func(r): return ScreenFit.text_size(Palette.font_body_italic, r, room, 28)).min()
 
 ## Tear-off desk-calendar page: ring binding, red header with the weekday, big day number.
 ## While `_tear` runs, the previous day's page rips off the binding and tumbles away.
