@@ -1509,7 +1509,7 @@ static func neg_counter(neg: Dictionary, price: int, rng: RandomNumberGenerator)
 			return {"result": "walk", "offer": offer, "key": "walk", "expr": "annoyed"}
 		# last word: a final offer, take it or leave it
 		neg.state = "final"
-		neg.offer = mini(mx, maxi(nxt, round_offer(nxt + (mx - nxt) * 0.5)))
+		neg.offer = maxi(nxt, mini(mx, round_offer(nxt + (mx - nxt) * 0.5)))   # (a failed tactic can put mx under nxt)
 		return {"result": "final", "offer": int(neg.offer), "key": "final", "expr": "annoyed" if gap > 0.3 else "thinking"}
 	var expr := "thinking"
 	if gap > 0.4:
