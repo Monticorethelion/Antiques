@@ -2,6 +2,7 @@ extends "res://tools/test_base.gd"
 ## P4 Workshop: rules & bookkeeping (materials, cleaners, bench jobs, estimates, scene smoke test).
 
 const WS := preload("res://scenes/workshop/ws_common.gd")
+const Fix := preload("res://scenes/workshop/ws_fix.gd")
 const BL := preload("res://scenes/booth/booth_logic.gd")
 
 func run() -> void:
@@ -76,6 +77,7 @@ func run() -> void:
 	await _specialist(ws)
 	await _beads(ws)
 	await _beads_paid_and_booked(ws)
+	await _beads_mended(ws)
 	await _back_after_done(ws)
 	await _double_tap(ws)
 	_copy_found_out()
@@ -215,6 +217,24 @@ func _beads_paid_and_booked(ws) -> void:
 	await _close_cards()
 	GameState.workshop_jobs.clear()
 
+## Beads strung as well as the kit allows can still go to the restorer, like any other piece.
+func _beads_mended(ws) -> void:
+	var beads := _piece("marguerite_necklace", 70)
+	beads["fix_log"] = {"restring": Fix.hand_level()}
+	ws.select(str(beads.uid))
+	ws.open_game("repair")
+	await wait(0.6)
+	var b := find_button("Send to a restorer")
+	check(b != null and not b.disabled, "beads mended as well as the kit can: the restorer still takes them (%s)" % ws.blocked_reason("repair"))
+	for m in tree.get_nodes_in_group("patina_modal"):
+		m.close("")   # (not now)
+	await wait(0.6)
+	for it in GameState.inventory.slice(0, WS.bench_slots()):
+		WS.add_job(it, "clean", 300)
+	check(ws.blocked_reason("repair").begins_with("Bench is full"), "...not onto a full bench")
+	GameState.workshop_jobs.clear()
+	beads.condition = 94
+	check(ws.blocked_reason("repair").begins_with("It's strung"), "...and not when the restorer couldn't better them")
 
 ## Back in the second after "Done" keeps the finished cleaning, as it does in a repair.
 func _back_after_done(ws) -> void:
