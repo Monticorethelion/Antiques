@@ -634,7 +634,11 @@ func hand_over() -> void:
 	# a week-used warning before the next one, and the past gift mentioned on the visit after
 	var p2 := piece("ridgeway_jack_plane")
 	GF.set_aside(str(p2.uid), "ike")
+	for short in [false, true]:
+		eq(Visits.gift_note("ike", short), "", "one gift a day: no note promises a second one today")
+	GameState.day += 1
 	check(Visits.gift_note("ike").find("this week's gift is given") >= 0, "the note warns this week's gift is given: %s" % Visits.gift_note("ike"))
+	GameState.day -= 1
 	GF.unset(str(p2.uid))
 	GameState.day += 7
 	GameState.minute = 14 * 60
