@@ -136,6 +136,21 @@ func run() -> void:
 		i += 1
 	var so := BL.collector_set_offer("dez", r)
 	check(not so.is_empty() and int(so.price) > int(so.single), "Dez bids for the full set above singles (%s)" % str(so))
+	# --- an offer never goes down by itself ---------------------------------------------------------
+	var fell: Array = []
+	for id in ItemDB.all_ids():
+		var hi: Dictionary = ItemDB.make_instance(id, "estate", r)
+		hi["ask_price"] = int(ItemDB.market_value(hi) * 1.3) + 1
+		for cid in defs:
+			var hn := BL.neg_start(cid, hi, 60, r)
+			for q in 10:
+				if str(hn.state) != "open":
+					break
+				var last := int(hn.offer)
+				var res := BL.neg_counter(hn, last + 1 + q % 3, r)
+				if str(res.result) in ["counter", "final"] and (int(res.offer) < last or int(res.offer) > int(hn.max)):
+					fell.append("%s, %s: $%d, then %s $%d (limit $%d)" % [cid, id, last, res.result, int(res.offer), int(hn.max)])
+	check(fell.is_empty(), "%d offers went down or past the limit, e.g. %s" % [fell.size(), str(fell.slice(0, 3))])
 	# --- Swapline ---------------------------------------------------------------------------------
 	var item := _give("mantel_clock", r, 90, 5)
 	var m0 := GameState.money
