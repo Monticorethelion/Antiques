@@ -10,6 +10,7 @@ const WSIcons := preload("res://scenes/workshop/ws_icons.gd")
 var _rows: VBoxContainer
 var _money: Label
 var bought := 0
+var _bought_ms := -1000   # when the last purchase was made
 var page := "tools"
 var _tabs: Dictionary = {}
 
@@ -124,7 +125,14 @@ func _row(glyph: String, name: String, lvl: int, mx: int, now: String, nxt: Stri
 	else:
 		b = BrassButton.make(Palette.money_str(price), "money" if GameState.money >= price else "paper", 170, 64)
 		b.icon_name = "coin"
-		b.pressed.connect(cb)
+		b.pressed.connect(func():
+			# the next level's price comes up under the finger: a double tap buys once
+			if Time.get_ticks_msec() - _bought_ms < 500:
+				return
+			var n := bought
+			cb.call()
+			if bought > n:
+				_bought_ms = Time.get_ticks_msec())
 	b.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	hb.add_child(b)
 	return pp
