@@ -11,6 +11,7 @@ func run() -> void:
 	var s = scene()
 	await until("Swapline", func(): return not s._busy)
 	await _ask_once()
+	await _on_the_bench()
 	Engine.time_scale = 1.0
 
 ## Out at an honest seller's place, with a price agreed.
@@ -56,3 +57,37 @@ func _look(p) -> void:
 	p._chosen.emit(0)
 	await _talk(p, "the mat", func(): return p._ins != null)
 	await wait(0.5)
+
+## On a wide phone and an open foldable too, the piece stands on the bench (or in the open boot), all of it on screen,
+## and the seller and the talk box are down at the bottom edge.
+func _on_the_bench() -> void:
+	var was := tree.root.size
+	for vs in [Vector2i(1280, 720), Vector2i(1600, 720), Vector2i(1280, 1153)]:
+		tree.root.size = vs
+		await frames(3)
+		for kind in ["porch", "lot", "lobby"]:
+			var p = _at(kind)
+			await frames(3)
+			_stands(p, kind, Vector2(vs), "%s at %s" % [kind, vs])
+			p.queue_free()
+	# unfolded while you're there
+	tree.root.size = Vector2i(1280, 720)
+	await frames(3)
+	var q = _at()
+	await frames(3)
+	tree.root.size = Vector2i(1280, 1153)
+	await frames(3)
+	_stands(q, "porch", Vector2(1280, 1153), "porch, unfolded there")
+	q.queue_free()
+	tree.root.size = was
+	await frames(3)
+
+func _stands(p, kind: String, vs: Vector2, what: String) -> void:
+	var bench := ScreenFit.on_art(Pickup.STAND[kind], vs)
+	var foot: Vector2 = p._item.base_point()
+	var box: Rect2 = p._item.visible_rect()
+	check(absf(foot.y - bench.y) < 4.0, "%s: the piece's foot is at %d, the bench at %d" % [what, foot.y, bench.y])
+	check(absf(foot.x - bench.x) < 170.0, "%s: ...over the bench (%d, %d)" % [what, foot.x, bench.x])
+	check(p._item.position.x + box.end.x <= vs.x, "%s: ...and not off the side" % what)
+	check(p._bust.get_global_rect().end.y >= vs.y, "%s: the seller stands on the ground, not above it" % what)
+	check(p._box.get_global_rect().end.y >= vs.y - 20.0, "%s: the talk box is at the bottom" % what)
