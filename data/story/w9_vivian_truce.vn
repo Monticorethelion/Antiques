@@ -63,7 +63,7 @@ call buy_back larkspur_cake_stand antique
 set stand_from_vivian=1
 set promised_agnes=1
 set vivian_rival=1
-vivian[smile]: Good. Now I'm free to bid against you on Saturday week with a clear conscience. I'll enjoy it.
+vivian[smile]: Good. Now I'm free to bid against you on Saturday of the last week with a clear conscience. I'll enjoy it.
 end
 label ally
 vivian[surprised]: ...Just like that?
