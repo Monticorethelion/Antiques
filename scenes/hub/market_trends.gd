@@ -218,7 +218,7 @@ static func perk_note(t: Dictionary = {}) -> String:
 		if GameState.has_perk(pid):
 			var pname := str(GameState.perk_def(pid).get("name", cat_name(c) + " specialist"))
 			if side == "up":
-				return "Your week: as a %s you already read %s better than anyone in town. Bring them in." % [pname, cat_name(c).to_lower()]
+				return "Your week (%s): you already read %s better than anyone in town. Bring them in." % [pname, cat_name(c).to_lower()]
 			return "Your specialty's in a slump (%s). Keep the good pieces in the stockroom; it'll pass." % pname
 	return ""
 

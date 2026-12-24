@@ -203,15 +203,15 @@ func _refresh_mark() -> void:
 
 func _notebook_line() -> String:
 	var id := str(e.inst.id)
-	var def := ItemDB.get_def(id)
+	var piece: String = load("res://scenes/booth/booth_logic.gd").a_an(str(ItemDB.get_def(id).name))
 	if ItemDB.is_researched(id):
 		var g := ItemDB.guide_range(id)
-		return "Notebook: this looks like a %s. Guide %s–%s for a genuine one." % [str(def.name), Palette.money_str(g.x), Palette.money_str(g.y)]
+		return "Notebook: this looks like %s. Guide %s–%s for a genuine one." % [piece, Palette.money_str(g.x), Palette.money_str(g.y)]
 	var log: Array = ItemDB.price_log(id)
 	if not log.is_empty():
 		var last: Dictionary = log[-1]
 		var w := ItemDB.where_label(str(last.get("where", "")))
-		return "Notebook: you've seen a %s go for %s%s." % [str(def.name), Palette.money_str(int(last.p)), (" at " + w) if w != "" else ""]
+		return "Notebook: you've seen %s go for %s%s." % [piece, Palette.money_str(int(last.p)), (" at " + w) if w != "" else ""]
 	return ""
 
 func _flip() -> void:

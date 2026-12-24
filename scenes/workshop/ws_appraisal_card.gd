@@ -51,7 +51,7 @@ func _build() -> void:
 	var def := ItemDB.get_def(str(inst.id))
 	var rar := ItemDB.rarity_label(int(def.get("rarity", 1)))
 	if res.get("repro_detected", false):
-		rar = "a copy of a %s piece" % rar.to_lower()
+		rar = "a copy of %s piece" % load("res://scenes/booth/booth_logic.gd").a_an(rar.to_lower())
 	var meta := Palette.label("%s · %s · %s" % [str(def.get("maker", "")), str(def.get("era", "")), rar], Palette.font_ui_semibold, 16, Palette.INK_SOFT)
 	meta.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	meta.custom_minimum_size.x = 470

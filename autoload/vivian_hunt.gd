@@ -165,11 +165,11 @@ static func story_clock(id: String) -> Dictionary:
 	match id:
 		"larkspur_cake_stand":
 			if d <= 41 and not bool(f().get("beat_w6_vivian_june", false)):
-				return {"until": 38, "line": "Vivian's been up the hill asking after it too. June thinks she'll have it by week six (%s)." % ("about %d days" % (38 - d) if d < 38 else "this week"),
+				return {"until": 38, "line": "Vivian's been up the hill asking after it too. June thinks she'll have it by week six (%s)." % ("this week" if d >= 38 else ("about a day" if d == 37 else "about %d days" % (38 - d))),
 					"news": "Word from June: Vivian Thorne was seen up on the hill, asking after a Larkspur cake stand."}
 		"larkspur_vase":
 			if d <= 84 and not bool(f().get("finale_done", false)) and st == "located":
-				return {"until": 83, "line": "Vivian means to bid on Unit 31C: Pellerin's, the last Saturday (%s)." % ("about %d days" % (83 - d) if d < 83 else "today"),
+				return {"until": 83, "line": "Vivian means to bid on Unit 31C: Pellerin's, %s." % ("today" if d > 83 else "the last Saturday (%s)" % ("today" if d == 83 else ("tomorrow" if d == 82 else "about %d days" % (83 - d)))),
 					"news": "Word from Gus: Vivian Thorne has been asking about Unit 31C. She means to bid."}
 	return {}
 

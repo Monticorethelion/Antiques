@@ -1460,7 +1460,9 @@ func call_line(c: Dictionary) -> String:
 		nm = str(ItemDB.get_def(str(c.inst.get("id", ""))).get("name", "piece"))
 	# "the The Clocktower Confession" / "a The ..." read badly: let a title carry its own article
 	if nm.begins_with("The "):
-		t = t.replace("the {item}", "{item}").replace("a {item}", "{item}").replace("A {item}", "{item}")
+		t = t.replace("the {item}", "{item}")
+	var BL = load("res://scenes/booth/booth_logic.gd")
+	t = t.replace("a {item}", BL.a_an(nm)).replace("A {item}", BL.an(nm))
 	return t.replace("{item}", nm).replace("{price}", "$%d" % int(c.price))
 
 ## Accept today's call. Returns "" on success, else a reason.

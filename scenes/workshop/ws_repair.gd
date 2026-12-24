@@ -1871,7 +1871,7 @@ func _rs_release(_p: Vector2) -> void:
 		rs_next += 1
 		rs_phase = "thread"
 		if rs_next >= stitch_pts.size():
-			_complete("Re-strung and knotted. The silk needs to relax on the bench before it's worn.")
+			_complete("Re-strung and knotted. It's ready to be worn.")
 			_set_info("Every bead home.")
 		else:
 			_set_info("Bead %d of %d: drag a loose bead to the glowing gap." % [rs_next + 1, stitch_pts.size()])

@@ -1897,6 +1897,11 @@ static func an(name: String) -> String:
 	var v := ["A", "E", "I", "O", "U"]
 	return ("An " if v.has(name.substr(0, 1).to_upper()) else "A ") + name
 
+## The same inside a sentence: "an Oak Ladder-Back Rocker", "The Clocktower Confession".
+static func a_an(name: String) -> String:
+	var a := an(name)
+	return a if a == name else a.left(1).to_lower() + a.substr(1)
+
 ## Plural item names: how to say one of them ("A pair of Marguerite Pearl Drop Earrings").
 const PLURAL_OF := {"Earrings": "A pair of ", "Boots": "A pair of ", "Bangles": "A set of ", "Tags": "A bundle of "}
 
