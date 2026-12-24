@@ -125,12 +125,22 @@ func _draw_canvas() -> void:
 		_canvas.draw_string(f, Vector2(c.x - tw * 0.5, c.y - 28 + (1.0 - a) * 10), title, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color(Palette.INK, a))
 		if subtitle != "":
 			var f2: Font = Palette.font_body_italic
-			var sw := f2.get_string_size(subtitle, HORIZONTAL_ALIGNMENT_LEFT, -1, 28).x
-			_canvas.draw_string(f2, Vector2(c.x - sw * 0.5, c.y + 58 + (1.0 - a) * 6), subtitle, HORIZONTAL_ALIGNMENT_LEFT, -1, 28, Color(Palette.INK_SOFT, a))
+			var rows := sub_rows(subtitle, vs.x - 744.0)
+			var fs2 := sub_size(rows, vs.x - 744.0)
+			for i in rows.size():
+				var sw := f2.get_string_size(rows[i], HORIZONTAL_ALIGNMENT_LEFT, -1, fs2).x
+				_canvas.draw_string(f2, Vector2(c.x - sw * 0.5, c.y + 58 + i * 34 + (1.0 - a) * 6), rows[i], HORIZONTAL_ALIGNMENT_LEFT, -1, fs2, Color(Palette.INK_SOFT, a))
 
 	_draw_calendar(Vector2(x + 60 + 250, c.y))
 	if _stamp > 0.0:
 		_draw_stamp(Vector2(x + 60 + vs.x - 250, c.y + 10))
+
+## The rows the second line is drawn in, for that much room between the calendar page and the stamp.
+static func sub_rows(t: String, _room: float) -> Array:
+	return [t]
+
+static func sub_size(_rows: Array, _room: float) -> int:
+	return 28
 
 ## Tear-off desk-calendar page: ring binding, red header with the weekday, big day number.
 ## While `_tear` runs, the previous day's page rips off the binding and tumbles away.
