@@ -2161,7 +2161,7 @@ func _visit(cid: String, pre: Dictionary = {}) -> void:
 			"title": str(ItemDB.get_set(str(so.set_id)).get("name", "Set")),
 			"lines": [("%d of %d pieces" % [ids.size(), (ItemDB.get_set(str(so.set_id)).get("pieces", []) as Array).size()]) if partial else "%d pieces, all together" % ids.size(), "singly ≈ %s" % Palette.money_str(int(so.single))],
 			"money": int(so.price), "money_label": "%s offers" % BL.cname(cid),
-			"foot": ("×%.1f — a whole set is worth more than its parts, even to %s" % [mult, BL.cname(cid)]) if BL.has_trait(cid, "knows_worth") else ("×%.1f for selling them together" if partial else "×%.1f for keeping it whole") % mult})
+			"foot": "×%.1f for selling them together" % mult if partial else ("×%.1f — a whole set is worth more than its parts, even to %s" % [mult, BL.cname(cid)] if BL.has_trait(cid, "knows_worth") else "×%.1f for keeping it whole" % mult)})
 		var ch2: int = await VN.ask("Sold one by one, they'd fetch about %s." % Palette.money_str(int(so.single)), [("Sell them together — %s" if partial else "Sell the whole set — %s") % Palette.money_str(int(so.price)), "Hold out for the full set" if partial else "Keep it together for now"], "")
 		card2.dismiss()
 		if ch2 == 0:
@@ -2446,7 +2446,7 @@ func _sell_set(cid: String, so: Dictionary) -> void:
 		total += share
 		var paid := int(it.get("paid", 0))
 		var r := BL.record_sale(cid, it, share)
-		(report.sales as Array).append({"cid": cid, "id": str(it.id), "price": share, "paid": paid, "set": str(so.set_id)})
+		(report.sales as Array).append({"cid": cid, "id": str(it.id), "price": share, "paid": paid, "set": str(so.set_id), "part": bool(so.get("partial", false))})
 		if r.new_regular and not (report.new_regulars as Array).has(cid):
 			(report.new_regulars as Array).append(cid)
 	# rw10: a complete set sold whole counts toward the mall's standing (good trading)

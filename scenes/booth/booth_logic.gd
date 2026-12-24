@@ -1678,18 +1678,21 @@ static func visit_summary(report: Dictionary) -> String:
 	var sets_seen := {}
 	var set_n := 0
 	var piles := true
+	var parts := true
 	for sl in report.get("sales", []):
 		var sk := str(sl.get("set", ""))
 		if sk != "":
 			set_n += 1
 			piles = piles and sk == "stack"
+			parts = parts and (sk == "stack" or bool(sl.get("part", false)))
 			if sets_seen.has(sk + str(sl.get("cid", ""))):
 				continue
 			sets_seen[sk + str(sl.get("cid", ""))] = true
 		ns += 1
 	var txt := "%d visitor%s · %d sale%s" % [nv, "" if nv == 1 else "s", ns, "" if ns == 1 else "s"]
 	if set_n > 0:
-		txt += (" (%s of %d)" % ["stack" if piles else "set", set_n]) if sets_seen.size() == 1 else (" (%d %s)" % [sets_seen.size(), "stacks" if piles else "sets"])
+		var lot := "stack" if piles else ("part set" if parts else "set")
+		txt += (" (%s of %d)" % [lot, set_n]) if sets_seen.size() == 1 else (" (%d %ss)" % [sets_seen.size(), lot])
 	return txt
 
 static func mood_word(m: float) -> String:
