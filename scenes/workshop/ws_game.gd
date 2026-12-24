@@ -42,6 +42,7 @@ var t := 0.0
 var _pressing := false
 var _last_pos := Vector2.ZERO
 var _closing := false
+var _finishing := false      # the work is done and on its way to the result: Back no longer puts the piece down
 var film := 0.0             # extra grime film on the art (cleaning view)
 var wm                      # Look.WorkMask: ws_mask (R 1-tarnish, G grime, B wear, A keep)
 var wf                      # Look.WorkMask: ws_fx (R sheen)
@@ -409,7 +410,8 @@ func finish(result: Dictionary, now := false) -> void:
 	queue_free()
 
 func cancel() -> void:
-	finish({})
+	if not _finishing:
+		finish({})
 
 func _on_primary() -> void:
 	_primary()

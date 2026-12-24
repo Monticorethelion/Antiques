@@ -321,6 +321,9 @@ func _tick(d: float) -> void:
 	parts = parts.filter(func(pt): return pt.life > 0.0)
 
 func _primary() -> void:
+	if _finishing:
+		return
+	_finishing = true
 	var dirt0 := int(inst.get("dirt", 0))
 	var dirt_new := clampi(int(round(float(dirt0) * (1.0 - clampf(coverage, 0, 1)))), 0, 100)
 	if coverage > 0.92:

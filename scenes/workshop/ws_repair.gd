@@ -62,7 +62,6 @@ var inside_px: PackedByteArray
 var under_fx: Control
 var cure_k := 0.0             # snapshot only: 0 = the work as it's fresh, 1 = as it looks once cured on the bench
 var fresh_tex: Texture2D      # glue: the fresh seam (the reveal fades it to the cured one)
-var _finishing := false
 
 # glue
 var pieces: Array = []        # {node, poly_uv, edges_uv:[PackedVector2Array], target, rest, rest_rot, pos, want, rot, placed, v, err}
