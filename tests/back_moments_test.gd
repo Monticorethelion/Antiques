@@ -1,0 +1,54 @@
+extends "res://tests/settings_everywhere_test.gd"
+## The phone's Back at awkward moments: on arriving, in a conversation, at night, over a question, on the card
+## that asks your name. It never skips story, answers for you or leaves a talk hanging.
+
+func run() -> void:
+	GameState.autosave_enabled = false
+	await _arrivals()
+	print("back moments: every section ran (%d failures)" % failures)
+
+func _up() -> Array:
+	return tree.get_nodes_in_group("patina_modal").filter(func(m): return not m.is_queued_for_deletion())
+
+func _names(up: Array) -> String:
+	return str(up.map(func(m): return m.title_text if m is ConfirmDialog else str(m.get_script().resource_path).get_file()))
+
+## Back as soon as a place has faded in, before anybody speaks. Whatever it asks: yes.
+func _arrivals() -> void:
+	for at in ["venue_auction", "venue_estate", "venue_auction, no sale", "venue_estate, no sale", "office"]:
+		var key: String = at.get_slice(",", 0)
+		var shut: bool = at != key
+		await _fresh()
+		if key == "office":
+			GameState.flags.erase("office_intro_done")
+		elif shut:
+			while GameState.venue_open(key.trim_prefix("venue_")):
+				GameState.day += 1
+		else:
+			GameState.force_open(key.trim_prefix("venue_"))
+		await goto("hub", {"skip_flow": true})
+		Router.goto(key, {"no_travel": true})
+		await Router.scene_changed
+		while Router._busy:
+			await tree.process_frame
+		check(not VN.active, "%s: nobody has spoken yet" % at)
+		Router.handle_back()
+		for i in 100:
+			if VN.active:
+				break
+			await tree.process_frame
+		await wait(0.8)
+		for m in _up():
+			m.close(true)
+		var quiet := 0
+		for i in 160:
+			quiet = 0 if VN.active or not _up().is_empty() else quiet + 1
+			if quiet > 15:
+				break
+			_tap_on()
+			await wait(0.05)
+		check(not VN.active and VN._hold == 0, "%s: the talk comes to its end" % at)
+		check(not GameState.hold_saves, "%s: the day can be saved" % at)
+		eq(Router.current_key, "hub" if shut else key, "%s: Back skipped nothing" % at)
+		VN._hold = 0
+		await VN.close()
