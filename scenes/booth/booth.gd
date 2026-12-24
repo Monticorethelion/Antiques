@@ -89,6 +89,8 @@ var _shift_progress: Control
 var _shift_end := 0
 var _shift_start := 0
 var _booked := true
+## GameState.foot_traffic as it was when the shift opened.
+var _traffic_before := {}
 var _asking_open := false   # today's crowd booked for the current shift (rw1)
 var _takings_l: Label
 var _visitors_l: Label
@@ -1669,12 +1671,13 @@ func start_shift(visitors: Array = []) -> void:
 	_shift_start = GameState.minute
 	_shift_end = mini(GameState.minute + BL.SHIFT_MINUTES, GameState.DAY_END)
 	_booked = false
+	_traffic_before = GameState.foot_traffic
 	var ap: int = BL.appeal().score
 	# how busy the mall is right now (rw1)
 	var crowd: Array = BL.crowd_note(_shift_start, _shift_end)
 	var expect := BL.expected_visitors(ap, _shift_start, maxi(_shift_end, _shift_start + 30))
 	if visitors.is_empty():
-		# the planned roster; the day's crowd is booked at closing with who actually came (_book_crowd)
+		# the planned roster; the day's crowd is booked as they come in (_book_so_far)
 		visitors = BL.shift_visitors(rng, ap, false)
 	# rw8: a regular who has a Larkspur piece you sold them comes by to offer it back (once a day)
 	for cid in GameState.lark().chains().booth_callers():
@@ -1710,6 +1713,7 @@ func start_shift(visitors: Array = []) -> void:
 		var want := rng.randf_range(4.0, 12.0) if vi == 0 else gap * rng.randf_range(0.7, 1.15)
 		var adv := int(clampf(want, 4.0, float(_shift_end - GameState.minute)))
 		GameState.advance_time(adv)
+		_book_so_far()
 		_shift_progress.queue_redraw()
 		if not is_inside_tree():
 			return
@@ -1744,12 +1748,17 @@ func start_shift(visitors: Array = []) -> void:
 	await _end_shift()
 
 ## Books the shift against today's crowd (rw1): only the minutes actually worked (closing early
-## leaves the rest of the crowd for later) and only the people who actually came in.
+## leaves the rest of the crowd for later) and only the people who actually came in. Booked again from the start
+## as the shift goes on, so a save in the middle of it has them too.
+func _book_so_far() -> void:
+	GameState.foot_traffic = _traffic_before
+	BL.record_shift(int(report.get("day", GameState.day)), _shift_start, mini(GameState.minute, _shift_end), report.get("visitors", []))
+
 func _book_crowd() -> void:
 	if _booked:
 		return
 	_booked = true
-	BL.record_shift(int(report.get("day", GameState.day)), _shift_start, mini(GameState.minute, _shift_end), report.get("visitors", []))
+	_book_so_far()
 	# the shift's over: from here, time away from the booth is Dot's again (if she's minding)
 	GameState.tending_booth = false
 	if DM.is_on():
@@ -1957,6 +1966,7 @@ func _note_visit(cid: String) -> int:
 	var prev_visit := int(st.get("last_visit", -1))
 	st["last_visit"] = GameState.day
 	(report.visitors as Array).append(cid)
+	_book_so_far()
 	_refresh_shift_bar()
 	return prev_visit
 
