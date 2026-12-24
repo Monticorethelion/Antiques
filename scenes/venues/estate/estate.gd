@@ -360,7 +360,9 @@ func _refresh_basket() -> void:
 	_basket_sub.text = ("tags add up to %s" % Palette.money_str(tot)) if not basket.is_empty() else "Tap a tag to look closer."
 	for c in _thumbs.get_children():
 		c.queue_free()
-	for i in mini(basket.size(), 7):
+	# six pictures fit beside the button; a bigger basket shows five and how many more
+	var shown := basket.size() if basket.size() <= 6 else 5
+	for i in shown:
 		var art := ItemDB.make_art(basket[i].inst, 64)
 		var holder := Control.new()
 		holder.custom_minimum_size = Vector2(42, 42)
@@ -371,8 +373,8 @@ func _refresh_basket() -> void:
 		art.set_deferred("size", Vector2(42, 42))
 		art.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		_thumbs.add_child(holder)
-	if basket.size() > 7:
-		_thumbs.add_child(Palette.label("+%d" % (basket.size() - 7), Palette.font_ui_black, 16, Palette.INK_SOFT))
+	if basket.size() > shown:
+		_thumbs.add_child(Palette.label("+%d" % (basket.size() - shown), Palette.font_ui_black, 16, Palette.INK_SOFT))
 	_checkout_btn.disabled = basket.is_empty()
 	if _fam_card:
 		_fam_card.queue_redraw()
