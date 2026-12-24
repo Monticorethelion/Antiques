@@ -121,7 +121,7 @@ func _needed() -> int:
 	return Kit.nice(viv_bid + margin)
 
 func _apply_floor() -> void:
-	hv.floor_price = maxi(base_floor, _needed())
+	hv.floor_price = mini(TICKET, maxi(base_floor, _needed()))
 	if str(hv.state) == "open":
 		hv.ask = maxi(int(hv.ask), mini(TICKET, _needed()))
 
