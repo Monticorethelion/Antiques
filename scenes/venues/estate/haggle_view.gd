@@ -35,7 +35,8 @@ var _leave_panel: Control
 var _leave_offered := false
 var left_with_family: Array = []
 var _leave_amt := 0
-var _leave_from := 0           # her price for everything when she first offered it
+var _leave_first := 0          # what she first asked for the rest,
+var _leave_from := 0           # when everything cost this
 var _leave_l: Label
 var _leave_btn: BrassButton
 var _offer_btn: BrassButton
@@ -409,9 +410,10 @@ func _maybe_offer_leave() -> void:
 		return
 	var fe := _first_attached()
 	if not _leave_offered:
+		_leave_first = _nice(EData.basket_ask(rest) * 0.88)
 		_leave_from = ask
 	# it follows her price for everything down, and is always a step below it
-	_leave_amt = maxi(EData.basket_floor(rest), _nice(EData.basket_ask(rest) * 0.88 * ask / _leave_from))
+	_leave_amt = maxi(EData.basket_floor(rest), _nice(float(_leave_first) * ask / _leave_from))
 	_leave_amt = maxi(1, mini(_leave_amt, ask - _step()))
 	if _leave_offered:
 		_word_leave_panel(fe, rest)
