@@ -34,10 +34,10 @@ const GF := preload("res://autoload/gifts.gd")
 const CH := preload("res://autoload/chapters.gd")
 
 ## rw14: " · the Shell Cameo Pendant's waiting for her" for the visit's note ("" if nothing's set aside), and
-## a warning when this week's gift is already given.
+## a warning when this week's gift is already given. "" once they've had one today: a visit won't offer another.
 static func gift_note(npc: String, short := false) -> String:
 	var it := GF.waiting_for(npc)
-	if it.is_empty() or GF.friend_block(npc) != "":
+	if it.is_empty() or GF.friend_block(npc) != "" or int(FR.entry(npc).get("gift_day", -1)) == GameState.day:
 		return ""
 	if short:
 		return " · your gift for %s goes too" % SetAside._obj(npc)
