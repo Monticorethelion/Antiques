@@ -405,7 +405,7 @@ func open_listing(l: Dictionary) -> void:
 	current = l
 	_clear()
 	_photo_variant = 0
-	ItemDB.record_price(str(l.shown_id), int(l.price), "online")
+	ItemDB.note_tag(str(l.shown_id), int(l.price), "online", int(l.get("wave", 0)) / 2)
 	if not bool((l.inst as Dictionary).get("misdescribed", false)):
 		GameState.specialist_peek(l.inst)   # a specialty reads even a blurry photo
 	_status_bar(true)

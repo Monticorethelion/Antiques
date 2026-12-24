@@ -37,6 +37,7 @@ extends Node
 ##   set_value(set_id, uids) -> int          sale value of these pieces sold together
 ##   record_price(id, price, where := "", day := -1)   logs an observed price into GameState.notebook[id].seen_prices
 ##                                           plus a dated seen_log [{p, day, where}] (where defaults to the current venue)
+##   note_tag(id, price, where, since := -1)          the same for a tag or listing looked at: once per price
 ##   price_log(id) -> Array                  [{p, day, where}] oldest first ; where_label(where) -> String
 ##   research(id)                            marks GameState.notebook[id].researched = true
 ##   price_range(id) -> Vector2i             observed min/max (or 0,0)
@@ -818,6 +819,15 @@ func record_price(id: String, price: int, where: String = "", day: int = -1) -> 
 	e["seen_log"] = obs
 	e["last_day"] = d
 	notebook_updated.emit(id)
+
+## A price on a tag or listing the player looks at: noted once, however often they look while it's up (`since`: its
+## first day, today if left out).
+func note_tag(id: String, price: int, where: String, since: int = -1) -> void:
+	var from := since if since > 0 else int(GameState.day)
+	for o in GameState.notebook.get(id, {}).get("seen_log", []):
+		if int(o.p) == price and str(o.where) == where and int(o.day) >= from:
+			return
+	record_price(id, price, where)
 
 ## Where the player is right now, for notebook entries ("thrift", "antique", "estate", "online", "auction",
 ## "booth", or "").

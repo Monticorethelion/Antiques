@@ -383,7 +383,7 @@ func _refresh_basket() -> void:
 func _on_item_tapped(e: Dictionary) -> void:
 	if not _browsing or haggle != null:
 		return
-	ItemDB.record_price(str(e.inst.id), int(e.price), "estate")
+	ItemDB.note_tag(str(e.inst.id), int(e.price), "estate")
 	if str(e.state) == "eyed":
 		# a shopper is reaching for it: grab it first, no questions asked. They'll find your name on it.
 		_put_in_basket(e)
@@ -557,7 +557,7 @@ func checkout() -> void:
 	for rid in room_views:
 		room_views[rid].visible = false
 	for e in basket:
-		ItemDB.record_price(str(e.inst.id), int(e.price), "estate")
+		ItemDB.note_tag(str(e.inst.id), int(e.price), "estate")
 	var hv = HaggleView.new()
 	hv.setup(basket)
 	haggle = hv

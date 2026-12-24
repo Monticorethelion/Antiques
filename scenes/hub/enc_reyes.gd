@@ -285,7 +285,7 @@ func _go(rid: String, free := false) -> void:
 func _on_item(e: Dictionary) -> void:
 	if not browsing or _haggle != null:
 		return
-	ItemDB.record_price(str(e.inst.id), int(e.price), "estate")
+	ItemDB.note_tag(str(e.inst.id), int(e.price), "estate")
 	if str(e.state) == "eyed":
 		_into_basket(e)
 		return
