@@ -1,6 +1,9 @@
 extends "res://tools/test_base.gd"
 ## Headless tests for the VN parser, conditions and effects.
 
+const FR := preload("res://autoload/friendship.gd")
+const GF := preload("res://autoload/gifts.gd")
+
 func run() -> void:
 	var src := """
 # a comment
@@ -112,8 +115,57 @@ bg mall_interior # trailing
 		VN._advance()
 		await wait(0.1)
 	await wait(0.8)
+	await _odd_names()
 	await _hidden_choice()
 	print("p1_vn_test done, failures=", failures)
+
+## Whatever you sign as is shown as typed: in a line, on a choice, in the log and in a gift's thanks.
+func _odd_names() -> void:
+	GameState.new_game()
+	GameState.autosave_enabled = false
+	var was := GameState.player_name
+	var path := "user://p1_names.vn"
+	var f := FileAccess.open(path, FileAccess.WRITE)
+	f.store_string("dot: *You'll* be {name}, then. *{player}!*\nchoice \"Well?\"\n  \"LAMP: {name}.\"\nend\n")
+	f.close()
+	for n in ["[b]Al", "[/i][b]", "*Al*", "{money}", "{player}x", "[lb]", "Zoë \"Z\""]:
+		GameState.player_name = n
+		VN.history.clear()
+		VN.play(path)
+		await wait(0.4)
+		var line: String = "You'll be %s, then. %s!" % [n, n]
+		eq(_shown(VN._box), [line], "a line")
+		await _finish_line()
+		await wait(0.8)
+		eq(VN._choice._cards[0].text, "LAMP: %s." % n, "a choice")
+		VN._choice._on_pick(0)
+		await wait(0.9)
+		VN.open_history()
+		await frames(2)
+		var log := _shown(VN._history_panel)
+		check(log.has(line) and log.has("“LAMP: %s.”" % n), "the log for %s: %s" % [n, log])
+		VN._history_panel.close()
+		# Benny thanks you by name for a jacket, in the words the gift hands to the scene
+		GameState.relationships["benny"] = 8
+		FR.entry("benny").erase("gift_day")
+		FR.entry("benny").erase("gifts")
+		var it := ItemDB.make_instance("chore_jacket", "estate", RandomNumberGenerator.new())
+		GameState.add_item(it)
+		VN.say("benny", str(GF.give("benny", str(it.uid)).get("line", "")))
+		await wait(0.1)
+		check(str(_shown(VN._box)[0]).ends_with("Layers are a lifestyle, %s." % n), "a gift's thanks: %s" % [_shown(VN._box)])
+		await _finish_line()
+		await wait(0.8)
+	DirAccess.remove_absolute(path)
+	GameState.player_name = was
+
+func _finish_line() -> void:
+	for i in 2:
+		VN._advance()
+		await wait(0.1)
+
+func _shown(under: Node) -> Array:
+	return under.find_children("*", "RichTextLabel", true, false).map(func(l): return l.get_parsed_text())
 
 ## With the text hidden a tap (or Enter) only brings it back, wherever it lands; the next one chooses.
 func _hidden_choice() -> void:
