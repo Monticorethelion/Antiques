@@ -517,7 +517,7 @@ func _page_listing() -> void:
 	rowb.custom_minimum_size = Vector2(SCREEN.size.x, 80)
 	var down := _app_button("−5%", DEEP, 90)
 	down.pressed.connect(func():
-		SW.reprice(l, BL.nice(int(l.price) * 0.95))
+		SW.reprice(l, _five_less(int(l.price)))
 		show_page("listing"))
 	var delist := _app_button("Take down", GREY, 150)
 	delist.pressed.connect(func():
@@ -527,6 +527,11 @@ func _page_listing() -> void:
 	rowb.add_child(down)
 	rowb.add_child(delist)
 	v.add_child(rowb)
+
+## 5% off; one step down where the rounding would put it back to the same price.
+static func _five_less(price: int) -> int:
+	var p := BL.nice(price * 0.95)
+	return p if p < price else maxi(1, price - BL.step_for(price))
 
 # --- inbox ------------------------------------------------------------------------------------
 func _page_inbox() -> void:
