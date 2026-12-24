@@ -4,7 +4,7 @@ extends Control
 ## on the right. Every counter-offer costs patience; lowballs insult her and cost more; family pieces have
 ## a high floor she won't go under; bundles of 3+ get a little off. silver_tongue gives you more room and
 ## more patience. When patience runs out she names a last price: pay it or walk.
-##   setup(entries)   then await finished -> {outcome: "bought"|"walked", paid:int, entries:[...]}
+##   setup(entries)   then await finished -> {outcome: "bought"|"walked", paid:int, entries:[...], left:[...]}
 
 signal finished(result: Dictionary)
 
@@ -471,7 +471,7 @@ func take_leave_deal() -> void:
 		if bool(e.attached):
 			entries.erase(e)
 			e.state = "free"
-			left_with_family.append(_piece_name(e))
+			left_with_family.append(e)
 	_fill_items()
 	_accept(_leave_amt)
 

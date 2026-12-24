@@ -569,8 +569,8 @@ func checkout() -> void:
 	haggle = null
 	if str(res.outcome) == "bought":
 		_pay(res.entries, int(res.paid))
-		for nm in res.get("left", []):
-			notes.append("Left the %s with the family, for Marisol's price on the rest." % str(nm))
+		for e in res.get("left", []):
+			notes.append("Left the %s with the family, for Marisol's price on the rest." % ItemDB.display_name(e.inst))
 	else:
 		for e in basket:
 			e.state = "free"

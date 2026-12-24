@@ -480,9 +480,9 @@ func checkout() -> void:
 				inst.erase("ask_price")
 				GameState.add_item(inst)
 				e.state = "bought"
-	for nm in res.get("left", []):
-		if str(nm).find("creamer") >= 0 and not real_e.is_empty() and str(real_e.state) != "bought":
-			GameState.set_flag("creamer_left_with_family", 1)
+	# (the gift-shop copy has the same name and is a family piece too)
+	if (res.get("left", []) as Array).has(real_e):
+		GameState.set_flag("creamer_left_with_family", 1)
 	hv.queue_free()
 	_haggle = null
 	_top.refresh()
