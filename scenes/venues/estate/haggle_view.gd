@@ -35,6 +35,9 @@ var _leave_panel: Control
 var _leave_offered := false
 var left_with_family: Array = []
 var _leave_amt := 0
+var _leave_from := 0           # her price for everything when she first offered it
+var _leave_l: Label
+var _leave_btn: BrassButton
 var _offer_btn: BrassButton
 var _pay_btn: BrassButton
 var _walk_btn: BrassButton
@@ -399,14 +402,21 @@ func _non_attached() -> Array:
 
 ## With a family piece in the basket, Marisol offers a way out: leave that one, take the rest cheaper.
 func _maybe_offer_leave() -> void:
-	if _leave_offered or not _has_attached() or state == "done":
+	if not _has_attached() or state == "done":
 		return
 	var rest := _non_attached()
 	if rest.is_empty():
 		return
-	_leave_offered = true
 	var fe := _first_attached()
-	_leave_amt = maxi(EData.basket_floor(rest), _nice(EData.basket_ask(rest) * 0.88))
+	if not _leave_offered:
+		_leave_from = ask
+	# it follows her price for everything down, and is always a step below it
+	_leave_amt = maxi(EData.basket_floor(rest), _nice(EData.basket_ask(rest) * 0.88 * ask / _leave_from))
+	_leave_amt = maxi(1, mini(_leave_amt, ask - _step()))
+	if _leave_offered:
+		_word_leave_panel(fe, rest)
+		return
+	_leave_offered = true
 	var ln: String = EData.LINES.leave[rng.randi() % EData.LINES.leave.size()]
 	ln = ln.replace("{piece}", _piece_name(fe)).replace("{n}", str(rest.size())).replace("{amt}", Palette.money_str(_leave_amt))
 	_say(ln, "smile")
@@ -444,17 +454,22 @@ func _build_leave_panel(fe: Dictionary, rest: Array) -> void:
 		hold.draw_circle(Vector2(62, 12), 11, Palette.ROSE)
 		hold.draw_string(Palette.font_ui_black, Vector2(56, 18), "♥", HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Palette.PAPER_LIGHT))
 	h.add_child(hold)
-	var t := Palette.label("Leave the %s with the family.\nTake the other %d for %s (tags %s)." % [_piece_name(fe), rest.size(), Palette.money_str(_leave_amt), Palette.money_str(_sum_tags(rest))], Palette.font_body, 18, Palette.INK)
-	t.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	t.custom_minimum_size = Vector2(360, 0)
-	h.add_child(t)
-	var b := BrassButton.make("Deal: leave it · %s" % Palette.money_str(_leave_amt), "money", 440, 66)
-	b.icon_name = "coin"
-	b.pressed.connect(func(): take_leave_deal())
-	v.add_child(b)
+	_leave_l = Palette.label("", Palette.font_body, 18, Palette.INK)
+	_leave_l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_leave_l.custom_minimum_size = Vector2(360, 0)
+	h.add_child(_leave_l)
+	_leave_btn = BrassButton.make("", "money", 440, 66)
+	_leave_btn.icon_name = "coin"
+	_leave_btn.pressed.connect(func(): take_leave_deal())
+	v.add_child(_leave_btn)
+	_word_leave_panel(fe, rest)
 	pn.modulate.a = 0.0
 	var tw := create_tween()
 	tw.tween_property(pn, "modulate:a", 1.0, 0.3)
+
+func _word_leave_panel(fe: Dictionary, rest: Array) -> void:
+	_leave_l.text = "Leave the %s with the family.\nTake the other %d for %s (tags %s)." % [_piece_name(fe), rest.size(), Palette.money_str(_leave_amt), Palette.money_str(_sum_tags(rest))]
+	_leave_btn.text = "Deal: leave it · %s" % Palette.money_str(_leave_amt)
 
 func _sum_tags(list: Array) -> int:
 	var t := 0
