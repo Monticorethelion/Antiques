@@ -43,13 +43,16 @@ static func run(host: Node, b: Dictionary, travel := 0, morning := false, opts :
 	var enc = load(ENC[kind]).new()
 	enc.script_id = script
 	enc.opts = opts
+	var last_day := GameState.day >= int(b.get("until", 0))
+	if kind == "teapot":
+		enc.last_day = last_day
 	layer.add_child(enc)
 	var next: String = await enc.play(travel)
 	if is_instance_valid(layer):
 		layer.queue_free()
 	GameState.refresh_story_flags()
 	# the teapot hunt stays open while the window does: put the phone down and come back later
-	if kind == "teapot" and str(GameState.flag("teapot_hunt_result")) == "none" and GameState.day < int(b.get("until", 0)):
+	if kind == "teapot" and str(GameState.flag("teapot_hunt_result")) == "none" and not last_day:
 		GameState.flags.erase("beat_" + str(b.id))
 	return next
 

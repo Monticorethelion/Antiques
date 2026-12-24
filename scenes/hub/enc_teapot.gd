@@ -9,7 +9,7 @@ extends Control
 ## Rosalind's notes (left) and Benny (right) tell you what that means. Agree a price, drive out, inspect.
 ## Short of cash at Doreen's? Benny lends it: a real debt (flags.benny_debt) added to the week-10 rent.
 ## Leaving without the real one keeps the window open (the beat replays on the phone, days 44-46).
-## Outcome -> VN label: got_real | got_both | fake_only | none
+## Outcome -> VN label: got_real | got_both | fake_only | none (none_last on the last day)
 
 const Phone := preload("res://scenes/venues/online/swap_phone.gd")
 const Pickup := preload("res://scenes/venues/online/swap_pickup.gd")
@@ -44,6 +44,8 @@ signal _closed(outcome: String)
 
 var script_id := "w7_teapot_hunt"
 var opts := {}
+## Put the phone down now and there's no coming back to it (set_pieces.gd).
+var last_day := false
 var phone: Control
 var app: Control
 var listings: Array = []
@@ -102,7 +104,7 @@ func play(_travel: int) -> String:
 	var tw := create_tween()
 	tw.tween_property(self, "modulate:a", 0.0, 0.3)
 	await tw.finished
-	await VN.play(script_id, outcome)
+	await VN.play(script_id, "none_last" if outcome == "none" and last_day else outcome)
 	return ""
 
 # ------------------------------------------------------------------------------------------ listings
@@ -361,7 +363,8 @@ func _owns(genuine: bool) -> bool:
 func _on_done() -> void:
 	if _busy:
 		return
-	var ok: bool = await ConfirmDialog.ask("Put the phone down?", "Doreen's listing will stay up a little longer. Benny will not stop texting you about it.", "Later", "Keep looking", "rose")
+	var how_long := "Doreen's listing comes down tonight." if last_day else "Doreen's listing will stay up a little longer."
+	var ok: bool = await ConfirmDialog.ask("Put the phone down?", how_long + " Benny will not stop texting you about it.", "Let it go" if last_day else "Later", "Keep looking", "rose")
 	if ok and not _busy:
 		_busy = true
 		_closed.emit(_result())
