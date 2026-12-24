@@ -2,13 +2,15 @@ extends "res://tools/test_base.gd"
 ## Small pictures of people, measured against the drawings: the whole head, from the crown or hat to the chin, is in.
 
 const MOODS := ["neutral", "smile", "laugh", "worried", "annoyed", "surprised", "thinking"]
-## The lower lip and the chin on a face as art/characters/_src/face.py draws it.
+## The mouth (with the lower lip) and the chin on a face as art/characters/_src/face.py draws it.
 const LIP := Vector2(325, 448)
+const MOUTH := [Vector2(301, 432), LIP, Vector2(342, 432)]
 const CHIN := Vector2(325, 470)
 
 func run() -> void:
 	faces()
 	seller_circles()
+	tell_cards()
 
 ## Notes, medallions and the log cut the face out by data/faces.json.
 func faces() -> void:
@@ -38,6 +40,32 @@ func seller_circles() -> void:
 			check(param(m, "win").x < 0.5, "%s: the face fills the round picture" % id)
 			pic.free()
 	app.free()
+
+## At the rope line, the card with a rival's sign and its tail leave their mouth free, and the name on the plate too.
+func tell_cards() -> void:
+	var AData := load("res://scenes/venues/auction/auction_data.gd")
+	var Finale := load("res://scenes/hub/finale_auction.gd")
+	var who: Dictionary = AData.RIVALS.duplicate()
+	who["panama"] = Finale.PANAMA
+	for rid in who:
+		var bust: Control = (Finale.PanamaBust if rid == "panama" else load("res://scenes/venues/auction/rival_bust.gd")).new()
+		tree.root.add_child(bust)
+		bust.setup(rid, 7)
+		var id: String = rid if who[rid].get("cast", false) else "rv_" + rid
+		for tic in [who[rid].tell_near, who[rid].tell_bluff]:
+			if tic == "":
+				continue
+			bust.set_tell("%s %s." % [who[rid].short, tic])
+			var card: Rect2 = bust.tell_card()
+			var tail := PackedVector2Array(bust.TELL_TAIL.map(func(p): return p + Vector2(card.get_center().x, card.position.y)))
+			var figure := Transform2D(0, Vector2.ONE * bust.SC, 0, Vector2(bust.W * 0.5 - 6 - 450 * bust.SC, bust.TOP))
+			for mood in MOODS:
+				if FileAccess.file_exists(art(id) % mood):
+					for spot in MOUTH:
+						var at: Vector2 = figure * head_at(id, mood) * spot
+						check(at.y < card.position.y - 4.0 and not Geometry2D.is_point_in_polygon(at, tail), "%s %s: mouth %s clear of the card %s and its tail" % [rid, mood, at, card])
+			check(card.end.y < bust.PORTRAIT_H, "%s: the card ends at %.0f, on the name plate's top edge at most" % [rid, card.end.y])
+		bust.free()
 
 ## A material's setting, or the shader's own number when it has none.
 func param(m: ShaderMaterial, key: String) -> Vector2:
