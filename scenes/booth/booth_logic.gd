@@ -422,6 +422,11 @@ static func is_listed(uid: String) -> bool:
 static func on_bench(uid: String) -> bool:
 	return GameState.is_on_bench(uid)
 
+## True once a piece can't be on show any more: gone, or listed, on the bench, set aside or held.
+static func left_sale(uid: String) -> bool:
+	var it: Dictionary = GameState.get_item(uid)
+	return it.is_empty() or is_listed(uid) or on_bench(uid) or GameState.is_set_aside(it) or GameState.is_chapter_held(it)
+
 # =============================================================================================
 # Prices the PLAYER can see
 # =============================================================================================

@@ -733,6 +733,10 @@ func undo() -> void:
 	if _undo.is_empty() or _blocked():
 		return
 	LY.restore(_undo.pop_back())
+	for i in GameState.booth.size():
+		for u in ST.uids_at(i):
+			if BL.left_sale(str(u)):
+				ST.remove(str(u))
 	set_selected("")
 	PSfx.play("page")
 	_refresh_all()
