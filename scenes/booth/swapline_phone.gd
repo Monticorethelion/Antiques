@@ -493,11 +493,12 @@ func _page_listing() -> void:
 	top.add_child(ph)
 	var nm := str(ItemDB.get_def(str(l.id)).get("name", l.id))
 	var ago := SW.time_ago(int(l.listed_at))
+	var seen := "%d views · %d watching" % [int(l.views), int(l.watchers)]
 	var posted := "Listed %s · fee %s" % ["just now" if ago == "now" else ago + " ago", Palette.money_str(int(l.fee))]
 	top.draw.connect(func():
 		top.draw_multiline_string(Palette.font_ui_black, Vector2(198, 34), nm, HORIZONTAL_ALIGNMENT_LEFT, 150, 16, 3, TXT)
 		top.draw_string(Palette.font_ui_black, Vector2(198, 112), Palette.money_str(int(l.price)), HORIZONTAL_ALIGNMENT_LEFT, -1, 28, CORAL)
-		top.draw_string(Palette.font_ui_semibold, Vector2(198, 136), "%d views · %d watching" % [int(l.views), int(l.watchers)], HORIZONTAL_ALIGNMENT_LEFT, -1, 16, GREY)
+		top.draw_string(Palette.font_ui_semibold, Vector2(198, 136), seen, HORIZONTAL_ALIGNMENT_LEFT, -1, ScreenFit.text_size(Palette.font_ui_semibold, seen, 156.0, 16), GREY)
 		top.draw_string(Palette.font_ui_semibold, Vector2(198, 156), posted, HORIZONTAL_ALIGNMENT_LEFT, -1, ScreenFit.text_size(Palette.font_ui_semibold, posted, 156.0, 14), GREY))
 	var back := _back_button(Vector2(14, 14), Rect2(0, 0, 84, 80))
 	back.pressed.connect(func(): show_page("selling"))
