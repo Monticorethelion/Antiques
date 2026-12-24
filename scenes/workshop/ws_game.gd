@@ -390,7 +390,8 @@ func _snap_draw_under(_c: Control) -> void:
 func _snap_extra(_parent: Node) -> void:
 	pass
 
-func finish(result: Dictionary) -> void:
+## `now`: the result counts at once, before the fade (when it's paid for).
+func finish(result: Dictionary, now := false) -> void:
 	if _closing:
 		return
 	if before_tex != null and not result.is_empty():
@@ -398,10 +399,13 @@ func finish(result: Dictionary) -> void:
 	if after_tex != null and not result.is_empty():
 		result["after_tex"] = after_tex
 	_closing = true
+	if now:
+		done.emit(result)
 	var tw := create_tween()
 	tw.tween_property(self, "modulate:a", 0.0, 0.22)
 	await tw.finished
-	done.emit(result)
+	if not now:
+		done.emit(result)
 	queue_free()
 
 func cancel() -> void:

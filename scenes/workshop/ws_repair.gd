@@ -2025,4 +2025,4 @@ func _send_out() -> void:
 	if r.is_empty() or not is_inside_tree():
 		return
 	_finishing = true
-	finish(r)
+	finish(r, true)
