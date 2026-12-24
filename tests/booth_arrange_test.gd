@@ -47,6 +47,41 @@ func fresh(ids: Array, ft := 12) -> void:
 	b = scene()
 	check(not b._blocked(), "nothing is open over the booth")
 
+## Leaned in, what stands in front of the shelf stays see-through whatever changes behind it.
+func test_front_see_through() -> void:
+	GameState.load_preset("midgame")
+	await goto("booth")
+	b = scene()
+	var st = b.stage
+	var v := -1
+	for i in st.views.size():
+		if v < 0 and str(st.views[i].who).begins_with("f"):
+			v = i
+	var s := -1
+	for k in st.items:
+		if not str(LY.pos_of(k).on).begins_with(str(st.views[v].who)) and (s < 0 or st.items[k].h > st.items[s].h):
+			s = k
+	var p: Dictionary = LY.pos_of(s)
+	p["on"] = "front"
+	p["y"] = 0.0
+	p["x"] = st.views[v].rect.get_center().x
+	b._refresh_all()
+	var faded := 0
+	for i in st.views.size():
+		st.lean(i)
+		await wait(0.4)
+		var a: float = st.items[s].modulate.a
+		faded += int(a < 0.3)
+		b._refresh_all()
+		check(absf(st.items[s].modulate.a - a) < 0.02, "view %d: %.2f, right after a change %.2f" % [i, a, st.items[s].modulate.a])
+		await wait(0.4)
+		check(absf(st.items[s].modulate.a - a) < 0.02, "view %d: %.2f, later %.2f" % [i, a, st.items[s].modulate.a])
+	check(faded > 0, "it stood before %d views" % faded)
+	st.step_back()
+	await wait(0.4)
+	b._refresh_all()
+	check(is_equal_approx(st.items[s].modulate.a, 1.0), "solid again from further back")
+
 func at(id: String) -> int:
 	return BL.slot_of(U[id])
 
