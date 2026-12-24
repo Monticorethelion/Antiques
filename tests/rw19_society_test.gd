@@ -247,12 +247,23 @@ func research() -> void:
 	tg2["ask_price"] = 77
 	HS.research(tg2, false)
 	eq(int(tg2.ask_price), 77, "...a tag you wrote yourself stays")
+	# a copy found out takes the booth's tag down with it; yours stays
+	for auto in [true, false]:
+		var cp := give("parlor_violin")
+		cp.merge({"authentic": false, "repro_known": false}, true)
+		BL.auto_tag(cp)
+		if not auto:
+			cp.erase("tag_auto")
+		var cp0 := int(cp.ask_price)
+		check(bool(HS.research(cp, false).copy), "a copy: found out")
+		eq(int(cp.ask_price), BL.default_ask(cp) if auto else cp0, "...the tag (the booth's: %s), $%d before" % [auto, cp0])
+		check(BL.default_ask(cp) < cp0, "...a copy's worth less")
 	# r2: papers catch a buyer's eye at the booth
 	var plain_v := give("parlor_violin")
 	var i0 := float(BL.valuation("walkin", plain_v, 50).interest)
 	var i1 := float(BL.valuation("walkin", tg, 50).interest)
 	check(i1 > i0, "r2: a documented piece draws more interest (%.2f vs %.2f)" % [i1, i0])
-	eq(int(GameState.stats.get("hs_docs", 0)), 3, "stats.hs_docs (the lantern, the violin, the trunk)")
+	eq(int(GameState.stats.get("hs_docs", 0)), 5, "stats.hs_docs (the lantern, the violin, the trunk, two copies)")
 	# the cap
 	var desk := give("mahogany_secretary")
 	desk["quality"] = 1.0

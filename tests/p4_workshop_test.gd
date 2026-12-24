@@ -109,10 +109,17 @@ func _copy(ws) -> void:
 	var real := cup.duplicate(true)
 	real.authentic = true
 	var mv := ItemDB.market_value(real)
+	cup.merge({"ask_price": BL.default_ask(real), "tag_auto": true}, true)
 	for caught in [true, false]:
 		ws._finish_appraise(cup, {"found": [], "n_found": 0, "caught_fake": caught, "minutes": 15})
 		await _close_cards()
 		check(cup.repro_known and int(cup.est_high) < mv, "a known copy (red flag found: %s) is $%d-%d, the real thing $%d" % [caught, cup.est_low, cup.est_high, mv])
+		eq(int(cup.ask_price), BL.default_ask(cup), "...and the booth's own tag comes down with it")
+	cup.erase("tag_auto")
+	cup.ask_price = mv
+	ws._finish_appraise(cup, {"found": [], "n_found": 0, "caught_fake": true, "minutes": 15})
+	await _close_cards()
+	eq(int(cup.ask_price), mv, "...while a tag you wrote stays")
 	cup.repro_known = false
 	ws._finish_appraise(cup, {"found": [], "n_found": 0, "caught_fake": false, "minutes": 15})
 	await _close_cards()

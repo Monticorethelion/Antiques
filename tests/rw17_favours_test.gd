@@ -560,7 +560,10 @@ func vivian() -> void:
 	for wk in 12:
 		GameState.day += 7
 		var c := give(first_item(), false)
+		BL.auto_tag(c)
+		var tag := int(c.ask_price)
 		var rc := FV.viv_opinion(c)
+		check(int(c.ask_price) < tag and int(c.ask_price) == BL.default_ask(c), "...the booth's own tag comes down with it ($%d, then $%d)" % [tag, int(c.ask_price)])
 		n += 1
 		if bool(c.get("repro_known", false)) and bool(rc.get("copy", false)) and str(rc.get("line", "")).contains("copy"):
 			caught += 1
