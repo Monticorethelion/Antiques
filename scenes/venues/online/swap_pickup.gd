@@ -322,11 +322,15 @@ func _build_box() -> void:
 	_text.size = Vector2(960, 100)
 	_text.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_text.add_theme_color_override("default_color", Palette.INK)
-	for k in ["normal_font_size", "italics_font_size", "bold_font_size"]:
-		_text.add_theme_font_size_override(k, PatinaSettings.story_size(26))
+	_size_text()
+	Palette.settings_changed.connect(_size_text)
 	_text.add_theme_font_override("normal_font", Palette.font_body)
 	_text.add_theme_font_override("italics_font", Palette.font_body_italic)
 	_box.add_child(_text)
+
+func _size_text() -> void:
+	for k in ["normal_font_size", "italics_font_size", "bold_font_size"]:
+		_text.add_theme_font_size_override(k, PatinaSettings.story_size(26))
 
 func _gui_input(e: InputEvent) -> void:
 	if e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT:
