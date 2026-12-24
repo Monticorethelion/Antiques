@@ -145,7 +145,8 @@ func _build() -> void:
 		body.add_child(para("[color=#2c3a5c]%s[/color]" % " ".join(hl), 18, 600))
 	# rw21: the riverbank: the river today, what the bank's given, the charger's trail
 	if key == "riverbank":
-		var rl2: Array = ["[b]%s[/b]" % str(RB.river_line())]
+		var finale: bool = str(RB.day_reason()) == "finale"
+		var rl2: Array = ["[b]%s[/b]" % (str(RB.FINALE_LINE) if finale else str(RB.river_line()))]
 		if open and arrive < int(RB.OPEN):
 			rl2.append("You'd be there at %s and wait for the light till eight." % Palette.time_str(arrive))
 		var tl2: String = RB.trail_line()
@@ -154,7 +155,7 @@ func _build() -> void:
 		var rec: String = RB.record_line()
 		if rec != "":
 			rl2.append(rec.substr(0, 1).to_upper() + rec.substr(1) + ".")
-		if not open:
+		if not open and not finale:
 			rl2.append("Next low water: %s." % Palette.weekday(int(RB.next_low(GameState.day + 1))))
 		body.add_child(para("[color=#3e5a3a]%s[/color]" % " ".join(rl2), 18, 600))
 	# rw5: the thrift's week at a glance (new racks Tue / Fri, your visits, today)
@@ -189,6 +190,8 @@ func _build() -> void:
 		row.add_child(_chip("check", "Open today", Palette.MONEY))
 	elif key == "hartwells":
 		row.add_child(_chip("calendar", "Next sale %s" % HW.day_text(HW.next_sale(GameState.day + 1)), Palette.ROSE))
+	elif key == "riverbank" and str(RB.day_reason()) == "finale":
+		row.add_child(_chip("calendar", str(HV.status(key)[0]), Palette.ROSE))
 	else:
 		var n := GameState.days_until_open(key)
 		row.add_child(_chip("calendar", "Opens %s" % Palette.weekday(GameState.day + n), Palette.ROSE))

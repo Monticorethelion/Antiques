@@ -744,7 +744,7 @@ func venue_open(key: String) -> bool:
 	if key == "hartwells":
 		return HW().unlocked() and HW().sale_on(day)
 	if key == "riverbank":
-		return RB().unlocked() and RB().river(day) != "high"
+		return RB().unlocked() and RB().day_reason(day) == ""
 	if VENUE_SCHEDULE.has(key):
 		return weekday_index() in VENUE_SCHEDULE[key]
 	return true

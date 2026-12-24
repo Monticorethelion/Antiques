@@ -81,6 +81,7 @@ const FIRST_DAY := 60
 const TRUCE := "beat_w9_vivian_truce"
 const INTRO_BY := 660
 const TRAVEL := 25
+const FINALE_LINE := "Not this weekend. The whole town's somewhere else."
 ## The bank from eight; the light goes off the water at six.
 const OPEN := 480
 const LIGHT_END := 1080
@@ -351,6 +352,14 @@ static func river_line(d := -1) -> String:
 static func rise_word() -> String:
 	return "Water any time" if GameState.minute >= RISE_FROM else "Water after noon"
 
+## Why there's no digging at all on day d ("" = there is): "finale" or "high".
+static func day_reason(d := -1) -> String:
+	if d < 0:
+		d = GameState.day
+	if CH.story_day(d) == "finale":
+		return "finale"
+	return "high" if river(d) == "high" else ""
+
 ## Why you can't go now ("" = you can): "locked", "night", "high" (the bank's under), "finale" (the season's last
 ## weekend is the story's), "late" (you'd get there with under half an hour of light left). r2: a rising day never
 ## says "late" by the water's minute (no oracle): you may drive down and find it up (the venue: "water").
@@ -359,10 +368,9 @@ static func enter_reason(arrive := -1) -> String:
 		return "locked"
 	if GameState.minutes_left_today() <= 0:
 		return "night"
-	if CH.story_day() == "finale":
-		return "finale"
-	if river() == "high":
-		return "high"
+	var why := day_reason()
+	if why != "":
+		return why
 	if arrive < 0:
 		arrive = GameState.minute + TRAVEL
 	if maxi(arrive, OPEN) + 30 > LIGHT_END:
@@ -382,7 +390,7 @@ static func next_low(from := -1) -> int:
 	if from < 0:
 		from = GameState.day
 	for i in range(0, 10):
-		if river(from + i) != "high" and (i > 0 or from != GameState.day or (enter_reason() == "" and not water_up())):
+		if day_reason(from + i) == "" and (i > 0 or from != GameState.day or (enter_reason() == "" and not water_up())):
 			return from + i
 	return from + 1
 

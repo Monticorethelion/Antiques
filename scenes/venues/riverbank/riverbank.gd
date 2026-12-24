@@ -704,7 +704,7 @@ func _closed(why: String) -> void:
 		"high":
 			t = "From the bridge the bank's gone: brown water right up to the works' wall. Not today. %s, maybe." % Palette.weekday(RB.next_low(GameState.day + 1))
 		"finale":
-			t = "Not this weekend. The whole town's somewhere else."
+			t = RB.FINALE_LINE
 		"late":
 			t = "By the time you got down the steps there'd be no light left to dig by."
 		"water":
