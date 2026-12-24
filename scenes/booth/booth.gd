@@ -506,11 +506,16 @@ func open_sold() -> void:
 	if not is_inside_tree():
 		return
 	if res == "clear" or res == "stock":
-		LY.data()["sold"] = []
-		_refresh_sold()
-		stage.redraw_tags()
+		_put_away_tickets()
 	if res == "stock":
 		open_panel("stock")
+
+## Puts away one Sold ticket, or all of them, for good: Undo brings back places, not tickets you've put away.
+func _put_away_tickets(one := {}) -> void:
+	for l in [LY.data()] + _undo.map(func(s): return s.layout):
+		l["sold"] = [] if one.is_empty() else (l.sold as Array).filter(func(t): return ["id", "day", "x", "y"].any(func(k): return t.get(k) != one.get(k)))
+	_refresh_sold()
+	stage.redraw_tags()
 
 ## Decorations that came to you since you were last here, and what people have started saying (deco_news.gd).
 func _something_new() -> void:
@@ -1106,10 +1111,8 @@ func _on_up(p: Vector2) -> void:
 func _tap_stage(p: Vector2) -> void:
 	var tk := stage.ticket_at(p)
 	if tk >= 0 and selected_uid == "":
-		(LY.data().sold as Array).remove_at(tk)
+		_put_away_tickets(LY.data().sold[tk])
 		PSfx.play("page", 1.2, -6)
-		_refresh_sold()
-		stage.redraw_tags()
 		return
 	match panel:
 		"dress":

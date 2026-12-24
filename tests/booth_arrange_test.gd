@@ -283,3 +283,39 @@ func test_a_turned_piece_stays_turned() -> void:
 	check(turned("harrowgate_table_large"), "table swapped: yours still faces the way you turned it")
 	check(on("tin_robot").begins_with("s") and turned("tin_robot"), "table swapped: so does the robot, on it")
 	check(not turned("music_box"), "table swapped: the music box doesn't")
+
+# ---------------------------------------------------------------------------------------- Sold tickets
+func test_undo_leaves_tickets_put_away() -> void:
+	for how in ["Clear the tickets", "a tap on one"]:
+		await fresh(["tin_robot", "music_box", "railway_lantern"])
+		b.open_panel("stock")
+		put("tin_robot", mall("shelves") + ":1", -5.0)
+		put("music_box", mall("shelves") + ":2", 5.0)
+		put("railway_lantern", mall("table") + ":0")
+		b.open_panel("")
+		for id in ["tin_robot", "music_box"]:
+			LY.ticket(U[id], 40)
+			GameState.remove_item(U[id])
+		b._refresh_all()
+		b.stage.aim(true)
+		await frames(3)
+		eq((LY.data().sold as Array).size(), 2, "two tickets")
+		var f := mall("table")
+		b.remove_mall(f)
+		b.stage.aim(true)
+		await frames(3)
+		var left := 0
+		if how == "a tap on one":
+			left = 1
+			tap_stage((b.stage._ticket_rects[0][0] as Rect2).get_center())
+		else:
+			b.btn_sold.pressed.emit()
+			await wait(0.4)
+			find_button(how).pressed.emit()
+			await wait(0.4)
+		eq((LY.data().sold as Array).size(), left, "%s: put away" % how)
+		var stay := str(LY.data().sold)
+		check(b.btn_undo.is_visible_in_tree(), "%s: the table can still come back" % how)
+		b.undo()
+		check(LY.data().fix.has(f) and on("railway_lantern") == f + ":0", "%s: the table is back, with the lantern on it" % how)
+		eq(str(LY.data().sold), stay, "%s: the tickets aren't" % how)
