@@ -9,6 +9,7 @@ func run() -> void:
 	await _hidden_text()
 	await _talk()
 	await _quit()
+	await _name()
 	print("back moments: every section ran (%d failures)" % failures)
 
 func _up() -> Array:
@@ -153,3 +154,22 @@ func _quit() -> void:
 		for m in _up():
 			m.close(false)
 		await wait(0.4)
+
+## The card that asks your name has a Back button; the phone's does the same.
+func _name() -> void:
+	await goto("title")
+	var card: PModal = scene().open_name_entry()
+	await wait(0.6)
+	card.edit.text = "Sam"
+	card._begin()
+	await wait(0.5)
+	Router.handle_back()
+	await wait(0.4)
+	check(_up() == [card], "Back at 'Sign as Sam?' goes back to the card: %s" % _names(_up()))
+	Router.handle_back()
+	await wait(0.4)
+	eq(_names(_up()), "[]", "and from the card to the title")
+	eq(Router.current_key, "title", "where no game has begun")
+	for m in _up():
+		m.close(null)
+	await wait(0.4)
