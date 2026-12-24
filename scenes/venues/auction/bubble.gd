@@ -3,6 +3,8 @@ extends Control
 ##   var b := Bubble.new(); add_child(b); b.say("Sixty!", Vector2(tip_x, tip_y), 2.0, "down_left")
 ## The tip is the point the tail touches (the speaker's mouth / head). The bubble sits above it.
 
+const TAIL_MIN := 14.0     # how much of the tail shows, at least
+
 var text := ""
 var shown := 0.0
 var speed := 70.0          # characters per second
@@ -46,16 +48,23 @@ func clear() -> void:
 	queue_redraw()
 
 func _layout() -> void:
-	_lines = _wrap(text, max_w - 32)
+	var above := tail.begins_with("down")
+	var row := max_w - 32
+	_lines = _wrap(text, row)
+	# too long for the room above the speaker: wider, to the left, instead of down over its own tail
+	var widest := tip.x - min_x + (max_w - 26.0 if tail == "down_left" else 26.0)
+	while above and min_y + _height() > tip.y - TAIL_MIN and row + 32 < widest:
+		row += 10
+		_lines = _wrap(text, row)
 	var w := 0.0
 	for l in _lines:
 		w = maxf(w, _font.get_string_size(l, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x)
-	var h := _lines.size() * (font_size + 6) + 22
+	var h := _height()
 	w += 32
 	var pos := Vector2.ZERO
 	match tail:
 		"down_left":
-			pos = tip + Vector2(-26, -h - 22)
+			pos = tip + Vector2(-26 - maxf(0.0, w - max_w), -h - 22)
 		"down_right":
 			pos = tip + Vector2(-w + 26, -h - 22)
 		"right":
@@ -65,6 +74,11 @@ func _layout() -> void:
 	pos.x = clampf(pos.x, min_x, 1272 - w)
 	pos.y = clampf(pos.y, min_y, 712 - h)
 	_rect = Rect2(pos, Vector2(w, h))
+	if above:
+		tip.y = maxf(tip.y, _rect.end.y + TAIL_MIN)   # (Gus has no room to the left: his tail reaches lower)
+
+func _height() -> float:
+	return _lines.size() * (font_size + 6) + 22
 
 func _wrap(t: String, width: float) -> PackedStringArray:
 	var out := PackedStringArray()
