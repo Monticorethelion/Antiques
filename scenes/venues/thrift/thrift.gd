@@ -488,8 +488,13 @@ func checkout() -> void:
 			var bag_sum := 0
 			for e in plan.bag:
 				bag_sum += int(e.price)
+			# a dollar each and the rest by sticker, rounded as it adds up, so the shares make BAG_PRICE exactly
+			var rest: int = TData.BAG_PRICE - plan.bag.size()
+			var upto := 0
 			for e in plan.bag:
-				parts[e.key] = maxi(1, int(round(float(e.price) / float(bag_sum) * TData.BAG_PRICE)))
+				var before := roundi(float(upto) / bag_sum * rest)
+				upto += int(e.price)
+				parts[e.key] = 1 + roundi(float(upto) / bag_sum * rest) - before
 		var any_sleeper := false
 		bought_now = basket.duplicate()
 		for e in basket:
