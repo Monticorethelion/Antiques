@@ -6,6 +6,7 @@ func run() -> void:
 	GameState.autosave_enabled = false
 	await _arrivals()
 	await _night()
+	await _hidden_text()
 	print("back moments: every section ran (%d failures)" % failures)
 
 func _up() -> Array:
@@ -77,3 +78,39 @@ func _night() -> void:
 	eq(GameState.day, 24, "the night went by")
 	check(not h.busy, "and the map is yours")
 	eq(asked, [], "'Close Patina?' was asked behind the night")
+
+## With Auto or Skip on, a line nobody can see waits.
+func _hidden_text() -> void:
+	await _fresh()
+	await goto("hub", {"skip_flow": true})
+	var pace := [PatinaSettings.auto_delay, PatinaSettings.text_speed]
+	PatinaSettings.auto_delay = 0.0
+	PatinaSettings.text_speed = 1.0
+	for mode in ["Auto", "Skip"]:
+		var said := []
+		var note := func(_who: String, t: String): said.append(t)
+		VN.line_shown.connect(note)
+		_say_lines(12)
+		await wait(0.3)
+		VN.set_ui_hidden(true)
+		if mode == "Auto":
+			VN.set_auto(true)
+		else:
+			VN.set_skip(true)
+		await wait(3.0)
+		eq(said.size(), 1, "%s: lines gone by with the text hidden" % mode)
+		await tap(tree.root.get_visible_rect().size * Vector2(0.5, 0.9))
+		check(not VN.ui_hidden, "%s: a tap brings the text back" % mode)
+		await _until(func(): return said.size() > 1)
+		VN.line_shown.disconnect(note)
+		VN.set_skip(true)
+		await _until(func(): return not VN.active)
+		await wait(0.4)
+	PatinaSettings.auto_delay = pace[0]
+	PatinaSettings.text_speed = pace[1]
+
+func _say_lines(n: int) -> void:
+	VN.begin()
+	for i in n:
+		await VN.say("dot", "Line %d." % (i + 1))
+	await VN.finish()
