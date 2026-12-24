@@ -8,6 +8,7 @@ const CHIN := Vector2(325, 470)
 
 func run() -> void:
 	faces()
+	seller_circles()
 
 ## Notes, medallions and the log cut the face out by data/faces.json.
 func faces() -> void:
@@ -20,6 +21,31 @@ func faces() -> void:
 				var at := head_at(id, mood)
 				check(b.has_point(at * LIP), "%s %s: mouth %s in the small picture %s" % [id, mood, at * LIP, b])
 				check(b.has_point(at * CHIN), "%s %s: chin %s in the small picture %s" % [id, mood, at * CHIN, b])
+
+## Swapline's round seller pictures: five kinds of seller, three looks each.
+func seller_circles() -> void:
+	var app = load("res://scenes/venues/online/swap_app.gd").new()
+	for persona in app.SData.FIRST:
+		for i in 3:
+			var seller := {"name": app.SData.FIRST[persona][i] + " K.", "persona": persona, "color": "#6b4a6e", "initials": "K"}
+			var id: String = app.SData.art_dir(seller)
+			var pic: Control = app._avatar(seller, 72.0)
+			var m: ShaderMaterial = pic.get_child(0).material
+			var at := head_at(id, "neutral")
+			for spot in [crown(id), at * LIP, at * CHIN]:
+				var off: Vector2 = (spot / PersonArt.CANVAS - param(m, "center")) / param(m, "win")
+				check(off.length() < 0.5, "%s: %s in the round picture (%.2f of 0.5 from its middle)" % [id, spot, off.length()])
+			check(param(m, "win").x < 0.5, "%s: the face fills the round picture" % id)
+			pic.free()
+	app.free()
+
+## A material's setting, or the shader's own number when it has none.
+func param(m: ShaderMaterial, key: String) -> Vector2:
+	var v = m.get_shader_parameter(key)
+	if v is Vector2:
+		return v
+	var n := RegEx.create_from_string("vec2 %s = vec2\\(([^,]+), ([^)]+)\\)" % key).search(m.shader.code)
+	return Vector2(float(n.get_string(1)), float(n.get_string(2)))
 
 # --------------------------------------------------------------------------------------------- the drawings
 ## Path of a person's drawings, with %s for the mood.
