@@ -117,6 +117,7 @@ bg mall_interior # trailing
 	await wait(0.8)
 	await _odd_names()
 	await _hidden_choice()
+	await _turns()
 	print("p1_vn_test done, failures=", failures)
 
 ## Whatever you sign as is shown as typed: in a line, on a choice, in the log and in a gift's thanks.
@@ -166,6 +167,30 @@ func _finish_line() -> void:
 
 func _shown(under: Node) -> Array:
 	return under.find_children("*", "RichTextLabel", true, false).map(func(l): return l.get_parsed_text())
+
+## Someone on stage ends up facing the way they were last told to, also when two orders come at once.
+func _turns() -> void:
+	var p := VNPortrait.new()
+	p.setup("dot", "neutral")
+	tree.root.add_child(p)
+	p.set_facing(-1.0)
+	await wait(0.4)
+	eq(p.facing, -1.0, "an ordinary turn")
+	p.set_facing(1.0)
+	p.set_facing(-1.0)
+	await wait(0.4)
+	eq(p.facing, -1.0, "told to turn and to stay in the same moment")
+	p.set_facing(1.0)
+	await wait(0.05)
+	p.set_facing(-1.0)
+	await wait(0.4)
+	eq(p.facing, -1.0, "told to turn back halfway")
+	p.set_facing(1.0)
+	p.set_facing(-1.0, true)
+	eq(p.facing, -1.0, "turned at once")
+	await wait(0.4)
+	eq(p.facing, -1.0, "and the turn before it is dropped")
+	p.queue_free()
 
 ## With the text hidden a tap (or Enter) only brings it back, wherever it lands; the next one chooses.
 func _hidden_choice() -> void:
