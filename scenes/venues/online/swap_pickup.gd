@@ -59,6 +59,7 @@ func setup(l: Dictionary, c: Dictionary) -> void:
 func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_STOP
+	add_to_group("chat_quiet")
 	var bgk := "lot_empty" if kind == "lot" else kind
 	_bg = Kit.bg(SData.PICKUP_BG % bgk)
 	add_child(_bg)
