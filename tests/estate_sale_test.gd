@@ -4,6 +4,7 @@ extends "res://tests/lib/visits.gd"
 
 func run() -> void:
 	await _basket()
+	await _late()
 	Engine.time_scale = 1.0
 
 func _house(minute := 600):
@@ -21,3 +22,17 @@ func _basket() -> void:
 		await frames(3)
 		var end: float = s._checkout_btn.get_global_rect().end.x
 		check(end <= 792 + 472, "%d in the basket: Checkout ends at %d, its card at 1264" % [s.basket.size(), end])
+
+## In line until after closing time: the doors open, Marisol calls last orders, once, and nothing goes on behind her.
+func _late() -> void:
+	var s = await _house(1205)
+	var calls := [0]
+	var heard := func(_who, text): calls[0] += int("Last call" in text)
+	VN.line_shown.connect(heard)
+	await until("the last call", func(): return calls[0] > 0, "Get in line")
+	var at := GameState.minute
+	await wait(30.0)
+	eq([calls[0], GameState.minute - at, s.snatched.size()], [1, 0, 0], "left on screen: [last calls, minutes gone by, pieces gone]")
+	await until("the way home", func(): return Router.current_key == "hub" and not Router._busy)
+	eq(calls[0], 1, "one last call")
+	VN.line_shown.disconnect(heard)
