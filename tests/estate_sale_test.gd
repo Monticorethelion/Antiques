@@ -7,6 +7,7 @@ func run() -> void:
 	await _late()
 	await _table()
 	await _leave_it()
+	await _leave_names()
 	Engine.time_scale = 1.0
 
 func _house(minute := 600):
@@ -56,6 +57,44 @@ func _leave_it() -> void:
 			deals += int(not first.is_empty())
 			v.free()
 	check(deals >= 10, "she offered it %d times" % deals)
+
+## Every family piece that goes back is named: in her words, on the card and by its picture. One reads as ever.
+func _leave_names() -> void:
+	const ED := preload("res://scenes/venues/estate/estate_data.gd")
+	var fam: Array = []
+	var rest: Array = []
+	for d in range(20, 60, 4):
+		for e in ED.stock(d, ED.FAMILIES[0]).all:
+			(fam if e.attached else rest).append(e)
+	fam.sort_custom(func(a, b): return ItemDB.display_name(a.inst).length() > ItemDB.display_name(b.inst).length())
+	for n in [1, 2, 3, 5]:
+		for k in ED.LINES.leave.size():
+			var v = load("res://scenes/venues/estate/haggle_view.gd").new()
+			v.setup(fam.slice(0, n) + rest.slice(0, 2))
+			tree.root.add_child(v)
+			await frames(2)
+			for sd in 20:
+				v.rng.seed = sd
+				if v.rng.randi() % ED.LINES.leave.size() == k:
+					v.rng.seed = sd
+					break
+			v._maybe_offer_leave()
+			await frames(3)
+			var amt := Palette.money_str(v._leave_amt)
+			var tags := Palette.money_str(v._sum_tags(rest.slice(0, 2)))
+			var names: Array = fam.slice(0, n).map(func(e): return ItemDB.display_name(e.inst))
+			if n == 1:
+				eq(v._bubble.text, ED.LINES.leave[k].replace("{piece}", names[0]).replace("{n}", "2").replace("{amt}", amt), "one: her words")
+				eq(v._leave_l.text, "Leave the %s with the family.\nTake the other 2 for %s (tags %s)." % [names[0], amt, tags], "one: the card")
+				eq(v._leave_btn.text, "Deal: leave it · " + amt, "one: the button")
+			for nm in names:
+				check(v._bubble.text.contains("the " + nm), "%d: she names the %s: %s" % [n, nm, v._bubble.text])
+				check(v._leave_l.text.contains("the " + nm), "%d: the card names the %s: %s" % [n, nm, v._leave_l.text])
+			eq(v._leave_panel.find_children("*", "TextureRect", true, false).filter(func(t): return t.visible).size(), n, "%d: pictures" % n)
+			var r: Rect2 = v._leave_panel.get_rect()
+			check(r.end.y <= 712 and r.end.x <= 520, "%d: the card stays off the edge and the checkout: %s" % [n, r])
+			check(r.position.y >= maxf(v._bubble._rect.end.y, v._bubble.tip.y), "%d: the card at %d leaves her words free down to %d" % [n, r.position.y, v._bubble.tip.y])
+			v.free()
 
 ## In line until after closing time: the doors open, Marisol calls last orders, once, and nothing goes on behind her.
 func _late() -> void:
