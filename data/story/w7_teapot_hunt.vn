@@ -33,7 +33,13 @@ end
 label got_real
 bg booth 0.6
 show benny laugh center
+call check_pieces
+if flag:larkspur_count>=2 -> matched
+"Back at the booth, the teapot has the table to itself. The lid sighs when you lift it."
+jump sold
+label matched
 "Back at the booth, the teapot sits next to the other pieces. The green is a perfect match. The lid sighs when you lift it."
+label sold
 benny: Sold! The teapot! THE teapot!
 benny[thinking]: Doreen cried. I cried. The goat was unmoved.
 if flag:teapot_asked_real -> asked

@@ -24,7 +24,13 @@ show june smile left
 show vivian annoyed right
 june[laugh]: Sold. And I'll wrap it in tissue, and Miss Thorne will watch me do it.
 vivian: Well. Well, well, well.
+call check_pieces
+if flag:larkspur_count>=2 -> won_more
+vivian[thinking]: You're actually doing it.
+jump won_end
+label won_more
 vivian[thinking]: You've got two. Maybe three. You're actually doing it.
+label won_end
 vivian[smile]: Enjoy the cake stand, darling. Cake stands are for celebrations. Don't throw one too early.
 rel vivian-1
 call rep 1
@@ -36,7 +42,13 @@ show vivian annoyed right
 vivian: You're paying *asking*? At Albright's? Does nobody respect the ritual any more?
 june[laugh]: Sold. Asking price. Do you know how long it's been since anyone paid asking in this shop?
 june[smile]: Rosalind once carried a chifforobe up those stairs for me. On her own. You have her stubbornness and none of her arm.
+call check_pieces
+if flag:larkspur_count>=2 -> won_asking_more
+vivian[thinking]: You're actually doing it.
+jump won_asking_end
+label won_asking_more
 vivian[thinking]: You've got two. Maybe three. You're actually doing it.
+label won_asking_end
 vivian[smile]: Enjoy the cake stand, darling. Cake stands are for celebrations. Don't throw one too early.
 rel vivian-1
 rel june+1
