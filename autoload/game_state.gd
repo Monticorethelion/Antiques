@@ -1929,6 +1929,10 @@ func load_game(slot: int = 0) -> bool:
 		for i in range(old, booth_size):
 			booth[i] = ""
 	flags = d.get("flags", {}); relationships = d.get("relationships", {}); customers = d.get("customers", {})
+	# a passer-by's face is a stranger every time: saves from when they held a grudge drop it
+	for npc in relationships.keys():
+		if str(npc).begins_with("walkin_"):
+			relationships.erase(npc)
 	perks = d.get("perks", []); decor = d.get("decor", {}); decor_owned = d.get("decor_owned", [])
 	# rw12: a save from before friendship tiers gets an entry per friend at the tier its ints give
 	friendship = d.get("friendship", {}) if d.get("friendship", {}) is Dictionary else {}

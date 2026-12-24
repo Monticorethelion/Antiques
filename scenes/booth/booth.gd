@@ -2255,7 +2255,8 @@ func _visit(cid: String, pre: Dictionary = {}) -> void:
 			await VN.finish()
 	elif str(res.get("outcome", "")) == "walked":
 		report.walkouts = int(report.walkouts) + 1
-		GameState.add_rel(cid, -1)
+		if not wi:
+			GameState.add_rel(cid, -1)
 	await _leave()
 
 func _browse(pick: String) -> void:
