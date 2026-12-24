@@ -74,6 +74,7 @@ func run() -> void:
 	await _copy(ws)
 	await _specialist(ws)
 	await _beads(ws)
+	await _double_tap(ws)
 	ws.queue_free()
 	await frames(2)
 	await wait(1.5)   # let the VN fade and the page sound finish before the test quits
@@ -189,3 +190,40 @@ func _beads(ws) -> void:
 		g.cancel()
 		await wait(0.4)
 	GameState.workshop_jobs.clear()
+
+
+
+
+## A double tap on a price in the tools shop buys once; a later tap on the next price buys again.
+func _double_tap(ws) -> void:
+	GameState.flags["ws_tools"] = {}
+	GameState.flags["ws_fixes"] = {}
+	GameState.flags["ws_bench_slots"] = 2
+	WS.tools()
+	ws.open_shop()
+	await wait(0.5)
+	for want in [["the loupe", 140, 320], ["bench space", 420, 950], ["tissue & paste", 60, 0]]:
+		if want[0].begins_with("tissue"):
+			find_button("Better fixes").pressed.emit()
+			await wait(0.6)
+		GameState.money = 5000
+		var at: Vector2 = find_button("$%d" % want[1]).get_global_rect().get_center()
+		_press_at(at)
+		await wait(0.12)
+		_press_at(at)
+		await wait(0.13)
+		_press_at(at)
+		eq(5000 - GameState.money, want[1], "%s: a quick double tap pays for one" % want[0])
+		await wait(0.6)
+		_press_at(at)
+		eq(5000 - GameState.money, want[1] + want[2], "%s: a tap a moment later buys the next" % want[0])
+		await wait(0.6)
+	await _close_cards()
+
+func _press_at(at: Vector2) -> void:
+	for m in tree.get_nodes_in_group("patina_modal"):
+		for b in m.find_children("*", "BaseButton", true, false):
+			if "text" in b and b.is_visible_in_tree() and not b.is_queued_for_deletion() and b.get_global_rect().has_point(at):
+				if not b.disabled:
+					b.pressed.emit()
+				return
