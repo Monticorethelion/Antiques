@@ -786,6 +786,13 @@ static func style_matches(cid: String, inst: Dictionary) -> int:
 			n += 1
 	return n
 
+## The most they'd spend on this piece, or on the lot it sells with: people stretch for a whole set
+## (collector_set_offer stretches further: they came for it).
+static func budget_for(cid: String, inst: Dictionary) -> int:
+	var lot := bundle(inst)
+	var whole := not lot.is_empty() and bundle_factor(lot) >= 1.5
+	return int(cdef(cid).get("budget_max", 200)) * (2 if whole else 1)
+
 ## Hidden reservation price + how interested they are. {max:int, interest:float, notes:[String]}
 static func valuation(cid: String, inst: Dictionary, appeal_score: int) -> Dictionary:
 	var d := cdef(cid)
@@ -872,11 +879,7 @@ static func valuation(cid: String, inst: Dictionary, appeal_score: int) -> Dicti
 		notes.append("papers")
 	# grime & damage put people off a little beyond the value maths
 	interest *= 1.0 - 0.3 * float(inst.get("dirt", 0)) / 100.0
-	var budget := float(d.get("budget_max", 200))
-	# people stretch for a whole set (collector_set_offer stretches further: they came for it)
-	if together >= 1.5:
-		budget *= 2.0
-	v = minf(v, budget)
+	v = minf(v, float(budget_for(cid, inst)))
 	return {"max": maxi(1, int(round(v))), "interest": interest, "notes": notes, "market": int(mv)}
 
 ## rw6: what a booth with a name adds to what people will pay, at reputation 100 (was 0.25: with the
@@ -971,7 +974,7 @@ static func pick_item(cid: String, rng: RandomNumberGenerator, appeal_score: int
 			w *= 0.5
 		elif ratio < 0.9:
 			w *= 1.3
-		if ask > float(cdef(cid).get("budget_max", 200)) * 1.6:
+		if ask > float(budget_for(cid, it)) * 1.6:
 			w *= 0.05
 		if w <= 0.05:
 			continue
@@ -1599,7 +1602,7 @@ static func neg_tactic(neg: Dictionary, t: String, inst: Dictionary, rng: Random
 				neg.mood = maxf(0.0, float(neg.mood) - 0.2)
 				res.expr = "annoyed"
 				res.reply = line(cid, "rival_no", rng, subs)
-	neg.max = mini(int(neg.max), int(cdef(cid).get("budget_max", 9999)))
+	neg.max = mini(int(neg.max), budget_for(cid, inst))
 	if traits.has("knows_worth"):
 		neg.max = mini(int(neg.max), int(int(neg.market) * 1.1 * (1.06 if t == "condition" and res.ok else 1.0)))
 	return res
