@@ -75,6 +75,7 @@ func run() -> void:
 	await _copy(ws)
 	await _specialist(ws)
 	await _beads(ws)
+	await _beads_paid_and_booked(ws)
 	await _double_tap(ws)
 	_copy_found_out()
 	ws.queue_free()
@@ -193,6 +194,25 @@ func _beads(ws) -> void:
 		await wait(0.4)
 	GameState.workshop_jobs.clear()
 
+## The restorer's money and the restorer's job come together: an app closed in between would lose the money.
+func _beads_paid_and_booked(ws) -> void:
+	GameState.money = 5000
+	var beads := _piece("marguerite_necklace", 45)
+	ws.select(str(beads.uid))
+	ws.open_game("repair")
+	await wait(0.3)
+	find_button("Send to a restorer").pressed.emit()
+	await wait(0.5)
+	find_button("Send it (").pressed.emit()
+	for i in 200:
+		if GameState.money < 5000:
+			break
+		await tree.process_frame
+	check(GameState.money < 5000, "the restorer is paid")
+	check(int(beads.condition) >= 93 and not WS.job_for(str(beads.uid)).is_empty(), "paid, and booked in the same moment (condition %d, %d jobs)" % [beads.condition, WS.jobs().size()])
+	await wait(0.5)
+	await _close_cards()
+	GameState.workshop_jobs.clear()
 
 
 
