@@ -139,12 +139,16 @@ func _draw() -> void:
 
 const TELL_FS := 18
 ## The card's tail, from the middle of its top edge: foot, foot, tip.
-const TELL_TAIL := [Vector2(-14, 2), Vector2(10, 2), Vector2(-6, -26)]
+const TELL_TAIL := [Vector2(38, 2), Vector2(62, 2), Vector2(34, -24)]
 
-## Where the tell card goes, on the bust: over the chest, its tail rising to the face.
+## Where the tell card goes, on the bust: over the chest from this rival's chin down, its tail beside the jaw, so the
+## mouth stays free. A long sign makes it wider, not taller: the name on the plate stays free too.
 func tell_card() -> Rect2:
 	var cw := W + 6.0
-	return Rect2((W - cw) * 0.5, 150.0, cw, _wrap2(tell_text, cw - 26, TELL_FS).size() * (TELL_FS + 4) + 20)
+	if _wrap2(tell_text, cw - 26, TELL_FS).size() > 2:
+		cw += 36.0
+	var chin := TOP + PersonArt.face_box(rid if data.get("cast", false) else "rv_" + rid).end.y * SC
+	return Rect2((W - cw) * 0.5, chin - 2.0, cw, _wrap2(tell_text, cw - 26, TELL_FS).size() * (TELL_FS + 4) + 20)
 
 ## Foreground layer (drawn by the bid view above the portrait): plate, paddle, tell, OUT stamp.
 func draw_overlay(ci: CanvasItem, origin: Vector2) -> void:
