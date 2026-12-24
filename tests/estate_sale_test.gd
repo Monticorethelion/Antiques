@@ -6,6 +6,7 @@ func run() -> void:
 	await _basket()
 	await _late()
 	await _table()
+	await _leave_it()
 	Engine.time_scale = 1.0
 
 func _house(minute := 600):
@@ -23,6 +24,38 @@ func _basket() -> void:
 		await frames(3)
 		var end: float = s._checkout_btn.get_global_rect().end.x
 		check(end <= 792 + 472, "%d in the basket: Checkout ends at %d, its card at 1264" % [s.basket.size(), end])
+
+## "Deal: leave it" follows her price for everything down, and always costs less.
+func _leave_it() -> void:
+	const ED := preload("res://scenes/venues/estate/estate_data.gd")
+	GameState.money = 5000
+	var deals := 0
+	for d in range(20, 60, 4):
+		var all: Array = ED.stock(d, ED.FAMILIES[0]).all
+		all.sort_custom(func(a, b): return a.price < b.price)
+		var fam: Array = all.filter(func(e): return e.attached)
+		var rest: Array = all.filter(func(e): return not e.attached)
+		for basket in [[fam[0], rest[-1], rest[-2]], [fam[-1], rest[-1], rest[-2]]]:
+			var v = load("res://scenes/venues/estate/haggle_view.gd").new()
+			v.setup(basket)
+			tree.root.add_child(v)
+			await frames(2)
+			var first := []   # [her price for everything, the deal] when she first names it
+			while v.state == "open":
+				v.set_offer(int(v.floor_total * 0.8))
+				v._on_offer()
+				if v._leave_panel == null or v.state == "done":
+					continue
+				if first.is_empty():
+					first = [v.ask, v._leave_amt]
+				var said := "day %d: everything $%d, leave it $%d (first $%d and $%d)" % [d, v.ask, v._leave_amt, first[0], first[1]]
+				check(v._leave_amt < v.ask, said + ": costs less")
+				var fair := maxf(ED.basket_floor(v._non_attached()), float(first[1]) * v.ask / first[0])
+				check(v._leave_amt <= fair + v._step() * 0.5, said + ": came down with it")
+				check(find_button("Deal: leave it · %s" % Palette.money_str(v._leave_amt), v) != null, said + ": on the button")
+			deals += int(not first.is_empty())
+			v.free()
+	check(deals >= 10, "she offered it %d times" % deals)
 
 ## In line until after closing time: the doors open, Marisol calls last orders, once, and nothing goes on behind her.
 func _late() -> void:
