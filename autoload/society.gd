@@ -477,7 +477,7 @@ static func _desk_check(inst: Dictionary, spend_time: bool) -> Dictionary:
 	if bool(inst.get("authentic", true)):
 		return {}
 	var note := find_note(inst, true)
-	inst["repro_known"] = true
+	load("res://scenes/booth/booth_logic.gd").copy_found_out(inst)
 	inst["hs_doc"] = {"d": GameState.day, "note": note, "copy": true, "kind": local_kind(inst)}
 	GameState.stats["hs_caught"] = int(GameState.stats.get("hs_caught", 0)) + 1
 	if spend_time:

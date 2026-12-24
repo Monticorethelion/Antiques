@@ -1046,7 +1046,7 @@ static func consign(inst: Dictionary, k := 0.8, spend_time := true) -> Dictionar
 		GameState.advance_time(DESK_MIN)
 	if not bool(inst.get("authentic", true)):
 		var fee := copy_fee(inst)
-		inst["repro_known"] = true
+		load("res://scenes/booth/booth_logic.gd").copy_found_out(inst)
 		inst["hw_caught"] = GameState.day
 		var paid := mini(fee, maxi(0, GameState.money))
 		if paid > 0:

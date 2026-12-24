@@ -459,7 +459,7 @@ static func standing_pick(cid: String) -> Dictionary:
 static func standing_copy(cid: String, pick: Dictionary) -> void:
 	var inst: Dictionary = GameState.get_item(str(pick.get("uid", "")))
 	if not inst.is_empty():
-		inst["repro_known"] = true
+		_bl().copy_found_out(inst)
 	decline_standing(cid)
 
 static func sell_standing(cid: String, pick: Dictionary) -> bool:

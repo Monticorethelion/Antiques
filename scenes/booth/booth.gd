@@ -2115,7 +2115,7 @@ func _visit(cid: String, pre: Dictionary = {}) -> void:
 			if ch == 0 and personal0 and not bool(GameState.get_item(mu).get("authentic", true)):
 				# rw18 round 2: they know their own piece: a copy you didn't spot is caught here, kindly. No sale;
 				# it's a known copy now, and their request stays open.
-				GameState.get_item(mu)["repro_known"] = true
+				BL.copy_found_out(GameState.get_item(mu))
 				VN.show_char(cid, "worried", "center")
 				await _vn(cid, RG.copy_line(cid), "worried")
 				BL.note("%s spotted a copy: marked in your stock" % BL.cname(cid), "story", "note")

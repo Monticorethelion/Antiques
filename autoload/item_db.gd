@@ -522,6 +522,9 @@ func condition_factor(c: float) -> float:
 func dirt_factor(dv: float) -> float:
 	return 1.0 - 0.38 * clampf(dv / 100.0, 0, 1)
 
+## What a copy is worth, as a share of the real thing.
+const COPY_WORTH := 0.12
+
 ## True market value of one instance: base × quality × condition × cleanliness × authenticity × perk.
 ## with_set: also apply the set multiplier if the player owns the complete set (value as part of it).
 func market_value(inst: Dictionary, with_set: bool = false) -> int:
@@ -533,7 +536,7 @@ func market_value(inst: Dictionary, with_set: bool = false) -> int:
 	v *= condition_factor(float(inst.get("condition", 100)))
 	v *= dirt_factor(float(inst.get("dirt", 0)))
 	if not bool(inst.get("authentic", true)):
-		v *= 0.12
+		v *= COPY_WORTH
 	if GameState.has_perk("spec_" + str(def.category)):
 		v *= 1.10
 	# rw19: provenance documented at the Historical Society (autoload/society.gd: research, or a loan to its case)

@@ -444,8 +444,19 @@ static func known_value(inst: Dictionary) -> Dictionary:
 	var mid := (g.x + g.y) * 0.5 / 0.925
 	mid *= ItemDB.condition_factor(float(inst.get("condition", 100))) / ItemDB.condition_factor(80.0)
 	mid *= ItemDB.dirt_factor(float(inst.get("dirt", 0)))
+	if bool(inst.get("repro_known", false)):
+		mid *= ItemDB.COPY_WORTH
 	var v := nice(mid * 0.9)
 	return {"value": maxi(1, v), "src": "guide", "low": nice(v * 0.6), "high": nice(v * 1.45)}
+
+## Somebody has found a copy out: it's known as one from now on, and an estimate made for the real thing comes
+## down with it, as does a tag the booth wrote itself (`tag_auto`). A tag you set stays yours.
+static func copy_found_out(inst: Dictionary) -> void:
+	if not bool(inst.get("repro_known", false)):
+		inst["repro_known"] = true
+		load("res://scenes/workshop/ws_common.gd").rescale_estimate(inst, ItemDB.market_value(ItemDB._as_genuine(inst)))
+	if bool(inst.get("tag_auto", false)) and int(inst.get("ask_price", 0)) > 0:
+		inst["ask_price"] = default_ask(inst)
 
 static func nice(v: float) -> int:
 	if v < 20.0:
