@@ -43,6 +43,7 @@ var _top: TopBar
 var _ins: Control
 var price := 0
 var _found: Array = []
+var _asked := false   # money off is asked for once, however often you look it over
 
 func setup(l: Dictionary, c: Dictionary) -> void:
 	listing = l
@@ -200,6 +201,7 @@ func _inspect() -> String:
 	listing.inst["ask_price"] = 0
 	_ins = Inspect.new()
 	_ins.setup(listing, spots, price, int(chat.deposit))
+	_ins.asked = _asked
 	add_child(_ins)
 	move_child(_ins, _bust.get_index())
 	var it := create_tween()
@@ -213,6 +215,7 @@ func _inspect() -> String:
 	while true:
 		var act: String = await _ins.action
 		if act == "ask":
+			_asked = true
 			var d := SData.discount(listing, price, _ins.bad_findings())
 			_bust.set_expr(str(d.expr))
 			_bubble.say(str(d.text), Vector2(250, 214), "down_right", _name_col)
