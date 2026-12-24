@@ -820,7 +820,7 @@ func _process(delta: float) -> void:
 			_cam.position = base + Vector2(sin(_cam_t * 63.0) * 12.0, cos(_cam_t * 47.0) * 6.0) * _cam_shake
 	if _hidden_hint.visible:
 		_hidden_hint.queue_redraw()
-	if _modal or _choice.visible:
+	if _modal or _choice.visible or ui_hidden:
 		return
 	if skip_mode:
 		if _state == 1:
