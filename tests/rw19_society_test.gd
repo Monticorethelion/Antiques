@@ -454,6 +454,7 @@ func case() -> void:
 		var rc: Dictionary = HS.lend(cp) if k == "lend" else HS.give(cp)
 		check(not bool(rc.ok) and bool(rc.get("copy", false)), "r2 %s: Hazel found it out at the desk" % k)
 		check(bool(cp.get("repro_known", false)) and bool(cp.hs_doc.copy), "...marked a known copy, the note on its card")
+		check(int(BL.known_value(cp).high) < HS.worth_as_real(cp) / 4, "...taken for a copy's worth, up to $%d (as real $%d)" % [BL.known_value(cp).high, HS.worth_as_real(cp)])
 		check(not GameState.get_item(str(cp.uid)).is_empty(), "...still in your stock")
 		eq(int(HS.data().gift_pts), 0, "...no points")
 		eq(GameState.reputation, r0, "...no reputation")

@@ -2,6 +2,7 @@ extends "res://tools/test_base.gd"
 ## P4 Workshop: rules & bookkeeping (materials, cleaners, bench jobs, estimates, scene smoke test).
 
 const WS := preload("res://scenes/workshop/ws_common.gd")
+const BL := preload("res://scenes/booth/booth_logic.gd")
 
 func run() -> void:
 	GameState.load_preset("midgame")
@@ -75,6 +76,7 @@ func run() -> void:
 	await _specialist(ws)
 	await _beads(ws)
 	await _double_tap(ws)
+	_copy_found_out()
 	ws.queue_free()
 	await frames(2)
 	await wait(1.5)   # let the VN fade and the page sound finish before the test quits
@@ -227,3 +229,25 @@ func _press_at(at: Vector2) -> void:
 				if not b.disabled:
 					b.pressed.emit()
 				return
+
+## A copy somebody else finds out is priced as a copy from then on: the estimate, the booth's guess, and a tag
+## the booth wrote itself. A tag you wrote stays.
+func _copy_found_out() -> void:
+	var RG = load("res://autoload/regulars.gd")
+	for appraised in [true, false]:
+		for auto in [true, false]:
+			var it := _piece("marguerite_brooch", 80)
+			it.merge({"authentic": false, "repro_known": false, "paid": 0, "ask_price": 175}, true)
+			if auto:
+				it["tag_auto"] = true
+			if appraised:
+				it.merge({"appraised": true, "est_low": 115, "est_high": 270}, true)
+			RG.standing_copy("mabel", {"uid": str(it.uid)})
+			var worth := ItemDB.market_value(it)
+			var kv: Dictionary = BL.known_value(it)
+			check(bool(it.repro_known) and int(kv.low) <= worth and int(kv.high) < 60, "a copy found out (appraised: %s) is taken for $%d-%d; it's worth $%d" % [appraised, kv.low, kv.high, worth])
+			if auto:
+				check(int(it.ask_price) < 60, "...the booth's own tag comes down with it ($%d)" % it.ask_price)
+			else:
+				eq(int(it.ask_price), 175, "...your own tag stays")
+			GameState.remove_item(str(it.uid))

@@ -482,6 +482,7 @@ func copies() -> void:
 	var res := HW.consign(fake, 0.8)
 	check(not bool(res.ok) and bool(res.copy), "the specialist finds it out")
 	check(bool(GameState.get_item(str(fake.uid)).get("repro_known", false)), "a known copy now")
+	check(int(BL.known_value(fake).high) < HW.worth_as_real(fake) / 4, "...taken for a copy's worth, up to $%d (as real $%d)" % [BL.known_value(fake).high, HW.worth_as_real(fake)])
 	check(not GameState.get_item(str(fake.uid)).is_empty(), "...back with you")
 	eq(m0 - GameState.money, HW.copy_fee(fake), "...and the fee")
 	check(HW.copy_fee(fake) >= HW.COPY_FEE_MIN, "the fee's at least $%d" % HW.COPY_FEE_MIN)
