@@ -197,8 +197,8 @@ func _open_house() -> void:
 			if str(e.state) == "sold":
 				rv.set_sold_instant(e)
 	_build_hud()
-	go_room(rooms[0], true)
 	_browsing = true
+	go_room(rooms[0], true)
 	if arrival == "stroll":
 		Toast.show_toast("%d things already have SOLD tags." % snatched.size(), "info")
 
