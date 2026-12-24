@@ -319,3 +319,35 @@ func test_undo_leaves_tickets_put_away() -> void:
 		b.undo()
 		check(LY.data().fix.has(f) and on("railway_lantern") == f + ":0", "%s: the table is back, with the lantern on it" % how)
 		eq(str(LY.data().sold), stay, "%s: the tickets aren't" % how)
+
+# ---------------------------------------------------------------------------------------- the Remove button
+func test_remove_fits_its_panel() -> void:
+	var large := PatinaSettings.large_text
+	for big in [false, true]:
+		PatinaSettings.large_text = big
+		await fresh([], 16)
+		LY.data().fix.clear()
+		b.open_panel("dress")
+		var dp = b.dress_panel
+		var sizes := {}
+		for kind in ["table"] + LY.KINDS.keys().filter(func(k): return str(k).begins_with("prop_")) + LY.KINDS.keys():
+			var f := LY.add_fixture(kind)
+			dp.select(f)
+			b._on_dressed()
+			await frames(3)
+			var btn: BrassButton = dp.remove_btn
+			check(btn.is_visible_in_tree() and btn.text == "Remove " + LY.mall_noun(f), "%s: %s" % [kind, btn.text])
+			eq(btn.size.x, dp.size.x - 20.0, "%s: as wide as the panel's other buttons" % btn.text)
+			check(dp.get_global_rect().encloses(btn.get_global_rect()), "%s: inside the panel" % btn.text)
+			if sizes.has(kind):
+				eq(btn.font_size, sizes[kind], "%s: the same size of text whatever was picked before" % btn.text)
+			sizes[kind] = btn.font_size
+			if not (LY.KINDS[kind].surf as Array).is_empty():
+				b.open_panel("")
+				b.stage.lean(0, true)
+				await frames(3)
+				check(b.btn_remove.is_visible_in_tree(), "%s: leaned in" % kind)
+				eq(b.btn_remove.size.x, 276.0, "%s: the button leaned in keeps its width" % b.btn_remove.text)
+				b.open_panel("dress")
+			LY.data().fix.erase(f)
+	PatinaSettings.large_text = large

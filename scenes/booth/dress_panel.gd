@@ -131,7 +131,11 @@ func refresh() -> void:
 	_foot.visible = not e.is_empty()
 	remove_btn.visible = tab == "things" and selected != ""
 	if remove_btn.visible:
-		remove_btn.text = "Remove %s" % LY.mall_noun(selected)
+		var t := "Remove %s" % LY.mall_noun(selected)
+		# (a button grows to its text and stays so: empty while the size changes, then a size that fits beside the icon)
+		remove_btn.text = ""
+		remove_btn.font_size = ScreenFit.text_size(Palette.font_ui_black, t, remove_btn.custom_minimum_size.x - 66.0, 19)
+		remove_btn.text = t
 	_place()
 	if _foot.visible:
 		var cost := int((e["get"] as Dictionary).get("buy", 0))
