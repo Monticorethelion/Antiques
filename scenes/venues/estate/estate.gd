@@ -631,7 +631,7 @@ func _pay(list: Array, price: int) -> void:
 
 # ------------------------------------------------------------------------------------------- leaving
 func _on_back() -> void:
-	if _leaving or haggle != null:
+	if not _browsing or _leaving or haggle != null:
 		return
 	var body := "Marisol will put your basket back on the tables." if not basket.is_empty() else "There's still stuff on the tables."
 	_browsing = false

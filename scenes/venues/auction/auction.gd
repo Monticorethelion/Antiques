@@ -294,7 +294,7 @@ func skip_current() -> void:
 	_show_sheet()
 
 func _on_back() -> void:
-	if _leaving:
+	if _leaving or current_view == null:   # (Gus is about to speak)
 		return
 	if await ConfirmDialog.ask("Call it a day?", "Gus still has units on the sheet. You can't come back to this sale today.", "Head home", "Stay", "rose"):
 		_wrap_up(false)
