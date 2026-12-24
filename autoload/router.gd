@@ -162,6 +162,8 @@ func handle_back() -> String:
 			bar.back_pressed.emit()
 			return "scene"
 	if key in ["hub", "title", ""]:
+		if scene and scene.get("busy") == true:   # the night, the morning's news: the question would come up under them
+			return "busy"
 		_ask_quit()
 		return "quit?"
 	if scene and not scene.find_children("*", "TopBar", true, false).is_empty():
