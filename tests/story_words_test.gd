@@ -50,3 +50,56 @@ func run() -> void:
 	var w4 := FileAccess.get_file_as_string("res://data/story/w4_pick_a_lane.vn")
 	eq(w4.count(" weeks"), 2, "both answers name the weeks")
 	eq(w4.count(left), 2, "both say " + left)
+	await _small_words()
+
+## The little words around a name or a number the game fills in.
+func _small_words() -> void:
+	GameState.load_preset("midgame")
+	var names := RegEx.create_from_string("\\b[Aa] ([AEIOUaeiou]|The )|\\ban? [A-Z][^.,]*(Earrings|Boots)\\b")
+	var said: Array[String] = []
+	# the Gazette names your specialty
+	for p in GameState.perk_defs():
+		if str(p.id).begins_with("spec_"):
+			GameState.perks = [str(p.id)]
+			var g: String = load("res://scenes/hub/market_trends.gd").perk_note({"up": str(p.id).trim_prefix("spec_"), "down": "none"})
+			check(g != "" and not g.contains("as a "), g)
+	# a piece's name at Second Chances, on the phone, on a copy's appraisal card
+	var look = load("res://scenes/venues/thrift/thrift_inspect.gd").new()
+	for id in ItemDB.all_ids():
+		var it := ItemDB.make_instance(str(id), "thrift", RandomNumberGenerator.new())
+		look.e = {"inst": it}
+		GameState.notebook.erase(str(id))
+		ItemDB.record_price(str(id), 40, "thrift")
+		said.append(look._notebook_line())
+		ItemDB.research(str(id))
+		said.append(look._notebook_line())
+		for p in GameState.perk_defs():
+			if str(p.id).begins_with("spec_"):
+				said.append(GameState.call_line({"kind": "picker", "branch": str(p.id).trim_prefix("spec_"), "inst": it, "price": 40}))
+	look.free()
+	for cat in ItemDB.categories():
+		said.append(load("res://scenes/venues/auction/auction_data.gd").peek_note({"kind": "heap", "glint": true, "items": [0]}, [{"id": ItemDB.ids_in_category(str(cat))[0]}]))
+	var wrong := said.filter(func(t): return names.search(t) != null)
+	check(said.size() > 500 and wrong.is_empty(), "%d of %d lines read wrong, such as: %s" % [wrong.size(), said.size(), wrong.slice(0, 3)])
+	# the days left to Vivian's races
+	var VH = load("res://autoload/vivian_hunt.gd")
+	for id in ["larkspur_cake_stand", "larkspur_vase"]:
+		for d in range(1, 85):
+			GameState.day = d
+			VH.LK.entry(id)["state"] = "located"
+			var l := str(VH.story_clock(id).get("line", ""))
+			check(not l.contains(" 1 days") and not (d == 84 and l.contains("Saturday")), "day %d: %s" % [d, l])
+	# restringing needs no time on the bench
+	var g = load("res://scenes/workshop/ws_repair.gd").new()
+	g.method = "restring"
+	g.setup({"id": "marguerite_necklace", "uid": "n", "condition": 45, "dirt": 0})
+	tree.root.add_child(g)
+	await frames(2)
+	g.rs_next = g.stitch_pts.size() - 1
+	g.rs_phase = "knot"
+	g.tension_on = true
+	g.tension = 0.8
+	g._rs_release(Vector2.ZERO)
+	check(g.complete and not g.note_text.text.contains("on the bench"), g.note_text.text)
+	await wait(1.3)
+	g.queue_free()
