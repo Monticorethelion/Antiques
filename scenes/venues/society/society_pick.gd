@@ -177,7 +177,10 @@ func _cell(it: Dictionary) -> Control:
 			fs -= 1
 		c.draw_string(Palette.font_ui_black, Vector2(x, 28), nm, HORIZONTAL_ALIGNMENT_LEFT, w, fs, Palette.INK if ok else Palette.INK_SOFT)
 		c.draw_string(Palette.font_hand, Vector2(x, 52), line2, HORIZONTAL_ALIGNMENT_LEFT, w, _size_for(line2, w, 19), Color("#34527a") if ok else Palette.INK_SOFT)
-		c.draw_string(Palette.font_hand, Vector2(x, 76), line3, HORIZONTAL_ALIGNMENT_LEFT, w, _size_for(line3, w, 18), Color("#6e3226") if ok else Palette.INK_SOFT))
+		# a reason too long for one line takes two
+		var fs3 := _size_for(line3, w, 18)
+		var over := Palette.font_hand.get_string_size(line3, HORIZONTAL_ALIGNMENT_LEFT, -1, fs3).x > w
+		c.draw_multiline_string(Palette.font_hand, Vector2(x, 67 if over else 76), line3, HORIZONTAL_ALIGNMENT_LEFT, w, fs3, 2, Color("#6e3226") if ok else Palette.INK_SOFT))
 	if ok:
 		c.mouse_filter = Control.MOUSE_FILTER_STOP
 		var uid := str(it.uid)

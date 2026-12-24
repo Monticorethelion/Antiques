@@ -229,6 +229,7 @@ func _build_card() -> void:
 	v.add_child(_chips)
 	for ch in [["\"Round it down?\"", 0.9], ["\"Bundle me?\"", 0.8], ["\"Cheeky offer\"", 0.58]]:
 		var b := BrassButton.make(str(ch[0]), "paper", 200, 64)
+		b.font_size = 18
 		var f: float = ch[1]
 		var said: String = ch[0]
 		b.pressed.connect(func(): _say_offer(said, f))
