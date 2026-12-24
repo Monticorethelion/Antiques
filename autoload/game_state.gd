@@ -15,7 +15,7 @@ extends Node
 ##   rent_short_tonight()                 rw22: a rent night the till can't cover ends the run (no grace, no
 ##                                        strikes, no rescue loan); rent_owed / rent_strikes / rent_grace_until
 ##                                        stay only so old saves load (_migrate_rent: back rent -> flags.dot_loan)
-##   venue_open(key) -> bool              thrift/antique/online/booth/workshop/... daily,
+##   venue_open(key, d := today) -> bool  thrift/antique/online/booth/workshop/... daily,
 ##                                        estate Fri+Sat, auction Wed+Sat, story can force_open(key, day)
 ##   venue_days(key) -> String            "Fri & Sat" etc. ; force_open(key, day)
 ##   appraisal_skill() -> float 0..1      reputation + keen_eye + decor (pass to ItemDB.appraise)
@@ -733,20 +733,22 @@ const VENUE_SCHEDULE := {
 	"hartwells": [3],        # rw20: Hartwell's, every Thursday from day 67 (HW.sale_on)
 }
 
-func venue_open(key: String) -> bool:
+func venue_open(key: String, d: int = -1) -> bool:
+	if d < 0:
+		d = day
 	key = key.trim_prefix("venue_")
 	if key == "antique_store":
 		key = "antique"
-	if forced_open(key):
+	if forced_open(key, d):
 		return true
 	if key == "society" and not HS().unlocked():
 		return false
 	if key == "hartwells":
-		return HW().unlocked() and HW().sale_on(day)
+		return HW().unlocked() and HW().sale_on(d)
 	if key == "riverbank":
-		return RB().unlocked() and RB().day_reason(day) == ""
+		return RB().unlocked() and RB().day_reason(d) == ""
 	if VENUE_SCHEDULE.has(key):
-		return weekday_index() in VENUE_SCHEDULE[key]
+		return weekday_index(d) in VENUE_SCHEDULE[key]
 	return true
 
 ## Opens `key` on day `d` (default today) whatever the schedule. A venue can be forced open on several days.

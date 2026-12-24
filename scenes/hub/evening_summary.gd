@@ -182,10 +182,9 @@ func _build() -> void:
 		right.add_child(_hand("%d workbench job%s will be done by morning." % [jobs, "" if jobs == 1 else "s"], Palette.WOOD_DARK))
 	var tm := GameState.day + 1
 	var bits: Array = []
-	var wd := GameState.weekday_index(tm)
-	if wd in GameState.VENUE_SCHEDULE.estate:
+	if GameState.venue_open("estate", tm):
 		bits.append("an estate sale")
-	if wd in GameState.VENUE_SCHEDULE.auction:
+	if GameState.venue_open("auction", tm):
 		bits.append("a storage auction")
 	right.add_child(_hand("Tomorrow is %s%s." % [Palette.weekday(tm), (": " + " and ".join(bits)) if not bits.is_empty() else ""], Palette.PLUM))
 	refit.call()
