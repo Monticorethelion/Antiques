@@ -13,6 +13,7 @@ func run() -> void:
 	await _ask_once()
 	await _on_the_bench()
 	await _tap_finishes_line()
+	await _larger_text()
 	Engine.time_scale = 1.0
 
 ## Out at an honest seller's place, with a price agreed.
@@ -110,4 +111,16 @@ func _tap_finishes_line() -> void:
 	check(p._waiting, "...and it waits for the next one")
 	PatinaSettings.text_speed = speed
 	Engine.time_scale = 5.0
+	p.queue_free()
+
+## Larger story text, switched on from the gear, is there at once.
+func _larger_text() -> void:
+	var p = _at()
+	await frames(3)
+	var was := PatinaSettings.large_text
+	PatinaSettings.large_text = not was
+	Palette.settings_changed.emit()
+	eq(p._text.get_theme_font_size("normal_font_size"), PatinaSettings.story_size(26), "the text on show changes size")
+	PatinaSettings.large_text = was
+	Palette.settings_changed.emit()
 	p.queue_free()
