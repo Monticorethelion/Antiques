@@ -117,3 +117,30 @@ func test_undo_of_a_listed_table_keeps_what_stood_on_it() -> void:
 	b.undo()
 	eq(at("pemberton_sideboard"), -1, "the listed sideboard stays off show")
 	check(LY.rect_of_slot(at("tin_robot")).is_equal_approx(was), "the robot stands where it stood")
+
+# ---------------------------------------------------------------------------------------- trying on a cloth
+func test_no_cloth_for_sale_without_a_table_to_put_it_on() -> void:
+	var ways := {
+		"table removed": func(f): b.remove_mall(f),
+		"Choose another": func(_f): find_button("Choose another", b.dress_panel).pressed.emit(),
+		"tap on the shelves": func(_f): tap_stage(on_fixture(mall("shelves"))),
+		"tap beside everything": func(_f): tap_stage(b.stage.to_screen(Vector2(60.0, 8.0))),
+	}
+	for way in ways:
+		await fresh([])
+		b.open_panel("dress")
+		b.stage.aim(true)
+		var dp = b.dress_panel
+		var f := mall("table")
+		tap_stage(on_fixture(f))
+		eq(dp.selected, f, "the table is picked")
+		for e in dp.STY.list("cloth"):
+			if not dp.DC.has("cloth", str(e[0])) and int((dp.DC.entry("cloth", str(e[0]))["get"] as Dictionary).get("buy", 0)) > 0:
+				dp.wanted = "cloth:" + str(e[0])
+				break
+		dp.refresh()
+		check(find_button("Buy it", dp) != null, "a cloth can be bought for the table")
+		ways[way].call(f)
+		await frames(2)
+		check(dp.selected != f, "%s: the table isn't picked any more" % way)
+		check(find_button("Buy it", dp) == null, "%s: no cloth is offered" % way)

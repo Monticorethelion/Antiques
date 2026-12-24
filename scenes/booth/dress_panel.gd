@@ -20,6 +20,7 @@ const DC := preload("res://scenes/booth/deco.gd")
 const ROOM := [["wall", "Wall"], ["floor", "Floor"], ["rug", "Rug"], ["lamps", "Lights"], ["garland", "Garland"], ["sign", "Sign"], ["edge", "Shelves"], ["tags", "Tags"]]
 const HEADS := {"wall": "Wallpaper", "floor": "Floor", "rug": "Rug", "lamps": "Lights", "garland": "Strung across the top", "sign": "Sign", "edge": "Edging for the mall's shelves", "tags": "Price tags"}
 const PIECES := ["table", "shelves", "wallshelf", "case", "crate", "plinth"]
+const CLOTHED := ["table", "stand", "plinth", "crate"]
 var tab := "room"
 var selected := ""
 var hearts := 1
@@ -108,6 +109,9 @@ func select(fid: String) -> void:
 func refresh() -> void:
 	if selected != "" and not LY.data().fix.has(selected):
 		selected = ""
+	# a cloth is tried on a table: without one there's nothing to buy it for
+	if wanted.begins_with("cloth:") and (selected == "" or not CLOTHED.has(str(LY.data().fix[selected].kind))):
+		put_back()
 	for c in _list.get_children():
 		c.queue_free()
 	for t in _tabs:
@@ -262,7 +266,7 @@ func _things() -> void:
 		_head("The mall's stand-in" if fill else str(LY.KINDS[str(f.kind)].name))
 		if fill:
 			_say("Lent when your own piece left with things on it. Remove it, or put yours in its place from Stock.")
-		if ["table", "stand", "plinth", "crate"].has(str(f.kind)):
+		if CLOTHED.has(str(f.kind)):
 			_say("Cloth")
 			_swatches("cloth", str(f.get("cloth", "")), func(id):
 				LY.data().fix[selected]["cloth"] = id
