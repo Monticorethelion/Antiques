@@ -57,6 +57,24 @@ func _leave_it() -> void:
 			deals += int(not first.is_empty())
 			v.free()
 	check(deals >= 10, "she offered it %d times" % deals)
+	# beside a family piece, something cheap: her price for it is never above its tag
+	var cheap := 0
+	for d in range(6, 60, 3):
+		var all: Array = ED.stock(d, ED.FAMILIES[0]).all
+		all.sort_custom(func(a, b): return a.price < b.price)
+		var fam: Array = all.filter(func(e): return e.attached)
+		var rest: Array = all.filter(func(e): return not e.attached and int(e.price) < 25)
+		for e in rest if not fam.is_empty() else []:
+			var v = load("res://scenes/venues/estate/haggle_view.gd").new()
+			v.setup([fam[-1], e])
+			tree.root.add_child(v)
+			v.set_offer(int(v.floor_total * 0.8))
+			v._on_offer()
+			if v._leave_panel:
+				cheap += 1
+				check(v._leave_amt <= int(e.price), "day %d: family $%d, the other one's tag $%d, leave it for $%d" % [d, fam[-1].price, e.price, v._leave_amt])
+			v.free()
+	check(cheap >= 10, "a cheap piece beside a family piece, %d times" % cheap)
 
 ## Every family piece that goes back is named: in her words, on the card and by its picture. One reads as ever.
 func _leave_names() -> void:
