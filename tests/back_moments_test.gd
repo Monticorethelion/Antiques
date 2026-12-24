@@ -8,6 +8,7 @@ func run() -> void:
 	await _night()
 	await _hidden_text()
 	await _talk()
+	await _quit()
 	print("back moments: every section ran (%d failures)" % failures)
 
 func _up() -> Array:
@@ -138,3 +139,17 @@ func _talk() -> void:
 	VN._modal = false
 	VN.set_ui_hidden(false)
 	await settle()
+
+## Back on "Close Patina?" keeps playing, as in any other question.
+func _quit() -> void:
+	await _fresh()
+	await goto("hub", {"skip_flow": true})
+	for i in 2:
+		eq(Router.handle_back(), "quit?", "Back on the map asks first")
+		await wait(0.5)
+		Router.handle_back()
+		await wait(0.4)
+		eq(_names(_up()), "[]", "Back again means no")
+		for m in _up():
+			m.close(false)
+		await wait(0.4)
