@@ -12,6 +12,7 @@ func run() -> void:
 	await until("Swapline", func(): return not s._busy)
 	await _ask_once()
 	await _on_the_bench()
+	await _tap_finishes_line()
 	Engine.time_scale = 1.0
 
 ## Out at an honest seller's place, with a price agreed.
@@ -91,3 +92,22 @@ func _stands(p, kind: String, vs: Vector2, what: String) -> void:
 	check(p._item.position.x + box.end.x <= vs.x, "%s: ...and not off the side" % what)
 	check(p._bust.get_global_rect().end.y >= vs.y, "%s: the seller stands on the ground, not above it" % what)
 	check(p._box.get_global_rect().end.y >= vs.y - 20.0, "%s: the talk box is at the bottom" % what)
+
+## A tap while a line is appearing shows all of it, and doesn't skip it.
+func _tap_finishes_line() -> void:
+	Engine.time_scale = 1.0
+	var speed := PatinaSettings.text_speed
+	PatinaSettings.text_speed = 0.3
+	var p = _at()
+	for i in 300:
+		if p._waiting and p._text.visible_ratio > 0.0:
+			break
+		await frames(1)
+	check(p._text.visible_ratio < 0.5, "the line's still appearing")
+	p._tap()
+	await frames(5)
+	check(p._text.visible_ratio >= 1.0, "a tap shows the whole line (%.2f of it)" % p._text.visible_ratio)
+	check(p._waiting, "...and it waits for the next one")
+	PatinaSettings.text_speed = speed
+	Engine.time_scale = 5.0
+	p.queue_free()
