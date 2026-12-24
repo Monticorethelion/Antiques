@@ -4,10 +4,38 @@ extends "res://tools/test_base.gd"
 
 func run() -> void:
 	await _tall_popup()
+	await _tall_popup_folds()
 	await _touch()
 	await _fold()
 	await _fit()
 	print("screen fit: every section ran (%d failures)" % failures)
+
+## Unfolded and folded again with a tall pop-up open, or its rows changed: it still fits.
+func _tall_popup_folds() -> void:
+	var was := tree.root.size
+	var m := PModal.new()
+	m.panel_size = Vector2(620, 800)
+	tree.root.add_child(m)
+	await wait(0.6)
+	for vs in [Vector2i(1280, 720), Vector2i(1280, 1153), Vector2i(1600, 720), Vector2i(1280, 720)]:
+		tree.root.size = vs
+		await frames(4)
+		var r := m.panel.get_global_rect()
+		check(tree.root.get_visible_rect().encloses(r), "a tall pop-up stays on a %d x %d screen: %s" % [vs.x, vs.y, r])
+		check(absf(r.get_center().y - tree.root.get_visible_rect().size.y * 0.5) < 2.0, "and in its middle")
+	# what's in it is made anew, like the tools shop's rows after you buy something
+	for i in 2:
+		for c in m.body.get_children():
+			c.queue_free()
+		var rows := Control.new()
+		rows.custom_minimum_size = Vector2(300, 760)
+		m.body.add_child(rows)
+		await frames(4)
+		var r := m.panel.get_global_rect()
+		check(tree.root.get_visible_rect().encloses(r), "nor does it outgrow the screen when its rows change: %s" % r)
+	m.close()
+	await wait(0.4)
+	tree.root.size = was
 
 func _touch() -> void:
 	var box := Control.new()
