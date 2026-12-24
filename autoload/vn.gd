@@ -616,7 +616,11 @@ func clear_cache() -> void:
 	_cache.clear()
 
 func _interp(t: String) -> String:
-	t = t.replace("{name}", str(GameState.player_name)).replace("{player}", str(GameState.player_name))
+	return _fill(t).replace("{name}", str(GameState.player_name))
+
+## Everything but the player's name, which goes in last: it is shown as typed, never read as markup.
+func _fill(t: String) -> String:
+	t = t.replace("{player}", "{name}")
 	t = t.replace("{money}", Palette.money_str(GameState.money))
 	# rw8: {lk_price:<piece id>} = what getting that Larkspur piece back costs now (the registry's price)
 	if t.contains("{lk_price:"):
@@ -660,7 +664,7 @@ func _interp(t: String) -> String:
 func _to_bb(t: String) -> String:
 	# *emphasis* -> italics
 	var re := RegEx.create_from_string("\\*([^*]+)\\*")
-	return re.sub(_interp(t), "[i]$1[/i]", true)
+	return re.sub(_fill(t), "[i]$1[/i]", true).replace("{name}", str(GameState.player_name).replace("[", "[lb]"))
 
 func _speaker_meta(who: String) -> Dictionary:
 	if who == "":

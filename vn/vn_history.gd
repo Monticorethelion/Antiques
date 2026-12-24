@@ -193,7 +193,7 @@ func _choice_entry(text: String) -> Control:
 	r.bbcode_enabled = true
 	r.fit_content = true
 	r.scroll_active = false
-	r.text = "“%s”" % text
+	r.text = "“%s”" % text.replace("[", "[lb]")
 	r.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	r.mouse_filter = Control.MOUSE_FILTER_PASS
 	r.add_theme_font_override("normal_font", Palette.font_body_medium)
