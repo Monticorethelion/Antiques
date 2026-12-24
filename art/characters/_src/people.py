@@ -1076,17 +1076,21 @@ def moods_of(cid):
 EVERYONE = list(SP) + list(VARIANTS)
 
 
-# the square round each face that small pictures (medallions, notes, the log) cut out, in head-local coordinates
-FACE_BOX = dict(dot=(170, 156, 280), benny=(160, 150, 280), vivian=(175, 148, 270), gus=(145, 185, 300), marisol=(165, 150, 290),
-                ike=(145, 145, 300), june=(170, 155, 290), celeste=(150, 165, 300), rv_panama=(145, 190, 300), rv_hank=(155, 180, 295),
-                rv_walt=(155, 172, 300), rv_dolores=(155, 165, 300))
+# The square round each head that small pictures (medallions, notes, the log) cut out, in head-local coordinates: from
+# just above the hair or hat (by hand, each is different) to just below the lowest chin of any mood.
+FACE_TOP = dict(flaky=85, lou=85, celeste=90, gus=95, june=105, mabel=105, rv_dolores=105, walkin_a=110, birdie=120, rv_rico=125,
+                walkin_g=125, theo=130, benny=135, clueless=140, hank=140, rv_walt=140, kenji=145, rv_panama=145, savvy=145,
+                walkin_d=145, vivian=150, walkin_b=150, walkin_h=150)
+FACE_BOTTOM, FACE_MID = 497, 303
 
 
 def face_box(cid):
     """The same square on the finished 900x1400 drawing."""
-    S = SP[VARIANTS[cid][0]] if cid in VARIANTS else SP[cid]
-    x, y, w = FACE_BOX.get(cid, (165, 150, 290))
-    k = S["k"]
+    cid = VARIANTS[cid][0] if cid in VARIANTS else cid
+    y = FACE_TOP.get(cid, 155)
+    w = FACE_BOTTOM - y
+    x = FACE_MID - w / 2
+    k = SP[cid]["k"]
     dy = 1400 * (1 - k) if k < 1 else 440 * (1 - k) + 2
     return [round(460 * (1 - k) + k * (G.HX + G.HK * x)), round(dy + k * (G.HY + G.HK * y)), round(w * k * G.HK), round(w * k * G.HK)]
 
