@@ -32,6 +32,8 @@ const FRONT_H := 36.0
 const FRONT_SHARE := 0.4
 ## Room left either side of a piece the game places itself.
 const PAD := 0.7
+## How far furniture may shift to fit in a place that was another piece's, or narrower.
+const SHIFT := 30.0
 ## Pieces narrower than this get a little velvet pad, and that much room.
 const TINY := 3.0
 const MIN_SPOTS := 15
@@ -411,7 +413,8 @@ static func snap(sc: Dictionary, ids: Array, where: String, x: float, y := 60.0,
 	var w := maxf(sz.x, TINY + 0.4)
 	match where:
 		"floor", "front":
-			if not goes(id, "floor") or sz.y > (FRONT_H if where == "front" else CEIL):
+			# (a stack stands on its bottom piece)
+			if not goes(str(ids[0]), "floor") or sz.y > (FRONT_H if where == "front" else CEIL):
 				return {}
 			var occ: Array = sc.occ.get(where, [])
 			if where == "front":
@@ -707,13 +710,29 @@ static func on_changed(slot: int) -> void:
 		vacate(slot)
 		return
 	var ids := ids_at(slot)
-	if str(p.get("hold", "")) != "" and holder_id(ids) != str(p.hold):
+	var hold := holder_id(ids)
+	# (on a wider table that joins, what stands here has room as it is)
+	if str(p.get("hold", "")) != "" and hold != str(p.hold) and (hold == "" or float(size_of(hold).w) < float(size_of(str(p.hold)).w)):
 		_leave_filler(slot, p)
 	var sz := dims(ids)
+	var q := widened(slot, ids)
+	if not q.is_empty():
+		p["x"] = q.x
+		p["d"] = q.get("d", 0)
 	p["for"] = uid
 	p["w"] = sz.x
 	p["h"] = sz.y
-	p["hold"] = holder_id(ids)
+	p["hold"] = hold
+
+## Where a display stands once it holds all of `ids`: where it is, or the nearest place on the same row or surface
+## that's wide enough. {} if there's none near. `skip`: slots about to be empty.
+static func widened(slot: int, ids: Array, skip: Array = []) -> Dictionary:
+	var p := pos_of(slot)
+	if dims(ids).x <= float(p.w) + 0.5:
+		return p
+	var x := float(p.x)
+	var q := snap(scene([slot] + skip), ids, str(p.on), rect_of(p).get_center().x, 0.0, false)
+	return {} if q.is_empty() or absf(float(q.x) - x) > SHIFT else q
 
 ## A display has left its place. If things were standing on it, one of the mall's own pieces takes over: same
 ## height, same width, so nothing on it moves.
@@ -797,9 +816,12 @@ static func settle() -> Array:
 			else:
 				vacate(s)
 	# a place on something that's gone is no place
+	var turned: Array = []
 	for k in d.pos.keys():
 		var on := str(d.pos[k].on)
 		if on.contains(":") and holder(on).is_empty():
+			if bool(d.pos[k].get("flip", false)):
+				turned.append(int(k))
 			d.pos.erase(k)
 	var homeless: Array = []
 	for i in GameState.booth.size():
@@ -820,6 +842,7 @@ static func settle() -> Array:
 			lost.append_array(ST().uids_at(int(h[0])))
 			ST().clear(int(h[0]))
 			continue
+		p2["flip"] = turned.has(int(h[0]))
 		write(int(h[0]), p2, str(h[1].uid), ids)
 	spread(fresh)
 	if not lost.is_empty():
@@ -947,6 +970,7 @@ static func remove_fixture(id: String) -> Array:
 ## anywhere. Returns the uids sent to the stockroom.
 static func rehome(slots: Array, first: String, old_x: Dictionary = {}) -> Array:
 	var back: Array = []
+	var turned := slots.filter(func(s): return bool(pos_of(int(s)).get("flip", false)))
 	for s in slots:
 		data().pos.erase(str(s))
 	slots = slots.duplicate()
@@ -969,6 +993,7 @@ static func rehome(slots: Array, first: String, old_x: Dictionary = {}) -> Array
 			back.append_array(ST().uids_at(int(s)))
 			ST().clear(int(s))
 		else:
+			p["flip"] = turned.has(s)
 			write(int(s), p, str(GameState.booth[int(s)]), ids)
 	return back
 
@@ -984,7 +1009,7 @@ static func swap_place(fid: String, ids: Array, skip: Array = []) -> Dictionary:
 	if f.is_empty() or str(f.on) == "wall" or (f.surf as Array).is_empty():
 		return {}
 	var p := snap(scene(on_body(fid) + skip, [fid]), ids, str(f.on), float(f.x))
-	return {} if p.is_empty() or absf(float(p.x) - float(f.x)) > 30.0 else p
+	return {} if p.is_empty() or absf(float(p.x) - float(f.x)) > SHIFT else p
 
 ## Your own piece takes the place of one of the mall's: that goes back and what stood on it moves across. `slot`'s piece
 ## must be in GameState.booth already. Returns {ok, back: [uids sent to the stockroom]}.
@@ -1003,6 +1028,7 @@ static func replace_filler(fid: String, slot: int) -> Dictionary:
 		xs[s] = rect_of_slot(int(s)).get_center().x
 	d.fix.erase(fid)
 	d["sold"] = (d.sold as Array).filter(func(t): return not str(t.on).begins_with(fid + ":"))
+	p["flip"] = bool(pos_of(slot).get("flip", false))
 	write(slot, p, str(GameState.booth[slot]), ids)
 	return {"ok": true, "back": rehome(on_it, "s%d" % slot, xs)}
 

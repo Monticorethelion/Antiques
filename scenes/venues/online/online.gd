@@ -8,7 +8,6 @@ extends Control
 ## Persistent: GameState.flags.p6_swap = {day, chats, saved, intro, lessons:[ids]}.
 ## Dev hooks for shot scripts: phone, app, listings, start_pickup(listing), toggle_note(), learn(id).
 
-const VR := preload("res://scenes/hub/venue_rhythm.gd")
 const VenueGate := preload("res://scenes/hub/venue_gate.gd")
 const Kit := preload("res://scenes/venues/thrift/p6_kit.gd")
 const SData := preload("res://scenes/venues/online/swap_data.gd")
@@ -50,18 +49,7 @@ func _ready() -> void:
 	dim.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	Kit.full_rect(dim)
 	add_child(dim)
-	st = Kit.state("p6_swap")
-	# rw5: the feed is the latest wave of listings; chats and saves last as long as the wave does
-	var wave: int = VR.wave_now()
-	if int(st.get("wave", -1)) != wave:
-		st["day"] = GameState.day
-		st["wave"] = wave
-		st["chats"] = {}
-		st["saved"] = []
-	if not st.has("chats"):
-		st["chats"] = {}
-	if not st.has("saved"):
-		st["saved"] = []
+	st = SData.feed_state()
 	if not st.has("lessons"):
 		st["lessons"] = ["photos", "inspect"]
 	VenueGate.note_trip("online")
@@ -324,9 +312,6 @@ func start_pickup(l: Dictionary) -> void:
 	var msgs: Array = chat.msgs
 	match str(res.outcome):
 		"bought":
-			chat.status = "done"
-			chat.agreed = int(res.paid)
-			msgs.append({"from": "sys", "text": "Picked up · paid $%d" % int(res.paid)})
 			Toast.show_toast("Bought %s for %s." % [ItemDB.display_name(l.inst), Palette.money_str(int(res.paid))], "good", "tag")
 		"walked":
 			chat.status = "walked"

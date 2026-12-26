@@ -21,7 +21,7 @@ func _build() -> void:
 	panel.tape = true
 	body.add_theme_constant_override("separation", 12)
 	dismissable = false
-	var cap := Palette.label("FROM THE DESK OF ROSALIND MARCH", Palette.font_ui_black, 16, Palette.ROSE.darkened(0.15))
+	var cap := Palette.label("FROM THE DESK OF ROSALIND HALE", Palette.font_ui_black, 16, Palette.ROSE.darkened(0.15))
 	cap.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	body.add_child(cap)
 	body.add_child(heading("A Bequest", 34))
@@ -93,6 +93,11 @@ func _build() -> void:
 	go.icon_name = "check"
 	go.pressed.connect(_begin)
 	row.add_child(go)
+
+## The phone's Back does what the card's own Back button does.
+func on_back_request() -> bool:
+	close(null)
+	return true
 
 ## Lift the card so the signature line sits above the phone's keyboard while you type.
 func _process(_d: float) -> void:

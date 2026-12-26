@@ -4,7 +4,7 @@ extends Control
 ## on the right. Every counter-offer costs patience; lowballs insult her and cost more; family pieces have
 ## a high floor she won't go under; bundles of 3+ get a little off. silver_tongue gives you more room and
 ## more patience. When patience runs out she names a last price: pay it or walk.
-##   setup(entries)   then await finished -> {outcome: "bought"|"walked", paid:int, entries:[...]}
+##   setup(entries)   then await finished -> {outcome: "bought"|"walked", paid:int, entries:[...], left:[...]}
 
 signal finished(result: Dictionary)
 
@@ -35,6 +35,10 @@ var _leave_panel: Control
 var _leave_offered := false
 var left_with_family: Array = []
 var _leave_amt := 0
+var _leave_first := 0          # what she first asked for the rest,
+var _leave_from := 0           # when everything cost this
+var _leave_l: Label
+var _leave_btn: BrassButton
 var _offer_btn: BrassButton
 var _pay_btn: BrassButton
 var _walk_btn: BrassButton
@@ -229,6 +233,7 @@ func _build_card() -> void:
 	v.add_child(_chips)
 	for ch in [["\"Round it down?\"", 0.9], ["\"Bundle me?\"", 0.8], ["\"Cheeky offer\"", 0.58]]:
 		var b := BrassButton.make(str(ch[0]), "paper", 200, 64)
+		b.font_size = 18
 		var f: float = ch[1]
 		var said: String = ch[0]
 		b.pressed.connect(func(): _say_offer(said, f))
@@ -396,23 +401,42 @@ func _non_attached() -> Array:
 			out.append(e)
 	return out
 
-## With a family piece in the basket, Marisol offers a way out: leave that one, take the rest cheaper.
+## The family pieces in the basket: all of them go back in "leave it", so all are named.
+func _family() -> Array:
+	return entries.filter(func(e): return bool(e.attached))
+
+## "the Brass Bell", "the Brass Bell and the Sunburst Clock", "the A, the B and the C"
+func _family_names() -> String:
+	var names: Array = _family().map(func(e): return "the " + _piece_name(e))
+	var last: String = names.pop_back()
+	return last if names.is_empty() else ", ".join(names) + " and " + last
+
+## With family pieces in the basket, Marisol offers a way out: leave those, take the rest cheaper.
 func _maybe_offer_leave() -> void:
-	if _leave_offered or not _has_attached() or state == "done":
+	if not _has_attached() or state == "done":
 		return
 	var rest := _non_attached()
 	if rest.is_empty():
 		return
+	if not _leave_offered:
+		_leave_first = _nice(EData.basket_ask(rest) * 0.88)
+		_leave_from = ask
+	# it follows her price for everything down, and is always a step below it
+	_leave_amt = maxi(EData.basket_floor(rest), _nice(float(_leave_first) * ask / _leave_from))
+	_leave_amt = maxi(1, mini(_leave_amt, mini(ask - _step(), _sum_tags(rest))))   # (nor above their tags)
+	if _leave_offered:
+		_word_leave_panel(rest)
+		return
 	_leave_offered = true
-	var fe := _first_attached()
-	_leave_amt = maxi(EData.basket_floor(rest), _nice(EData.basket_ask(rest) * 0.88))
 	var ln: String = EData.LINES.leave[rng.randi() % EData.LINES.leave.size()]
-	ln = ln.replace("{piece}", _piece_name(fe)).replace("{n}", str(rest.size())).replace("{amt}", Palette.money_str(_leave_amt))
+	if _family().size() > 1:
+		ln = ln.replace("stays with me", "stay with me")
+	ln = ln.replace("the {piece}", _family_names()).replace("{n}", str(rest.size())).replace("{amt}", Palette.money_str(_leave_amt))
 	_say(ln, "smile")
 	history.append("she offered the rest for [b]%s[/b]" % Palette.money_str(_leave_amt))
-	_build_leave_panel(fe, rest)
+	_build_leave_panel(rest)
 
-func _build_leave_panel(fe: Dictionary, rest: Array) -> void:
+func _build_leave_panel(rest: Array) -> void:
 	var pn := PaperPanel.new()
 	pn.look = "card"
 	pn.padding = 14
@@ -420,6 +444,7 @@ func _build_leave_panel(fe: Dictionary, rest: Array) -> void:
 	pn.position = Vector2(22, 506)
 	pn.custom_minimum_size = Vector2(480, 196)
 	pn.size = pn.custom_minimum_size
+	pn.resized.connect(func(): pn.position.y = 702.0 - pn.size.y)   # a long list of names: it grows upward
 	desk.add_child(pn)
 	_leave_panel = pn
 	var v := VBoxContainer.new()
@@ -432,28 +457,39 @@ func _build_leave_panel(fe: Dictionary, rest: Array) -> void:
 	var hold := Control.new()
 	hold.custom_minimum_size = Vector2(74, 74)
 	hold.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var art := ItemDB.make_art(fe.inst, 128)
-	hold.add_child(art)
-	art.custom_minimum_size = Vector2.ZERO
-	art.size = Vector2(70, 70)
-	art.set_deferred("size", Vector2(70, 70))
-	art.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var fam := _family()
+	var side := ceili(sqrt(fam.size()))   # one picture, or two or three to a row
+	var px := 70.0 / side
+	for i in fam.size():
+		var art := ItemDB.make_art(fam[i].inst, 128)
+		hold.add_child(art)
+		art.custom_minimum_size = Vector2.ZERO
+		art.position = Vector2(i % side, i / side + (side - ceilf(float(fam.size()) / side)) * 0.5) * px
+		art.size = Vector2(px, px)
+		art.set_deferred("size", Vector2(px, px))
+		art.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	hold.draw.connect(func():
 		Palette.draw_round_rect(hold, Rect2(0, 0, 74, 74), 8, Palette.PAPER, Color(Palette.INK, 0.3), 1)
-		hold.draw_circle(Vector2(62, 12), 11, Palette.ROSE)
-		hold.draw_string(Palette.font_ui_black, Vector2(56, 18), "♥", HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Palette.PAPER_LIGHT))
+		if side == 1:
+			hold.draw_circle(Vector2(62, 12), 11, Palette.ROSE)
+			hold.draw_string(Palette.font_ui_black, Vector2(56, 18), "♥", HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Palette.PAPER_LIGHT))
 	h.add_child(hold)
-	var t := Palette.label("Leave the %s with the family.\nTake the other %d for %s (tags %s)." % [_piece_name(fe), rest.size(), Palette.money_str(_leave_amt), Palette.money_str(_sum_tags(rest))], Palette.font_body, 18, Palette.INK)
-	t.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	t.custom_minimum_size = Vector2(360, 0)
-	h.add_child(t)
-	var b := BrassButton.make("Deal: leave it · %s" % Palette.money_str(_leave_amt), "money", 440, 66)
-	b.icon_name = "coin"
-	b.pressed.connect(func(): take_leave_deal())
-	v.add_child(b)
+	_leave_l = Palette.label("", Palette.font_body, 18 if fam.size() < 4 else 16, Palette.INK)
+	_leave_l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_leave_l.custom_minimum_size = Vector2(360, 0)
+	h.add_child(_leave_l)
+	_leave_btn = BrassButton.make("", "money", 440, 66)
+	_leave_btn.icon_name = "coin"
+	_leave_btn.pressed.connect(func(): take_leave_deal())
+	v.add_child(_leave_btn)
+	_word_leave_panel(rest)
 	pn.modulate.a = 0.0
 	var tw := create_tween()
 	tw.tween_property(pn, "modulate:a", 1.0, 0.3)
+
+func _word_leave_panel(rest: Array) -> void:
+	_leave_l.text = "Leave %s with the family.\nTake the other %d for %s (tags %s)." % [_family_names(), rest.size(), Palette.money_str(_leave_amt), Palette.money_str(_sum_tags(rest))]
+	_leave_btn.text = "Deal: leave %s · %s" % ["it" if _family().size() == 1 else "them", Palette.money_str(_leave_amt)]
 
 func _sum_tags(list: Array) -> int:
 	var t := 0
@@ -471,7 +507,7 @@ func take_leave_deal() -> void:
 		if bool(e.attached):
 			entries.erase(e)
 			e.state = "free"
-			left_with_family.append(_piece_name(e))
+			left_with_family.append(e)
 	_fill_items()
 	_accept(_leave_amt)
 

@@ -1,6 +1,6 @@
 # Week 7, days 44-46 (tap the phone): the Larkspur teapot hunt on Swapline. (P8)
 # Played around scenes/hub/enc_teapot.gd: the real Swapline app with two teapot listings, chats,
-# the pickup and inspection.  start | again -> [phone] -> got_real | got_both | fake_only | none
+# the pickup and inspection.  start | again -> [phone] -> got_real | got_both | fake_only | none | none_last
 #   loan: Benny lends you the cash at Doreen's (a real debt: added to the week-10 rent)
 #   last_call / fallback: the morning of day 46 if you never opened the phone
 label start
@@ -33,7 +33,13 @@ end
 label got_real
 bg booth 0.6
 show benny laugh center
+call check_pieces
+if flag:larkspur_count>=2 -> matched
+"Back at the booth, the teapot has the table to itself. The lid sighs when you lift it."
+jump sold
+label matched
 "Back at the booth, the teapot sits next to the other pieces. The green is a perfect match. The lid sighs when you lift it."
+label sold
 benny: Sold! The teapot! THE teapot!
 benny[thinking]: Doreen cried. I cried. The goat was unmoved.
 if flag:teapot_asked_real -> asked
@@ -73,6 +79,13 @@ bg booth 0.6
 show benny worried center
 benny: No teapot? Okay. Okay. It's fine. I'm fine. Doreen said she'd hold it a couple of days for a *nice* buyer.
 benny[thinking]: Be a nice buyer. Soon.
+end
+
+label none_last
+bg booth 0.6
+show benny worried center
+benny: No teapot? Okay. Okay. It's fine. I'm fine. Doreen's listing comes down tonight. Her nephew is driving it to the city tomorrow.
+benny[worried]: ...I'm going to need a minute.
 end
 
 label last_call

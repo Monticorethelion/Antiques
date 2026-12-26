@@ -34,10 +34,10 @@ const GF := preload("res://autoload/gifts.gd")
 const CH := preload("res://autoload/chapters.gd")
 
 ## rw14: " · the Shell Cameo Pendant's waiting for her" for the visit's note ("" if nothing's set aside), and
-## a warning when this week's gift is already given.
+## a warning when this week's gift is already given. "" once they've had one today: a visit won't offer another.
 static func gift_note(npc: String, short := false) -> String:
 	var it := GF.waiting_for(npc)
-	if it.is_empty() or GF.friend_block(npc) != "":
+	if it.is_empty() or GF.friend_block(npc) != "" or int(FR.entry(npc).get("gift_day", -1)) == GameState.day:
 		return ""
 	if short:
 		return " · your gift for %s goes too" % SetAside._obj(npc)
@@ -98,6 +98,7 @@ static func play_day(npc: String, scene_key: String) -> Dictionary:
 	var v := FR.visit_preview(npc, scene_key)
 	if v.is_empty():
 		return {}
+	var held: bool = GameState.begin_scene()
 	await _play(v)
 	var r := FR.commit_visit(v)
 	var g: Dictionary = {}
@@ -108,6 +109,7 @@ static func play_day(npc: String, scene_key: String) -> Dictionary:
 		# rw17: a favour they've come to offer (the friendship's reached it): at the end of the hour
 		r["favour"] = await _favour(npc, scene_key, "")
 	GameState.advance_time(FR.VISIT_MINS)
+	GameState.end_scene(held)
 	var nm := FR.name_of(npc)
 	var msg := "An hour with %s. %s" % [nm, "You're a little closer." if int(r.get("points", 0)) > 0 else "Good company."]
 	var pk := str(v.get("perk", ""))
@@ -137,9 +139,11 @@ static func play_here(npc: String, scene_key: String, way := "chat") -> Dictiona
 	var m := CH.mins_now(ch)
 	var v := {"npc": npc, "name": FR.name_of(npc), "evening": false, "spot": FR.spot_key(npc), "chapter": str(ch.id),
 		"label": str(ch.get("label", "")), "script": str(ch.get("script", CH.SCRIPT)), "title": str(ch.get("title", "")), "way": way}
+	var held: bool = GameState.begin_scene()
 	await _play(v)
 	var c := CH.complete(npc, str(ch.id))
 	GameState.advance_time(m)
+	GameState.end_scene(held)
 	var r := {"ch": c, "points": int(c.get("warm", 0)), "tier": int(c.get("tier", FR.tier(npc))), "up": bool(c.get("up", false))}
 	var hrs := m / 60.0
 	var lead := "%s with %s." % ["An hour" if m == 60 else ("%d minutes" % m if hrs < 1.0 else "%s hours" % str(snappedf(hrs, 0.5))), FR.name_of(npc)]

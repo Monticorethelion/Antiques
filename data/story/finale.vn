@@ -95,6 +95,10 @@ show vivian worried right
 show dot worried left
 vivian: He'll put it in a museum basement with a catalogue number. Agnes in a drawer.
 vivian[thinking]: ...We bid like partners, at least. That's new for both of us.
+if flag:benny_loan -> ally_lost_loan
+dot: We did what we could. Here's your stake back, Vivian.
+end
+label ally_lost_loan
 dot: We did what we could. Here's your stake back, Vivian. And yours, Benny.
 end
 
@@ -108,6 +112,10 @@ show dot worried left
 vivian: Don't take it too hard. It's going somewhere it'll be looked after.
 vivian[smile]: My window, specifically. You may visit. You may not touch.
 dot: We did what we could, kiddo. Sometimes the other lady has more money.
+if flag:benny_loan -> lost_vivian_loan
+dot[thinking]: That's all an auction is.
+end
+label lost_vivian_loan
 dot[thinking]: That's all an auction is. Here. Give Benny his goose back.
 end
 

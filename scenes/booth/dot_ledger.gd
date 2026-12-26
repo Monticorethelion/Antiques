@@ -201,7 +201,7 @@ func _portrait(expr: String) -> Control:
 		var a := AtlasTexture.new()
 		a.atlas = tex
 		var fr := PersonArt.face_rect("dot", tex)
-		a.region = Rect2(fr.get_center() - fr.size * Vector2(0.8, 0.72), fr.size * Vector2(1.6, 1.49))
+		a.region = Rect2(fr.get_center() - fr.size * Vector2(0.64, 0.68), fr.size * Vector2(1.31, 1.22))
 		bust = a
 	c.draw.connect(func():
 		var fr := Rect2(Vector2(6, 2), Vector2(238, 180))

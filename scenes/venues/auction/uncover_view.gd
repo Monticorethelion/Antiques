@@ -11,6 +11,7 @@ extends Control
 ##   -> {kept:[inst], dumped:[inst], cost:int, minutes:int, gut:{uid:int}}
 
 signal finished(result: Dictionary)
+signal _spot_free             # a treasure's moment is over
 
 const PileObject := preload("res://scenes/venues/auction/pile_object.gd")
 const AData := preload("res://scenes/venues/auction/auction_data.gd")
@@ -383,7 +384,12 @@ func _reveal(inst: Dictionary, rr: Rect2, k: int, n: int) -> void:
 		_after_change()
 
 ## The slow-motion moment for a real treasure.
+## One at a time: the next waits, out of sight, until the light is free.
 func _spotlight(inst: Dictionary, art: TextureRect) -> void:
+	art.visible = false
+	while _slowmo:
+		await _spot_free
+	art.visible = true
 	_slowmo = true
 	var g := int(gut.get(str(inst.uid), 0))
 	_spot = {"inst": inst, "val": g, "shown": 0.0, "a": 0.0, "t": 0.0}
@@ -440,6 +446,7 @@ func _spotlight(inst: Dictionary, art: TextureRect) -> void:
 	_spot = {}
 	_slowmo = false
 	_fly.queue_redraw()
+	_spot_free.emit()
 
 func _say(who: String, text: String, secs: float, expr := "smile") -> void:
 	for c in _face.get_children():

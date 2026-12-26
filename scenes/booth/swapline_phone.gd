@@ -493,11 +493,12 @@ func _page_listing() -> void:
 	top.add_child(ph)
 	var nm := str(ItemDB.get_def(str(l.id)).get("name", l.id))
 	var ago := SW.time_ago(int(l.listed_at))
+	var seen := "%d views · %d watching" % [int(l.views), int(l.watchers)]
 	var posted := "Listed %s · fee %s" % ["just now" if ago == "now" else ago + " ago", Palette.money_str(int(l.fee))]
 	top.draw.connect(func():
 		top.draw_multiline_string(Palette.font_ui_black, Vector2(198, 34), nm, HORIZONTAL_ALIGNMENT_LEFT, 150, 16, 3, TXT)
 		top.draw_string(Palette.font_ui_black, Vector2(198, 112), Palette.money_str(int(l.price)), HORIZONTAL_ALIGNMENT_LEFT, -1, 28, CORAL)
-		top.draw_string(Palette.font_ui_semibold, Vector2(198, 136), "%d views · %d watching" % [int(l.views), int(l.watchers)], HORIZONTAL_ALIGNMENT_LEFT, -1, 16, GREY)
+		top.draw_string(Palette.font_ui_semibold, Vector2(198, 136), seen, HORIZONTAL_ALIGNMENT_LEFT, -1, ScreenFit.text_size(Palette.font_ui_semibold, seen, 156.0, 16), GREY)
 		top.draw_string(Palette.font_ui_semibold, Vector2(198, 156), posted, HORIZONTAL_ALIGNMENT_LEFT, -1, ScreenFit.text_size(Palette.font_ui_semibold, posted, 156.0, 14), GREY))
 	var back := _back_button(Vector2(14, 14), Rect2(0, 0, 84, 80))
 	back.pressed.connect(func(): show_page("selling"))
@@ -517,7 +518,7 @@ func _page_listing() -> void:
 	rowb.custom_minimum_size = Vector2(SCREEN.size.x, 80)
 	var down := _app_button("−5%", DEEP, 90)
 	down.pressed.connect(func():
-		SW.reprice(l, BL.nice(int(l.price) * 0.95))
+		SW.reprice(l, _five_less(int(l.price)))
 		show_page("listing"))
 	var delist := _app_button("Take down", GREY, 150)
 	delist.pressed.connect(func():
@@ -527,6 +528,11 @@ func _page_listing() -> void:
 	rowb.add_child(down)
 	rowb.add_child(delist)
 	v.add_child(rowb)
+
+## 5% off; one step down where the rounding would put it back to the same price.
+static func _five_less(price: int) -> int:
+	var p := BL.nice(price * 0.95)
+	return p if p < price else maxi(1, price - BL.step_for(price))
 
 # --- inbox ------------------------------------------------------------------------------------
 func _page_inbox() -> void:
@@ -652,14 +658,15 @@ func _page_chat() -> void:
 	elif st == "open" and int(t.amount) > 0:
 		var a := _app_button("Accept %s" % Palette.money_str(int(t.amount)), MINT, 150)
 		a.pressed.connect(func(): _accept(l, t))
-		var c := _app_button("Counter", CORAL, 104)
-		c.pressed.connect(func(): _open_counter(l, t))
 		var d := _app_button("✕", GREY, 64)
 		d.pressed.connect(func():
 			SW.decline(l, t)
 			show_page("chat"))
 		bar.add_child(a)
-		bar.add_child(c)
+		if int(t.amount) < int(l.price):   # (after a price cut they may offer all of it already)
+			var c := _app_button("Counter", CORAL, 104)
+			c.pressed.connect(func(): _open_counter(l, t))
+			bar.add_child(c)
 		bar.add_child(d)
 	else:
 		var note: String = {"countered": "Waiting for their reply…", "asked": "Waiting for their offer…", "declined": "You passed on this one.", "gone": "This buyer has moved on.", "accepted": "Sold! They'll pick it up at the mall."}.get(st, "")
@@ -705,7 +712,7 @@ func _open_counter(l: Dictionary, t: Dictionary) -> void:
 	if _counter_open:
 		return
 	_counter_open = true
-	counter_amt = maxi(int(t.amount) + BL.step_for(int(t.amount)), BL.round_offer((int(t.amount) + int(l.price)) * 0.5))
+	counter_amt = mini(int(l.price), maxi(int(t.amount) + BL.step_for(int(t.amount)), BL.round_offer((int(t.amount) + int(l.price)) * 0.5)))
 	var sheet := Control.new()
 	sheet.position = Vector2(0, _content.size.y - 210)
 	sheet.size = Vector2(SCREEN.size.x, 210)
@@ -727,7 +734,7 @@ func _open_counter(l: Dictionary, t: Dictionary) -> void:
 	var mi := _app_button("−", DEEP, 64, 64)
 	mi.position = Vector2(20, 40)
 	mi.pressed.connect(func():
-		counter_amt = maxi(int(t.amount) + 1, counter_amt - BL.step_for(counter_amt))
+		counter_amt = mini(int(l.price), maxi(int(t.amount) + 1, counter_amt - BL.step_for(counter_amt)))
 		amt_l.text = Palette.money_str(counter_amt))
 	var pl := _app_button("+", DEEP, 64, 64)
 	pl.position = Vector2(SCREEN.size.x - 84, 40)

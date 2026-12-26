@@ -15,7 +15,7 @@ extends Node
 ##   rent_short_tonight()                 rw22: a rent night the till can't cover ends the run (no grace, no
 ##                                        strikes, no rescue loan); rent_owed / rent_strikes / rent_grace_until
 ##                                        stay only so old saves load (_migrate_rent: back rent -> flags.dot_loan)
-##   venue_open(key) -> bool              thrift/antique/online/booth/workshop/... daily,
+##   venue_open(key, d := today) -> bool  thrift/antique/online/booth/workshop/... daily,
 ##                                        estate Fri+Sat, auction Wed+Sat, story can force_open(key, day)
 ##   venue_days(key) -> String            "Fri & Sat" etc. ; force_open(key, day)
 ##   appraisal_skill() -> float 0..1      reputation + keen_eye + decor (pass to ItemDB.appraise)
@@ -167,8 +167,9 @@ var _dm: GDScript = null
 var rng := RandomNumberGenerator.new()
 var _uid_counter: int = 0
 var autosave_enabled := true
-## True between paying for a storage unit and carrying its contents home: slot 0 waits, so the app being
-## closed in between can't leave a save with the money gone and nothing bought. (Not saved.)
+## True between paying for a storage unit and carrying its contents home, and while a story scene plays: slot 0
+## waits, so the app being closed in between can't leave a save with the money gone and nothing bought, or the
+## scene behind you and nothing given. (Not saved.)
 var hold_saves := false
 
 var _perk_cache: Dictionary = {}
@@ -314,11 +315,14 @@ static func _is_sale(reason: String) -> bool:
 	var r := reason.to_lower()
 	return r.begins_with("sold") or r.contains("sale") and not r.begins_with("estate sale") or r.begins_with("commission") or r.begins_with("request")
 
+## How the lines that aren't for stock begin (never a word anywhere in the line: a piece can be called anything).
+const UPGRADE_LINES := ["workshop", "decor", "booth decor", "booth expansion", "dot's list"]
+const COST_LINES := ["dot's cut", "swapline listing fee", "swapline deposit", "hauling", "hartwell's specialist's fee", "hartwell's bought-in fee",
+	"restorer", "restoring the", "paid benny back", "paid dot back", "the historical society", "staked and lost", "coffee for the room", "returned", "refund"]
+
 static func _is_purchase(reason: String) -> bool:
-	var r := reason.to_lower()
-	if r.begins_with("rent") or r.begins_with("dot's cut") or r.begins_with("workshop") or r.begins_with("decor") or r.contains("fee") or r.contains("expansion") or r.contains("hauling") or r.contains("gas"):
-		return false
-	return true
+	# (a deposit is the first part of a piece's price)
+	return ledger_kind({"amount": -1, "reason": reason}) == "stock" or reason == "Swapline deposit"
 
 static func _sale_name(reason: String) -> String:
 	if reason.to_lower().begins_with("sold "):
@@ -333,9 +337,9 @@ static func ledger_kind(e: Dictionary) -> String:
 		return "rent"
 	if a > 0:
 		return "sale" if _is_sale(str(e.get("reason", ""))) else "other_in"
-	if r.begins_with("workshop") or r.begins_with("decor") or r.contains("expansion"):
+	if UPGRADE_LINES.any(func(s): return r.begins_with(s)):
 		return "upgrade"
-	if r.begins_with("dot's cut") or r.contains("fee") or r.contains("hauling") or r.contains("gas") or r.contains("deposit"):
+	if COST_LINES.any(func(s): return r.begins_with(s)):
 		return "costs"
 	return "stock"
 
@@ -481,6 +485,22 @@ func autosave(_why: String = "") -> void:
 		return
 	save_game(0)
 
+## Around a story scene and all it marks and gives: the day so far is saved first, and the next save has the whole
+## scene. Closed in between, it plays again.
+##   var held := GameState.begin_scene()   # before anything marks the scene as seen
+##   ...
+##   GameState.end_scene(held)             # (false inside a longer scene: that one lets go)
+func begin_scene() -> bool:
+	if hold_saves:
+		return false
+	autosave("scene")
+	hold_saves = true
+	return true
+
+func end_scene(held: bool) -> void:
+	if held:
+		hold_saves = false
+
 # --- pace (hub planner: "At this pace") ----------------------------------------
 ## Cash plus what the stock in hand cost you: buying turns cash into stock without changing it, so a
 ## day's change is what you actually made (sales over cost, minus fees and gas), before rent.
@@ -509,7 +529,7 @@ func _log_pace() -> void:
 ## unless it's already done better than that.
 func pace() -> Dictionary:
 	var lg: Array = stats.get("pace_log", [])
-	var rent := next_rent()
+	var rent := rent_for_week((day - 1) / 7 + 1)
 	if lg.is_empty():
 		return {"known": false, "per_day": 0, "to_rent": 0, "cash_at_rent": money, "rent": rent, "short": maxi(0, rent - money)}
 	var recent: Array = lg.slice(maxi(0, lg.size() - 3))
@@ -713,20 +733,22 @@ const VENUE_SCHEDULE := {
 	"hartwells": [3],        # rw20: Hartwell's, every Thursday from day 67 (HW.sale_on)
 }
 
-func venue_open(key: String) -> bool:
+func venue_open(key: String, d: int = -1) -> bool:
+	if d < 0:
+		d = day
 	key = key.trim_prefix("venue_")
 	if key == "antique_store":
 		key = "antique"
-	if forced_open(key):
+	if forced_open(key, d):
 		return true
 	if key == "society" and not HS().unlocked():
 		return false
 	if key == "hartwells":
-		return HW().unlocked() and HW().sale_on(day)
+		return HW().unlocked() and HW().sale_on(d)
 	if key == "riverbank":
-		return RB().unlocked() and RB().river(day) != "high"
+		return RB().unlocked() and RB().day_reason(d) == ""
 	if VENUE_SCHEDULE.has(key):
-		return weekday_index() in VENUE_SCHEDULE[key]
+		return weekday_index(d) in VENUE_SCHEDULE[key]
 	return true
 
 ## Opens `key` on day `d` (default today) whatever the schedule. A venue can be forced open on several days.
@@ -758,14 +780,14 @@ func forced_open(key: String, d: int = -1) -> bool:
 		return int(cur) == want
 	return false
 
-## The special event at a venue today, if the story staged one: {title, teaser} (else {}).
+## The special event at a venue today, if the story staged one you haven't played yet: {title, teaser} (else {}).
 ## Story beats register these with `call event <venue> <day_offset> <id>`; see STORY_EVENTS.
 func venue_event(key: String, d: int = -1) -> Dictionary:
 	var ev: Dictionary = flags.get("venue_events", {}) if typeof(flags.get("venue_events", {})) == TYPE_DICTIONARY else {}
 	var want := day if d < 0 else d
 	var e = ev.get("%s@%d" % [key, want], null)
 	if typeof(e) == TYPE_STRING and STORY_EVENTS.has(e):
-		if e == "unit_31c" and flag("finale_done"):
+		if e == "unit_31c" and flag("finale_done") or load("res://scenes/hub/story_director.gd").event_over(e):
 			return {}
 		return STORY_EVENTS[e]
 	return {}
@@ -1278,6 +1300,11 @@ func bench_factor(inst: Dictionary) -> Array:
 			who = str(pk)
 	return [f, who]
 
+## How long a job of `minutes` keeps this piece on the bench once that factor is in.
+func bench_time(inst: Dictionary, minutes: int) -> int:
+	var f := float(bench_factor(inst)[0])
+	return minutes if f >= 0.999 or minutes <= 15 else maxi(15, int(round(minutes * f / 15.0)) * 15)
+
 ## Specialty bench speed: P4 adds jobs to workshop_jobs; shorten each new one once.
 func _adjust_jobs() -> void:
 	for j in workshop_jobs:
@@ -1294,7 +1321,7 @@ func _adjust_jobs() -> void:
 		var rem := int(j.get("done_at_abs_minute", now)) - now
 		if rem <= 15:
 			continue
-		var nr := maxi(15, int(round(rem * float(bf[0]) / 15.0)) * 15)
+		var nr := bench_time(inst, rem)
 		j["done_at_abs_minute"] = now + nr
 		j["minutes"] = maxi(nr, int(j.get("minutes", rem)) - (rem - nr))
 		j["spec_adj"] = str(bf[1])
@@ -1433,7 +1460,9 @@ func call_line(c: Dictionary) -> String:
 		nm = str(ItemDB.get_def(str(c.inst.get("id", ""))).get("name", "piece"))
 	# "the The Clocktower Confession" / "a The ..." read badly: let a title carry its own article
 	if nm.begins_with("The "):
-		t = t.replace("the {item}", "{item}").replace("a {item}", "{item}").replace("A {item}", "{item}")
+		t = t.replace("the {item}", "{item}")
+	var BL = load("res://scenes/booth/booth_logic.gd")
+	t = t.replace("a {item}", BL.a_an(nm)).replace("A {item}", BL.an(nm))
 	return t.replace("{item}", nm).replace("{price}", "$%d" % int(c.price))
 
 ## Accept today's call. Returns "" on success, else a reason.
@@ -1858,7 +1887,7 @@ static func _intify(v: Variant) -> Variant:
 	match typeof(v):
 		TYPE_FLOAT:
 			if is_equal_approx(v, round(v)) and absf(v) < 9.0e15:
-				return int(v)
+				return int(round(v))
 			return v
 		TYPE_DICTIONARY:
 			var out := {}
@@ -1904,6 +1933,10 @@ func load_game(slot: int = 0) -> bool:
 		for i in range(old, booth_size):
 			booth[i] = ""
 	flags = d.get("flags", {}); relationships = d.get("relationships", {}); customers = d.get("customers", {})
+	# a passer-by's face is a stranger every time: saves from when they held a grudge drop it
+	for npc in relationships.keys():
+		if str(npc).begins_with("walkin_"):
+			relationships.erase(npc)
 	perks = d.get("perks", []); decor = d.get("decor", {}); decor_owned = d.get("decor_owned", [])
 	# rw12: a save from before friendship tiers gets an entry per friend at the tier its ints give
 	friendship = d.get("friendship", {}) if d.get("friendship", {}) is Dictionary else {}
@@ -1968,6 +2001,7 @@ func load_game(slot: int = 0) -> bool:
 	tending_booth = false
 	# rw11: a save past the season's end that never chose Continue or Start over gets the choice again
 	load("res://scenes/hub/season_end.gd").on_load()
+	load("res://scenes/hub/story_director.gd").on_load()
 	# a save from before fresh and stale stock (rw3) may carry rw2 shelf stamps weeks old: bring them
 	# up to the day before yesterday at the earliest, once, so nothing loads stale out of the blue
 	dot_minder().migrate_shelf_days()

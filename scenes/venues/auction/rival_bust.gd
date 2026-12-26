@@ -137,6 +137,19 @@ func _draw() -> void:
 	# floor/rope line under the bust
 	draw_line(Vector2(4, PORTRAIT_H), Vector2(W - 4, PORTRAIT_H), Color(Palette.INK, 0.6), 2.0)
 
+const TELL_FS := 18
+## The card's tail, from the middle of its top edge: foot, foot, tip.
+const TELL_TAIL := [Vector2(38, 2), Vector2(62, 2), Vector2(34, -24)]
+
+## Where the tell card goes, on the bust: over the chest from this rival's chin down, its tail beside the jaw, so the
+## mouth stays free. A long sign makes it wider, not taller: the name on the plate stays free too.
+func tell_card() -> Rect2:
+	var cw := W + 6.0
+	if _wrap2(tell_text, cw - 26, TELL_FS).size() > 2:
+		cw += 36.0
+	var chin := TOP + PersonArt.face_box(rid if data.get("cast", false) else "rv_" + rid).end.y * SC
+	return Rect2((W - cw) * 0.5, chin - 2.0, cw, _wrap2(tell_text, cw - 26, TELL_FS).size() * (TELL_FS + 4) + 20)
+
 ## Foreground layer (drawn by the bid view above the portrait): plate, paddle, tell, OUT stamp.
 func draw_overlay(ci: CanvasItem, origin: Vector2) -> void:
 	var col: Color = data.get("color", Palette.WOOD)
@@ -175,19 +188,18 @@ func draw_overlay(ci: CanvasItem, origin: Vector2) -> void:
 	if tell_text != "" and not out and focus:
 		var a := _tell_a
 		var k := 0.6 + 0.4 * _ease_back(a)
-		var fs := 18
-		var cw := W + 6.0
-		var lines := _wrap2(tell_text, cw - 26, fs)
-		var h := lines.size() * (fs + 4) + 20
-		var cc := o + Vector2(W * 0.5, 150 + h * 0.5)
+		var fs := TELL_FS
+		var card := tell_card()
+		var lines := _wrap2(tell_text, card.size.x - 26, fs)
+		var cc := o + card.get_center()
 		ci.draw_set_transform(cc, -0.02 + 0.03 * sin(_t * 1.3), Vector2(k, k))
-		var rr := Rect2(-cw * 0.5, -h * 0.5, cw, h)
-		var tail := PackedVector2Array([Vector2(-14, rr.position.y + 2), Vector2(10, rr.position.y + 2), Vector2(-6, rr.position.y - 26)])
+		var rr := Rect2(-card.size * 0.5, card.size)
+		var tail := PackedVector2Array(TELL_TAIL.map(func(p): return p + Vector2(0, rr.position.y)))
 		ci.draw_colored_polygon(tail, Color(Palette.PAPER_LIGHT, a))
 		ci.draw_polyline(PackedVector2Array([tail[0], tail[2], tail[1]]), Color(Palette.INK, a), 2.5)
 		Palette.draw_round_rect(ci, Rect2(rr.position + Vector2(3, 5), rr.size), 12, Color(0, 0, 0, 0.35 * a))
 		Palette.draw_round_rect(ci, rr, 12, Color(Palette.PAPER_LIGHT, a), Color(Palette.INK, a), 3)
-		ci.draw_line(Vector2(-12, rr.position.y + 1), Vector2(8, rr.position.y + 1), Color(Palette.PAPER_LIGHT, a), 4.0)
+		ci.draw_line(tail[0] + Vector2(2, -1), tail[1] + Vector2(-2, -1), Color(Palette.PAPER_LIGHT, a), 4.0)
 		Palette.draw_round_rect(ci, Rect2(rr.position.x, rr.position.y, 8, rr.size.y), 4, Color(col, a))
 		var y := rr.position.y + fs + 8
 		for l in lines:

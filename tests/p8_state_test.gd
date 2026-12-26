@@ -95,6 +95,12 @@ func run() -> void:
 	_sleep_to(36)
 	eq(int(GS.flags.get("dot_loan", 0)), 0, "repaid with a rent the till covers both")
 	eq(GS.money, 0, "...rent and loan out of the till")
+	# places in the booth come back where they were, also when one was stored a hair under a whole number
+	GS.new_game()
+	GS.flags["places"] = {"a": 68.9999983787537, "b": 3.99999980926514, "c": 12.5, "d": 40.0, "e": -68.9999983787537}
+	GS.save_game(6)
+	GS.load_game(6)
+	eq(GS.flags.places, {"a": 69, "b": 4, "c": 12.5, "d": 40, "e": -69}, "near-whole numbers from a save")
 	GS.new_game()
 	GS.money = 150
 	_sleep_to(2)

@@ -374,6 +374,8 @@ static func research(inst: Dictionary, spend_time := true) -> Dictionary:
 	inst["appraised"] = true
 	inst["est_low"] = maxi(1, _nice(after * 0.94))
 	inst["est_high"] = maxi(int(inst.est_low) + 1, _nice(after * 1.06))
+	if copy:
+		load("res://scenes/booth/booth_logic.gd").copy_found_out(inst)   # (its tag)
 	data()["docs"] = int(data().docs) + 1
 	GameState.stats["hs_docs"] = int(GameState.stats.get("hs_docs", 0)) + 1
 	# r2: "write that on the tag": a tag you let the booth write (tag_auto) follows the papers up; a tag you
@@ -477,7 +479,7 @@ static func _desk_check(inst: Dictionary, spend_time: bool) -> Dictionary:
 	if bool(inst.get("authentic", true)):
 		return {}
 	var note := find_note(inst, true)
-	inst["repro_known"] = true
+	load("res://scenes/booth/booth_logic.gd").copy_found_out(inst)
 	inst["hs_doc"] = {"d": GameState.day, "note": note, "copy": true, "kind": local_kind(inst)}
 	GameState.stats["hs_caught"] = int(GameState.stats.get("hs_caught", 0)) + 1
 	if spend_time:

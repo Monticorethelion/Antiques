@@ -16,12 +16,12 @@ choice "She taps the frog twice."
 label frog
 # staged: keeps the face clear of the choice menu
 show dot center
-dot[laugh]: The frog was luck. I'm talking about the next eleven weeks.
+dot[laugh]: The frog was luck. I'm talking about the next nine weeks.
 jump lane
 label variety
 # staged: keeps the face clear of the choice menu
 show dot center
-dot: Nothing, if you've got forty years. You've got eleven weeks.
+dot: Nothing, if you've got forty years. You've got nine weeks.
 label lane
 dot[neutral]: Nobody knows everything. Rosalind didn't. She knew china. Glass, glaze, a hairline under a thumbnail.
 dot: Arlo Brandvold knows wood. Lucia on Front Street knows gold. Tobias Wren can hear a clock lying from across a room.

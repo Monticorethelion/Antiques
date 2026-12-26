@@ -1046,7 +1046,7 @@ static func consign(inst: Dictionary, k := 0.8, spend_time := true) -> Dictionar
 		GameState.advance_time(DESK_MIN)
 	if not bool(inst.get("authentic", true)):
 		var fee := copy_fee(inst)
-		inst["repro_known"] = true
+		load("res://scenes/booth/booth_logic.gd").copy_found_out(inst)
 		inst["hw_caught"] = GameState.day
 		var paid := mini(fee, maxi(0, GameState.money))
 		if paid > 0:
@@ -1127,9 +1127,14 @@ static func _settle_one(c: Dictionary) -> Dictionary:
 	if paid > 0:
 		GameState.add_money(-paid, "Hartwell's bought-in fee: %s" % nm)
 	data()["fees"] = int(data().fees) + paid
-	GameState.add_item(inst)
+	_home_again(inst)
 	return {"uid": str(inst.get("uid", "")), "id": str(inst.get("id", "")), "sold": false, "hammer": 0, "fee": paid,
 		"line": "Your %s didn't reach its %s reserve. It's back in your stockroom (bought-in fee %s)." % [nm, Palette.money_str(int(c.reserve)), Palette.money_str(paid)]}
+
+## Straight back into your stock (not add_item: it was yours all along, so no new purchase on the books).
+static func _home_again(inst: Dictionary) -> void:
+	GameState.inventory.append(inst)
+	GameState.inventory_changed.emit()
 
 # =============================================================================================
 # The night, the morning, the record
@@ -1152,7 +1157,7 @@ static func night() -> Array:
 	if bool(_f().get("season_over", false)) and not bool(_f().get("free_play", false)):
 		for c in data().cons.duplicate():
 			if typeof(c) == TYPE_DICTIONARY and c.get("inst") is Dictionary:
-				GameState.add_item(c.inst)
+				_home_again(c.inst)
 				out.append("Hartwell's: your %s came home from the desk, with Pip's compliments." % _name(str((c.inst as Dictionary).get("id", ""))))
 		data()["cons"] = []
 	# a collector's call for a star lot on your shelves (the morning's card: take it or keep it)

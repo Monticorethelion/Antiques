@@ -340,7 +340,7 @@ func _on_item(e: Dictionary, node: Control) -> void:
 	if busy:
 		return
 	busy = true
-	ItemDB.record_price(str(e.inst.id), int(e.price), "antique")
+	ItemDB.note_tag(str(e.inst.id), int(e.price), "antique", AData.cycle(GameState.day) * 7 + 1)
 	GameState.specialist_peek(e.inst)
 	var asked := false
 	while true:

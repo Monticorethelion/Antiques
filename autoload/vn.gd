@@ -62,6 +62,7 @@ var _tab_auto: VNTab
 var _tab_skip: VNTab
 var _choice: VNChoiceMenu
 var _history_panel: VNHistory
+var _hidden_cover: Control
 var _hidden_hint: Control
 var _chars: Dictionary = {}
 var _cache: Dictionary = {}
@@ -131,6 +132,12 @@ func _ready() -> void:
 	_root.add_child(_history_panel)
 	_history_panel.closed.connect(func(): _modal = false)
 
+	# over the cards and tabs while they're hidden, so a tap can't press one unseen
+	_hidden_cover = Control.new()
+	_hidden_cover.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_hidden_cover.visible = false
+	_hidden_cover.gui_input.connect(_on_stage_input)
+	_root.add_child(_hidden_cover)
 	_hidden_hint = Control.new()
 	_hidden_hint.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
 	_hidden_hint.offset_left = -150
@@ -216,6 +223,7 @@ func play(script_id: String, label: String = "") -> void:
 		await get_tree().process_frame
 		finished.emit(script_id)
 		return
+	var held: bool = GameState.begin_scene()
 	_depth += 1
 	var prev_script := current_script
 	current_script = script_id
@@ -313,6 +321,7 @@ func play(script_id: String, label: String = "") -> void:
 	if _depth <= 0:
 		_depth = 0
 		await close()
+	GameState.end_scene(held)
 	finished.emit(script_id)
 
 ## Shows one line and waits for the player to advance. speaker: cast id, "you", "" / "narrator".
@@ -477,11 +486,20 @@ func set_ui_hidden(on: bool) -> void:
 	var a := 0.0 if on else 1.0
 	var tw := create_tween().set_parallel(true)
 	tw.tween_property(_box, "modulate:a", a if _box_shown else 0.0, 0.2)
-	for t in _tabs.get_children():
-		t.mouse_filter = Control.MOUSE_FILTER_IGNORE if on else Control.MOUSE_FILTER_STOP
+	_hidden_cover.visible = on
 	_hidden_hint.visible = on
 	_hidden_hint.queue_redraw()
 	_choice.modulate.a = a
+
+## The phone's Back (Router): puts the Log away, or brings the text back. False when there's nothing to undo.
+func on_back_request() -> bool:
+	if _history_panel.visible:
+		_history_panel.close()
+		return true
+	if ui_hidden:
+		set_ui_hidden(false)
+		return true
+	return false
 
 func open_history() -> void:
 	_modal = true
@@ -608,7 +626,11 @@ func clear_cache() -> void:
 	_cache.clear()
 
 func _interp(t: String) -> String:
-	t = t.replace("{name}", str(GameState.player_name)).replace("{player}", str(GameState.player_name))
+	return _fill(t).replace("{name}", str(GameState.player_name))
+
+## Everything but the player's name, which goes in last: it is shown as typed, never read as markup.
+func _fill(t: String) -> String:
+	t = t.replace("{player}", "{name}")
 	t = t.replace("{money}", Palette.money_str(GameState.money))
 	# rw8: {lk_price:<piece id>} = what getting that Larkspur piece back costs now (the registry's price)
 	if t.contains("{lk_price:"):
@@ -652,7 +674,7 @@ func _interp(t: String) -> String:
 func _to_bb(t: String) -> String:
 	# *emphasis* -> italics
 	var re := RegEx.create_from_string("\\*([^*]+)\\*")
-	return re.sub(_interp(t), "[i]$1[/i]", true)
+	return re.sub(_fill(t), "[i]$1[/i]", true).replace("{name}", str(GameState.player_name).replace("[", "[lb]"))
 
 func _speaker_meta(who: String) -> Dictionary:
 	if who == "":
@@ -808,7 +830,7 @@ func _process(delta: float) -> void:
 			_cam.position = base + Vector2(sin(_cam_t * 63.0) * 12.0, cos(_cam_t * 47.0) * 6.0) * _cam_shake
 	if _hidden_hint.visible:
 		_hidden_hint.queue_redraw()
-	if _modal or _choice.visible:
+	if _modal or _choice.visible or ui_hidden:
 		return
 	if skip_mode:
 		if _state == 1:

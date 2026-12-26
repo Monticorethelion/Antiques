@@ -687,9 +687,11 @@ func _arrive() -> void:
 	await get_tree().create_timer(0.35).timeout
 	var d := RB.data()
 	if not bool(d.get("toured", false)):
+		var held := GameState.begin_scene()
 		d["toured"] = true
 		GameState.flags["rb_plaque"] = 1 if HS.sponsored("plaque") else 0
 		await _play("first")
+		GameState.end_scene(held)
 	busy = false
 	_refresh()
 
@@ -702,7 +704,7 @@ func _closed(why: String) -> void:
 		"high":
 			t = "From the bridge the bank's gone: brown water right up to the works' wall. Not today. %s, maybe." % Palette.weekday(RB.next_low(GameState.day + 1))
 		"finale":
-			t = "Not this weekend. The whole town's somewhere else."
+			t = RB.FINALE_LINE
 		"late":
 			t = "By the time you got down the steps there'd be no light left to dig by."
 		"water":

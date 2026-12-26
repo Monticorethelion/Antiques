@@ -285,7 +285,7 @@ func _go(rid: String, free := false) -> void:
 func _on_item(e: Dictionary) -> void:
 	if not browsing or _haggle != null:
 		return
-	ItemDB.record_price(str(e.inst.id), int(e.price), "estate")
+	ItemDB.note_tag(str(e.inst.id), int(e.price), "estate")
 	if str(e.state) == "eyed":
 		_into_basket(e)
 		return
@@ -480,9 +480,9 @@ func checkout() -> void:
 				inst.erase("ask_price")
 				GameState.add_item(inst)
 				e.state = "bought"
-	for nm in res.get("left", []):
-		if str(nm).find("creamer") >= 0 and not real_e.is_empty() and str(real_e.state) != "bought":
-			GameState.set_flag("creamer_left_with_family", 1)
+	# (the gift-shop copy has the same name and is a family piece too)
+	if (res.get("left", []) as Array).has(real_e):
+		GameState.set_flag("creamer_left_with_family", 1)
 	hv.queue_free()
 	_haggle = null
 	_top.refresh()

@@ -53,7 +53,11 @@ func _build() -> void:
 	body.add_child(scroll)
 	var eve_opts: Array = Visits.evening_options()
 	var eve_note := Visits.evening_note() if eve_opts.is_empty() else ""
-	var strip_h := 96.0 if not eve_opts.is_empty() else (40.0 if eve_note != "" else 0.0)
+	var foots: Array = eve_opts.slice(0, 3).map(func(o): return _foot(o, eve_opts.size()))
+	var foot_n := 1   # the most lines any of the buttons needs
+	for f in foots:
+		foot_n = maxi(foot_n, f.size())
+	var strip_h := 76.0 + 20.0 * foot_n if not eve_opts.is_empty() else (40.0 if eve_note != "" else 0.0)
 	var refit := func():
 		var max_h := maxf(200.0, get_viewport().get_visible_rect().size.y - 300.0 - strip_h)
 		var want := cols.get_combined_minimum_size()
@@ -159,14 +163,22 @@ func _build() -> void:
 		right.add_child(_hand(", ".join(names) + more, Palette.MONEY.darkened(0.2)))
 	right.add_child(_section("Coming up"))
 	var dl := GameState.days_until_rent()
-	var rent := GameState.next_rent()
+	var w := (GameState.day - 1) / 7 + 1
+	var rent := GameState.rent_for_week(w)
+	# Benny's loan is taken with the rent, but only the rent can end the lease
+	var debt := GameState.debt_due(w)
 	if dl == 0:
 		var ok := GameState.money >= rent
-		right.add_child(_hand("Rent is due TONIGHT: %s. %s" % [Palette.money_str(rent), "You're covered." if ok else "You're %s short, and a rent the till can't cover ends the lease." % Palette.money_str(rent - GameState.money)], Palette.MONEY.darkened(0.2) if ok else Palette.DANGER))
+		var how := "You're %s short, and a rent the till can't cover ends the lease." % Palette.money_str(rent - GameState.money)
+		if ok:
+			how = "You're covered."
+			if debt > 0:
+				how = ("You're covered, and Benny's %s goes back to him with it." if GameState.money >= rent + debt else "You're covered. Benny's %s waits till you can pay both.") % Palette.money_str(debt)
+		right.add_child(_hand("Rent is due TONIGHT: %s. %s" % [Palette.money_str(rent), how], Palette.MONEY.darkened(0.2) if ok else Palette.DANGER))
 	else:
-		right.add_child(_hand("Rent %s due in %d day%s (you have %s)." % [Palette.money_str(rent), dl, "" if dl == 1 else "s", Palette.money_str(GameState.money)], Palette.INK))
+		right.add_child(_hand("Rent %s%s due in %d day%s (you have %s)." % [Palette.money_str(rent), "" if debt <= 0 else " and Benny's %s" % Palette.money_str(debt), dl, "" if dl == 1 else "s", Palette.money_str(GameState.money)], Palette.INK))
 	var jobs := 0
-	var tomorrow_abs := (GameState.day + 1) * 1440 + GameState.DAY_START
+	var tomorrow_abs := (GameState.day + 1) * 1440 + GameState.day_start_minute()
 	for j in GameState.workshop_jobs:
 		if int(j.get("done_at_abs_minute", 0)) <= tomorrow_abs:
 			jobs += 1
@@ -174,10 +186,9 @@ func _build() -> void:
 		right.add_child(_hand("%d workbench job%s will be done by morning." % [jobs, "" if jobs == 1 else "s"], Palette.WOOD_DARK))
 	var tm := GameState.day + 1
 	var bits: Array = []
-	var wd := GameState.weekday_index(tm)
-	if wd in GameState.VENUE_SCHEDULE.estate:
+	if GameState.venue_open("estate", tm):
 		bits.append("an estate sale")
-	if wd in GameState.VENUE_SCHEDULE.auction:
+	if GameState.venue_open("auction", tm):
 		bits.append("a storage auction")
 	right.add_child(_hand("Tomorrow is %s%s." % [Palette.weekday(tm), (": " + " and ".join(bits)) if not bits.is_empty() else ""], Palette.PLUM))
 	refit.call()
@@ -189,8 +200,8 @@ func _build() -> void:
 		var cap := Palette.label("THIS EVENING\n(one visit)", Palette.font_ui_black, 16, Palette.PLUM)
 		cap.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 		row.add_child(cap)
-		for o in eve_opts.slice(0, 3):
-			row.add_child(_visit_btn(o, eve_opts.size()))
+		for i in foots.size():
+			row.add_child(_visit_btn(eve_opts[i], eve_opts.size(), foots[i], foot_n))
 		body.add_child(row)
 	elif eve_note != "":
 		var nl := _hand(eve_note, Palette.PLUM)
@@ -210,16 +221,39 @@ func _build() -> void:
 	go.pressed.connect(func(): close("sleep"))
 	btns.add_child(go)
 
-## A tonight's-visit button: their cameo, the visit ("Pie at the diner with Dot") and "ends the day".
-func _visit_btn(o: Dictionary, n: int) -> Control:
+## The words under a visit, line by line: "ends the day", what it brings, and the gift that goes along. The
+## first line has the moon in front of it. A line may go down to size 16 to fit. (rw15: a chapter is the whole evening: no gift is given in it.)
+func _foot(o: Dictionary, n: int) -> Array:
+	var npc := str(o.npc)
+	var t := "ends the day · " + FR.visit_note(npc, true) + Visits.gift_note(npc, true)
+	if not CH.ready_at(npc, str(o.get("spot", ""))).is_empty():
+		t = "ends the day · a chapter of %s story" % CH.pron(npc)
+	var out: Array = []
+	for part in t.split(" · "):
+		var tryl: String = part if out.is_empty() else str(out[-1]) + " · " + part
+		if out.is_empty() or Palette.font_hand.get_string_size(tryl, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x > _foot_w(n, out.size() - 1):
+			out.append(part)
+		else:
+			out[-1] = tryl
+	return out
+
+func _foot_w(n: int, line: int) -> float:
+	return _btn_w(n) - (108.0 if line == 0 else 84.0)
+
+func _btn_w(n: int) -> float:
+	return 380.0 if n <= 2 else 270.0
+
+## A tonight's-visit button: their cameo, the visit ("Pie at the diner with Dot") and the words under it
+## (`foot`); as tall as the row's longest needs (`foot_n` lines).
+func _visit_btn(o: Dictionary, n: int, foot: Array, foot_n: int) -> Control:
 	var b := Button.new()
 	b.flat = true
 	b.focus_mode = Control.FOCUS_NONE
 	var empty := StyleBoxEmpty.new()
 	for st in ["normal", "hover", "pressed", "hover_pressed", "disabled", "focus"]:
 		b.add_theme_stylebox_override(st, empty)
-	var w := 380.0 if n <= 2 else 270.0
-	b.custom_minimum_size = Vector2(w, 82)
+	var w := _btn_w(n)
+	b.custom_minimum_size = Vector2(w, 62 + 20 * foot_n)
 	b.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	var npc := str(o.npc)
 	var lbl := str(o.get("label", "Visit " + str(o.name)))
@@ -227,6 +261,7 @@ func _visit_btn(o: Dictionary, n: int) -> Control:
 	var story := not CH.ready_at(npc, str(o.get("spot", ""))).is_empty()
 	b.set_meta("npc", npc)
 	b.set_meta("story", story)
+	b.set_meta("foot", foot)
 	b.tooltip_text = lbl
 	b.draw.connect(func():
 		var r := Rect2(Vector2(2, 2), b.size - Vector2(4, 4))
@@ -236,21 +271,22 @@ func _visit_btn(o: Dictionary, n: int) -> Control:
 		var fs := 17
 		var tw := w - 92.0
 		var lines := _wrap2(lbl, tw, fs)
-		var y := 34.0 if lines.size() > 1 else 44.0
+		var up := 10.0 * (foot_n - foot.size())   # fewer lines than the row's longest: in the middle
+		var y := up + (34.0 if lines.size() > 1 else 44.0)
 		for ln in lines:
 			b.draw_string(Palette.font_ui_black, Vector2(76, y), str(ln), HORIZONTAL_ALIGNMENT_LEFT, tw, fs, Palette.PAPER_LIGHT)
 			y += 21.0
-		HubGlyphs.draw(b, "moon", Vector2(87, r.end.y - 15), 24, Palette.BRASS_LIGHT)
-		var foot := "ends the day · " + FR.visit_note(npc, true) + Visits.gift_note(npc, true)
+		var fy := r.end.y - 8.0 - up - 20.0 * (foot.size() - 1)
+		HubGlyphs.draw(b, "moon", Vector2(87, fy - 7), 24, Palette.BRASS_LIGHT)
 		if story:
 			# rw15: their chapter plays tonight: a rose tag on the button's corner, and the foot says so
-			foot = "ends the day · a chapter of %s story" % CH.pron(npc) + Visits.gift_note(npc, true)
 			var tg := "ON %s MIND" % CH.pron(npc).to_upper()
 			var tw2 := Palette.font_ui_black.get_string_size(tg, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x + 18.0
 			var tr := Rect2(r.end.x - tw2 - 6.0, r.position.y - 8.0, tw2, 22.0)
 			Palette.draw_round_rect(b, tr, 6, Color("#a8443a"), Palette.PAPER_LIGHT, 1)
 			b.draw_string(Palette.font_ui_black, Vector2(tr.position.x + 9, tr.position.y + 16), tg, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Palette.PAPER_LIGHT)
-		b.draw_string(Palette.font_hand, Vector2(100, r.end.y - 8), foot, HORIZONTAL_ALIGNMENT_LEFT, w - 108.0, 18, Palette.BRASS_LIGHT))
+		for i in foot.size():
+			b.draw_string(Palette.font_hand, Vector2(100 if i == 0 else 76, fy + 20.0 * i), str(foot[i]), HORIZONTAL_ALIGNMENT_LEFT, -1, ScreenFit.text_size(Palette.font_hand, str(foot[i]), _foot_w(n, i), 18, 16), Palette.BRASS_LIGHT))
 	b.button_down.connect(func(): b.queue_redraw())
 	b.button_up.connect(func(): b.queue_redraw())
 	b.pressed.connect(func(): close("visit:" + npc))

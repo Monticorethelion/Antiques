@@ -87,6 +87,8 @@ var base_y := 0.0
 var base_x := NAN
 ## 1 = as drawn (facing right), -1 = mirrored (used on the right half so everyone faces centre).
 var facing := 1.0
+var _turn_to := 1.0          # the side being turned to; `facing` gets there with the tween
+var _turn_tw: Tween
 ## Extra uniform scale for using a portrait outside the VN stage (e.g. title key art).
 var stage_scale := 1.0
 ## Stage depth: "" (normal), "close" (stepped toward the camera), "far" (further back).
@@ -270,14 +272,17 @@ func set_depth(d: String, instant := false) -> void:
 
 ## Turn to face left (-1) or right (1), with a quick squash so it reads as a turn.
 func set_facing(f: float, instant := false) -> void:
-	if is_equal_approx(f, facing):
+	if is_equal_approx(f, _turn_to) and not instant:
 		return
-	if instant:
+	_turn_to = f
+	if _turn_tw:
+		_turn_tw.kill()
+	if instant or is_equal_approx(f, facing):
 		facing = f
 		return
-	var tw := create_tween()
-	tw.tween_property(self, "facing", 0.0, 0.1).set_trans(Tween.TRANS_SINE)
-	tw.tween_property(self, "facing", f, 0.12).set_trans(Tween.TRANS_SINE)
+	_turn_tw = create_tween()
+	_turn_tw.tween_property(self, "facing", 0.0, 0.1).set_trans(Tween.TRANS_SINE)
+	_turn_tw.tween_property(self, "facing", f, 0.12).set_trans(Tween.TRANS_SINE)
 
 ## Focus states. "speaking": full value, scale 1, cast-colour back-glow and rim.
 ## "dim" (listening): ~22% darker, lightly desaturated, slight blue-grey shift, scale 0.95, 14 px down and nudged

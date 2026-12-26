@@ -9,7 +9,7 @@ extends Control
 ## Rosalind's notes (left) and Benny (right) tell you what that means. Agree a price, drive out, inspect.
 ## Short of cash at Doreen's? Benny lends it: a real debt (flags.benny_debt) added to the week-10 rent.
 ## Leaving without the real one keeps the window open (the beat replays on the phone, days 44-46).
-## Outcome -> VN label: got_real | got_both | fake_only | none
+## Outcome -> VN label: got_real | got_both | fake_only | none (none_last on the last day)
 
 const Phone := preload("res://scenes/venues/online/swap_phone.gd")
 const Pickup := preload("res://scenes/venues/online/swap_pickup.gd")
@@ -44,6 +44,8 @@ signal _closed(outcome: String)
 
 var script_id := "w7_teapot_hunt"
 var opts := {}
+## Put the phone down now and there's no coming back to it (set_pieces.gd).
+var last_day := false
 var phone: Control
 var app: Control
 var listings: Array = []
@@ -77,6 +79,9 @@ func play(_travel: int) -> String:
 	_make_listings()
 	var hunt: Dictionary = GameState.flags.get("teapot_hunt", {}) if typeof(GameState.flags.get("teapot_hunt", {})) == TYPE_DICTIONARY else {}
 	chats = hunt.get("chats", {}) if typeof(hunt.get("chats", {})) == TYPE_DICTIONARY else {}
+	# the day's ordinary listings are Swapline's own: bought or blocked in one place is so in the other
+	var feed: Dictionary = SData.feed_state().chats
+	chats.merge(feed, true)
 	await get_tree().create_timer(0.2).timeout
 	phase_changed.emit("intro")
 	if not bool(hunt.get("intro", false)):
@@ -90,13 +95,16 @@ func play(_travel: int) -> String:
 	_benny_say("start")
 	outcome = await _closed
 	GameState.set_flag("teapot_hunt_result", outcome)
-	hunt["chats"] = chats
+	hunt["chats"] = {}
+	for id in chats:
+		var to: Dictionary = hunt.chats if id in [DECOY_ID, REAL_ID] else feed
+		to[id] = chats[id]
 	GameState.flags["teapot_hunt"] = hunt
 	phase_changed.emit("payoff")
 	var tw := create_tween()
 	tw.tween_property(self, "modulate:a", 0.0, 0.3)
 	await tw.finished
-	await VN.play(script_id, outcome)
+	await VN.play(script_id, "none_last" if outcome == "none" and last_day else outcome)
 	return ""
 
 # ------------------------------------------------------------------------------------------ listings
@@ -308,9 +316,7 @@ func _pickup(l: Dictionary) -> void:
 	var msgs: Array = chat.msgs
 	match str(res.outcome):
 		"bought":
-			chat.status = "done"
-			chat.agreed = int(res.paid)
-			msgs.append({"from": "sys", "text": "Picked up · paid $%d" % int(res.paid)})
+			pass   # (the pickup's _pay has it in the chat)
 		"walked":
 			chat.status = "walked"
 			msgs.append({"from": "sys", "text": "You walked away"})
@@ -357,7 +363,8 @@ func _owns(genuine: bool) -> bool:
 func _on_done() -> void:
 	if _busy:
 		return
-	var ok: bool = await ConfirmDialog.ask("Put the phone down?", "Doreen's listing will stay up a little longer. Benny will not stop texting you about it.", "Later", "Keep looking", "rose")
+	var how_long := "Doreen's listing comes down tonight." if last_day else "Doreen's listing will stay up a little longer."
+	var ok: bool = await ConfirmDialog.ask("Put the phone down?", how_long + " Benny will not stop texting you about it.", "Let it go" if last_day else "Later", "Keep looking", "rose")
 	if ok and not _busy:
 		_busy = true
 		_closed.emit(_result())

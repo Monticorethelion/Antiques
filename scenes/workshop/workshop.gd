@@ -505,11 +505,16 @@ func blocked_reason(kind: String) -> String:
 		return "It's already spotless."
 	if kind == "repair" and int(inst.condition) >= 95:
 		return "Nothing to fix. Leave well alone."
-	if kind == "repair" and WS.is_beads(inst) and Fix.blocked(inst, "restring") != "":
+	var strung := kind == "repair" and _strung(inst)
+	if strung and not RepairGame.pro_helps(inst):
 		return "It's strung as well as your kit allows."
-	if kind != "appraise" and WS.free_slots() <= 0 and not (kind == "repair" and _can_sew(inst)):
+	if kind != "appraise" and WS.free_slots() <= 0 and not (kind == "repair" and _can_sew(inst) and not strung):
 		return "Bench is full. Wait, or buy space in Tools."
 	return ""
+
+## Beads your kit can't better: only the restorer can.
+func _strung(inst: Dictionary) -> bool:
+	return WS.is_beads(inst) and Fix.blocked(inst, "restring") != ""
 
 ## Sewing and restringing need no room on the bench.
 func _can_sew(inst: Dictionary) -> bool:
@@ -528,7 +533,7 @@ func open_game(kind: String, method := "") -> Control:
 	if kind == "repair" and _mw_open(inst):
 		_masterwork(inst)
 		return null
-	if kind == "repair" and method == "" and not WS.is_beads(inst):
+	if kind == "repair" and method == "" and (not WS.is_beads(inst) or _strung(inst)):
 		_choose_fix(inst)
 		return null
 	busy = true
@@ -619,7 +624,7 @@ func _first_time_howto(key: String) -> void:
 	if _harness_running() and not GameState.flag("ws_tut_force"):
 		return
 	GameState.set_flag("ws_tut_" + key)
-	await get_tree().create_timer(0.35).timeout
+	await get_tree().create_timer(0.35, false).timeout   # (not while Settings is open)
 	_howto(key)
 
 static func _harness_running() -> bool:
@@ -663,9 +668,10 @@ func _finish_appraise(inst: Dictionary, r: Dictionary) -> void:
 	var tools_n := mini(3, 1 + (1 if r.get("used_uv", false) else 0) + (1 if books > 0 else 0))
 	var fake := not bool(inst.get("authentic", true))
 	var res: Dictionary
-	if fake and r.get("caught_fake", false):
+	if fake and (r.get("caught_fake", false) or inst.get("repro_known", false)):
 		inst["repro_known"] = true
 		res = ItemDB.appraise(inst, skill, tools_n)
+		load("res://scenes/booth/booth_logic.gd").copy_found_out(inst)   # (its tag; the estimate is the bench's)
 	elif fake:
 		# not caught at the bench: it gets written up as the real thing — that's the risk
 		inst["authentic"] = true
@@ -732,6 +738,7 @@ func _finish_clean(inst: Dictionary, r: Dictionary) -> void:
 	GameState.advance_time(15)
 	r["off_booth"] = _pull_from_booth(str(inst.uid))
 	WS.add_job(inst, "clean", mins)
+	mins = GameState.bench_time(inst, mins)
 	GameState.inventory_changed.emit()
 	_refresh_info()
 	await ResultCard.show_result(before, inst.duplicate(true), r, mins, mv0, mv1)
@@ -762,6 +769,7 @@ func _finish_repair(inst: Dictionary, r: Dictionary) -> void:
 	r["off_booth"] = _pull_from_booth(str(inst.uid))
 	if not instant:
 		WS.add_job(inst, "repair", mins)
+		mins = GameState.bench_time(inst, mins)
 	GameState.inventory_changed.emit()
 	_refresh_info()
 	await ResultCard.show_result(before, inst.duplicate(true), r, mins, mv0, mv1)
@@ -846,7 +854,7 @@ func _masterwork(inst: Dictionary) -> void:
 		return
 	PSfx.play("chime", 0.9, -8.0)
 	_pending_toasts.clear()
-	WS.toast("%s: %s. On the bench for %s." % [RB._name(inst), stage_t.to_lower(), ItemDB.duration_label(int(r.job.minutes))], "good", "check")
+	WS.toast("%s: %s. On the bench for %s." % [RB._name(inst), stage_t.to_lower(), ItemDB.duration_label(GameState.bench_time(inst, int(r.job.minutes)))], "good", "check")
 	bench.refresh()
 	_refresh_tray()
 	select(sel_uid, false)

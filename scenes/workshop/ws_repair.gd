@@ -49,6 +49,7 @@ var pass_hit := 0.0
 var pass_q := -1.0
 var pass_line: PackedVector2Array
 var pass_at := Vector2.INF
+var pass_fade: Tween
 var scores: Array = []
 var stage := 0
 var complete := false
@@ -61,7 +62,6 @@ var inside_px: PackedByteArray
 var under_fx: Control
 var cure_k := 0.0             # snapshot only: 0 = the work as it's fresh, 1 = as it looks once cured on the bench
 var fresh_tex: Texture2D      # glue: the fresh seam (the reveal fades it to the cured one)
-var _finishing := false
 
 # glue
 var pieces: Array = []        # {node, poly_uv, edges_uv:[PackedVector2Array], target, rest, rest_rot, pos, want, rot, placed, v, err}
@@ -206,6 +206,7 @@ func _build() -> void:
 		var pb := BrassButton.make("Send to a restorer", "plum", 262, 64)
 		pb.icon_name = "coin"
 		pb.font_size = 18
+		pb.disabled = WS.free_slots() <= 0   # (as on the choice card)
 		pb.pressed.connect(_send_out)
 		rail.add_child(pb)
 	dot_tip({"iron": "\"Cover the hole, press it, done. Nobody ever framed an iron-on patch, mind.\"",
@@ -252,7 +253,7 @@ func _build() -> void:
 			_setup_stitch()
 		"restring":
 			_setup_restring()
-	get_tree().create_timer(1.25 if method == "glue" else 0.55).timeout.connect(capture_before)
+	get_tree().create_timer(0.55 if pieces.is_empty() else 1.25).timeout.connect(capture_before)
 
 func _score(v: float, word: String, at: Vector2) -> void:
 	scores.append(clampf(v, 0, 1))
@@ -312,6 +313,8 @@ func do_over() -> void:
 	btn_primary.disabled = true
 	after_tex = null
 	fresh_tex = null
+	if pass_fade != null:
+		pass_fade.kill()
 	fx.modulate.a = 1.0
 	var f := undo_fn
 	undo_fn = Callable()
@@ -381,7 +384,8 @@ func _end_pass() -> void:
 	PSfx.play("chime", 1.3, -6.0)
 	set_note("That's as far as a pair of hands can take it.")
 	_set_info("")
-	create_tween().tween_property(fx, "modulate:a", 1.0 - 0.85 * pass_q, 0.6)
+	pass_fade = create_tween()
+	pass_fade.tween_property(fx, "modulate:a", 1.0 - 0.85 * pass_q, 0.6)
 	pop_art()
 	_offer_over()
 
@@ -844,7 +848,7 @@ func _setup_fill() -> void:
 	var rng := WS.rng_for(inst, "gouge")
 	var picks: Array = []
 	var cands: Array = WS.scatter(alpha_img, rng, 10, 0.12, 0.07)
-	# prefer flat, mid-tone wood surfaces (not ink linework, not highlights)
+	# prefer flat, mid-tone wood surfaces (not ink linework, not highlights) with room for a whole gouge
 	cands.sort_custom(func(a, b): return _surface_score(a) > _surface_score(b))
 	for c in cands:
 		var ok := true
@@ -879,7 +883,9 @@ func _surface_score(uv: Vector2) -> float:
 	var c := Look.art_color(alpha_img, uv)
 	var l := c.get_luminance()
 	var ink := Vector3(c.r, c.g, c.b).distance_to(Vector3(0.231, 0.165, 0.125)) < 0.16
-	return (0.0 if ink else 1.0) - absf(l - 0.45) + (0.3 if WS.inside(alpha_img, uv, 0.08) else 0.0)
+	var half := Vector2(40.0 / ITEM_PX, 0)
+	var ends := WS.alpha_at(alpha_img, uv - half) > 0.5 and WS.alpha_at(alpha_img, uv + half) > 0.5
+	return (0.0 if ink else 1.0) - absf(l - 0.45) + (0.3 if WS.inside(alpha_img, uv, 0.08) else 0.0) - (0.0 if ends else 2.0)
 
 func _gpoly(g: Dictionary, sx := 1.0, sy := 1.0, dy := 0.0) -> PackedVector2Array:
 	var out := PackedVector2Array()
@@ -1865,7 +1871,7 @@ func _rs_release(_p: Vector2) -> void:
 		rs_next += 1
 		rs_phase = "thread"
 		if rs_next >= stitch_pts.size():
-			_complete("Re-strung and knotted. The silk needs to relax on the bench before it's worn.")
+			_complete("Re-strung and knotted. It's ready to be worn.")
 			_set_info("Every bead home.")
 		else:
 			_set_info("Bead %d of %d: drag a loose bead to the glowing gap." % [rs_next + 1, stitch_pts.size()])
@@ -1988,6 +1994,10 @@ static func pro_available(i: Dictionary) -> bool:
 	var def := ItemDB.get_def(str(i.get("id", "")))
 	return int(def.get("rarity", 1)) >= 3 or float(def.get("base_value", 0)) >= 150.0
 
+## Would the restorer leave it better than it is? (They bring a piece back at 93.)
+static func pro_helps(i: Dictionary) -> bool:
+	return pro_available(i) and int(i.get("condition", 100)) < 93
+
 static func pro_cost(i: Dictionary) -> int:
 	var def := ItemDB.get_def(str(i.get("id", "")))
 	var dmg := 1.0 - float(i.get("condition", 100)) / 100.0
@@ -2001,7 +2011,7 @@ static func pro_offer(i: Dictionary) -> Dictionary:
 	var cost := pro_cost(i)
 	var mins := pro_minutes(i)
 	var ok := await ConfirmDialog.ask("Send it to a restorer?",
-		"%s will do it properly: back in [b]Fine[/b] condition with no risk of a botch.\nIt costs [b]%s[/b] and the piece is away for [b]%s[/b]. Your own hands would be cheaper, and quicker." % [RESTORER, Palette.money_str(cost), ItemDB.duration_label(mins)],
+		"%s will do it properly: back in [b]Fine[/b] condition with no risk of a botch.\nIt costs [b]%s[/b] and the piece is away for [b]%s[/b]. Your own hands would be cheaper, and quicker." % [RESTORER, Palette.money_str(cost), ItemDB.duration_label(GameState.bench_time(i, mins))],
 		"Send it (%s)" % Palette.money_str(cost), "I'll do it myself", "plum")
 	if not ok:
 		return {}
@@ -2018,4 +2028,4 @@ func _send_out() -> void:
 	if r.is_empty() or not is_inside_tree():
 		return
 	_finishing = true
-	finish(r)
+	finish(r, true)

@@ -29,12 +29,15 @@ var chat: Dictionary = {}
 var rng := RandomNumberGenerator.new()
 var kind := "porch"
 var _bg: TextureRect
+## The seller, the talk and the inspection on a 1280x720 board that stays at the bottom middle of any screen.
+var _desk: Control
 var _bust: Control
 var _item: Control
 var _box: Control
 var _name := ""
 var _name_col := Palette.INK
 var _text: RichTextLabel
+var _typing: Tween
 var _choices: VBoxContainer
 var _bubble: Control
 var _waiting := false
@@ -43,6 +46,7 @@ var _top: TopBar
 var _ins: Control
 var price := 0
 var _found: Array = []
+var _asked := false   # money off is asked for once, however often you look it over
 
 func setup(l: Dictionary, c: Dictionary) -> void:
 	listing = l
@@ -55,6 +59,7 @@ func setup(l: Dictionary, c: Dictionary) -> void:
 func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_STOP
+	add_to_group("chat_quiet")
 	var bgk := "lot_empty" if kind == "lot" else kind
 	_bg = Kit.bg(SData.PICKUP_BG % bgk)
 	add_child(_bg)
@@ -63,15 +68,20 @@ func _ready() -> void:
 	var big := str(ItemDB.get_def(id).get("size", "m")) == "l"
 	var px := Kit.fit_px(id, 280 if big else 220, 250 if big else 190)
 	_item.setup(listing.inst, px, false)
-	_item.place(STAND[kind])
 	_item.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_item.visible = false
 	add_child(_item)
+	resized.connect(_stand)
+	_stand()
+	_desk = Control.new()
+	_desk.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(_desk)
+	ScreenFit.centre(_desk, true)
 	_bust = Bust.new()
 	_bust.setup(listing.seller, str(listing.persona))
 	_bust.position = BUST_POS + Vector2(-460, 0)
 	_bust.modulate.a = 0.0
-	add_child(_bust)
+	_desk.add_child(_bust)
 	_build_box()
 	_choices = VBoxContainer.new()
 	_choices.add_theme_constant_override("separation", 10)
@@ -79,15 +89,22 @@ func _ready() -> void:
 	_choices.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_choices.position = Vector2(404, 120)
 	_choices.size = Vector2(470, 420)
-	add_child(_choices)
+	_desk.add_child(_choices)
 	_bubble = Bubble.new()
 	_bubble.max_w = 300.0
-	add_child(_bubble)
+	_desk.add_child(_bubble)
 	_top = TopBar.new()
 	_top.title = ""
 	add_child(_top)
 	price = int(chat.agreed)
 	_run()
+
+## The piece stands on the bench (or in the open boot) wherever the picture has it. A tall screen cuts the bench off
+## at the side, so there it stands nearer.
+func _stand() -> void:
+	var at := ScreenFit.on_art(STAND[kind], size)
+	at.x = minf(at.x, size.x - _item.visible_rect().size.x * 0.5 - 12.0)
+	_item.place(at)
 
 func _process(delta: float) -> void:
 	_t = PatinaSettings.loop_time(_t + delta)
@@ -174,6 +191,10 @@ func _pay() -> bool:
 	listing.inst["ask_price"] = 0
 	GameState.add_item(listing.inst)
 	ItemDB.record_price(str(listing.inst.id), price, "online")
+	# with the money, not after the goodbye: the app can be closed in between
+	chat.status = "done"
+	chat.agreed = price
+	(chat.msgs as Array).append({"from": "sys", "text": "Picked up · paid $%d" % price})
 	PSfx.play("coin", 1.0, -4.0)
 	_top.refresh()
 	var bye: Array = SData.PICKUP_BYE[listing.persona]
@@ -196,8 +217,9 @@ func _inspect() -> String:
 	listing.inst["ask_price"] = 0
 	_ins = Inspect.new()
 	_ins.setup(listing, spots, price, int(chat.deposit))
-	add_child(_ins)
-	move_child(_ins, _bust.get_index())
+	_ins.asked = _asked
+	_desk.add_child(_ins)
+	_desk.move_child(_ins, _bust.get_index())
 	var it := create_tween()
 	it.tween_property(_item, "modulate:a", 0.0, 0.2)
 	_ins.spot_checked.connect(func(s: Dictionary):
@@ -209,6 +231,7 @@ func _inspect() -> String:
 	while true:
 		var act: String = await _ins.action
 		if act == "ask":
+			_asked = true
 			var d := SData.discount(listing, price, _ins.bad_findings())
 			_bust.set_expr(str(d.expr))
 			_bubble.say(str(d.text), Vector2(250, 214), "down_right", _name_col)
@@ -240,10 +263,10 @@ func say(who: String, text: String, expr := "") -> void:
 	bb = re.sub(bb, "[i]$1[/i]", true)
 	_text.text = ("[color=#5a4536][i]%s[/i][/color]" % bb) if who == "" else bb
 	_text.visible_ratio = 0.0
-	var tw := create_tween()
+	_typing = create_tween()
 	var cps := maxf(PatinaSettings.chars_per_second(), 0.0)
 	var dur := 0.0 if cps <= 0.0 else float(text.length()) / cps
-	tw.tween_property(_text, "visible_ratio", 1.0, dur)
+	_typing.tween_property(_text, "visible_ratio", 1.0, dur)
 	_waiting = true
 	await _advance
 	_waiting = false
@@ -291,7 +314,7 @@ func _build_box() -> void:
 	_box.gui_input.connect(func(e):
 		if e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT:
 			_tap())
-	add_child(_box)
+	_desk.add_child(_box)
 	_text = RichTextLabel.new()
 	_text.visible_characters_behavior = TextServer.VC_CHARS_AFTER_SHAPING
 	_text.bbcode_enabled = true
@@ -300,11 +323,15 @@ func _build_box() -> void:
 	_text.size = Vector2(960, 100)
 	_text.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_text.add_theme_color_override("default_color", Palette.INK)
-	for k in ["normal_font_size", "italics_font_size", "bold_font_size"]:
-		_text.add_theme_font_size_override(k, PatinaSettings.story_size(26))
+	_size_text()
+	Palette.settings_changed.connect(_size_text)
 	_text.add_theme_font_override("normal_font", Palette.font_body)
 	_text.add_theme_font_override("italics_font", Palette.font_body_italic)
 	_box.add_child(_text)
+
+func _size_text() -> void:
+	for k in ["normal_font_size", "italics_font_size", "bold_font_size"]:
+		_text.add_theme_font_size_override(k, PatinaSettings.story_size(26))
 
 func _gui_input(e: InputEvent) -> void:
 	if e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT:
@@ -314,6 +341,7 @@ func _tap() -> void:
 	if not _waiting:
 		return
 	if _text.visible_ratio < 1.0:
+		_typing.kill()
 		_text.visible_ratio = 1.0
 		return
 	PSfx.play("page", 1.0, -10.0)

@@ -61,6 +61,22 @@ static func listings(day: int) -> Array:
 	var w: int = VR.wave_key(day, GameState.minute if day == GameState.day else VR.WAVE_MORNING)
 	return wave_listings(w)
 
+## What you've said and saved on the feed (GameState.flags.p6_swap). rw5: the feed is the latest wave of listings;
+## chats and saves last as long as the wave does.
+static func feed_state() -> Dictionary:
+	var st := Kit.state("p6_swap")
+	var wave: int = VR.wave_now()
+	if int(st.get("wave", -1)) != wave:
+		st["day"] = GameState.day
+		st["wave"] = wave
+		st["chats"] = {}
+		st["saved"] = []
+	if not st.has("chats"):
+		st["chats"] = {}
+	if not st.has("saved"):
+		st["saved"] = []
+	return st
+
 ## One wave of listings (w = VR.wave_key).
 static func wave_listings(w: int) -> Array:
 	var day: int = VR.wave_day(w)

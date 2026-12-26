@@ -91,7 +91,6 @@ var favours: Array = []
 
 func _ready() -> void:
 	layer = 45   # above the scenes, under the VN (50), modals (70) and toasts (85)
-	process_mode = Node.PROCESS_MODE_ALWAYS
 	Router.scene_changed.connect(_on_scene)
 	GameState.friendship_tier_up.connect(_on_tier_up)
 

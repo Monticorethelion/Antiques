@@ -175,8 +175,8 @@ static func _logo(c: CanvasItem, p: Vector2, k := 1.0) -> void:
 
 const AVATAR_SHADER := """
 shader_type canvas_item;
-uniform vec2 center = vec2(0.5, 0.33);
-uniform vec2 win = vec2(0.42, 0.28);
+uniform vec2 center;
+uniform vec2 win;
 uniform vec4 bg : source_color = vec4(0.9, 0.85, 0.8, 1.0);
 void fragment() {
 	vec2 d = UV - vec2(0.5);
@@ -205,6 +205,9 @@ func _avatar(seller: Dictionary, d: float) -> Control:
 		t.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		var m := ShaderMaterial.new()
 		m.shader = _av_shader
+		var face := PersonArt.round_box(SData.art_dir(seller))
+		m.set_shader_parameter("center", face.get_center() / PersonArt.CANVAS)
+		m.set_shader_parameter("win", face.size / PersonArt.CANVAS)
 		m.set_shader_parameter("bg", Color(str(seller.color)).lightened(0.35))
 		t.material = m
 		c.add_child(t)
@@ -402,7 +405,7 @@ func open_listing(l: Dictionary) -> void:
 	current = l
 	_clear()
 	_photo_variant = 0
-	ItemDB.record_price(str(l.shown_id), int(l.price), "online")
+	ItemDB.note_tag(str(l.shown_id), int(l.price), "online", int(l.get("wave", 0)) / 2)
 	if not bool((l.inst as Dictionary).get("misdescribed", false)):
 		GameState.specialist_peek(l.inst)   # a specialty reads even a blurry photo
 	_status_bar(true)

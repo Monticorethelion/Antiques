@@ -84,6 +84,11 @@ func _ready() -> void:
 	stock = EData.stock(GameState.day, fam)
 	# rw17: what Marisol held for you on preview day isn't out on the floor
 	load("res://autoload/favours.gd").estate_filter(stock, GameState.day)
+	# nor what you bought here earlier today (the app was closed in the middle of the sale)
+	var mine := _bought_today()
+	stock.all = (stock.all as Array).filter(func(e): return not mine.has(int(e.eid)))
+	for rid in stock.rooms:
+		stock.rooms[rid] = (stock.rooms[rid] as Array).filter(func(e): return not mine.has(int(e.eid)))
 	start_abs = GameState.abs_minute()
 	# closed (no sale today / night / already done) or the story's Reyes sale takes over
 	if await VenueGate.gate(self, "estate"):
@@ -92,6 +97,14 @@ func _ready() -> void:
 		GameState.advance_time(TRAVEL_MIN)
 		_top.refresh()
 	_intro()
+
+## The eids of what you've bought at today's sale, kept in the save.
+func _bought_today() -> Array:
+	var s = GameState.flags.get("p5_estate_bought", null)
+	if not s is Dictionary or int(s.get("day", -1)) != GameState.day:
+		s = {"day": GameState.day, "eids": []}
+		GameState.flags["p5_estate_bought"] = s
+	return s.eids
 
 # ------------------------------------------------------------------------------------------- intro
 func _intro() -> void:
@@ -145,6 +158,9 @@ func _closed_today() -> void:
 
 # ------------------------------------------------------------------------------------------- browsing
 func _open_house() -> void:
+	if stock.all.is_empty():
+		_wrap_up()
+		return
 	rooms = []
 	for rid in EData.ROOM_ORDER:
 		if stock.rooms.has(rid) and not (stock.rooms[rid] as Array).is_empty():
@@ -181,8 +197,8 @@ func _open_house() -> void:
 			if str(e.state) == "sold":
 				rv.set_sold_instant(e)
 	_build_hud()
-	go_room(rooms[0], true)
 	_browsing = true
+	go_room(rooms[0], true)
 	if arrival == "stroll":
 		Toast.show_toast("%d things already have SOLD tags." % snatched.size(), "info")
 
@@ -344,7 +360,9 @@ func _refresh_basket() -> void:
 	_basket_sub.text = ("tags add up to %s" % Palette.money_str(tot)) if not basket.is_empty() else "Tap a tag to look closer."
 	for c in _thumbs.get_children():
 		c.queue_free()
-	for i in mini(basket.size(), 7):
+	# six pictures fit beside the button; a bigger basket shows five and how many more
+	var shown := basket.size() if basket.size() <= 6 else 5
+	for i in shown:
 		var art := ItemDB.make_art(basket[i].inst, 64)
 		var holder := Control.new()
 		holder.custom_minimum_size = Vector2(42, 42)
@@ -355,8 +373,8 @@ func _refresh_basket() -> void:
 		art.set_deferred("size", Vector2(42, 42))
 		art.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		_thumbs.add_child(holder)
-	if basket.size() > 7:
-		_thumbs.add_child(Palette.label("+%d" % (basket.size() - 7), Palette.font_ui_black, 16, Palette.INK_SOFT))
+	if basket.size() > shown:
+		_thumbs.add_child(Palette.label("+%d" % (basket.size() - shown), Palette.font_ui_black, 16, Palette.INK_SOFT))
 	_checkout_btn.disabled = basket.is_empty()
 	if _fam_card:
 		_fam_card.queue_redraw()
@@ -365,7 +383,7 @@ func _refresh_basket() -> void:
 func _on_item_tapped(e: Dictionary) -> void:
 	if not _browsing or haggle != null:
 		return
-	ItemDB.record_price(str(e.inst.id), int(e.price), "estate")
+	ItemDB.note_tag(str(e.inst.id), int(e.price), "estate")
 	if str(e.state) == "eyed":
 		# a shopper is reaching for it: grab it first, no questions asked. They'll find your name on it.
 		_put_in_basket(e)
@@ -539,7 +557,7 @@ func checkout() -> void:
 	for rid in room_views:
 		room_views[rid].visible = false
 	for e in basket:
-		ItemDB.record_price(str(e.inst.id), int(e.price), "estate")
+		ItemDB.note_tag(str(e.inst.id), int(e.price), "estate")
 	var hv = HaggleView.new()
 	hv.setup(basket)
 	haggle = hv
@@ -553,8 +571,8 @@ func checkout() -> void:
 	haggle = null
 	if str(res.outcome) == "bought":
 		_pay(res.entries, int(res.paid))
-		for nm in res.get("left", []):
-			notes.append("Left the %s with the family, for Marisol's price on the rest." % str(nm))
+		for e in res.get("left", []):
+			notes.append("Left the %s with the family, for Marisol's price on the rest." % ItemDB.display_name(e.inst))
 	else:
 		for e in basket:
 			e.state = "free"
@@ -598,6 +616,7 @@ func _pay(list: Array, price: int) -> void:
 		inst.erase("ask_price")
 		GameState.add_item(inst)
 		bought.append(inst)
+		_bought_today().append(int(e.eid))
 		# the same gut feel the auction uses: fakes fool it, just like they fooled the tag
 		bought_values[str(inst.uid)] = AData.gut_value(inst)
 		e.state = "bought"
@@ -612,7 +631,7 @@ func _pay(list: Array, price: int) -> void:
 
 # ------------------------------------------------------------------------------------------- leaving
 func _on_back() -> void:
-	if _leaving or haggle != null:
+	if not _browsing or _leaving or haggle != null:
 		return
 	var body := "Marisol will put your basket back on the tables." if not basket.is_empty() else "There's still stuff on the tables."
 	_browsing = false
@@ -639,7 +658,7 @@ func _wrap_up() -> void:
 	await get_tree().create_timer(0.3).timeout
 	VN.begin()
 	VN.show_char("marisol", "smile", "center")
-	if bought.is_empty():
+	if _bought_today().is_empty():
 		await VN.say("marisol", "Nothing caught you today? That's alright. Next house will. I'll save you a lemon bar.", "smile")
 	else:
 		await VN.say("marisol", "Take good care of them, hon. %s would be glad they're not going to the dump." % str(fam.who).split(" and ")[0].split(" ")[0], "smile")

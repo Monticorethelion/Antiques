@@ -31,6 +31,7 @@ const RAIL_Y := 82.0
 const WIRED := ["travel_poster", "tool_rack"]
 
 var editing := false
+var _dot_coming := false   # she's about to speak: Back waits
 var top: TopBar
 ## Everything that is part of the room (picture, decor, light, tap areas) lives in here and is enlarged together.
 var _room: Control
@@ -95,7 +96,9 @@ func _ready() -> void:
 	top = TopBar.new()
 	top.title = ""
 	top.show_back = true
-	top.back_pressed.connect(func(): Router.goto("hub"))
+	top.back_pressed.connect(func():
+		if not _dot_coming:
+			Router.goto("hub"))
 	add_child(top)
 	top.gear.hide()   # Settings is on the row of buttons below
 	GameState.decor_changed.connect(_rebuild_decor)
@@ -158,7 +161,9 @@ func _tint_color() -> Color:
 
 func _intro() -> void:
 	GameState.set_flag("office_intro_done")
+	_dot_coming = true
 	await get_tree().create_timer(0.4).timeout
+	_dot_coming = false
 	VN.begin()
 	# a proper scene (the office itself as the backdrop), not a blurred room with the HUD showing through
 	VN.set_bg("office")

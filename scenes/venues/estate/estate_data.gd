@@ -181,9 +181,11 @@ static func stock(day: int, fam: Dictionary) -> Dictionary:
 	if GameState.jackpot_at("estate", day):
 		var jr := RandomNumberGenerator.new()
 		jr.seed = day * 5303 + 9
+		# (not a piece you had held on Marisol's preview day: that one isn't at the sale)
+		var held: Array = load("res://autoload/favours.gd")._took(day)
 		var cands: Array = []
 		for e in all:
-			if not bool(e.attached):
+			if not bool(e.attached) and not held.has(int(e.eid)):
 				cands.append(e)
 		if not cands.is_empty():
 			var je: Dictionary = cands[jr.randi() % cands.size()]

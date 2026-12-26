@@ -1,6 +1,9 @@
 extends "res://tools/test_base.gd"
 ## Headless tests for the VN parser, conditions and effects.
 
+const FR := preload("res://autoload/friendship.gd")
+const GF := preload("res://autoload/gifts.gd")
+
 func run() -> void:
 	var src := """
 # a comment
@@ -112,4 +115,136 @@ bg mall_interior # trailing
 		VN._advance()
 		await wait(0.1)
 	await wait(0.8)
+	await _odd_names()
+	await _hidden_choice()
+	await _turns()
 	print("p1_vn_test done, failures=", failures)
+
+## Whatever you sign as is shown as typed: in a line, on a choice, in the log and in a gift's thanks.
+func _odd_names() -> void:
+	GameState.new_game()
+	GameState.autosave_enabled = false
+	var was := GameState.player_name
+	var path := "user://p1_names.vn"
+	var f := FileAccess.open(path, FileAccess.WRITE)
+	f.store_string("dot: *You'll* be {name}, then. *{player}!*\nchoice \"Well?\"\n  \"LAMP: {name}.\"\nend\n")
+	f.close()
+	for n in ["[b]Al", "[/i][b]", "*Al*", "{money}", "{player}x", "[lb]", "Zoë \"Z\""]:
+		GameState.player_name = n
+		VN.history.clear()
+		VN.play(path)
+		await wait(0.4)
+		var line: String = "You'll be %s, then. %s!" % [n, n]
+		eq(_shown(VN._box), [line], "a line")
+		await _finish_line()
+		await wait(0.8)
+		eq(VN._choice._cards[0].text, "LAMP: %s." % n, "a choice")
+		VN._choice._on_pick(0)
+		await wait(0.9)
+		VN.open_history()
+		await frames(2)
+		var log := _shown(VN._history_panel)
+		check(log.has(line) and log.has("“LAMP: %s.”" % n), "the log for %s: %s" % [n, log])
+		VN._history_panel.close()
+		# Benny thanks you by name for a jacket, in the words the gift hands to the scene
+		GameState.relationships["benny"] = 8
+		FR.entry("benny").erase("gift_day")
+		FR.entry("benny").erase("gifts")
+		var it := ItemDB.make_instance("chore_jacket", "estate", RandomNumberGenerator.new())
+		GameState.add_item(it)
+		VN.say("benny", str(GF.give("benny", str(it.uid)).get("line", "")))
+		await wait(0.1)
+		check(str(_shown(VN._box)[0]).ends_with("Layers are a lifestyle, %s." % n), "a gift's thanks: %s" % [_shown(VN._box)])
+		await _finish_line()
+		await wait(0.8)
+	DirAccess.remove_absolute(path)
+	GameState.player_name = was
+
+func _finish_line() -> void:
+	for i in 2:
+		VN._advance()
+		await wait(0.1)
+
+func _shown(under: Node) -> Array:
+	return under.find_children("*", "RichTextLabel", true, false).map(func(l): return l.get_parsed_text())
+
+## Someone on stage ends up facing the way they were last told to, also when two orders come at once.
+func _turns() -> void:
+	var p := VNPortrait.new()
+	p.setup("dot", "neutral")
+	tree.root.add_child(p)
+	p.set_facing(-1.0)
+	await wait(0.4)
+	eq(p.facing, -1.0, "an ordinary turn")
+	p.set_facing(1.0)
+	p.set_facing(-1.0)
+	await wait(0.4)
+	eq(p.facing, -1.0, "told to turn and to stay in the same moment")
+	p.set_facing(1.0)
+	await wait(0.05)
+	p.set_facing(-1.0)
+	await wait(0.4)
+	eq(p.facing, -1.0, "told to turn back halfway")
+	p.set_facing(1.0)
+	p.set_facing(-1.0, true)
+	eq(p.facing, -1.0, "turned at once")
+	await wait(0.4)
+	eq(p.facing, -1.0, "and the turn before it is dropped")
+	p.queue_free()
+
+## With the text hidden a tap (or Enter) only brings it back, wherever it lands; the next one chooses.
+func _hidden_choice() -> void:
+	var picked: Array[int] = []
+	var note := func(i: int, _t: String): picked.append(i)
+	VN.choice_made.connect(note)
+	for calm in [false, true]:
+		PatinaSettings.less_motion = calm
+		var how := " (less motion)" if calm else ""
+		picked.clear()
+		VN.ask("Which one?", ["First", "Second"], "dot")
+		await wait(0.9)
+		var card: Vector2 = VN._choice._cards[1].get_global_rect().get_center()
+		var auto_tab: Vector2 = VN._tab_auto.get_global_rect().get_center()
+		VN.set_ui_hidden(true)
+		await wait(0.3)
+		await _click(card)
+		check(not VN.ui_hidden, "a tap on a hidden card brings the text back" + how)
+		VN.set_ui_hidden(true)
+		await _click(auto_tab)
+		check(not VN.ui_hidden and not VN.auto_mode, "so does one on a hidden tab" + how)
+		VN.set_ui_hidden(true)
+		var enter := InputEventAction.new()
+		enter.action = "ui_accept"
+		enter.pressed = true
+		Input.parse_input_event(enter)
+		await frames(2)
+		check(not VN.ui_hidden, "and Enter" + how)
+		VN.set_ui_hidden(true)
+		Router.handle_back()
+		check(not VN.ui_hidden, "and Back" + how)
+		eq(Router.handle_back(), "blocked", "which leaves the choice alone" + how)
+		VN.set_ui_hidden(true)
+		VN._choice.open(["First", "Second"])   # cards dealt while the text is hidden
+		await wait(0.9)
+		await _click(card)
+		await wait(0.7)
+		eq(picked, [] as Array[int], "nothing is chosen unseen" + how)
+		if picked.is_empty():
+			await _click(card)
+			await wait(0.7)
+			eq(picked, [1] as Array[int], "the next tap chooses" + how)
+		VN.set_ui_hidden(false)
+	PatinaSettings.less_motion = false
+	VN.choice_made.disconnect(note)
+	await wait(0.6)
+
+## A tap that lands in game coordinates, which the shared tap() can't promise without a window.
+func _click(at: Vector2) -> void:
+	for down in [true, false]:
+		var e := InputEventMouseButton.new()
+		e.button_index = MOUSE_BUTTON_LEFT
+		e.pressed = down
+		e.position = at
+		e.global_position = at
+		tree.root.push_input(e, true)
+		await frames(1)

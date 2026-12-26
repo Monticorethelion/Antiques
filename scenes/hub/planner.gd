@@ -147,7 +147,7 @@ func _draw() -> void:
 	var y := 80.0 + CHART_H + 4.0
 	draw_line(Vector2(14, y), Vector2(size.x - 14, y), Color(Palette.TEAL, 0.2), 1.0)
 	var dl := GameState.days_until_rent()
-	var rent_txt := "Rent %s %s" % [Palette.money_str(GameState.next_rent()), "due TONIGHT" if dl == 0 else ("due tomorrow" if dl == 1 else "in %d days" % dl)]
+	var rent_txt := "Rent %s %s" % [Palette.money_str(GameState.rent_for_week((GameState.day - 1) / 7 + 1)), "due TONIGHT" if dl == 0 else ("due tomorrow" if dl == 1 else "in %d days" % dl)]
 	PIcons.draw(self, "rent", Vector2(28, y + 21), 20, Palette.DANGER if dl <= 1 else Palette.ROSE)
 	draw_string(Palette.font_ui_bold, Vector2(44, y + 27), rent_txt, HORIZONTAL_ALIGNMENT_LEFT, size.x - 50, 15 if dl <= 1 else 16, Palette.ink(Palette.DANGER) if dl <= 1 else ink)
 	# the pace line: where this week is heading, so falling behind shows before rent night
@@ -328,7 +328,7 @@ func pace_text() -> Array:
 	var rent := int(p.rent)
 	if not bool(p.known):
 		if GameState.money >= rent:
-			return ["Cash covers rent, %s to spare" % Palette.money_str(GameState.money - rent), Color("#4f7a56")]
+			return ["Cash covers rent, %s to spare" % Palette.money_str(GameState.money - rent) + _loan_text(GameState.money - rent), Color("#4f7a56")]
 		return ["Rent needs %s more by Sunday" % Palette.money_str(rent - GameState.money), Palette.ROSE.darkened(0.2)]
 	var gain := int(p.to_rent)
 	var sign := "+" if gain >= 0 else "-"
@@ -336,7 +336,14 @@ func pace_text() -> Array:
 	if int(p.short) > 0:
 		return [head + ", %s short" % Palette.money_str(int(p.short)), Palette.DANGER]
 	var spare := int(p.cash_at_rent) - rent
-	return [head + ", %s spare" % Palette.money_str(spare), Color("#4f7a56") if spare >= rent * 0.25 else Palette.WOOD_DARK]
+	return [head + ", %s spare" % Palette.money_str(spare) + _loan_text(spare), Color("#4f7a56") if spare >= rent * 0.25 else Palette.WOOD_DARK]
+
+## What Benny's teapot loan does to what's left after the rent: it's taken with a rent the till covers both.
+static func _loan_text(spare: int) -> String:
+	var debt := GameState.debt_due((GameState.day - 1) / 7 + 1)
+	if debt <= 0:
+		return ""
+	return (" before Benny's %s" if spare >= debt else ". Benny's %s waits") % Palette.money_str(debt)
 
 func _wrap(text: String, fnt: Font, fs: int, width: float) -> Array:
 	var out: Array = []

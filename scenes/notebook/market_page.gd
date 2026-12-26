@@ -9,6 +9,8 @@ extends RefCounted
 const MT := preload("res://scenes/hub/market_trends.gd")
 const TrendCard := preload("res://scenes/hub/trend_card.gd")
 const BL := preload("res://scenes/booth/booth_logic.gd")
+## Where the right page's writing has to end.
+const PAGE_END := 624.0
 
 static func left(nb, root: Control) -> void:
 	var t := MT.current()
@@ -107,7 +109,12 @@ static func right(nb, root: Control) -> void:
 		rl.position = Vector2(76, y)
 		root.add_child(rl)
 		y += rl.get_minimum_size().y + 14
-	var hist := MT.history(6 if rum.is_empty() else 5)
+	# your own stock comes last, and as many past weeks as leave it room on the page
+	var stock := Control.new()
+	stock.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	root.add_child(stock)
+	var stock_h := _stock(nb, stock)
+	var hist := MT.history(clampi(int((PAGE_END - y - stock_h) / 60.0), 1, 6))
 	if hist.is_empty():
 		var l: Label = nb._wrap_hand("Nothing older yet. Each week's column will be noted here, so you can see what comes round again.", 430, 24, nb.PENCIL)
 		l.position = Vector2(44, y)
@@ -122,11 +129,14 @@ static func right(nb, root: Control) -> void:
 			row.draw.connect(_draw_hist_row.bind(row, t))
 			root.add_child(row)
 			y += 60
-	# your own stock in this week's news
+	stock.position.y = y
+
+## "In my stock this week": your own pieces in this week's news, from the top of `root`. Returns its height.
+static func _stock(nb, root: Control) -> float:
 	var cur := MT.current()
-	if cur.is_empty() or y > 520:
-		return
-	y += 8
+	if cur.is_empty():
+		return 0.0
+	var y := 8.0
 	var head: Label = nb._hand("In my stock this week", 28, nb.RED_PEN)
 	head.position = Vector2(40, y)
 	root.add_child(head)
@@ -162,6 +172,7 @@ static func right(nb, root: Control) -> void:
 		ic.draw.connect(func(): TrendCard.draw_arrow(ic, Vector2(13, 14), 10.0, upb, TrendCard.UP_COL if upb else TrendCard.DOWN_COL))
 		root.add_child(ic)
 		y += l2.get_minimum_size().y + 10
+	return y
 
 ## "Week 3", then the hot category with its arrow and %, and the cold one under it.
 static func _draw_hist_row(c: Control, t: Dictionary) -> void:

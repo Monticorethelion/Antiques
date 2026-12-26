@@ -17,8 +17,10 @@ static func present_if_due() -> bool:
 	var t := MS.scene_due()
 	if t <= 0:
 		return false
+	var held: bool = GameState.begin_scene()
 	MS.mark_scene(t)
 	await play(t)
+	GameState.end_scene(held)
 	if GameState.autosave_enabled:
 		GameState.autosave("standing")
 	return true

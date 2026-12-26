@@ -305,6 +305,7 @@ func _arrive() -> void:
 	await get_tree().create_timer(0.35).timeout
 	var d := HW.data()
 	var f := GameState.flags
+	var held := GameState.begin_scene()
 	f["hw_partner"] = 1 if HW.vivian_partner() else 0
 	if not bool(d.get("toured", false)):
 		d["toured"] = true
@@ -321,6 +322,7 @@ func _arrive() -> void:
 	if HW.panama_in() and not bool(d.get("panama_met", false)):
 		d["panama_met"] = true
 		await _play("panama")
+	GameState.end_scene(held)
 	busy = false
 	_refresh()
 

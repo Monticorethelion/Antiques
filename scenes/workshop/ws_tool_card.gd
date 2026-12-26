@@ -44,7 +44,9 @@ func _draw_face(f: Control, r: Rect2, state: String) -> void:
 	var x := rr.position.x + 80
 	var tcol := Palette.INK if not locked else Palette.INK_SOFT
 	var font: Font = Palette.font_ui_black
-	f.draw_string(font, Vector2(x, rr.position.y + 30), preload("res://scenes/workshop/ws_common.gd").fit(title, font, 19, rr.size.x - 92 - (26 if locked else 0)), HORIZONTAL_ALIGNMENT_LEFT, -1, 19, tcol)
+	var tw := rr.size.x - 92 - (26 if locked else 0)
+	var tfs := ScreenFit.text_size(font, title, tw, 19, 16)
+	f.draw_string(font, Vector2(x, rr.position.y + 30), preload("res://scenes/workshop/ws_common.gd").fit(title, font, tfs, tw), HORIZONTAL_ALIGNMENT_LEFT, -1, tfs, tcol)
 	if sub != "":
 		var sfs := 16
 		var lines := _wrap(sub, rr.size.x - 92, sfs)

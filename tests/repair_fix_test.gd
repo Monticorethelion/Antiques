@@ -35,6 +35,10 @@ func run() -> void:
 			await _late(id)
 	if part in ["", "items"]:
 		await _all_items()
+	if part in ["", "damage"]:
+		_damage_on_piece()
+	if part in ["", "before"]:
+		await _before()
 	if part in ["", "shop"]:
 		await _workshop()
 	GameState.autosave_enabled = true
@@ -256,12 +260,15 @@ func _late(id: String) -> void:
 		await _step(g)
 		await frames(1)
 	g.scores[-1] = 0.4   # (it went badly)
+	g.pass_hit = g.PASS_SEC
 	g._end_pass()
 	await frames(2)
 	check(not g.btn_over.disabled, id + ": the last step can still be done over after the finishing pass")
 	g.btn_over.pressed.emit()
 	await frames(2)
 	check(not g.complete and g.btn_primary.disabled, id + ": it's open again")
+	await wait(0.7)
+	eq(g.fx.modulate.a, 1.0, id + ": and the work shows as clearly as before the finishing pass")
 	while not g.complete and steps < 80:
 		steps += 1
 		await _step(g)
@@ -294,6 +301,54 @@ func _all_items() -> void:
 				check(g.job.total > 20, "rub on %s has metal to wipe" % iid)
 			g.queue_free()
 	await frames(2)
+
+## Tarnish and gouges sit on the piece itself, however thin it is.
+func _damage_on_piece() -> void:
+	for iid in ItemDB.all_ids():
+		var id := Fix.better_for({"id": iid})
+		if id not in ["fill", "polish"]:
+			continue
+		var img := WS.alpha_image(iid)
+		var off := 0
+		for k in 6:
+			var g = Repair.new()
+			g.inst = {"id": iid, "uid": "i_%06d" % k, "condition": 45, "dirt": 0}
+			g.alpha_img = img
+			g.item_bounds = WS.bounds(img)
+			g._fit_item()
+			var spots: Array = WS.scatter(img, WS.rng_for(g.inst, "tarnish"), 3, 0.2, 0.05)
+			if id == "fill":
+				g.info_lbl = RichTextLabel.new()
+				g._setup_fill()
+				g.info_lbl.free()
+				spots = g.gouges.map(func(x): return g.screen_to_uv(x.c))
+				if str(iid).begins_with("harrowgate_table"):   # room for a gouge's whole length
+					for x in g.gouges:
+						for end in [-0.45, 0.45]:
+							spots.append(g.screen_to_uv(x.c + Vector2(x.len * end, 0).rotated(x.a)))
+			off += spots.filter(func(uv): return WS.alpha_at(img, uv) < 0.5).size()
+			g.free()
+		eq(off, 0, "%s: damage drawn beside the piece" % iid)
+
+## Notes where the broken pieces are when the "before" picture is taken.
+class Photo extends "res://scenes/workshop/ws_repair.gd":
+	var taken := false
+	var falling := 0
+	func capture_before() -> void:
+		taken = true
+		falling = pieces.filter(func(pc): return pc.pos.distance_to(pc.rest) > 1.0).size()
+
+func _before() -> void:
+	fresh(0)
+	for id in ["glue", "epoxy"]:
+		var g := Photo.new()
+		g.method = id
+		g.setup({"id": PIECE[id], "uid": "b", "condition": 45, "dirt": 0})
+		tree.root.add_child(g)
+		await wait(1.5)
+		check(g.taken and g.falling == 0, "%s: the pieces lie still for the before picture (%d falling)" % [id, g.falling])
+		g.queue_free()
+	await frames(1)
 
 func _workshop() -> void:
 	fresh(0)

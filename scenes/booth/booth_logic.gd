@@ -338,21 +338,23 @@ static func ensure_booth() -> void:
 ## True if this piece can go on top of what's on the spot (stacks.gd): they belong together, and there's the
 ## height for one more.
 static func can_stack(i: int, inst: Dictionary) -> bool:
-	if i < 0 or i >= GameState.booth.size() or not ST.can_join(i, inst):
-		return false
+	return i >= 0 and i < GameState.booth.size() and ST.can_join(i, inst) and room_to_join(i, [str(inst.uid)])
+
+## Is there the height and the width on this spot for these pieces as well? (`uids`: all that move together)
+static func room_to_join(i: int, uids: Array) -> bool:
 	var p := LY.pos_of(i)
 	if p.is_empty():
 		return true
 	if str(p.on) == "wall":
 		return false
+	var ids := ST.ids_of(ST.uids_at(i) + uids)
 	var h := LY.holder(str(p.on))
-	if h.is_empty():
-		return true
-	var ids := ST.ids_of(ST.uids_at(i)) + [str(inst.id)]
-	var sz := LY.dims(ids)
-	if float(h.sf[4]) > 0.0 and sz.y > float(h.sf[4]) + 0.5:
+	if not h.is_empty() and float(h.sf[4]) > 0.0 and LY.dims(ids).y > float(h.sf[4]) + 0.5:
 		return false
-	return sz.x <= float(p.w) + 0.5 or not LY.snap(LY.scene([i]), ids, str(p.on), LY.rect_of(p).get_center().x, 0.0, false).is_empty()
+	# (the place they leave is free, unless the mall's stand-in will be needed there)
+	var from := slot_of(str(uids[0]))
+	var leaves := from >= 0 and ST.uids_at(from).size() == uids.size() and LY.on_body("s%d" % from).is_empty()
+	return not LY.widened(i, ids, [from] if leaves else []).is_empty()
 
 ## A spot already showing something this piece stacks with, for "Put out new stock" once there's no room of its
 ## own: only stacks sold one at a time (a lot you've put together stays as you made it). -1 if there's none.
@@ -422,6 +424,11 @@ static func is_listed(uid: String) -> bool:
 static func on_bench(uid: String) -> bool:
 	return GameState.is_on_bench(uid)
 
+## True once a piece can't be on show any more: gone, or listed, on the bench, set aside or held.
+static func left_sale(uid: String) -> bool:
+	var it: Dictionary = GameState.get_item(uid)
+	return it.is_empty() or is_listed(uid) or on_bench(uid) or GameState.is_set_aside(it) or GameState.is_chapter_held(it)
+
 # =============================================================================================
 # Prices the PLAYER can see
 # =============================================================================================
@@ -437,8 +444,19 @@ static func known_value(inst: Dictionary) -> Dictionary:
 	var mid := (g.x + g.y) * 0.5 / 0.925
 	mid *= ItemDB.condition_factor(float(inst.get("condition", 100))) / ItemDB.condition_factor(80.0)
 	mid *= ItemDB.dirt_factor(float(inst.get("dirt", 0)))
+	if bool(inst.get("repro_known", false)):
+		mid *= ItemDB.COPY_WORTH
 	var v := nice(mid * 0.9)
 	return {"value": maxi(1, v), "src": "guide", "low": nice(v * 0.6), "high": nice(v * 1.45)}
+
+## Somebody has found a copy out: it's known as one from now on, and an estimate made for the real thing comes
+## down with it, as does a tag the booth wrote itself (`tag_auto`). A tag you set stays yours.
+static func copy_found_out(inst: Dictionary) -> void:
+	if not bool(inst.get("repro_known", false)):
+		inst["repro_known"] = true
+		load("res://scenes/workshop/ws_common.gd").rescale_estimate(inst, ItemDB.market_value(ItemDB._as_genuine(inst)))
+	if bool(inst.get("tag_auto", false)) and int(inst.get("ask_price", 0)) > 0:
+		inst["ask_price"] = default_ask(inst)
 
 static func nice(v: float) -> int:
 	if v < 20.0:
@@ -779,6 +797,13 @@ static func style_matches(cid: String, inst: Dictionary) -> int:
 			n += 1
 	return n
 
+## The most they'd spend on this piece, or on the lot it sells with: people stretch for a whole set
+## (collector_set_offer stretches further: they came for it).
+static func budget_for(cid: String, inst: Dictionary) -> int:
+	var lot := bundle(inst)
+	var whole := not lot.is_empty() and bundle_factor(lot) >= 1.5
+	return int(cdef(cid).get("budget_max", 200)) * (2 if whole else 1)
+
 ## Hidden reservation price + how interested they are. {max:int, interest:float, notes:[String]}
 static func valuation(cid: String, inst: Dictionary, appeal_score: int) -> Dictionary:
 	var d := cdef(cid)
@@ -865,11 +890,7 @@ static func valuation(cid: String, inst: Dictionary, appeal_score: int) -> Dicti
 		notes.append("papers")
 	# grime & damage put people off a little beyond the value maths
 	interest *= 1.0 - 0.3 * float(inst.get("dirt", 0)) / 100.0
-	var budget := float(d.get("budget_max", 200))
-	# people stretch for a whole set (collector_set_offer stretches further: they came for it)
-	if together >= 1.5:
-		budget *= 2.0
-	v = minf(v, budget)
+	v = minf(v, float(budget_for(cid, inst)))
 	return {"max": maxi(1, int(round(v))), "interest": interest, "notes": notes, "market": int(mv)}
 
 ## rw6: what a booth with a name adds to what people will pay, at reputation 100 (was 0.25: with the
@@ -964,7 +985,7 @@ static func pick_item(cid: String, rng: RandomNumberGenerator, appeal_score: int
 			w *= 0.5
 		elif ratio < 0.9:
 			w *= 1.3
-		if ask > float(cdef(cid).get("budget_max", 200)) * 1.6:
+		if ask > float(budget_for(cid, it)) * 1.6:
 			w *= 0.05
 		if w <= 0.05:
 			continue
@@ -1475,7 +1496,7 @@ static func neg_counter(neg: Dictionary, price: int, rng: RandomNumberGenerator)
 	var target := mini(price, mx)
 	var step := float(target - offer) * float(neg.concession) * rng.randf_range(0.8, 1.15)
 	var nxt := round_offer(offer + maxf(step, 1.0))
-	nxt = clampi(nxt, offer + 1, maxi(offer + 1, mini(mx, price - 1)))
+	nxt = offer if offer >= mx else clampi(nxt, offer + 1, maxi(offer + 1, mini(mx, price - 1)))
 	if nxt >= price:
 		nxt = price
 	neg.offer = nxt
@@ -1488,7 +1509,7 @@ static func neg_counter(neg: Dictionary, price: int, rng: RandomNumberGenerator)
 			return {"result": "walk", "offer": offer, "key": "walk", "expr": "annoyed"}
 		# last word: a final offer, take it or leave it
 		neg.state = "final"
-		neg.offer = mini(mx, round_offer(nxt + (mx - nxt) * 0.5))
+		neg.offer = maxi(nxt, mini(mx, round_offer(nxt + (mx - nxt) * 0.5)))   # (a failed tactic can put mx under nxt)
 		return {"result": "final", "offer": int(neg.offer), "key": "final", "expr": "annoyed" if gap > 0.3 else "thinking"}
 	var expr := "thinking"
 	if gap > 0.4:
@@ -1592,7 +1613,7 @@ static func neg_tactic(neg: Dictionary, t: String, inst: Dictionary, rng: Random
 				neg.mood = maxf(0.0, float(neg.mood) - 0.2)
 				res.expr = "annoyed"
 				res.reply = line(cid, "rival_no", rng, subs)
-	neg.max = mini(int(neg.max), int(cdef(cid).get("budget_max", 9999)))
+	neg.max = mini(int(neg.max), budget_for(cid, inst))
 	if traits.has("knows_worth"):
 		neg.max = mini(int(neg.max), int(int(neg.market) * 1.1 * (1.06 if t == "condition" and res.ok else 1.0)))
 	return res
@@ -1668,18 +1689,21 @@ static func visit_summary(report: Dictionary) -> String:
 	var sets_seen := {}
 	var set_n := 0
 	var piles := true
+	var parts := true
 	for sl in report.get("sales", []):
 		var sk := str(sl.get("set", ""))
 		if sk != "":
 			set_n += 1
 			piles = piles and sk == "stack"
+			parts = parts and (sk == "stack" or bool(sl.get("part", false)))
 			if sets_seen.has(sk + str(sl.get("cid", ""))):
 				continue
 			sets_seen[sk + str(sl.get("cid", ""))] = true
 		ns += 1
 	var txt := "%d visitor%s · %d sale%s" % [nv, "" if nv == 1 else "s", ns, "" if ns == 1 else "s"]
 	if set_n > 0:
-		txt += (" (%s of %d)" % ["stack" if piles else "set", set_n]) if sets_seen.size() == 1 else (" (%d %s)" % [sets_seen.size(), "stacks" if piles else "sets"])
+		var lot := "stack" if piles else ("part set" if parts else "set")
+		txt += (" (%s of %d)" % [lot, set_n]) if sets_seen.size() == 1 else (" (%d %ss)" % [sets_seen.size(), lot])
 	return txt
 
 static func mood_word(m: float) -> String:
@@ -1872,6 +1896,11 @@ static func an(name: String) -> String:
 		return str(PLURAL_OF[last]) + name
 	var v := ["A", "E", "I", "O", "U"]
 	return ("An " if v.has(name.substr(0, 1).to_upper()) else "A ") + name
+
+## The same inside a sentence: "an Oak Ladder-Back Rocker", "The Clocktower Confession".
+static func a_an(name: String) -> String:
+	var a := an(name)
+	return a if a == name else a.left(1).to_lower() + a.substr(1)
 
 ## Plural item names: how to say one of them ("A pair of Marguerite Pearl Drop Earrings").
 const PLURAL_OF := {"Earrings": "A pair of ", "Boots": "A pair of ", "Bangles": "A set of ", "Tags": "A bundle of "}

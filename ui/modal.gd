@@ -68,6 +68,7 @@ func _ready() -> void:
 		# late layout (wrapped text, fit_content) can grow the panel after the first fit
 		_fit())
 	get_viewport().size_changed.connect(_fit)
+	cc.sort_children.connect(_fit)   # laying out puts the scale back to 1
 
 func _fit() -> void:
 	if not is_instance_valid(_wrap):

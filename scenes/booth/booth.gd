@@ -89,6 +89,8 @@ var _shift_progress: Control
 var _shift_end := 0
 var _shift_start := 0
 var _booked := true
+## GameState.foot_traffic as it was when the shift opened.
+var _traffic_before := {}
 var _asking_open := false   # today's crowd booked for the current shift (rw1)
 var _takings_l: Label
 var _visitors_l: Label
@@ -506,11 +508,16 @@ func open_sold() -> void:
 	if not is_inside_tree():
 		return
 	if res == "clear" or res == "stock":
-		LY.data()["sold"] = []
-		_refresh_sold()
-		stage.redraw_tags()
+		_put_away_tickets()
 	if res == "stock":
 		open_panel("stock")
+
+## Puts away one Sold ticket, or all of them, for good: Undo brings back places, not tickets you've put away.
+func _put_away_tickets(one := {}) -> void:
+	for l in [LY.data()] + _undo.map(func(s): return s.layout):
+		l["sold"] = [] if one.is_empty() else (l.sold as Array).filter(func(t): return ["id", "day", "x", "y"].any(func(k): return t.get(k) != one.get(k)))
+	_refresh_sold()
+	stage.redraw_tags()
 
 ## Decorations that came to you since you were last here, and what people have started saying (deco_news.gd).
 func _something_new() -> void:
@@ -733,6 +740,10 @@ func undo() -> void:
 	if _undo.is_empty() or _blocked():
 		return
 	LY.restore(_undo.pop_back())
+	for i in GameState.booth.size():
+		for u in ST.uids_at(i):
+			if BL.left_sale(str(u)):
+				ST.remove(str(u))
 	set_selected("")
 	PSfx.play("page")
 	_refresh_all()
@@ -1102,10 +1113,8 @@ func _on_up(p: Vector2) -> void:
 func _tap_stage(p: Vector2) -> void:
 	var tk := stage.ticket_at(p)
 	if tk >= 0 and selected_uid == "":
-		(LY.data().sold as Array).remove_at(tk)
+		_put_away_tickets(LY.data().sold[tk])
 		PSfx.play("page", 1.2, -6)
-		_refresh_sold()
-		stage.redraw_tags()
 		return
 	match panel:
 		"dress":
@@ -1189,12 +1198,12 @@ func _target_at(p: Vector2, uid: String) -> Dictionary:
 ## instead, unless that's only a stand-in.
 func _may_swap(fid: String, ids: Array) -> bool:
 	var f: Dictionary = LY.data().fix[fid]
-	return LY.holder_id(ids) != "" and str(f.on) == "floor" and not (f.surf as Array).is_empty() and (bool(f.get("fill", false)) or not LY.goes(str(ids[-1]), "top"))
+	return LY.holder_id(ids) != "" and str(f.on) != "wall" and not (f.surf as Array).is_empty() and (bool(f.get("fill", false)) or not LY.goes(str(ids[-1]), "top"))
 
 func _joins(slot: int, moving: Array) -> bool:
 	if ST.group_for(ST.ids_of(ST.uids_at(slot) + moving)) == "":
 		return false
-	return moving.size() > 1 or BL.can_stack(slot, GameState.get_item(str(moving[0])))
+	return BL.room_to_join(slot, moving)
 
 ## Lights the places that would take a piece ("" for none).
 func _light_up(uid: String) -> void:
@@ -1243,6 +1252,8 @@ func place(uid: String, where: Dictionary = {}) -> bool:
 	var moving := _moving(uid)
 	if where.has("join"):
 		var n0 := ST.uids_at(int(where.join)).size()
+		for u in moving:
+			ST.remove(str(u))   # (all of them first: the room they leave may be needed)
 		for u in moving:
 			ST.add(int(where.join), str(u))
 			BL.auto_tag(GameState.get_item(str(u)))
@@ -1660,12 +1671,13 @@ func start_shift(visitors: Array = []) -> void:
 	_shift_start = GameState.minute
 	_shift_end = mini(GameState.minute + BL.SHIFT_MINUTES, GameState.DAY_END)
 	_booked = false
+	_traffic_before = GameState.foot_traffic
 	var ap: int = BL.appeal().score
 	# how busy the mall is right now (rw1)
 	var crowd: Array = BL.crowd_note(_shift_start, _shift_end)
 	var expect := BL.expected_visitors(ap, _shift_start, maxi(_shift_end, _shift_start + 30))
 	if visitors.is_empty():
-		# the planned roster; the day's crowd is booked at closing with who actually came (_book_crowd)
+		# the planned roster; the day's crowd is booked as they come in (_book_so_far)
 		visitors = BL.shift_visitors(rng, ap, false)
 	# rw8: a regular who has a Larkspur piece you sold them comes by to offer it back (once a day)
 	for cid in GameState.lark().chains().booth_callers():
@@ -1701,6 +1713,7 @@ func start_shift(visitors: Array = []) -> void:
 		var want := rng.randf_range(4.0, 12.0) if vi == 0 else gap * rng.randf_range(0.7, 1.15)
 		var adv := int(clampf(want, 4.0, float(_shift_end - GameState.minute)))
 		GameState.advance_time(adv)
+		_book_so_far()
 		_shift_progress.queue_redraw()
 		if not is_inside_tree():
 			return
@@ -1735,12 +1748,17 @@ func start_shift(visitors: Array = []) -> void:
 	await _end_shift()
 
 ## Books the shift against today's crowd (rw1): only the minutes actually worked (closing early
-## leaves the rest of the crowd for later) and only the people who actually came in.
+## leaves the rest of the crowd for later) and only the people who actually came in. Booked again from the start
+## as the shift goes on, so a save in the middle of it has them too.
+func _book_so_far() -> void:
+	GameState.foot_traffic = _traffic_before
+	BL.record_shift(int(report.get("day", GameState.day)), _shift_start, mini(GameState.minute, _shift_end), report.get("visitors", []))
+
 func _book_crowd() -> void:
 	if _booked:
 		return
 	_booked = true
-	BL.record_shift(int(report.get("day", GameState.day)), _shift_start, mini(GameState.minute, _shift_end), report.get("visitors", []))
+	_book_so_far()
 	# the shift's over: from here, time away from the booth is Dot's again (if she's minding)
 	GameState.tending_booth = false
 	if DM.is_on():
@@ -1877,11 +1895,17 @@ func _make_cust_card(cid: String) -> Control:
 				tx = 16.0
 				c.size.y += 24.0
 			tx += tw + 6
+	var full := str(d.get("full_name", BL.cname(cid)))
+	var name_size := ScreenFit.text_size(Palette.font_title_bold, full, c.size.x - 24, 21)
+	# a long name goes below the REGULAR stamp, not under it
+	var top := 26.0 if bool(st.regular) and Palette.font_title_bold.get_string_size(full, HORIZONTAL_ALIGNMENT_LEFT, -1, name_size).x > c.size.x - 116 else 0.0
+	c.size.y += top
 	c.draw.connect(func():
 		Palette.draw_paper(c, Rect2(Vector2.ZERO, c.size), 5 + cid.length(), Palette.PAPER, {"amp": 2.0})
 		var col := BL.ccolor(cid)
 		c.draw_rect(Rect2(0, 0, 6, c.size.y), col)
-		c.draw_string(Palette.font_title_bold, Vector2(16, 32), str(d.get("full_name", BL.cname(cid))), HORIZONTAL_ALIGNMENT_LEFT, c.size.x - 24, 21, Palette.INK)
+		c.draw_set_transform(Vector2(0, top))
+		c.draw_string(Palette.font_title_bold, Vector2(16, 32), full, HORIZONTAL_ALIGNMENT_LEFT, -1, name_size, Palette.INK)
 		c.draw_string(Palette.font_ui_semibold, Vector2(16, 52), StockDrawer.fit(Palette.font_ui_semibold, str(d.get("who", "")), 14, c.size.x - 26), HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Palette.INK_SOFT)
 		var y := 78.0
 		if known:
@@ -1903,7 +1927,8 @@ func _make_cust_card(cid: String) -> Control:
 		var sty: Array = BL.styles_for(cid)
 		if known and not sty.is_empty():
 			var stt := "Taste: " + ", ".join(sty.map(func(f): return ItemDB.style_label(str(f))))
-			c.draw_string(Palette.font_hand, Vector2(16, minf(y + 22.0, c.size.y - 8.0)), StockDrawer.fit(Palette.font_hand, stt, 18, c.size.x - 26), HORIZONTAL_ALIGNMENT_LEFT, -1, 18, Palette.ink(Palette.ROSE))
+			c.draw_string(Palette.font_hand, Vector2(16, minf(y + 22.0, c.size.y - top - 8.0)), StockDrawer.fit(Palette.font_hand, stt, 18, c.size.x - 26), HORIZONTAL_ALIGNMENT_LEFT, -1, 18, Palette.ink(Palette.ROSE))
+		c.draw_set_transform(Vector2.ZERO)
 		if bool(st.regular):
 			c.draw_set_transform(Vector2(c.size.x - 52, 24), -0.18, Vector2.ONE)
 			Palette.draw_round_rect(c, Rect2(-44, -13, 88, 26), 4, Color(0, 0, 0, 0), Color(Palette.DANGER, 0.8), 2.5)
@@ -1948,6 +1973,7 @@ func _note_visit(cid: String) -> int:
 	var prev_visit := int(st.get("last_visit", -1))
 	st["last_visit"] = GameState.day
 	(report.visitors as Array).append(cid)
+	_book_so_far()
 	_refresh_shift_bar()
 	return prev_visit
 
@@ -2089,7 +2115,7 @@ func _visit(cid: String, pre: Dictionary = {}) -> void:
 			if ch == 0 and personal0 and not bool(GameState.get_item(mu).get("authentic", true)):
 				# rw18 round 2: they know their own piece: a copy you didn't spot is caught here, kindly. No sale;
 				# it's a known copy now, and their request stays open.
-				GameState.get_item(mu)["repro_known"] = true
+				BL.copy_found_out(GameState.get_item(mu))
 				VN.show_char(cid, "worried", "center")
 				await _vn(cid, RG.copy_line(cid), "worried")
 				BL.note("%s spotted a copy: marked in your stock" % BL.cname(cid), "story", "note")
@@ -2142,7 +2168,7 @@ func _visit(cid: String, pre: Dictionary = {}) -> void:
 			"title": str(ItemDB.get_set(str(so.set_id)).get("name", "Set")),
 			"lines": [("%d of %d pieces" % [ids.size(), (ItemDB.get_set(str(so.set_id)).get("pieces", []) as Array).size()]) if partial else "%d pieces, all together" % ids.size(), "singly ≈ %s" % Palette.money_str(int(so.single))],
 			"money": int(so.price), "money_label": "%s offers" % BL.cname(cid),
-			"foot": ("×%.1f — a whole set is worth more than its parts, even to %s" % [mult, BL.cname(cid)]) if BL.has_trait(cid, "knows_worth") else ("×%.1f for selling them together" if partial else "×%.1f for keeping it whole") % mult})
+			"foot": "×%.1f for selling them together" % mult if partial else ("×%.1f — a whole set is worth more than its parts, even to %s" % [mult, BL.cname(cid)] if BL.has_trait(cid, "knows_worth") else "×%.1f for keeping it whole" % mult)})
 		var ch2: int = await VN.ask("Sold one by one, they'd fetch about %s." % Palette.money_str(int(so.single)), [("Sell them together — %s" if partial else "Sell the whole set — %s") % Palette.money_str(int(so.price)), "Hold out for the full set" if partial else "Keep it together for now"], "")
 		card2.dismiss()
 		if ch2 == 0:
@@ -2236,7 +2262,8 @@ func _visit(cid: String, pre: Dictionary = {}) -> void:
 			await VN.finish()
 	elif str(res.get("outcome", "")) == "walked":
 		report.walkouts = int(report.walkouts) + 1
-		GameState.add_rel(cid, -1)
+		if not wi:
+			GameState.add_rel(cid, -1)
 	await _leave()
 
 func _browse(pick: String) -> void:
@@ -2313,6 +2340,7 @@ func _regular_moment(cid: String) -> void:
 		return
 	var b := RG.beat_due(cid)
 	if b > 0:
+		var held := GameState.begin_scene()
 		RG.set_stage(cid, b)
 		# rw18 round 2: a save from before the story piece was held back, where they already bought it from you:
 		# beat 2 remembers that one (flag rg_had while it plays) and they're a friend now
@@ -2329,6 +2357,7 @@ func _regular_moment(cid: String) -> void:
 			await _pin_personal(cid, "%s's request" % BL.cname(cid))
 		else:
 			BL.note("On first-name terms with %s · in your People pages" % BL.cname(cid), "story", "star")
+		GameState.end_scene(held)
 		return
 	if RG.ask_again_due(cid):
 		RG.rec(cid)["last"] = GameState.day
@@ -2424,7 +2453,7 @@ func _sell_set(cid: String, so: Dictionary) -> void:
 		total += share
 		var paid := int(it.get("paid", 0))
 		var r := BL.record_sale(cid, it, share)
-		(report.sales as Array).append({"cid": cid, "id": str(it.id), "price": share, "paid": paid, "set": str(so.set_id)})
+		(report.sales as Array).append({"cid": cid, "id": str(it.id), "price": share, "paid": paid, "set": str(so.set_id), "part": bool(so.get("partial", false))})
 		if r.new_regular and not (report.new_regulars as Array).has(cid):
 			(report.new_regulars as Array).append(cid)
 	# rw10: a complete set sold whole counts toward the mall's standing (good trading)

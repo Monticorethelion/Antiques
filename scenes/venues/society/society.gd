@@ -357,6 +357,7 @@ func _arrive() -> void:
 	_refresh()
 	await get_tree().create_timer(0.35).timeout
 	var d := HS.data()
+	var held := GameState.begin_scene()
 	if not bool(d.get("toured", false)):
 		d["toured"] = true
 		await _play("first")
@@ -371,6 +372,7 @@ func _arrive() -> void:
 		var c = GameState.customers.get("dez", {})
 		GameState.flags["hs_dez_known"] = 1 if (typeof(c) == TYPE_DICTIONARY and int(c.get("purchases", 0)) > 0) else 0
 		await _play("dez")
+	GameState.end_scene(held)
 	busy = false
 	_refresh()
 

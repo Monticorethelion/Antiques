@@ -5,6 +5,7 @@ extends "res://tools/test_base.gd"
 ## - sold one at a time: the top piece at its own tag. Sold only as a set: all or nothing at one tag, a
 ##   complete set's worth its multiplier, counted as one purchase, the pieces' shares adding up to the price
 ## - collectors' set offers see buried pieces, and never break up a stack sold only as a set
+## - people spend more on a whole set than on one piece, all through the haggle
 ## - Dot sells a whole set stacked as one, never a piece out of a set on show
 ## - "Put out new stock" stacks the spares; pieces that leave (gift, bench, sold) leave their stack
 ## - stacks survive a save; a save from before stacks loads without any; a muddled record is put right
@@ -156,6 +157,32 @@ func run() -> void:
 		if not so.is_empty():
 			var whole_lot := ST.uids_at(s).all(func(u): return (so.uids as Array).has(u))
 			check(whole_lot or not ST.uids_at(s).any(func(u): return (so.uids as Array).has(u)), "an offer never splits a set-only stack")
+	# --- what they'd spend on a set ---------------------------------------------------------------------------
+	for ids in [BOWLS, ["harrowgate_table_large", "harrowgate_table_middle", "harrowgate_table_small"]]:
+		clean()
+		b = pile(s, ids)
+		ST.set_whole(s, true)
+		face = GameState.get_item(b[-1])
+		BL.set_ask(face, 2000)
+		for cid in BL.defs():
+			var limit := int(BL.valuation(cid, face, 70).max)
+			for t in ["story", "condition", "rival"]:
+				for k in 8:
+					var n := BL.neg_start(cid, face, 70, r)
+					if bool(BL.neg_tactic(n, t, face, r).ok):
+						check(int(n.max) >= limit, "%s, %s: a move that works never costs you ($%d, then $%d)" % [cid, t, limit, int(n.max)])
+						check(int(n.max) <= maxi(limit, int(BL.cdef(cid).budget_max) * 2), "%s, %s: within what they'd spend on a set" % [cid, t])
+	# a set at a price they'd pay for one isn't passed over as too dear
+	clean()
+	b = pile(s, ["harrowgate_table_large", "harrowgate_table_middle", "harrowgate_table_small"])
+	ST.set_whole(s, true)
+	face = GameState.get_item(b[-1])
+	BL.set_ask(face, 340)
+	check(int(BL.valuation("theo", face, 70).max) >= 340, "Theo would pay $340 for the three tables")
+	var picked := 0
+	for k in 200:
+		picked += int(BL.pick_item("theo", r, 70) == b[-1])
+	check(picked > 0, "...so they look at them")
 	# --- Dot ---------------------------------------------------------------------------------------------------
 	clean()
 	b = pile(s, BOWLS)

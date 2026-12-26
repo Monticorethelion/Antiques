@@ -74,6 +74,7 @@ func _ready() -> void:
 		rival_state[id] = {"budget_left": int(AData.RIVALS[id].budget)}
 	for u in units:
 		results.append({"status": "pending", "winner": "", "price": 0, "note": ""})
+	_pick_up_sale()
 	start_abs = GameState.abs_minute()
 	# closed (not an auction day / night / today's sheet is done) or the story's Unit 31C takes over
 	if await VenueGate.gate(self, "auction"):
@@ -82,6 +83,18 @@ func _ready() -> void:
 		GameState.advance_time(TRAVEL_MIN)
 		_top.refresh()
 	_intro()
+
+## The sale so far is kept in the save: back the same day (the app was closed in the middle of it), the units
+## already called stay gone and it goes on with the next one.
+func _pick_up_sale() -> void:
+	var s = GameState.flags.get("p5_auction_sale", null)
+	if not s is Dictionary or int(s.get("day", -1)) != GameState.day:
+		s = {"day": GameState.day, "results": results, "rivals": rival_state}
+		GameState.flags["p5_auction_sale"] = s
+	results = s.results
+	rival_state = s.rivals
+	while cur < results.size() and str(results[cur].status) != "pending":
+		cur += 1
 
 # ------------------------------------------------------------------------------------------- flow
 func _intro() -> void:
@@ -281,7 +294,7 @@ func skip_current() -> void:
 	_show_sheet()
 
 func _on_back() -> void:
-	if _leaving:
+	if _leaving or current_view == null:   # (Gus is about to speak)
 		return
 	if await ConfirmDialog.ask("Call it a day?", "Gus still has units on the sheet. You can't come back to this sale today.", "Head home", "Stay", "rose"):
 		_wrap_up(false)
@@ -300,7 +313,7 @@ func _wrap_up(finished := true) -> void:
 	VN.show_char("gus", "smile", "right")
 	if GameState.minutes_left_today() <= 0:
 		await VN.say("gus", "Sun's down, folks! That's a wrap. Drive safe and don't open anything on the highway.", "laugh")
-	elif haul_items.is_empty():
+	elif not results.any(func(r): return str(r.winner) == "you"):
 		await VN.say("gus", "Nothing today? No shame in that. The best bid is sometimes the one you didn't make.", "smile")
 	else:
 		await VN.say("gus", "Pleasure doin' business! Mind your tailgate on the way out.", "laugh")

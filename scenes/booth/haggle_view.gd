@@ -598,6 +598,8 @@ func _end(r: Dictionary) -> void:
 		_tactic_btns[t].visible = false
 	_cont.visible = true
 	_crow.visible = false
+	if r.outcome == "sold":
+		_refresh_paid()
 	_cont.text = "Wrap it up · %s" % Palette.money_str(int(r.price)) if r.outcome == "sold" else "Let them go"
 	_track.queue_redraw()
 	_pips.queue_redraw()

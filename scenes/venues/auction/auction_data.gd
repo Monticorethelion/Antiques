@@ -494,7 +494,7 @@ static func peek_note(o: Dictionary, items: Array) -> String:
 				return "%s, %s, under a sheet" % [shape.capitalize(), mat]
 			return "something %s under a %s" % [shape, "tarp" if float(o.tint) > 0.62 else "sheet"]
 		"heap":
-			return "a lumpy tarp%s" % (" — a %s edge pokes out" % mat if glint or keen else ", several things")
+			return "a lumpy tarp%s" % (" — %s edge pokes out" % load("res://scenes/booth/booth_logic.gd").a_an(mat) if glint or keen else ", several things")
 		"dresser":
 			return "a sheeted dresser, drawers too"
 		"tub":
