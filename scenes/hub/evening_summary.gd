@@ -57,7 +57,7 @@ func _build() -> void:
 	var refit := func():
 		var max_h := maxf(200.0, get_viewport().get_visible_rect().size.y - 300.0 - strip_h)
 		var want := cols.get_combined_minimum_size()
-		scroll.custom_minimum_size = Vector2(want.x + (14.0 if want.y > max_h else 0.0), minf(want.y, max_h))
+		scroll.custom_minimum_size = Vector2(want.x + (Palette.SCROLL_W + 4.0 if want.y > max_h else 0.0), minf(want.y, max_h))
 	cols.minimum_size_changed.connect(refit)
 	get_viewport().size_changed.connect(refit)
 	# --- left: money -------------------------------------------------------------------------

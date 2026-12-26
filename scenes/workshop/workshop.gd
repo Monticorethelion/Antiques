@@ -201,14 +201,11 @@ func _build_info() -> void:
 	# do next stays put at its foot
 	info_scroll = ScrollContainer.new()
 	info_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	info_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_NEVER   # (a bar would squeeze the words; the fade says there's more)
 	info_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	col.add_child(info_scroll)
 	info_box = VBoxContainer.new()
 	info_box.add_theme_constant_override("separation", 4)
-	info_box.mouse_filter = Control.MOUSE_FILTER_PASS
-	info_box.child_entered_tree.connect(func(c: Node):
-		if c is Control:
-			c.mouse_filter = Control.MOUSE_FILTER_PASS)
 	info_scroll.add_child(info_box)
 	preload("res://ui/scroll_fade.gd").on(info_scroll)
 	info_foot = VBoxContainer.new()

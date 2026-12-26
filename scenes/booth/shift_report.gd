@@ -154,7 +154,7 @@ func _build() -> void:
 		# the notes scroll inside what's left of the column, so the card never outgrows the screen
 		var nl := Palette.label(news.strip_edges(), Palette.font_hand, 20, Color("#2b4a7a"))
 		nl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		nl.custom_minimum_size.x = 318
+		nl.custom_minimum_size.x = 334 - Palette.SCROLL_W
 		var sc := ScrollContainer.new()
 		sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 		sc.custom_minimum_size = Vector2(334, clampi(380 - used, 44, 200))

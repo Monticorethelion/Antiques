@@ -363,14 +363,14 @@ func _reveal(inst: Dictionary, rr: Rect2, k: int, n: int) -> void:
 	await get_tree().process_frame
 	_tray_scroll.scroll_vertical = int(_tray_scroll.get_v_scroll_bar().max_value)
 	await get_tree().process_frame
-	var target: Vector2 = cell.global_position - global_position + Vector2(5, 4)
+	var target: Vector2 = cell.global_position - global_position + Vector2(3, 5)
 	var sr := Rect2(_tray_scroll.global_position - global_position, _tray_scroll.size)
 	target.y = clampf(target.y, sr.position.y, sr.end.y - 64.0)
 	var tw2 := create_tween()
 	tw2.set_parallel(true)
 	art.scale = Vector2.ONE
 	tw2.tween_property(art, "position", target, 0.42).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT)
-	tw2.tween_property(art, "size", Vector2(64, 64), 0.42).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT)
+	tw2.tween_property(art, "size", Vector2(61, 61), 0.42).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT)
 	await tw2.finished
 	art.queue_free()
 	cell.modulate.a = 1.0
@@ -552,30 +552,28 @@ func _build_tray() -> void:
 func _add_cell(inst: Dictionary) -> Control:
 	var uid := str(inst.uid)
 	var c := Control.new()
-	c.custom_minimum_size = Vector2(74, 92)
+	c.custom_minimum_size = Vector2(67, 92)
 	c.mouse_filter = Control.MOUSE_FILTER_STOP
 	c.modulate.a = 0.0
 	var a := ItemDB.make_art(inst, 128)
 	a.custom_minimum_size = Vector2.ZERO
-	a.position = Vector2(5, 4)
-	a.size = Vector2(64, 64)
+	a.position = Vector2(3, 5)
+	a.size = Vector2(61, 61)
 	a.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	c.add_child(a)
-	a.set_deferred("size", Vector2(64, 64))
+	a.set_deferred("size", Vector2(61, 61))
 	c.draw.connect(func():
 		var j := junked.has(uid)
 		var mv := ItemDB.market_value(inst)
 		var tre := int(ItemDB.get_def(str(inst.id)).get("rarity", 1)) >= 4 or mv >= 250
-		Palette.draw_round_rect(c, Rect2(1, 1, 72, 90), 8, Color(Palette.GLOW, 0.35) if tre else Color(Palette.PAPER_DARK, 0.55), Palette.BRASS if tre else Color(Palette.INK, 0.25), 2 if tre else 1)
+		Palette.draw_round_rect(c, Rect2(1, 1, 65, 90), 8, Color(Palette.GLOW, 0.35) if tre else Color(Palette.PAPER_DARK, 0.55), Palette.BRASS if tre else Color(Palette.INK, 0.25), 2 if tre else 1)
 		var txt := "junk" if j else "~" + Palette.money_str(int(gut.get(uid, 0)))
 		var fs := 17
 		var w := Palette.font_hand.get_string_size(txt, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
-		c.draw_string(Palette.font_hand, Vector2(37 - w * 0.5, 86), txt, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Palette.INK_SOFT if j else Palette.ink(Palette.MONEY))
+		c.draw_string(Palette.font_hand, Vector2(33.5 - w * 0.5, 86), txt, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Palette.INK_SOFT if j else Palette.ink(Palette.MONEY))
 		if j:
-			c.draw_line(Vector2(10, 10), Vector2(64, 64), Color(Palette.DANGER, 0.5), 3.0))
-	c.gui_input.connect(func(e):
-		if e is InputEventMouseButton and e.button_index == MOUSE_BUTTON_LEFT and not e.pressed:
-			_inspect(inst, c))
+			c.draw_line(Vector2(8, 10), Vector2(58, 62), Color(Palette.DANGER, 0.5), 3.0))
+	preload("res://ui/touch_scroll.gd").tap(c, func(): _inspect(inst, c))
 	_tray_grid.add_child(c)
 	return c
 
@@ -831,7 +829,7 @@ class LoadPanel extends Control:
 		v.add_child(sc)
 		var grid := GridContainer.new()
 		grid.columns = 7
-		grid.add_theme_constant_override("h_separation", 8)
+		grid.add_theme_constant_override("h_separation", 5)
 		grid.add_theme_constant_override("v_separation", 8)
 		sc.add_child(grid)
 		preload("res://ui/scroll_fade.gd").on(sc)
@@ -946,9 +944,7 @@ class LoadPanel extends Control:
 			c.draw_rect(Rect2(-sw * 0.5 - 6, -12, sw + 12, 22), col, false, 2.0)
 			c.draw_string(Palette.font_ui_black, Vector2(-sw * 0.5, 4), st, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, col)
 			c.draw_set_transform(Vector2.ZERO, 0, Vector2.ONE))
-		c.gui_input.connect(func(e):
-			if e is InputEventMouseButton and e.button_index == MOUSE_BUTTON_LEFT and not e.pressed:
-				toggle(uid))
+		preload("res://ui/touch_scroll.gd").tap(c, func(): toggle(uid))
 		return c
 
 	func _draw_meter() -> void:

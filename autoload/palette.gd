@@ -30,6 +30,8 @@ const BRASS_LIGHT := Color("#ecd07e")
 const BRASS_DARK := Color("#8c6b26")
 const WOOD_LIGHT := Color("#a8754f")
 const GLOW := Color("#ffd98a")
+## How wide a scroll bar is. A list that shows one leaves this much room beside what it holds.
+const SCROLL_W := 28
 
 static var _inks: Dictionary = {}
 
@@ -455,14 +457,16 @@ func build_theme() -> Theme:
 	t.set_stylebox("fill", "ProgressBar", sb_flat(SAGE, Color(0, 0, 0, 0), 0, 6))
 	t.set_color("font_color", "ProgressBar", INK)
 
-	# Scrollbars: slim wood.
+	# Scrollbars: wood, wide enough for a thumb (SCROLL_W) and never shorter than twice that.
 	for sbn in ["VScrollBar", "HScrollBar"]:
-		var sc := sb_flat(Color(INK, 0.08), Color(0, 0, 0, 0), 0, 6)
-		_sb_margin(sc, 4, 4)
+		var sc := sb_flat(Color(INK, 0.08), Color(0, 0, 0, 0), 0, 10)
+		_sb_margin(sc, SCROLL_W * 0.5 if sbn == "VScrollBar" else 2.0, SCROLL_W * 0.5 if sbn == "HScrollBar" else 2.0)
 		t.set_stylebox("scroll", sbn, sc)
-		t.set_stylebox("grabber", sbn, sb_flat(Color(WOOD, 0.75), Color(0, 0, 0, 0), 0, 6))
-		t.set_stylebox("grabber_highlight", sbn, sb_flat(WOOD, Color(0, 0, 0, 0), 0, 6))
-		t.set_stylebox("grabber_pressed", sbn, sb_flat(WOOD_DARK, Color(0, 0, 0, 0), 0, 6))
+		for g in [["grabber", Color(WOOD, 0.75)], ["grabber_highlight", WOOD], ["grabber_pressed", WOOD_DARK]]:
+			# a clear border: the wood is drawn slimmer than what takes the touch
+			var gb := sb_flat(g[1], Color(g[1], 0.0), 4, 10)
+			_sb_margin(gb, SCROLL_W * 0.5 if sbn == "VScrollBar" else float(SCROLL_W), SCROLL_W * 0.5 if sbn == "HScrollBar" else float(SCROLL_W))
+			t.set_stylebox(g[0], sbn, gb)
 
 	# Rich text (dialogue/body copy).
 	t.set_color("default_color", "RichTextLabel", INK)

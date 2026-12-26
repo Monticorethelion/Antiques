@@ -58,7 +58,7 @@ func _build() -> void:
 	sc.add_child(col)
 	preload("res://ui/scroll_fade.gd").on(sc)
 	for id in ids:
-		var r := _project_row(str(id), lw - (14 if ids.size() > 3 else 0))
+		var r := _project_row(str(id), lw - (Palette.SCROLL_W + 4 if ids.size() > 3 else 0))
 		_rows[str(id)] = r
 		col.add_child(r)
 	var nf := YE.name_over()
