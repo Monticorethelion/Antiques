@@ -8,7 +8,7 @@ const BOARD := Vector2(946, 436)
 ## The wooden frame around the cork.
 const FRAME := 12.0
 const COLS := 4
-const PITCH := Vector2(228, 202)
+const PITCH := Vector2(222, 202)   # (four across clear the scroll bar)
 ## Where the first card hangs on the cork (its pin sticks out above it).
 const FIRST := Vector2(10, 14)
 
@@ -49,19 +49,18 @@ func _build() -> void:
 	var rows := ceili(float(reqs.size()) / COLS)
 	scroll = ScrollContainer.new()
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	scroll.scroll_deadzone = 12
 	scroll.position = Vector2.ONE * FRAME
 	scroll.size = view
 	board.add_child(scroll)
 	var cork := Control.new()
 	cork.custom_minimum_size = Vector2(0, maxf(view.y, FIRST.y + rows * PITCH.y - 8.0))
 	cork.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	cork.mouse_filter = Control.MOUSE_FILTER_PASS
 	cork.draw.connect(func(): _draw_cork(cork, Vector2(view.x, cork.custom_minimum_size.y)))
 	scroll.add_child(cork)
 	var edge := Control.new()
 	edge.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	edge.draw.connect(func(): edge.draw_rect(Rect2(scroll.position, view), Color(Palette.INK, 0.6), false, 2))
+	preload("res://ui/touch_scroll.gd").on(scroll)
 	board.add_child(edge)
 	if reqs.is_empty():
 		var note := Control.new()

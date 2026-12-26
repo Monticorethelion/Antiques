@@ -2,7 +2,7 @@
 
 **Patina: An Antique Mall Story** is Monti's original 2D visual-novel antique-dealing game for Android (landscape phones), built in Godot 4.3. You inherit a booth at The Magpie's Nest, an antique mall in Larkspur Falls, source stock around town, clean and repair it, sell it, make friends, and hunt down the five pieces of the Larkspur Set.
 
-## Current status (23 Dec 2026)
+## Current status (26 Dec 2026)
 - The game is playable start to finish: a 12-week season with endings, then a free-play year (Continue) or Start over.
 - The big rework (time, the Larkspur hunt, relationships and the late game: 22 steps) is finished and merged to `main` (PRs #5–#26).
 - A rent night the till can't cover ends the run (the mall itself always survives).
@@ -14,6 +14,7 @@
 - 23 Dec: the mall's tables and shelves have a clear Remove button with Undo, and your own furniture can take their place with a tap (DESIGN.md §5.4).
 - 23 Dec: every repair has a quick fix and a better one to unlock, with a repair kit that changes what you can do (DESIGN.md §5.13).
 - 23 Dec: the requests board scrolls, so every open request can be read (it used to stop at 8).
+- 26 Dec: long lists (the auction finds, Load the truck, the thrift look-up and every other list) scroll from wherever a finger lands, also on an item, and the scroll bar is wide enough to hold (`ui/touch_scroll.gd`).
 - Close friends and Kindred spirits send buyers to your booth (devotion pays a little).
 - Every merge to `main` builds a debug APK (`.github/workflows/android.yml`); a task on Monti's PC copies it to OneDrive "Game Files" as `Patina-debug.apk`.
 - Test phones: Pixel 6 and Galaxy S24.

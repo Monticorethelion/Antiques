@@ -3,6 +3,7 @@ extends Node
 ## "there's more" and not as a mistake. Drawn over the list's own children, in the color of its paper:
 ##   preload("res://ui/scroll_fade.gd").on(scroll)                     # on Palette.PAPER
 ##   preload("res://ui/scroll_fade.gd").on(scroll, Palette.WOOD_DARK)  # on wood
+## It also makes the list scroll from anywhere a finger lands (ui/touch_scroll.gd).
 
 const DEPTH := 26.0
 
@@ -14,6 +15,7 @@ static func on(list: ScrollContainer, col := Palette.PAPER) -> void:
 	var f = load("res://ui/scroll_fade.gd").new()
 	f.paper = col
 	list.add_child(f)
+	preload("res://ui/touch_scroll.gd").on(list)
 
 func _ready() -> void:
 	_list = get_parent()

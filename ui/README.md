@@ -49,6 +49,11 @@ Palette.settings_changed   # signal, emitted when the player changes settings
 
 | `PSfx` | procedural audio (no files): `PSfx.play("click"\|"blip"\|"page"\|"chime"\|"pop"\|"coin"\|"door_bell"\|"error"\|"whoosh", pitch, db)`, `PSfx.music("title")` / `PSfx.music("")`. Plays on the `SFX` / `Music` buses, so the Settings sliders apply. Already wired: every FaceButton clicks (`press_sound = ""` to mute one), VN typewriter blips (pitch per speaker), advancing turns a page, choices chime, `sfx <name>` in .vn scripts plays known names, ItemCard pops, money toasts ching, Flourish whooshes, the title plays a music-box waltz | `PSfx.play("coin")` |
 
+Long lists: put `preload("res://ui/scroll_fade.gd").on(scroll)` on a `ScrollContainer` and it fades at its edges and scrolls
+from anywhere a finger lands (`ui/touch_scroll.gd`). A bare Control in it that takes taps uses
+`preload("res://ui/touch_scroll.gd").tap(box, func(): ...)`, so a swipe never picks it. Leave `Palette.SCROLL_W` free beside
+the content for the bar. Test: `tools/shot.sh tests/shots/touch_scroll.gd`.
+
 Layers: VN overlay 50, modals 70, toasts 85, flourish 95, Router fade 100.
 
 Gallery of everything: `res://ui/gallery/gallery.tscn` (screenshot script `tests/shots/p1_ui_kit.gd`).

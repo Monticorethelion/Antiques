@@ -60,6 +60,7 @@ func _ready() -> void:
 	_list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_list.add_theme_constant_override("separation", 14)
 	_scroll.add_child(_list)
+	preload("res://ui/touch_scroll.gd").on(_scroll)
 	# soft paper fade along the top edge, so older lines dissolve under the header instead of being cut
 	var fade := Control.new()
 	_fade = fade

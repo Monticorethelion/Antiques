@@ -67,8 +67,7 @@ func _build() -> void:
 	var rows := ceili(float(entries.size()) / float(cols))
 	var sc := ScrollContainer.new()
 	sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	sc.custom_minimum_size = Vector2(cols * (CARD.x + 12.0), minf(rows, 2) * (CARD.y + 10.0) + (8.0 if rows > 2 else 0.0))
-	sc.scroll_deadzone = 12
+	sc.custom_minimum_size = Vector2(cols * (CARD.x + 12.0) - 12.0 + (Palette.SCROLL_W if rows > 2 else 0), minf(rows, 2) * (CARD.y + 10.0) + (8.0 if rows > 2 else 0.0))
 	body.add_child(sc)
 	var grid := GridContainer.new()
 	grid.columns = cols
@@ -153,10 +152,7 @@ func _card(e: Dictionary, i: int) -> Control:
 	art.position = Vector2(10, 12)
 	art.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	c.add_child(art)
-	c.gui_input.connect(func(ev: InputEvent):
-		if ev is InputEventMouseButton and ev.pressed and ev.button_index == MOUSE_BUTTON_LEFT:
-			c.accept_event()
-			toggle(i))
+	preload("res://ui/touch_scroll.gd").tap(c, func(): toggle(i))
 	return c
 
 ## Picks or unpicks card i (tests and shots call it too).
