@@ -29,8 +29,7 @@ static var _by: Dictionary = {}
 
 static func all() -> Array:
 	if _d.is_empty():
-		var j = JSON.parse_string(FileAccess.get_file_as_string(PATH))
-		_d = j.get("items", []) if typeof(j) == TYPE_DICTIONARY else []
+		_d = Stored.json(PATH).get("items", [])
 		for e in _d:
 			_by["%s:%s" % [e.kind, e.id]] = e
 	return _d

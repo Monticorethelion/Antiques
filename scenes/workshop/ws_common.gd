@@ -505,22 +505,20 @@ static func _ws_toast(msg: String, kind: String, icon: String, secs: float) -> v
 	t.pivot_offset = Vector2(t.custom_minimum_size.x * 0.5, t.custom_minimum_size.y * 0.5)
 
 static func _ws_toast_host() -> VBoxContainer:
-	var tree := Engine.get_main_loop() as SceneTree
-	var layer: CanvasLayer = tree.root.get_node_or_null("WSToasts")
-	if layer == null:
-		layer = CanvasLayer.new()
-		layer.name = "WSToasts"
-		layer.layer = 85
-		layer.process_mode = Node.PROCESS_MODE_ALWAYS
-		var box := Make.col(8)
-		box.name = "Stack"
+	return Toast.stack("WSToasts", 8, func(box):
 		box.position = Vector2(272, 92)
-		box.size = Vector2(690, 10)
-		box.alignment = BoxContainer.ALIGNMENT_BEGIN
-		box.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		layer.add_child(box)
-		tree.root.add_child(layer)
-	return layer.get_node("Stack")
+		box.size = Vector2(690, 10))
+
+static func dashed_rect(c: CanvasItem, r: Rect2, col: Color, dash: float, gap: float) -> void:
+	var pts := [r.position, Vector2(r.end.x, r.position.y), r.end, Vector2(r.position.x, r.end.y), r.position]
+	for i in 4:
+		var a: Vector2 = pts[i]
+		var b: Vector2 = pts[i + 1]
+		var L := a.distance_to(b)
+		var d := 0.0
+		while d < L:
+			c.draw_line(a.lerp(b, d / L), a.lerp(b, minf(d + dash, L) / L), col, 1.5)
+			d += dash + gap
 
 # --------------------------------------------------------------------------------------------
 # Words: one scale everywhere in the workshop (tray badges, detail panel, result card, valuation)

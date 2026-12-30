@@ -64,11 +64,7 @@ func _ready() -> void:
 	add_child(bg)
 	add_child(Make.backdrop(load("res://art/backgrounds/estate_house.svg")))
 	_stage = Make.layer(self)
-	_top = TopBar.new()
-	_top.title = ""
-	_top.show_back = true
-	_top.back_pressed.connect(_on_back)
-	add_child(_top)
+	_top = TopBar.make(self, "", _on_back)
 	rng.seed = GameState.day * 977 + 5
 	fam = EData.family_for_day(GameState.day)
 	VenueGate.note_trip("estate")
@@ -125,14 +121,6 @@ func _intro() -> void:
 		await VN.say("marisol", "The early birds already went through like locusts, hon. But there's plenty left, if you're quick.", "worried")
 	await VN.finish()
 	_open_house()
-
-func _closed_today() -> void:
-	await get_tree().create_timer(0.4).timeout
-	VN.begin()
-	VN.show_char("marisol", "smile", "center")
-	await VN.say("marisol", "We're all packed up here, hon. What's left goes to the church rummage. Come find me at the next one.", "smile")
-	await VN.finish()
-	Router.goto("hub")
 
 # ------------------------------------------------------------------------------------------- browsing
 func _open_house() -> void:
@@ -215,8 +203,7 @@ func _build_hud() -> void:
 	ScreenFit.to_left(_fam_card)
 	# room tabs, bottom-left
 	var tabs := Make.row(10)
-	tabs.position = Vector2(16, 638)
-	_hud.add_child(tabs)
+	Make.put(tabs, Vector2(16, 638), _hud)
 	ScreenFit.to_bottom(tabs)
 	ScreenFit.to_left(tabs)
 	for rid in rooms:
@@ -226,14 +213,7 @@ func _build_hud() -> void:
 		tabs.add_child(b)
 		_room_btns[rid] = b
 	# basket, bottom-right
-	var card := PaperPanel.new()
-	card.look = "card"
-	card.padding = 12
-	card.seed = 9
-	card.position = Vector2(792, 606)
-	card.custom_minimum_size = Vector2(472, 100)
-	card.size = card.custom_minimum_size
-	_hud.add_child(card)
+	var card := Make.card("card", 12, 9, Rect2(792, 606, 472, 100), _hud)
 	ScreenFit.to_bottom(card)
 	ScreenFit.to_right(card)
 	var h := Make.row(10, card)

@@ -58,30 +58,22 @@ func _ready() -> void:
 				keep.append(e)
 		stock[d] = keep
 	add_child(Kit.bg("res://art/backgrounds/antique_store.svg"))
-	_room = Control.new()
-	Kit.full_rect(_room)
-	_room.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(_room)
-	_stage = Control.new()
-	Kit.full_rect(_stage)
-	_stage.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(_stage)
+	_room = Make.layer(self)
+	_stage = Make.layer(self)
 	_build_room()
 	_build_hud()
-	_top = TopBar.new()
-	_top.show_back = true
-	_top.back_pressed.connect(_on_back)
-	add_child(_top)
+	_top = TopBar.make(self, "", _on_back)
 	_refresh_ledger()
 	if GameState.minutes_left_today() <= 0:
-		_closed()
+		busy = true
+		VenueGate.play_closed(self, "antique", "night")
 		return
 	if await VenueGate.gate(self, "antique", false):
 		return
 	if not Router.params.get("no_travel", false):
 		GameState.advance_time(TRAVEL_MIN)
 		_top.refresh()
-	_start_closing_watch()
+	VenueGate.watch_closing(self, "Albright's", _check_time)
 	_arrive()
 
 func rel() -> int:
@@ -125,15 +117,6 @@ func _arrive() -> void:
 	await VN.finish()
 	busy = false
 	_check_time()
-
-func _closed() -> void:
-	busy = true
-	await get_tree().create_timer(0.4).timeout
-	VN.begin()
-	VN.show_char("june", "annoyed", "center")
-	await VN.say("june", "We are closed, dear. Even antiques need their beauty sleep.", "annoyed")
-	await VN.finish()
-	Router.goto("hub")
 
 # ------------------------------------------------------------------------------------------ room
 func _build_room() -> void:
@@ -254,8 +237,7 @@ func open_display(id: String) -> void:
 		view.item_tapped.connect(_on_item)
 		_stage.add_child(view)
 		view.modulate.a = 0.0
-		var tw := view.create_tween()
-		tw.tween_property(view, "modulate:a", 1.0, 0.25)
+		view.create_tween().tween_property(view, "modulate:a", 1.0, 0.25)
 		PSfx.play("whoosh", 1.0, -14.0)
 		_add_plaque(AData.DISPLAY_NAMES[id], (stock.get(id, []) as Array).size())
 	for k in _nav:
@@ -278,13 +260,9 @@ func _add_plaque(title: String, n: int) -> void:
 
 # ------------------------------------------------------------------------------------------ HUD
 func _build_hud() -> void:
-	var hud := Control.new()
-	Kit.full_rect(hud)
-	hud.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(hud)
+	var hud := Make.layer(self)
 	var row := Make.row(6)
-	row.position = Vector2(12, 640)
-	hud.add_child(row)
+	Make.put(row, Vector2(12, 640), hud)
 	ScreenFit.to_bottom(row)
 	ScreenFit.to_left(row)
 	for s in [["shop", "Shop", "home"], ["vitrine", "Vitrine", ""], ["wall", "Wall", ""], ["case", "Jewelry", ""], ["floor", "Parlour", ""], ["back", "Back room", ""]]:
@@ -300,12 +278,8 @@ func _build_hud() -> void:
 				open_display(s[0]))
 		row.add_child(b)
 		_nav[s[0]] = b
-	_ledger = Make.paper("card", 12, 9)
-	_ledger.position = Vector2(860, 620)
-	_ledger.custom_minimum_size = Vector2(408, 92)
-	_ledger.size = _ledger.custom_minimum_size
+	_ledger = Make.card("card", 12, 9, Rect2(860, 620, 408, 92), hud)
 	_ledger.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	hud.add_child(_ledger)
 	ScreenFit.to_bottom(_ledger)
 	ScreenFit.to_right(_ledger)
 	_ledger_l = Kit.rich("", 17, 384)
@@ -626,24 +600,6 @@ func _check_time() -> void:
 		await VN.say("june", "That's the clock, dear. I lock up at nine sharp, and I mean sharp.", "neutral")
 		await VN.finish()
 		Router.goto("hub")
-
-## Closing time is enforced while you browse (not only after an action): a heads-up half an hour
-## before, then the owner calls time, rings up the basket and sends you home.
-var _closing_warned := false
-func _start_closing_watch() -> void:
-	var t := Timer.new()
-	t.wait_time = 0.5
-	t.autostart = true
-	t.timeout.connect(_closing_tick)
-	add_child(t)
-
-func _closing_tick() -> void:
-	var left := GameState.minutes_left_today()
-	if left <= 30 and left > 0 and not _closing_warned:
-		_closing_warned = true
-		Toast.show_toast("Albright's closes at 9 PM: %d minutes left." % left, "info", "clock", 3.5)
-	if left <= 0 and not VN.active and get_tree().get_nodes_in_group("patina_modal").is_empty():
-		_check_time()
 
 func _on_back() -> void:
 	if busy:

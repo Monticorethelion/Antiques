@@ -12,8 +12,7 @@ const MallView := preload("res://scenes/hub/mall_view.gd")
 
 static func present() -> void:
 	var m = load("res://scenes/hub/standing_feature.gd").new()
-	PModal.root_add(m)
-	await m.closed
+	await PModal.result_of(m)
 
 func _init() -> void:
 	super()
@@ -27,13 +26,9 @@ func _build() -> void:
 	panel.deckle = 7.0
 	panel.look = "plain"
 	body.add_theme_constant_override("separation", 8)
-	body.add_child(_masthead())
-	var hl := Palette.label("The comeback by the river", Palette.font_title_black, 36, Palette.INK)
-	hl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	body.add_child(hl)
-	var sub := Palette.label("How a sleepy antique mall became the county's favourite Saturday drive", Palette.font_title_italic, 21, Palette.INK_SOFT)
-	sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	body.add_child(sub)
+	body.add_child(TrendCard.masthead(96, "%s, %s" % [Palette.weekday(GameState.day).to_upper(), str(load("res://scenes/hub/season_end.gd").week_name()).to_upper()], "WEEKEND FEATURE"))
+	Make.centred("The comeback by the river", Palette.font_title_black, 36, Palette.INK, body)
+	Make.centred("How a sleepy antique mall became the county's favourite Saturday drive", Palette.font_title_italic, 21, Palette.INK_SOFT, body)
 	var mv = MallView.new()
 	mv.tier = MS.tier()
 	mv.printed = true
@@ -49,7 +44,7 @@ func _build() -> void:
 	var a := "At the start of the season most of the river-side aisle at the Magpie's Nest stood empty. These days there's a queue at the door on a Saturday morning. Much of the credit goes to %s, who inherited Rosalind Hale's stall-and-a-half this season and set about bringing her Larkspur set home: %s back in Larkspur Falls hands." % [who, _pieces_phrase(held)]
 	var b := "New dealers have followed the crowds: %s. Manager Dorothea Kessler has taken on help at the till. \"We've had people in from three counties this month,\" she told the Gazette. \"I've had to buy a second coffee pot.\"" % _join(names)
 	cols.add_child(_col_text(a))
-	cols.add_child(_vrule())
+	cols.add_child(TrendCard.vrule())
 	cols.add_child(_col_text(b))
 	var foot := Make.row(16, body)
 	var info := Make.wrapped("Dot pinned the clipping up by the till. More browsers come through the Nest, for everyone.", Palette.font_ui_semibold, 16, Palette.INK_SOFT, 660)
@@ -78,35 +73,3 @@ func _col_text(t: String) -> Control:
 	var l := Make.wrapped(t, Palette.font_body, 18, Color("#3f3328"), 460)
 	l.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 	return l
-
-func _vrule() -> Control:
-	var c := Make.still(Vector2(28, 0))
-	c.draw.connect(func():
-		c.draw_line(Vector2(14, 6), Vector2(14, c.size.y - 6), Color(Palette.INK, 0.6), 1.5))
-	return c
-
-## THE LARKSPUR FALLS GAZETTE, as on Monday's market column, with the feature's kicker.
-func _masthead() -> Control:
-	var c := Make.still(Vector2(948, 96))
-	c.draw.connect(func():
-		var W := c.size.x
-		var ink := Palette.INK
-		c.draw_line(Vector2(0, 2), Vector2(W, 2), ink, 2.5)
-		c.draw_line(Vector2(0, 7), Vector2(W, 7), ink, 1.0)
-		var title := "The Larkspur Falls Gazette"
-		var tw := Palette.font_title_black.get_string_size(title, HORIZONTAL_ALIGNMENT_LEFT, -1, 40).x
-		c.draw_string(Palette.font_title_black, Vector2((W - tw) * 0.5, 50), title, HORIZONTAL_ALIGNMENT_LEFT, -1, 40, ink)
-		for sx in [-1.0, 1.0]:
-			TrendCard._flourish(c, Vector2(W * 0.5 + sx * (tw * 0.5 + 34.0), 36), sx)
-		c.draw_line(Vector2(0, 62), Vector2(W, 62), ink, 1.0)
-		var f: Font = Palette.font_ui_black
-		c.draw_string(f, Vector2(4, 80), "%s, %s" % [Palette.weekday(GameState.day).to_upper(), str(load("res://scenes/hub/season_end.gd").week_name()).to_upper()], HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Palette.INK_SOFT)
-		var mid := "WEEKEND FEATURE"
-		var mw := f.get_string_size(mid, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x
-		c.draw_string(f, Vector2((W - mw) * 0.5, 80), mid, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Palette.INK_SOFT)
-		var rt := "FIVE CENTS"
-		var rw := f.get_string_size(rt, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x
-		c.draw_string(f, Vector2(W - rw - 4, 80), rt, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Palette.INK_SOFT)
-		c.draw_line(Vector2(0, 88), Vector2(W, 88), ink, 1.0)
-		c.draw_line(Vector2(0, 92), Vector2(W, 92), ink, 2.5))
-	return c

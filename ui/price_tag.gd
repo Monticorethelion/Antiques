@@ -77,9 +77,7 @@ func _draw() -> void:
 	for p in pts:
 		cols.append(tag_color.lightened(0.08).lerp(tag_color.darkened(0.05), (p.y - top) / th))
 	draw_polygon(pts, cols)
-	var closed := pts.duplicate()
-	closed.append(pts[0])
-	draw_polyline(closed, Color(Palette.INK, 0.85), 2.0, true)
+	Palette.outline(self, pts, Color(Palette.INK, 0.85), 2.0)
 	# reinforced hole
 	draw_circle(hole, 7.5, tag_color.darkened(0.1))
 	draw_arc(hole, 7.5, 0, TAU, 20, Color(Palette.INK, 0.6), 1.5, true)

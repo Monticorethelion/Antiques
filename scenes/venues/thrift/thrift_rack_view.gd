@@ -91,10 +91,8 @@ func _ready() -> void:
 			if TData.effective_price(e, deal) < int(e.price):
 				sale = TData.effective_price(e, deal)
 			st.setup(int(e.price), TData.TAG_COLORS[e.color], sale)
-			st.glint = false
 			st.visible = not bool(e.get("hidden_tag", false))
-			st.position = Vector2(150, 56)
-			h.add_child(st)
+			Make.put(st, Vector2(150, 56), h)
 			h.draw.connect(_draw_clip_hanger.bind(h))
 			rec.desc = str(e.get("clues", {}).get("label", "something")).capitalize()
 		else:
@@ -111,12 +109,8 @@ func _ready() -> void:
 	_layout()
 
 func _build_caption() -> void:
-	var card := Make.paper("note", 14)
-	card.position = Vector2(390, 526)
-	card.custom_minimum_size = Vector2(500, 70)
-	card.size = card.custom_minimum_size
+	var card := Make.card("note", 14, -1, Rect2(390, 526, 500, 70), self)
 	card.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(card)
 	_card = card
 	var v := Make.col(0, card)
 	_caption = Make.wrapped("", Palette.font_hand, 26, Palette.INK, 470)
@@ -227,8 +221,7 @@ func remove_entry(key: String) -> void:
 	for r in hangers:
 		if r.real and str(r.entry.key) == key:
 			var it: Control = r.item
-			var tw := it.create_tween()
-			tw.tween_property(it, "modulate:a", 0.0, 0.25)
+			it.create_tween().tween_property(it, "modulate:a", 0.0, 0.25)
 			r.real = false
 			r.desc = "An empty hanger, still swinging"
 			for c in r.node.get_children():
@@ -242,9 +235,6 @@ func item_node(key: String) -> Control:
 		if r.real and str(r.entry.key) == key:
 			return r.item
 	return self
-
-func node_center(_key: String) -> Vector2:
-	return Vector2(CX, 330)
 
 func _process(delta: float) -> void:
 	if _dragging:
@@ -347,9 +337,7 @@ func _draw_garment(c: Control, kind: String, col: Color, pat: String, k: float) 
 	# shading: shadowed side + highlight
 	c.draw_colored_polygon(PackedVector2Array([Vector2(cx + w * 0.22, top + 60), Vector2(cx + w * 0.5 - 10, top + 70),
 		Vector2(cx + w * (0.5 if kind != "dress" else 0.62), top + length), Vector2(cx + w * 0.3, top + length)]), Color(lo, 0.45))
-	var cl := body.duplicate()
-	cl.append(body[0])
-	c.draw_polyline(cl, Palette.INK, 3.5, true)
+	Palette.outline(c, body, Palette.INK, 3.5)
 	# details
 	match kind:
 		"shirt", "blouse":

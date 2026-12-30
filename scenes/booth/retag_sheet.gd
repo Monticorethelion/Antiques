@@ -17,9 +17,8 @@ var moved := 0
 
 static func open() -> int:
 	var m = load("res://scenes/booth/retag_sheet.gd").new()
-	PModal.root_add(m)
-	await m.closed
-	if m.moved > 0 and GameState.autosave_enabled:
+	await PModal.result_of(m)
+	if m.moved > 0:
 		GameState.autosave("retag")
 	return int(m.moved)
 
@@ -83,9 +82,7 @@ func _build() -> void:
 	info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	info.custom_minimum_size.x = 580
 	foot.add_child(info)
-	var ok := BrassButton.make("Done", "wood", 200, 66, "check")
-	ok.pressed.connect(func(): close("done"))
-	foot.add_child(ok)
+	Make.button(BrassButton.make("Done", "wood", 200, 66, "check"), func(): close("done"), foot)
 
 func _week_line() -> String:
 	var MT = load("res://scenes/hub/market_trends.gd")

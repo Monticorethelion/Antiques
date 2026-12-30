@@ -9,9 +9,7 @@ func _init() -> void:
 	panel_size = Vector2(640, 0)
 
 func _build() -> void:
-	var h := Palette.label("What should the sign say?", Palette.font_title_bold, 30, Palette.INK)
-	h.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	body.add_child(h)
+	Make.centred("What should the sign say?", Palette.font_title_bold, 30, Palette.INK, body)
 	edit = LineEdit.new()
 	edit.max_length = STY.SIGN_MAX
 	edit.text = STY.sign_name()
@@ -22,12 +20,8 @@ func _build() -> void:
 	edit.text_submitted.connect(func(_t): _done())
 	body.add_child(edit)
 	var c := Make.mid_row(16)
-	var b := BrassButton.make("Rosalind's", "paper", 200, 66)
-	b.pressed.connect(func(): close(""))
-	c.add_child(b)
-	var ok := BrassButton.make("Paint it", "teal", 200, 66, "check")
-	ok.pressed.connect(_done)
-	c.add_child(ok)
+	Make.button(BrassButton.make("Rosalind's", "paper", 200, 66), func(): close(""), c)
+	Make.button(BrassButton.make("Paint it", "teal", 200, 66, "check"), _done, c)
 	body.add_child(c)
 
 func _done() -> void:

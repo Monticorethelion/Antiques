@@ -39,7 +39,6 @@ var objs: Array = []
 var wave := 0
 var waves := 1
 var found: Array = []
-var found_val := 0
 var opened_n := 0
 var _shown_found := 0.0
 var _pending := 0
@@ -356,7 +355,6 @@ func _reveal(inst: Dictionary, rr: Rect2, k: int, n: int) -> void:
 	cell.modulate.a = 1.0
 	PSfx.play("blip", 1.6, -12.0)
 	found.append(inst)
-	found_val += g
 	_tray_title.text = "FOUND · %d" % found.size()
 	_pending -= 1
 	if _pending == 0:
@@ -497,11 +495,7 @@ func open_all() -> void:
 
 # ------------------------------------------------------------------------------------------- tray
 func _build_tray() -> void:
-	var tp := Make.paper("plain", 10, 14)
-	tp.position = Vector2(1008, 262)
-	tp.custom_minimum_size = Vector2(258, 362)
-	tp.size = tp.custom_minimum_size
-	add_child(tp)
+	var tp := Make.card("plain", 10, 14, Rect2(1008, 262, 258, 362), self)
 	var v := Make.col(4, tp)
 	_tray_title = Palette.label("FOUND · 0", Palette.font_ui_black, 16, Palette.ink(Palette.TEAL))
 	v.add_child(_tray_title)
@@ -509,17 +503,12 @@ func _build_tray() -> void:
 	_tray_scroll.custom_minimum_size = Vector2(238, 312)
 	_tray_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	v.add_child(_tray_scroll)
-	_tray_grid = GridContainer.new()
-	_tray_grid.columns = 3
-	_tray_grid.add_theme_constant_override("h_separation", 4)
-	_tray_grid.add_theme_constant_override("v_separation", 4)
-	_tray_scroll.add_child(_tray_grid)
+	_tray_grid = Make.grid(3, 4, 4, _tray_scroll)
 	preload("res://ui/scroll_fade.gd").on(_tray_scroll)
 
 func _add_cell(inst: Dictionary) -> Control:
 	var uid := str(inst.uid)
-	var c := Control.new()
-	c.custom_minimum_size = Vector2(67, 92)
+	var c := Make.block(Vector2(67, 92))
 	c.mouse_filter = Control.MOUSE_FILTER_STOP
 	c.modulate.a = 0.0
 	var a := ItemDB.make_art(inst, 128)
@@ -658,9 +647,7 @@ func _draw_spot() -> void:
 	var cw := Palette.font_ui_black.get_string_size(cap, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x
 	_fly.draw_string(Palette.font_ui_black, Vector2(c.x - cw * 0.5, r.position.y + 28), cap, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Color(Palette.ink(Palette.BRASS_DARK), a))
 	var nm := ItemDB.display_name(inst)
-	var nfs := 30
-	while nfs > 18 and Palette.font_title_bold.get_string_size(nm, HORIZONTAL_ALIGNMENT_LEFT, -1, nfs).x > 300:
-		nfs -= 1
+	var nfs := ScreenFit.text_size(Palette.font_title_bold, nm, 300, 30, 18)
 	_fly.draw_string(Palette.font_title_bold, Vector2(r.position.x + 22, r.position.y + 70), nm, HORIZONTAL_ALIGNMENT_LEFT, -1, nfs, Color(Palette.INK, a))
 	var stars := int(def.get("rarity", 1))
 	for i in 5:
@@ -739,7 +726,6 @@ func _rtext(s: String, right: float, y: float, f: Font, fs: int, col: Color) -> 
 ## (big_truck perk: more); over it, you either leave things behind or pay for Walt's trailer.
 class LoadPanel extends Control:
 	const AD := preload("res://scenes/venues/auction/auction_data.gd")
-	const FEE := 35
 	var view
 	var truck: Array = []          # uids going home
 	var trailer := false
@@ -764,14 +750,7 @@ class LoadPanel extends Control:
 			dim.size = w.size
 		fill.call()
 		get_viewport().size_changed.connect(fill)
-		var card := PaperPanel.new()
-		card.look = "card"
-		card.padding = 20
-		card.seed = 33
-		card.position = Vector2(46, 96)
-		card.custom_minimum_size = Vector2(1188, 612)
-		card.size = card.custom_minimum_size
-		add_child(card)
+		var card := Make.card("card", 20, 33, Rect2(46, 96, 1188, 612), self)
 		var v := Make.col(8, card)
 		var hdr := Make.row(18, v)
 		var tcol := Make.col(-2, hdr)
@@ -785,11 +764,7 @@ class LoadPanel extends Control:
 		sc.custom_minimum_size = Vector2(1140, 364)
 		sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 		v.add_child(sc)
-		var grid := GridContainer.new()
-		grid.columns = 7
-		grid.add_theme_constant_override("h_separation", 5)
-		grid.add_theme_constant_override("v_separation", 8)
-		sc.add_child(grid)
+		var grid := Make.grid(7, 5, 8, sc)
 		preload("res://ui/scroll_fade.gd").on(sc)
 		var sorted: Array = view.unit.items.duplicate()
 		sorted.sort_custom(func(a, b): return int(view.gut.get(str(a.uid), 0)) > int(view.gut.get(str(b.uid), 0)))
@@ -802,7 +777,7 @@ class LoadPanel extends Control:
 		_status.add_theme_font_override("bold_font", Palette.font_ui_black)
 		_status.add_theme_font_size_override("bold_font_size", 17)
 		foot.add_child(_status)
-		_trail_btn = BrassButton.make("Walt's trailer +$%d" % FEE, "paper", 270, 72, "", 19)
+		_trail_btn = BrassButton.make("Walt's trailer +$%d" % TRAILER_FEE, "paper", 270, 72, "", 19)
 		_trail_btn.pressed.connect(func():
 			trailer = not trailer
 			_refresh())
@@ -828,11 +803,11 @@ class LoadPanel extends Control:
 		var over := ld - cap()
 		var dumped: int = view.unit.items.size() - truck.size()
 		var fee: int = view.dump_fee(dumped) if dumped > 0 else 0
-		var cost := fee + (FEE if trailer else 0)
+		var cost := fee + (TRAILER_FEE if trailer else 0)
 		_go.disabled = over > 0
 		_go.text = ("Drive off · %s" % Palette.money_str(cost)) if cost > 0 else "Drive off"
 		_trail_btn.variant = "sage" if trailer else "paper"
-		_trail_btn.text = ("Trailer hitched ✓" if trailer else "Walt's trailer +$%d" % FEE)
+		_trail_btn.text = ("Trailer hitched ✓" if trailer else "Walt's trailer +$%d" % TRAILER_FEE)
 		var s := "[b]%d[/b] in the truck · [b]%d[/b] to the dump%s" % [truck.size(), dumped, (" ([color=#b84a3a]%s fee[/color])" % Palette.money_str(fee)) if fee > 0 else ""]
 		if over > 0:
 			s += "\n[color=#b84a3a][b]Over by %d load.[/b] Leave something, or hitch Walt's trailer.[/color]" % over
@@ -849,8 +824,7 @@ class LoadPanel extends Control:
 
 	func _card(it: Dictionary) -> Control:
 		var uid := str(it.uid)
-		var c := Control.new()
-		c.custom_minimum_size = Vector2(154, 174)
+		var c := Make.block(Vector2(154, 174))
 		c.mouse_filter = Control.MOUSE_FILTER_STOP
 		var a := ItemDB.make_art(it, 128)
 		a.custom_minimum_size = Vector2.ZERO

@@ -13,8 +13,7 @@ func _init() -> void:
 func _build() -> void:
 	var l := BE.look()
 	var h := int(l.hearts)
-	var head := Control.new()
-	head.custom_minimum_size = Vector2(790, 54)
+	var head := Make.block(Vector2(790, 54))
 	head.draw.connect(func():
 		head.draw_string(Palette.font_title_bold, Vector2(0, 38), "How it looks", HORIZONTAL_ALIGNMENT_LEFT, -1, 34, Palette.INK)
 		BE.draw_hearts(head, 268.0, 27.0, 32.0, h)
@@ -25,8 +24,7 @@ func _build() -> void:
 		perk = "[b]%d%% more people stop[/b] at a booth like this, and they'll pay about [b]%d%% more[/b]. Your tags can ask for it." % [roundi(float(BE.DRAW[h]) * 100.0), roundi(float(BE.FOND[h]) * 100.0)]
 	body.add_child(para(perk, 19, 790))
 	for k in BE.PARTS:
-		var row := Control.new()
-		row.custom_minimum_size = Vector2(790, 40)
+		var row := Make.block(Vector2(790, 40))
 		var v := float(l.parts[k])
 		row.draw.connect(func():
 			row.draw_string(Palette.font_ui_bold, Vector2(0, 26), str(BE.NAMES[k]), HORIZONTAL_ALIGNMENT_LEFT, -1, 19, Palette.INK)
@@ -38,8 +36,7 @@ func _build() -> void:
 		body.add_child(row)
 	var kf: String = KF.line()
 	if kf != "":
-		var row := Control.new()
-		row.custom_minimum_size = Vector2(790, 40)
+		var row := Make.block(Vector2(790, 40))
 		var lv := float(KF.top()[0][1])
 		row.draw.connect(func():
 			row.draw_string(Palette.font_ui_bold, Vector2(0, 26), "In town", HORIZONTAL_ALIGNMENT_LEFT, -1, 19, Palette.INK)
@@ -61,14 +58,8 @@ func _build() -> void:
 	body.add_child(note)
 	var c := Make.mid_row(16)
 	if str(l.idea_uid) != "":
-		var sb := BrassButton.make("Show me", "paper", 200, 66, "search")
-		sb.pressed.connect(func(): close(str(l.idea_uid)))
-		c.add_child(sb)
+		Make.button(BrassButton.make("Show me", "paper", 200, 66, "search"), func(): close(str(l.idea_uid)), c)
 	else:
-		var db := BrassButton.make("Dress it up", "plum", 220, 66, "home")
-		db.pressed.connect(func(): close("dress"))
-		c.add_child(db)
-	var ok := BrassButton.make("Done", "teal", 180, 66, "check")
-	ok.pressed.connect(func(): close(""))
-	c.add_child(ok)
+		Make.button(BrassButton.make("Dress it up", "plum", 220, 66, "home"), func(): close("dress"), c)
+	Make.button(BrassButton.make("Done", "teal", 180, 66, "check"), func(): close(""), c)
 	body.add_child(c)

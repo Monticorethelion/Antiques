@@ -23,7 +23,7 @@ const ENC := {
 
 ## Runs the encounter named by beat.encounter on its own canvas layer over `host`. Returns where the
 ## player should go next: "" (stay at the hub) or a Router key.
-static func run(host: Node, b: Dictionary, travel := 0, morning := false, opts := {}) -> String:
+static func run(host: Node, b: Dictionary, travel := 0, morning := false) -> String:
 	var kind := str(b.get("encounter", ""))
 	var script := str(b.get("script", ""))
 	if not ENC.has(kind):
@@ -42,7 +42,6 @@ static func run(host: Node, b: Dictionary, travel := 0, morning := false, opts :
 	host.add_child(layer)
 	var enc = load(ENC[kind]).new()
 	enc.script_id = script
-	enc.opts = opts
 	layer.add_child(enc)
 	var next: String = await enc.play(travel)
 	if is_instance_valid(layer):

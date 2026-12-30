@@ -17,28 +17,21 @@ static func present(s: String) -> bool:
 	var m = load("res://scenes/office/decor_picker.gd").new()
 	m.slot = s
 	m.dismiss_result = false
-	PModal.root_add(m)
-	var r = await m.closed
+	var r = await PModal.result_of(m)
 	return r == true
 
 func _build() -> void:
 	panel_size = Vector2(860, 0)
-	panel.custom_minimum_size = panel_size
 	panel.padding = 28
 	var names: Array = SLOT_NAMES.get(slot, [slot, ""])
 	body.add_child(heading(names[0], 32))
-	var sub := Palette.label(names[1], Palette.font_title_italic, 19, Palette.INK_SOFT)
-	sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	body.add_child(sub)
+	Make.centred(names[1], Palette.font_title_italic, 19, Palette.INK_SOFT, body)
 	body.add_child(ornament())
 	_list = Make.col(10, body)
 	_fill()
-	var row := HBoxContainer.new()
-	row.alignment = BoxContainer.ALIGNMENT_CENTER
-	body.add_child(row)
 	var done := BrassButton.make("Done", "paper", 220)
 	done.pressed.connect(func(): close(_changed))
-	row.add_child(done)
+	middle(done)
 
 func _fill() -> void:
 	for c in _list.get_children():
@@ -53,11 +46,7 @@ func _row(d: Dictionary) -> Control:
 	var owned := GameState.owns_decor(id)
 	var placed := str(GameState.decor.get(slot, "")) == id
 	var pc := PanelContainer.new()
-	var sb := Palette.sb_flat(Color(Palette.PAPER_DARK, 0.55) if not placed else Color(Palette.SAGE, 0.25), Color(Palette.INK, 0.25) if not placed else Palette.SAGE.darkened(0.2), 2, 12)
-	sb.content_margin_left = 12
-	sb.content_margin_right = 12
-	sb.content_margin_top = 8
-	sb.content_margin_bottom = 8
+	var sb: StyleBoxFlat = Palette._sb_margin(Palette.sb_flat(Color(Palette.PAPER_DARK, 0.55) if not placed else Color(Palette.SAGE, 0.25), Color(Palette.INK, 0.25) if not placed else Palette.SAGE.darkened(0.2), 2, 12), 12, 8)
 	pc.add_theme_stylebox_override("panel", sb)
 	var h := Make.row(16, pc)
 	var tex := TextureRect.new()
@@ -73,8 +62,7 @@ func _row(d: Dictionary) -> Control:
 	v.add_child(Palette.label(str(d.name), Palette.font_ui_black, 20, Palette.INK))
 	var desc := para(str(d.desc), 16, 440)
 	v.add_child(desc)
-	var bt := Palette.label(str(d.get("buff_text", "")).to_upper(), Palette.font_ui_bold, 16, Palette.TEAL.darkened(0.1) if not (d.get("buff", {}) as Dictionary).is_empty() else Palette.INK_SOFT)
-	v.add_child(bt)
+	v.add_child(Palette.label(str(d.get("buff_text", "")).to_upper(), Palette.font_ui_bold, 16, Palette.TEAL.darkened(0.1) if not (d.get("buff", {}) as Dictionary).is_empty() else Palette.INK_SOFT))
 	var act := VBoxContainer.new()
 	act.alignment = BoxContainer.ALIGNMENT_CENTER
 	h.add_child(act)
@@ -111,7 +99,5 @@ func _row(d: Dictionary) -> Control:
 				close(true))
 		act.add_child(b)
 		if GameState.money < price:
-			var l := Palette.label("Not enough cash", Palette.font_hand, 18, Palette.ink(Palette.DANGER))
-			l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-			act.add_child(l)
+			Make.centred("Not enough cash", Palette.font_hand, 18, Palette.ink(Palette.DANGER), act)
 	return pc

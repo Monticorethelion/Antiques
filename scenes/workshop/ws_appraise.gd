@@ -170,19 +170,10 @@ func _scan(at: Vector2) -> void:
 	scan_meter.queue_redraw()
 	if not uv_done and scan_meter.value >= 0.8:
 		uv_done = true
-		var any := false
-		for s in spots:
-			if s.need_uv and s.found:
-				any = true
-		if not any:
-			var has_hidden := false
-			for s in spots:
-				if s.need_uv and not s.found:
-					has_hidden = true
-			if not has_hidden:
-				_found_order.append({"text": "Even, aged surface under UV: no modern work", "kind": "uvclean"})
-				PSfx.play("chime", 1.2, -8.0)
-				_refresh_list()
+		if not spots.any(func(s): return s.need_uv):
+			_found_order.append({"text": "Even, aged surface under UV: no modern work", "kind": "uvclean"})
+			PSfx.play("chime", 1.2, -8.0)
+			_refresh_list()
 
 func _tick(d: float) -> void:
 	_sparkle_t = PatinaSettings.loop_time(_sparkle_t + d)
@@ -248,17 +239,13 @@ func _discover(s: Dictionary) -> void:
 	_found_order.append(s)
 	_refresh_list()
 
+func _tells_found() -> int:
+	return spots.filter(func(s): return s.found and not s.need_uv).size()
+
 func _refresh_list() -> void:
 	for c in list_box.get_children():
 		c.queue_free()
-	var total := 0
-	for s in spots:
-		if not s.need_uv:
-			total += 1
-	var found_tells := 0
-	for s in spots:
-		if s.found and not s.need_uv:
-			found_tells += 1
+	var found_tells := _tells_found()
 	list_box.add_child(Palette.label(("Findings  (%d)" % found_tells) if found_tells > 0 else "Findings: nothing yet", Palette.font_ui_black, 16, Palette.INK_SOFT))
 	var i := 0
 	for s in _found_order:
@@ -339,11 +326,7 @@ func _primary() -> void:
 	var found: Array = []
 	for s in _found_order:
 		found.append(str(s.text))
-	var n_found := 0
-	for s in spots:
-		if s.found and not s.need_uv:
-			n_found += 1
-	finish({"kind": "appraise", "found": found, "n_found": n_found, "caught_fake": caught_fake,
+	finish({"kind": "appraise", "found": found, "n_found": _tells_found(), "caught_fake": caught_fake,
 		"used_uv": used_uv, "used_books": used_books, "minutes": 15 + (15 if used_books else 0)})
 
 # ---- drawing --------------------------------------------------------------------------------

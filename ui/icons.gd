@@ -29,8 +29,7 @@ static func _poly(ci: CanvasItem, pts: Array, col: Color, s: float, c: Vector2) 
 	for v in pts:
 		p.append(c + Vector2(v) * s)
 	ci.draw_colored_polygon(p, col)
-	p.append(p[0])
-	ci.draw_polyline(p, col, 1.2, true)
+	Palette.outline(ci, p, col, 1.2)
 
 ## `size` is the icon's full width in px; coordinates below are in a -1..1 box.
 static func draw(ci: CanvasItem, name: String, c: Vector2, size: float, col: Color, w: float = -1.0) -> void:

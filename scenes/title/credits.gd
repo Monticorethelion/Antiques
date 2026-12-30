@@ -3,7 +3,6 @@ extends PModal
 
 func _build() -> void:
 	panel_size = Vector2(660, 0)
-	panel.custom_minimum_size = panel_size
 	panel.tape = true
 	body.add_child(heading("Credits", 38))
 	body.add_child(ornament())
@@ -12,9 +11,6 @@ func _build() -> void:
 	t += "[b]Typefaces[/b] (SIL Open Font License)\nPlayfair Display · Lora · Nunito · Patrick Hand\n\n"
 	t += "Made with the Godot Engine (MIT)\n\n[i]For every great-aunt with a booth full of secrets.[/i][/center]"
 	body.add_child(para(t, 20, 590))
-	var row := HBoxContainer.new()
-	row.alignment = BoxContainer.ALIGNMENT_CENTER
-	body.add_child(row)
 	var b := BrassButton.make("Close", "teal", 200)
 	b.pressed.connect(func(): close(null))
-	row.add_child(b)
+	middle(b)

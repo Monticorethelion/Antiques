@@ -13,16 +13,13 @@ var debug_kb_height := -1.0  # shot scripts: pretend a keyboard this tall (viewp
 
 func _build() -> void:
 	panel_size = Vector2(900, 0)
-	panel.custom_minimum_size = panel_size
 	panel.look = "card"
 	panel.paper_color = Color("#f6eedc")
 	panel.padding = 34
 	panel.tape = true
 	body.add_theme_constant_override("separation", 12)
 	dismissable = false
-	var cap := Palette.label("FROM THE DESK OF ROSALIND MARCH", Palette.font_ui_black, 16, Palette.ROSE.darkened(0.15))
-	cap.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	body.add_child(cap)
+	Make.centred("FROM THE DESK OF ROSALIND MARCH", Palette.font_ui_black, 16, Palette.ROSE.darkened(0.15), body)
 	body.add_child(heading("A Bequest", 34))
 	body.add_child(ornament())
 	var letter := para("[i]If you're reading this, the old girl finally ran out of time. My corner of The Magpie's Nest is yours now: booth 14½, every chipped teacup and stubborn clock in it, the rent, and the notebook. Be kind to Dot. Don't trust anyone who calls you \"darling.\"[/i]\n[right][i]Sign below, dear.  — R.[/i][/right]", 21, 820)
@@ -67,20 +64,14 @@ func _build() -> void:
 	var chips := Make.mid_row(14, body)
 	for n in SUGGEST:
 		var cw := Palette.font_ui_black.get_string_size(n, HORIZONTAL_ALIGNMENT_LEFT, -1, 20).x + 52.0
-		var b := BrassButton.make(n, "paper", maxf(96.0, cw), 64, "", 20)
-		b.pressed.connect(func(): edit.text = n)
-		chips.add_child(b)
-	var gap := Control.new()
-	gap.custom_minimum_size = Vector2(0, 8)
-	body.add_child(gap)
+		Make.button(BrassButton.make(n, "paper", maxf(96.0, cw), 64, "", 20), func(): edit.text = n, chips)
+	Make.block(Vector2(0, 8), body)
 	var row := Make.mid_row(28, body)
 	var back := BrassButton.make("Back", "paper", 180)
 	back.icon_name = "back"
 	back.pressed.connect(func(): close(null))
 	row.add_child(back)
-	var go := BrassButton.make("Sign & Begin", "teal", 280, 68, "check")
-	go.pressed.connect(_begin)
-	row.add_child(go)
+	Make.button(BrassButton.make("Sign & Begin", "teal", 280, 68, "check"), _begin, row)
 
 ## Lift the card so the signature line sits above the phone's keyboard while you type.
 func _process(_d: float) -> void:

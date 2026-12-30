@@ -71,8 +71,7 @@ func setup(slot_i: int, it: Dictionary) -> void:
 		sa.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 		var b := StackArt.box(insts)
 		sa.scale = Vector2(w / (b.size.x * u), h / (b.size.y * u))
-		sa.position = Vector2(-b.get_center().x * u * sa.scale.x, -b.end.y * u * sa.scale.y)
-		art.add_child(sa)
+		Make.put(sa, Vector2(-b.get_center().x * u * sa.scale.x, -b.end.y * u * sa.scale.y), art)
 		parts = sa.parts
 	else:
 		var id := str(it.get("id", ""))

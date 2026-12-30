@@ -36,11 +36,7 @@ static var _defs: Dictionary = {}
 # =============================================================================================
 static func defs() -> Dictionary:
 	if _defs.is_empty():
-		var p := "res://data/customers.json"
-		if FileAccess.file_exists(p):
-			var d = JSON.parse_string(FileAccess.get_file_as_string(p))
-			if typeof(d) == TYPE_DICTIONARY:
-				_defs = d.get("customers", {})
+		_defs = Stored.json("res://data/customers.json").get("customers", {})
 	return _defs
 
 static func cdef(cid: String) -> Dictionary:

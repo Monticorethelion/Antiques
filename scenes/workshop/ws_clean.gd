@@ -9,7 +9,6 @@ const ToolCard := preload("res://scenes/workshop/ws_tool_card.gd")
 const REVEAL := preload("res://scenes/workshop/shaders/reveal.gdshader")
 const MASK_PX := 128
 
-var cleaners: Array = []
 var cards: Array = []
 var cur: Dictionary = {}
 var mask: Image
@@ -90,7 +89,6 @@ func _build() -> void:
 	strength = 0.075 * (1.0 + 0.15 * lvl) * (1.3 if GameState.has_perk("elbow_grease") else 1.0) * (1.0 + GameState.bonus("clean_speed"))
 	_known = GameState.flags.get("ws_cleaner_known", {})
 	rub_col = Color(ItemDB.art_layers(inst).chip)
-	cleaners = WS.cleaners_available()
 	rail_header("Cleaners")
 	for c in WS.CLEANERS:
 		var owned := int(c.lvl) <= lvl
@@ -114,20 +112,12 @@ func _build() -> void:
 func _know_key(c: Dictionary) -> String:
 	return WS.material(inst) + ("_gilt" if WS.is_gilt(inst) else "") + ":" + str(c.id)
 
+const CHIPS := {"best": ["GREAT", Palette.MONEY], "ok": ["OK", Palette.TEAL], "weak": ["WEAK", Palette.INK_SOFT], "harmful": ["HARMFUL", Palette.DANGER]}
+
 func _chip(card, fit: String) -> void:
-	match fit:
-		"best":
-			card.chip = "GREAT"
-			card.chip_col = Palette.MONEY
-		"ok":
-			card.chip = "OK"
-			card.chip_col = Palette.TEAL
-		"weak":
-			card.chip = "WEAK"
-			card.chip_col = Palette.INK_SOFT
-		"harmful":
-			card.chip = "HARMFUL"
-			card.chip_col = Palette.DANGER
+	if CHIPS.has(fit):
+		card.chip = CHIPS[fit][0]
+		card.chip_col = CHIPS[fit][1]
 	card.queue_redraw()
 
 func _pick(c: Dictionary, card) -> void:
@@ -175,8 +165,8 @@ func _drag(p: Vector2, rel: Vector2) -> void:
 				_learn("harmful")
 				shake_art(4.0)
 				PSfx.play("error", 1.0, -6.0)
-				float_text(_harm_word(), p + Vector2(0, -50), Palette.ROSE, 24)
-				set_note("[color=#a8443a][b]Careful![/b] %s[/color]\nSwitch cleaners before you do real damage." % _harm_line())
+				float_text(str(_harm()[0]), p + Vector2(0, -50), Palette.ROSE, 24)
+				set_note("[color=#a8443a][b]Careful![/b] %s[/color]\nSwitch cleaners before you do real damage." % str(_harm()[1]))
 			damage_meter.visible = true
 			damage_meter.value = clampf(damage / 25.0, 0, 1)
 			damage_meter.word = "-%d condition" % int(round(damage))
@@ -204,33 +194,18 @@ func _learn(fit: String) -> void:
 		if WS.CLEANERS[i].id == cur.id:
 			_chip(cards[i], fit)
 
-func _harm_word() -> String:
-	if WS.is_gilt(inst) and cur.id == "polish":
-		return "Scratching the gilt!"
-	match WS.material(inst):
-		"painted":
-			return "Lifting the paint!"
-		"paper":
-			return "The paper's cockling!"
-		"wood":
-			return "Water marks!"
-		"textile":
-			return "Fibres pilling!"
-	return "That's doing damage!"
+## What the wrong cleaner does to each material: the word that floats up, and the warning in the note.
+const HARM := {
+	"painted": ["Lifting the paint!", "That's taking the printed paint off along with the dirt."],
+	"paper": ["The paper's cockling!", "Paper hates moisture and grit. It's starting to ripple."],
+	"wood": ["Water marks!", "The finish is going cloudy where it's wet."],
+	"textile": ["Fibres pilling!", "The fibres are roughing up and losing colour."],
+}
 
-func _harm_line() -> String:
+func _harm() -> Array:
 	if WS.is_gilt(inst) and cur.id == "polish":
-		return "Polish is an abrasive: it's taking the gilt off with the grime."
-	match WS.material(inst):
-		"painted":
-			return "That's taking the printed paint off along with the dirt."
-		"paper":
-			return "Paper hates moisture and grit. It's starting to ripple."
-		"wood":
-			return "The finish is going cloudy where it's wet."
-		"textile":
-			return "The fibres are roughing up and losing colour."
-	return "This cleaner isn't right for this material."
+		return ["Scratching the gilt!", "Polish is an abrasive: it's taking the gilt off with the grime."]
+	return HARM.get(WS.material(inst), ["That's doing damage!", "This cleaner isn't right for this material."])
 
 ## Paint the mask around q. Returns true if it touched the piece.
 func _stamp(q: Vector2, _seg: float) -> bool:

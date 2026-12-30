@@ -119,9 +119,6 @@ static func face_medallion(id: String, d: float, expr := "neutral") -> Control:
 	var tr := Make.picture(PersonArt.face(id if RIVALS.get(id, {}).get("cast", false) else "rv_" + id, rival_tex(id, expr)), null, TextureRect.STRETCH_SCALE)
 	tr.size = Vector2(d, d)
 	m.add_child(tr)
-	var ring := Make.still()
-	ring.size = Vector2(d, d)
-	m.add_child(ring)
 	return m
 
 static func nice(v: float) -> int:

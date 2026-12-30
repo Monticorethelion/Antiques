@@ -126,11 +126,7 @@ func _ready() -> void:
 # card
 # ---------------------------------------------------------------------------------------------
 func _build_card() -> void:
-	_card = Make.paper("card", 20)
-	_card.position = Vector2(794, 94)
-	_card.size = Vector2(474, 622)
-	_card.custom_minimum_size = Vector2(474, 622)
-	_desk.add_child(_card)
+	_card = Make.card("card", 20, -1, Rect2(794, 94, 474, 622), _desk)
 	var v := Make.col(8, _card)
 	# header: who + traits
 	var hrow := Make.row(8)
@@ -187,9 +183,7 @@ func _build_card() -> void:
 	_plus.show_caption = false
 	_plus.pressed.connect(func(): _set_counter(counter + BL.step_for(counter)))
 	var cv := Make.col(-6)
-	var cap := Palette.label("YOUR PRICE", Palette.font_ui_black, 16, Palette.ink(Palette.TEAL))
-	cap.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	cv.add_child(cap)
+	Make.centred("YOUR PRICE", Palette.font_ui_black, 16, Palette.ink(Palette.TEAL), cv)
 	_counter_l = Palette.label("$0", Palette.font_title_black, 40, Palette.ink(Palette.TEAL))
 	_counter_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_counter_l.custom_minimum_size.x = 170

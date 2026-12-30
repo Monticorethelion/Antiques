@@ -28,7 +28,6 @@ const VIV_CAP := [["%s. That's my last word, June. I don't pay asking. It's a ma
 signal _closed(outcome: String)
 
 var script_id := "w6_vivian_june"
-var opts := {}
 var hv: Control
 var inst: Dictionary = {}
 var viv_bid := VIV_START
@@ -211,11 +210,9 @@ func _build_strip() -> void:
 	_strip.draw.connect(_draw_strip)
 	hv.desk.add_child(_strip)
 	_viv_face = SP.medallion("vivian", "smile", 70)
-	_viv_face.position = Vector2(8, 6)
-	_strip.add_child(_viv_face)
+	Make.put(_viv_face, Vector2(8, 6), _strip)
 	var col := Make.col(-4)
-	col.position = Vector2(90, 4)
-	_strip.add_child(col)
+	Make.put(col, Vector2(90, 4), _strip)
 	col.add_child(Palette.label("VIVIAN THORNE · STANDING BID", Palette.font_ui_black, 14, Color("#f3d9d2")))
 	_viv_bid_l = Palette.label("", Palette.font_title_bold, 34, Palette.PAPER_LIGHT)
 	col.add_child(_viv_bid_l)
@@ -225,8 +222,7 @@ func _build_strip() -> void:
 	_viv_line.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	_strip.add_child(_viv_line)
 	var rv := Make.col(-2)
-	rv.position = Vector2(566, 6)
-	_strip.add_child(rv)
+	Make.put(rv, Vector2(566, 6), _strip)
 	_cash_l = Palette.label("", Palette.font_ui_black, 16, Color("#cfe0c4"))
 	rv.add_child(_cash_l)
 	_margin_l = Make.wrapped("", Palette.font_hand, 19, Color("#f6e8c8"))

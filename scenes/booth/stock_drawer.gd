@@ -225,8 +225,7 @@ func refresh() -> void:
 	var i := 0
 	for it in list:
 		var n := _make_tile(it)
-		n.position = Vector2((i % cols) * (TILE.x + GAP) + 2, int(i / cols) * (TILE.y + GAP) + 4)
-		content.add_child(n)
+		Make.put(n, Vector2((i % cols) * (TILE.x + GAP) + 2, int(i / cols) * (TILE.y + GAP) + 4), content)
 		tiles.append({"uid": str(it.uid), "node": n})
 		i += 1
 	var rows := ceili(list.size() / float(cols))

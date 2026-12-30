@@ -19,8 +19,7 @@ static func present_if_due() -> bool:
 		return false
 	MS.mark_scene(t)
 	await play(t)
-	if GameState.autosave_enabled:
-		GameState.autosave("standing")
+	GameState.autosave("standing")
 	return true
 
 ## The weekday first: the title card's calendar page takes its first three letters. Short, so it stays

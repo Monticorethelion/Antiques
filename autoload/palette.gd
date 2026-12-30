@@ -125,26 +125,25 @@ func _font(path: String) -> Font:
 		return ff
 	return ThemeDB.fallback_font
 
+## The colour of the light at `minute`, blended between the [minute, Color] rows either side of it.
+static func at_time(rows: Array, minute: float) -> Color:
+	if minute <= rows[0][0]:
+		return rows[0][1]
+	for i in rows.size() - 1:
+		if minute <= rows[i + 1][0]:
+			return (rows[i][1] as Color).lerp(rows[i + 1][1], (minute - rows[i][0]) / (rows[i + 1][0] - rows[i][0]))
+	return rows[-1][1]
+
 # --- cast -----------------------------------------------------------------
 func _load_cast() -> void:
-	var p := "res://data/cast.json"
-	if FileAccess.file_exists(p):
-		var d = JSON.parse_string(FileAccess.get_file_as_string(p))
-		if typeof(d) == TYPE_DICTIONARY:
-			cast = d
+	cast = Stored.json("res://data/cast.json", cast)
 	_load_customers()
 
 ## Booth customers (data/customers.json) join the cast at startup so they can speak in .vn
 ## scripts, show up in the VN log and anywhere else, not only inside the booth. The story cast
 ## wins on an id clash. Portraits: res://art/customers/<id>/<expr>.svg (see PersonArt).
 func _load_customers() -> void:
-	var p := "res://data/customers.json"
-	if not FileAccess.file_exists(p):
-		return
-	var d = JSON.parse_string(FileAccess.get_file_as_string(p))
-	if typeof(d) != TYPE_DICTIONARY:
-		return
-	var custs = d.get("customers", {})
+	var custs = Stored.json("res://data/customers.json").get("customers", {})
 	if typeof(custs) != TYPE_DICTIONARY:
 		return
 	for cid in custs:
@@ -246,6 +245,12 @@ func _sb_margin(s: StyleBox, h: float, v: float) -> StyleBox:
 	return s
 
 var _round_box: StyleBoxFlat
+
+## Draws the line round a shape, back to where it began.
+func outline(ci: CanvasItem, pts: PackedVector2Array, col: Color, w: float) -> void:
+	var ring := pts.duplicate()
+	ring.append(pts[0])
+	ci.draw_polyline(ring, col, w, true)
 
 ## Draw a filled rounded rectangle on any CanvasItem (anti-aliased). Drawing copies the box's shape, so one
 ## style box serves every call.

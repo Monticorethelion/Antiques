@@ -21,7 +21,7 @@ extends RefCounted
 ## that leans towards what's under it (SIGN_ODDS: a hint, never a promise). Dig a square with the trowel
 ## (TROWEL_MIN, quick, but a fragile find can chip: CHIP) or the brush (BRUSH_MIN, slow, safe). Squares hold silt,
 ## shards (SHARDS_PER_TRAY make a sorted tray, a sellable piece), or a piece (the works' seconds and the flood's
-## leavings: FINDS, worth $25-110 as found, muddy). What a plot holds falls off by what you take out of it (r2:
+## leavings: small finds, worth $25-110 as found, muddy). What a plot holds falls off by what you take out of it (r2:
 ## TAKE_PIECE / TAKE_SHARD, at least TAKE_FLOOR a sitting; a thinner stretch shows fewer glints: GLINT_THIN);
 ## r2, a small deduction game: a dug square's walls point at the neighbours with a whole find in them (hints()),
 ## the probe (PROBE_MIN, PROBES a sitting) tells solid / gritty / soft, and on a rising day the water creeps up the
@@ -210,18 +210,7 @@ const CASE_PTS := 6
 ## found (what they were worth as found), urn (day found), cg: {stage, frags:[{d, chip}], shard_d, kiln_d,
 ## window_d, mw_d, to, d}, mws (masterworks finished), spent (materials), last_wreck (year)}
 static func data() -> Dictionary:
-	var d = GameState.riverbank
-	if typeof(d) != TYPE_DICTIONARY:
-		d = {}
-		GameState.riverbank = d
-	if not d.has("v"):
-		d["v"] = 1
-	for k in ["plots", "cg"]:
-		if not d.has(k) or typeof(d[k]) != TYPE_DICTIONARY:
-			d[k] = {}
-	for k in ["visits", "shards", "trays", "finds", "found", "mws", "spent"]:
-		if not d.has(k):
-			d[k] = 0
+	var d := Stored.section("riverbank", ["plots", "cg"], [], ["visits", "shards", "trays", "finds", "found", "mws", "spent"])
 	var cg: Dictionary = d.cg
 	if not cg.has("stage"):
 		cg["stage"] = 0

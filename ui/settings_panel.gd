@@ -18,8 +18,7 @@ var _left := VBoxContainer.new()
 static func open(can_leave := false) -> Variant:
 	var p := SettingsPanel.new()
 	p.can_leave = can_leave
-	PModal.root_add(p)
-	return await p.closed
+	return await PModal.result_of(p)
 
 ## The same panel with a way back to the title screen (asked first, and saved on the way out). Done,
 ## Back or a tap outside just closes it.
@@ -35,7 +34,6 @@ static func leave_to_title() -> void:
 func _build() -> void:
 	PatinaSettings.ensure_loaded()
 	panel_size = Vector2(1052, 0)
-	panel.custom_minimum_size = panel_size
 	panel.padding = 28
 	body.add_theme_constant_override("separation", 8)
 	body.add_child(heading("Settings", 36))
@@ -75,17 +73,11 @@ func _build() -> void:
 	comfort.add_child(ComfortSwitch.make("Less motion", "No shaking, zooming or pulsing", PatinaSettings.less_motion, func(on): PatinaSettings.less_motion = on))
 	comfort.add_child(ComfortSwitch.make("Relaxed timers", "More time at auctions, sales and the workbench", PatinaSettings.relaxed_timers, func(on): PatinaSettings.relaxed_timers = on))
 	comfort.add_child(ComfortSwitch.make("Vibration", "A short buzz on a special find", PatinaSettings.vibration, func(on): PatinaSettings.vibration = on))
-	var gap := Control.new()
-	gap.custom_minimum_size = Vector2(0, 2)
-	body.add_child(gap)
+	Make.block(Vector2(0, 2), body)
 	var row := Make.mid_row(22, body)
 	if can_leave:
-		var leave := BrassButton.make("Title screen", "paper", 220)
-		leave.pressed.connect(func(): close("title"))
-		row.add_child(leave)
-	var done := BrassButton.make("Done", "teal", 220, 68, "check")
-	done.pressed.connect(func(): close(true))
-	row.add_child(done)
+		Make.button(BrassButton.make("Title screen", "paper", 220), func(): close("title"), row)
+	Make.button(BrassButton.make("Done", "teal", 220, 68, "check"), func(): close(true), row)
 
 func _on_speed(v: float) -> void:
 	PatinaSettings.text_speed = v

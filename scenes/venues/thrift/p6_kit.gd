@@ -18,7 +18,6 @@ static func full_rect(c: Control) -> Control:
 	c.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	return c
 
-
 static var _bounds := {}
 
 ## Opaque bounds of an item's art, normalised to its 512 canvas (ignores the soft drop-shadow).
@@ -124,7 +123,6 @@ static func star_points(c: Vector2, r_out: float, r_in: float, rot := -PI / 2.0,
 		var a := rot + PI * float(i) / float(n)
 		pts.append(c + Vector2(cos(a), sin(a)) * r)
 	return pts
-
 
 ## Simple word wrap for _draw() text.
 static func wrap(font: Font, text: String, size: int, width: float) -> PackedStringArray:

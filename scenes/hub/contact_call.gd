@@ -13,8 +13,7 @@ static func present(c: Dictionary) -> bool:
 	var m = load("res://scenes/hub/contact_call.gd").new()
 	m.call_d = c
 	m.dismissable = false
-	PModal.root_add(m)
-	var r = await m.closed
+	var r = await PModal.result_of(m)
 	return r == true
 
 func _network_perk(branch: String) -> String:
@@ -25,7 +24,6 @@ func _network_perk(branch: String) -> String:
 
 func _build() -> void:
 	panel_size = Vector2(980, 0)
-	panel.custom_minimum_size = panel_size
 	panel.padding = 30
 	var br := str(call_d.get("branch", ""))
 	var cd := GameState.contact_def(br)
@@ -40,15 +38,9 @@ func _build() -> void:
 	left.custom_minimum_size = Vector2(300, 0)
 	_phone = Make.still(Vector2(300, 220), left)
 	_phone.draw.connect(_draw_phone.bind(col))
-	var cap := Palette.label("MORNING CALL", Palette.font_ui_black, 16, col.darkened(0.2))
-	cap.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	left.add_child(cap)
-	var nm := Palette.label(str(cd.get("name", "A contact")), Palette.font_title_bold, 30, Palette.INK)
-	nm.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	left.add_child(nm)
-	var tr := Palette.label(str(cd.get("trade", "")), Palette.font_body_italic, 19, Palette.INK_SOFT)
-	tr.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	left.add_child(tr)
+	Make.centred("MORNING CALL", Palette.font_ui_black, 16, col.darkened(0.2), left)
+	Make.centred(str(cd.get("name", "A contact")), Palette.font_title_bold, 30, Palette.INK, left)
+	Make.centred(str(cd.get("trade", "")), Palette.font_body_italic, 19, Palette.INK_SOFT, left)
 	var stamp := Make.still(Vector2(300, 52))
 	var pk := _network_perk(br)
 	var st := GameState.specialist_stamp(pk) if pk != "" else "TRADE NETWORK"
@@ -65,20 +57,10 @@ func _build() -> void:
 	var right := Make.col(12, row)
 	right.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	var bubble := PanelContainer.new()
-	var sb := Palette.sb_flat(Color("#fffaf0"), Color(col, 0.6), 2, 18)
-	sb.content_margin_left = 22
-	sb.content_margin_right = 22
-	sb.content_margin_top = 14
-	sb.content_margin_bottom = 14
+	var sb: StyleBoxFlat = Palette._sb_margin(Palette.sb_flat(Color("#fffaf0"), Color(col, 0.6), 2, 18), 22, 14)
 	bubble.add_theme_stylebox_override("panel", sb)
 	right.add_child(bubble)
-	var said := Label.new()
-	said.text = "“" + GameState.call_line(call_d) + "”"
-	said.add_theme_font_override("font", Palette.font_hand)
-	said.add_theme_font_size_override("font_size", 27)
-	said.add_theme_color_override("font_color", Palette.INK)
-	said.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	said.custom_minimum_size.x = 560
+	var said := Make.wrapped("“" + GameState.call_line(call_d) + "”", Palette.font_hand, 27, Palette.INK, 560)
 	bubble.add_child(said)
 	var item_row := Make.row(18, right)
 	var frame := PanelContainer.new()
@@ -101,13 +83,7 @@ func _build() -> void:
 		if not pv.is_empty():
 			note = str(pv.note)
 	if note != "":
-		var nl := Label.new()
-		nl.text = note
-		nl.add_theme_font_override("font", Palette.font_hand)
-		nl.add_theme_font_size_override("font_size", 22)
-		nl.add_theme_color_override("font_color", col.darkened(0.25))
-		nl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		nl.custom_minimum_size.x = 380
+		var nl := Make.wrapped(note, Palette.font_hand, 22, col.darkened(0.25), 380)
 		info.add_child(nl)
 	var mv := ItemDB.market_value(inst) if not inst.is_empty() else 0
 	var lo := ItemDB._nice(mv * 0.9)
@@ -157,7 +133,6 @@ func _process(d: float) -> void:
 func _draw_phone(col: Color) -> void:
 	var c := Vector2(150, 132)
 	var wob := sin(_t * 40.0) * 2.0 * _ring
-	_phone.draw_circle(c + Vector2(0, 66), 0, Color.TRANSPARENT)
 	# shadow
 	var sh := PackedVector2Array()
 	for i in 24:
@@ -167,9 +142,7 @@ func _draw_phone(col: Color) -> void:
 	# body
 	var base := PackedVector2Array([c + Vector2(-96 + wob, 70), c + Vector2(-70 + wob, -4), c + Vector2(70 + wob, -4), c + Vector2(96 + wob, 70)])
 	_phone.draw_colored_polygon(base, Color("#2a2522"))
-	var ol := base.duplicate()
-	ol.append(base[0])
-	_phone.draw_polyline(ol, Palette.INK, 3.0, true)
+	Palette.outline(_phone, base, Palette.INK, 3.0)
 	_phone.draw_line(c + Vector2(-66 + wob, 4), c + Vector2(66 + wob, 4), Color(1, 1, 1, 0.18), 3.0)
 	# dial
 	var dc := c + Vector2(wob, 36)
@@ -189,9 +162,7 @@ func _draw_phone(col: Color) -> void:
 	_phone.draw_set_transform(c + Vector2(wob * 1.5, lift), -0.16 + 0.05 * sin(_t * 30.0) * _ring, Vector2.ONE)
 	var hs := PackedVector2Array([Vector2(-84, -6), Vector2(-60, -14), Vector2(60, -14), Vector2(84, -6), Vector2(84, 10), Vector2(60, 4), Vector2(-60, 4), Vector2(-84, 10)])
 	_phone.draw_colored_polygon(hs, Color("#2a2522"))
-	var hso := hs.duplicate()
-	hso.append(hs[0])
-	_phone.draw_polyline(hso, Palette.INK, 3.0, true)
+	Palette.outline(_phone, hs, Palette.INK, 3.0)
 	for sx in [-1.0, 1.0]:
 		_phone.draw_circle(Vector2(sx * 80, 8), 15, Palette.INK)
 		_phone.draw_circle(Vector2(sx * 80, 8), 13, Color("#2a2522"))

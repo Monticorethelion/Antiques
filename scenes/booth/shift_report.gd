@@ -31,8 +31,7 @@ func _build() -> void:
 	body.add_child(ornament())
 	var row := Make.row(24, body)
 	# --- ledger -------------------------------------------------------------------------------------
-	var ledger := Control.new()
-	ledger.custom_minimum_size = Vector2(600, 380)
+	var ledger := Make.block(Vector2(600, 380))
 	ledger.draw.connect(func():
 		var r := Rect2(Vector2.ZERO, ledger.custom_minimum_size)
 		ledger.draw_rect(Rect2(r.position + Vector2(3, 5), r.size), Color(Palette.INK, 0.15))
@@ -54,16 +53,13 @@ func _build() -> void:
 	for k in shown:
 		var s: Dictionary = sales[k]
 		var y := 44.0 + k * 56.0
-		var art := BL.art({"id": str(s.id), "uid": "rep%d" % k, "condition": 90, "dirt": 0}, 50)
-		art.position = Vector2(10, y + 2)
-		ledger.add_child(art)
+		Make.put(BL.art({"id": str(s.id), "uid": "rep%d" % k, "condition": 90, "dirt": 0}, 50), Vector2(10, y + 2), ledger)
 		var face := TextureRect.new()
 		face.texture = RB.face_texture(str(s.cid))
 		face.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		face.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
 		face.size = Vector2(34, 34)
-		face.position = Vector2(394, y + 10)
-		ledger.add_child(face)
+		Make.put(face, Vector2(394, y + 10), ledger)
 		var nm := str(ItemDB.get_def(str(s.id)).get("name", s.id))
 		var tag := ""
 		if s.get("request", false):
@@ -71,9 +67,7 @@ func _build() -> void:
 		elif str(s.get("set", "")) != "":
 			tag = "  · full set" if str(s.set) != "stack" else "  · sold as a stack"
 		var pr := int(s.price) - int(s.get("paid", 0))
-		var line := Make.still()
-		line.position = Vector2(0, y)
-		line.size = Vector2(600, 56)
+		var line := Make.spot(Rect2(Vector2(0, y), Vector2(600, 56)))
 		line.draw.connect(func():
 			line.draw_string(Palette.font_ui_bold, Vector2(70, 24), ScreenFit.shorten(Palette.font_ui_bold, nm, 16, 316, false), HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Palette.INK)
 			line.draw_string(Palette.font_hand, Vector2(70, 46), "to %s%s" % [BL.cname(str(s.cid)), tag], HORIZONTAL_ALIGNMENT_LEFT, -1, 22, Color("#2b4a7a"))
@@ -81,14 +75,11 @@ func _build() -> void:
 			line.draw_string(Palette.font_hand, Vector2(516, 36), ("+" if pr >= 0 else "−") + Palette.money_str(absi(pr)), HORIZONTAL_ALIGNMENT_CENTER, 84, 24, Palette.ink(Palette.MONEY) if pr >= 0 else Palette.ink(Palette.DANGER)))
 		ledger.add_child(line)
 	if sales.size() > shown:
-		var more := Palette.label("… and %d more" % (sales.size() - shown), Palette.font_hand, 22, Palette.INK_SOFT)
-		more.position = Vector2(70, 44 + 5 * 56 + 14)
-		ledger.add_child(more)
+		Make.put(Palette.label("… and %d more" % (sales.size() - shown), Palette.font_hand, 22, Palette.INK_SOFT), Vector2(70, 44 + 5 * 56 + 14), ledger)
 	# --- totals -------------------------------------------------------------------------------------
 	var col := Make.col(10, row)
 	col.custom_minimum_size.x = 340
-	var tot := Control.new()
-	tot.custom_minimum_size = Vector2(340, TOT_H)
+	var tot := Make.block(Vector2(340, TOT_H))
 	var wom := BL.word_of_mouth()
 	tot.draw.connect(func():
 		Palette.draw_round_rect(tot, Rect2(Vector2.ZERO, tot.custom_minimum_size), 12, Palette.PAPER_DARK, Color(Palette.INK, 0.4), 1.5)
@@ -158,21 +149,14 @@ func _build() -> void:
 	if not told.is_empty():
 		brow.add_child(_word_note(told))
 	if GameState.minutes_left_today() > 0:
-		var b1 := BrassButton.make("Back to the booth", "teal", 270, 68, "home")
-		b1.pressed.connect(func(): close("booth"))
-		brow.add_child(b1)
-		var b2 := BrassButton.make("Head out", "wood", 220, 68, "back")
-		b2.pressed.connect(func(): close("hub"))
-		brow.add_child(b2)
+		Make.button(BrassButton.make("Back to the booth", "teal", 270, 68, "home"), func(): close("booth"), brow)
+		Make.button(BrassButton.make("Head out", "wood", 220, 68, "back"), func(): close("hub"), brow)
 	else:
-		var b3 := BrassButton.make("Call it a day", "plum", 280, 68, "home")
-		b3.pressed.connect(func(): close("hub"))
-		brow.add_child(b3)
+		Make.button(BrassButton.make("Call it a day", "plum", 280, 68, "home"), func(): close("hub"), brow)
 
 ## "Word gets round": who's been told about the booth by somebody who only looked (word.gd).
 func _word_note(told: Array) -> Control:
-	var c := Control.new()
-	c.custom_minimum_size = Vector2(400, 68)
+	var c := Make.block(Vector2(400, 68))
 	var t: String = BL.WD.promise(told[0])
 	if told.size() > 1:
 		t = "%s and %s may stop by this week." % [BL.WD.who(told[0]), BL.WD.who(told[1])]

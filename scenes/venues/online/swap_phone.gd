@@ -14,18 +14,13 @@ const SLEEVE_D := Color("#4e3551")
 
 var app: Control
 var _over: Control
-var _t := 0.0
 
 func _ready() -> void:
 	ScreenFit.centre(self, true)   # held up from the bottom edge, in the middle of any screen
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	app = App.new()
-	app.position = SCREEN.position
-	add_child(app)
+	Make.put(app, SCREEN.position, self)
 	_over = Make.layer(self, _draw_over)
-
-func _process(delta: float) -> void:
-	_t += delta
 
 func _draw() -> void:
 	# soft shadow

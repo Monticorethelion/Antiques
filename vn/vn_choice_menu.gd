@@ -105,29 +105,14 @@ func _on_settings() -> void:
 	if not _cards.is_empty() and not _busy and _cards[0].get_theme_font_size("font_size") != PatinaSettings.story_size(23):
 		open(_cards.map(func(c): return c.text))
 
-static var _vig_tex: GradientTexture2D
-
-static func _vignette() -> GradientTexture2D:
-	if _vig_tex:
-		return _vig_tex
-	var g := Gradient.new()
-	g.offsets = PackedFloat32Array([0.0, 0.55, 1.0])
-	g.colors = PackedColorArray([Color(1, 1, 1, 0.0), Color(1, 1, 1, 0.12), Color(1, 1, 1, 1.0)])
-	_vig_tex = GradientTexture2D.new()
-	_vig_tex.gradient = g
-	_vig_tex.fill = GradientTexture2D.FILL_RADIAL
-	_vig_tex.fill_from = Vector2(0.5, 0.42)
-	_vig_tex.fill_to = Vector2(1.08, 0.42)
-	_vig_tex.width = 256
-	_vig_tex.height = 144
-	return _vig_tex
+static var _vig_tex := Make.glow([0.0, 0.55, 1.0], [0.0, 0.12, 1.0], Vector2(0.5, 0.42), Vector2(1.08, 0.42), Vector2i(256, 144))
 
 func _draw() -> void:
 	if _dim <= 0.0:
 		return
 	if docked:
 		# faces stay lit on the left; only the card column on the right falls into soft shadow
-		draw_texture_rect(_vignette(), Rect2(Vector2.ZERO, size), false, Color(Palette.NIGHT, 0.3 * _dim))
+		draw_texture_rect(_vig_tex, Rect2(Vector2.ZERO, size), false, Color(Palette.NIGHT, 0.3 * _dim))
 		var left := _dock_x - FEATHER * 1.4
 		var full := _dock_x - 12.0
 		var n := 12
@@ -140,7 +125,7 @@ func _draw() -> void:
 		draw_rect(Rect2(full, 0, size.x - full, size.y), Color(Palette.NIGHT, 0.42 * _dim))
 		return
 	# 1) full-screen radial vignette: edges and corners fall into warm shadow, faces stay lit
-	draw_texture_rect(_vignette(), Rect2(Vector2.ZERO, size), false, Color(Palette.NIGHT, 0.55 * _dim))
+	draw_texture_rect(_vig_tex, Rect2(Vector2.ZERO, size), false, Color(Palette.NIGHT, 0.55 * _dim))
 	# 2) feathered gradient from just below the chins down to the box (no hard edges)
 	if _strip.size.y > 0.0:
 		var top := _strip.position.y

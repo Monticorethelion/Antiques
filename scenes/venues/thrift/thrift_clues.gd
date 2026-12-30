@@ -133,7 +133,6 @@ static func read(inst: Dictionary) -> Dictionary:
 	var def := ItemDB.get_def(id)
 	var cat := str(def.get("category", "trinkets"))
 	var genuine := bool(inst.get("authentic", true))
-	var val := ItemDB.market_value(inst) if genuine else 0
 	var junk := genuine and int(def.get("base_value", 0)) <= 15
 	var out := {}
 	out["label"] = str(CASUAL.get(str(def.get("subcategory", "")), str(def.get("subcategory", "something"))))
@@ -148,7 +147,6 @@ static func read(inst: Dictionary) -> Dictionary:
 		# reproductions copy the tell everyone knows about (the first one)
 		var ti := 0 if not genuine else (_h(str(inst.get("uid", ""))) % mini(2, tells.size()))
 		out["hint"] = str(tells[ti]).trim_suffix(".")
-	out["value_hint"] = val
 	return out
 
 static func _era_read(era: String, inst: Dictionary) -> String:
@@ -344,8 +342,6 @@ static func draw_mark(ci: CanvasItem, c: Vector2, w: float, m: Dictionary, ink: 
 		ci.draw_string(font, Vector2(-tw * 0.5, w * 0.12), t, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color(col, pa))
 		# double rule under the name
 		ci.draw_line(Vector2(-tw * 0.4, w * 0.16), Vector2(tw * 0.4, w * 0.16), Color(col, pa * 0.8), 2.0)
-		if style == "worn" and p == 0:
-			pass
 	ci.draw_set_transform(Vector2.ZERO, 0, Vector2.ONE)
 	if style == "worn":
 		# rub most of it out: blotches of base colour over the stamp

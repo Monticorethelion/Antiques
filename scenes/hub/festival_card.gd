@@ -22,8 +22,7 @@ var _go: BrassButton
 static func present(kind: String) -> Array:
 	var m = load("res://scenes/hub/festival_card.gd").new()
 	m.k = kind
-	PModal.root_add(m)
-	var r = await m.closed
+	var r = await PModal.result_of(m)
 	return r if r is Array else []
 
 func _init() -> void:
@@ -74,9 +73,7 @@ func _build() -> void:
 		strip.custom_minimum_size = Vector2(940, 84)
 		strip.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		body.add_child(strip)
-	var kick := Palette.label(str(kicks[k]), Palette.font_ui_black, 16, Palette.ink(Palette.BRASS_DARK))
-	kick.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	body.add_child(kick)
+	Make.centred(str(kicks[k]), Palette.font_ui_black, 16, Palette.ink(Palette.BRASS_DARK), body)
 	body.add_child(heading(str(heads[k]), 30))
 	body.add_child(para(str(subs[k]), 17, 920))
 	var row := Make.mid_row(12, body)
@@ -96,12 +93,9 @@ func _build() -> void:
 	if rl != "":
 		var rlab := para("[center][color=#%s]%s%s[/color][/center]" % [FS.rent_col().to_html(false), rl, (" Whatever you buy, %s stays in the till." % Palette.money_str(FS.rent_keep())) if k == "porch" else ""], 16, 920)
 		body.add_child(rlab)
-	var btns := HBoxContainer.new()
-	btns.alignment = BoxContainer.ALIGNMENT_CENTER
-	body.add_child(btns)
 	_go = BrassButton.make("", "teal", 340)
 	_go.pressed.connect(func(): close(picks()))
-	btns.add_child(_go)
+	middle(_go)
 	_refresh()
 
 func picks() -> Array:

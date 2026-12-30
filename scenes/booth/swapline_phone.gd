@@ -92,9 +92,7 @@ func _ready() -> void:
 	PSfx.play("whoosh", 1.2, -10)
 
 func _build_side_notes() -> void:
-	var note := Make.still()
-	note.position = Vector2(110, 150)
-	note.size = Vector2(300, 300)
+	var note := Make.spot(Rect2(Vector2(110, 150), Vector2(300, 300)))
 	note.rotation = -0.04
 	var fee := int(round(SW.fee_rate() * 100))
 	note.draw.connect(func():
@@ -254,9 +252,7 @@ func _photo(it_id: String, inst: Dictionary, px: float) -> Control:
 		# a phone snapshot on a tabletop: warm light top-left, darker bottom
 		Palette.draw_glow(c, Vector2(px * 0.35, px * 0.3), px * 0.7, Color(1, 0.95, 0.8, 0.5))
 		c.draw_rect(Rect2(0, px * 0.72, px, px * 0.28), Color("#b89c7a")))
-	var art := BL.art(inst if not inst.is_empty() else {"id": it_id, "uid": it_id}, px * 0.84, 128 if px <= 128 else 256)
-	art.position = Vector2(px * 0.08, px * 0.06)
-	c.add_child(art)
+	Make.put(BL.art(inst if not inst.is_empty() else {"id": it_id, "uid": it_id}, px * 0.84, 128 if px <= 128 else 256), Vector2(px * 0.08, px * 0.06), c)
 	return c
 
 # =============================================================================================
@@ -300,9 +296,7 @@ func _build_tabs() -> void:
 		for k in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color"]:
 			b.add_theme_color_override(k, CORAL if on else GREY)
 		b.alignment = HORIZONTAL_ALIGNMENT_CENTER
-		var ic := Make.still()
-		ic.position = Vector2(tw * 0.5 - 30, 5)
-		ic.size = Vector2(60, 26)
+		var ic := Make.spot(Rect2(Vector2(tw * 0.5 - 30, 5), Vector2(60, 26)))
 		var icon: String = d[2]
 		ic.draw.connect(func():
 			if on:
@@ -333,8 +327,7 @@ func _build_tabs() -> void:
 			b.add_child(dot)
 
 func _empty_note(v: VBoxContainer, title: String, txt: String) -> void:
-	var c := Control.new()
-	c.custom_minimum_size = Vector2(SCREEN.size.x, 260)
+	var c := Make.block(Vector2(SCREEN.size.x, 260))
 	c.draw.connect(func():
 		_draw_logo(c, Vector2(SCREEN.size.x * 0.5, 80), 38)
 		c.draw_string(Palette.font_ui_black, Vector2(0, 160), title, HORIZONTAL_ALIGNMENT_CENTER, SCREEN.size.x, 19, TXT)
@@ -377,9 +370,7 @@ func _benny_section(v: VBoxContainer, FV) -> void:
 	for u in xs:
 		var inst := GameState.get_item(str(u))
 		var c := Make.still(Vector2(SCREEN.size.x, 84))
-		var ph := _photo(str(inst.id), inst, 64)
-		ph.position = Vector2(14, 10)
-		c.add_child(ph)
+		Make.put(_photo(str(inst.id), inst, 64), Vector2(14, 10), c)
 		var nm := str(ItemDB.get_def(str(inst.id)).get("name", ""))
 		var tag := Palette.money_str(BL.ask_of(inst))
 		# (round 2: past what his followers pay, Benny's note says so instead of the plain line)
@@ -408,17 +399,14 @@ func _benny_section(v: VBoxContainer, FV) -> void:
 		v.add_child(r)
 
 func _section(v: VBoxContainer, t: String) -> void:
-	var c := Control.new()
-	c.custom_minimum_size = Vector2(SCREEN.size.x, 34)
+	var c := Make.block(Vector2(SCREEN.size.x, 34))
 	c.draw.connect(func(): c.draw_string(Palette.font_ui_black, Vector2(16, 24), t, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, GREY))
 	v.add_child(c)
 
 func _listing_row(l: Dictionary) -> Button:
 	var b := _row_button(92)
 	var inst: Dictionary = GameState.get_item(str(l.uid))
-	var ph := _photo(str(l.id), inst, 70)
-	ph.position = Vector2(14, 11)
-	b.add_child(ph)
+	Make.put(_photo(str(l.id), inst, 70), Vector2(14, 11), b)
 	var nm := str(ItemDB.get_def(str(l.id)).get("name", l.id))
 	var offers := 0
 	var unread := 0
@@ -461,11 +449,8 @@ func _page_listing() -> void:
 		return
 	var v := _scroll_box()
 	var inst: Dictionary = GameState.get_item(str(l.uid))
-	var top := Control.new()
-	top.custom_minimum_size = Vector2(SCREEN.size.x, 196)
-	var ph := _photo(str(l.id), inst, 176)
-	ph.position = Vector2(12, 10)
-	top.add_child(ph)
+	var top := Make.block(Vector2(SCREEN.size.x, 196))
+	Make.put(_photo(str(l.id), inst, 176), Vector2(12, 10), top)
 	var nm := str(ItemDB.get_def(str(l.id)).get("name", l.id))
 	var ago := SW.time_ago(int(l.listed_at))
 	var posted := "Listed %s · fee %s" % ["just now" if ago == "now" else ago + " ago", Palette.money_str(int(l.fee))]
@@ -480,8 +465,7 @@ func _page_listing() -> void:
 	v.add_child(top)
 	_section(v, "MESSAGES · %d" % (l.threads as Array).size())
 	if (l.threads as Array).is_empty():
-		var c := Control.new()
-		c.custom_minimum_size = Vector2(SCREEN.size.x, 70)
+		var c := Make.block(Vector2(SCREEN.size.x, 70))
 		c.draw.connect(func(): c.draw_multiline_string(Palette.font_ui_semibold, Vector2(16, 24), "No messages yet. Buyers browse through the day — check back later.", HORIZONTAL_ALIGNMENT_LEFT, SCREEN.size.x - 32, 16, -1, GREY))
 		v.add_child(c)
 	for t in l.threads:
@@ -575,18 +559,14 @@ func _page_chat() -> void:
 	var head := Control.new()
 	head.size = Vector2(SCREEN.size.x, 58)
 	var inst: Dictionary = GameState.get_item(str(l.uid))
-	var ph := _photo(str(l.id), inst, 42)
-	ph.position = Vector2(SCREEN.size.x - 56, 8)
-	head.add_child(ph)
+	Make.put(_photo(str(l.id), inst, 42), Vector2(SCREEN.size.x - 56, 8), head)
 	head.draw.connect(func():
 		head.draw_rect(Rect2(0, 0, SCREEN.size.x, 58), Color.WHITE)
 		_avatar(head, Vector2(88, 29), 18, t)
 		head.draw_string(Palette.font_ui_black, Vector2(114, 26), "@" + str(t.handle), HORIZONTAL_ALIGNMENT_LEFT, -1, 16, TXT)
 		head.draw_string(Palette.font_ui_semibold, Vector2(114, 45), ScreenFit.shorten(Palette.font_ui_bold, "%s · listed %s" % [str(ItemDB.get_def(str(l.id)).get("name", "")), Palette.money_str(int(l.price))], 16, 176, false), HORIZONTAL_ALIGNMENT_LEFT, -1, 16, GREY)
 		head.draw_line(Vector2(0, 57), Vector2(SCREEN.size.x, 57), LINE, 1))
-	var back := _back_button(Vector2(8, 5), Rect2(0, 0, 84, 72))
-	back.pressed.connect(func(): show_page("inbox"))
-	head.add_child(back)
+	Make.button(_back_button(Vector2(8, 5), Rect2(0, 0, 84, 72)), func(): show_page("inbox"), head)
 	_content.add_child(head)
 	# messages
 	var msgs := Control.new()
@@ -730,10 +710,7 @@ func _page_list() -> void:
 	_section(v, "CHOOSE A PIECE · %d available" % ok.size())
 	if blocked > 0:
 		_section(v, "%d on shelves/bench" % blocked)
-	var grid := GridContainer.new()
-	grid.columns = 3
-	grid.add_theme_constant_override("h_separation", 8)
-	grid.add_theme_constant_override("v_separation", 8)
+	var grid := Make.grid(3, 8, 8)
 	var mc := MarginContainer.new()
 	mc.add_theme_constant_override("margin_left", 10)
 	mc.add_child(grid)
@@ -742,9 +719,7 @@ func _page_list() -> void:
 		var b := Make.tap_area(Vector2(108, 142))
 		for st in ["normal", "hover", "pressed", "focus"]:
 			b.add_theme_stylebox_override(st, StyleBoxEmpty.new())
-		var ph := _photo(str(it.id), it, 104)
-		ph.position = Vector2(2, 2)
-		b.add_child(ph)
+		Make.put(_photo(str(it.id), it, 104), Vector2(2, 2), b)
 		var nm := str(ItemDB.get_def(str(it.id)).get("name", ""))
 		var est := SW.suggested(it)
 		var lab := Make.still()
@@ -769,14 +744,9 @@ func _page_compose() -> void:
 		show_page("list")
 		return
 	var v := _scroll_box()
-	var top := Control.new()
-	top.custom_minimum_size = Vector2(SCREEN.size.x, 212)
-	var ph := _photo(str(it.id), it, 196)
-	ph.position = Vector2((SCREEN.size.x - 196) * 0.5, 8)
-	top.add_child(ph)
-	var back := _back_button(Vector2(14, 14), Rect2(0, 0, 84, 80))
-	back.pressed.connect(func(): show_page("list"))
-	top.add_child(back)
+	var top := Make.block(Vector2(SCREEN.size.x, 212))
+	Make.put(_photo(str(it.id), it, 196), Vector2((SCREEN.size.x - 196) * 0.5, 8), top)
+	Make.button(_back_button(Vector2(14, 14), Rect2(0, 0, 84, 80)), func(): show_page("list"), top)
 	var cam := Make.still()
 	cam.position = Vector2((SCREEN.size.x + 196) * 0.5 - 40, 170)
 	cam.draw.connect(func():
@@ -786,8 +756,7 @@ func _page_compose() -> void:
 	top.add_child(cam)
 	v.add_child(top)
 	var nm := ItemDB.display_name(it)
-	var info := Control.new()
-	info.custom_minimum_size = Vector2(SCREEN.size.x, 58)
+	var info := Make.block(Vector2(SCREEN.size.x, 58))
 	info.draw.connect(func():
 		info.draw_string(Palette.font_ui_black, Vector2(16, 22), ScreenFit.shorten(Palette.font_ui_bold, nm, 17, SCREEN.size.x - 32, false), HORIZONTAL_ALIGNMENT_LEFT, -1, 17, TXT)
 		info.draw_string(Palette.font_ui_semibold, Vector2(16, 44), "%s · %s · %s" % [ItemDB.condition_label(it), ItemDB.dirt_label(it), str(ItemDB.get_def(str(it.id)).get("era", ""))], HORIZONTAL_ALIGNMENT_LEFT, -1, 16, GREY))

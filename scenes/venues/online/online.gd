@@ -45,11 +45,7 @@ func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_bg = Kit.bg("res://art/backgrounds/office.svg", Color(0.5, 0.47, 0.45))
 	add_child(_bg)
-	var dim := ColorRect.new()
-	dim.color = Color(0.08, 0.05, 0.04, 0.4)
-	dim.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	Kit.full_rect(dim)
-	add_child(dim)
+	Make.wash(Color(0.08, 0.05, 0.04, 0.4), self)
 	st = Kit.state("p6_swap")
 	# rw5: the feed is the latest wave of listings; chats and saves last as long as the wave does
 	var wave: int = VR.wave_now()
@@ -83,10 +79,7 @@ func _ready() -> void:
 	_note.size = Vector2(290, 470)
 	_note.draw.connect(_draw_note)
 	side.add_child(_note)
-	_note_btn = Make.tap_area()
-	var e := StyleBoxEmpty.new()
-	for k in ["normal", "hover", "pressed", "hover_pressed", "focus"]:
-		_note_btn.add_theme_stylebox_override(k, e)
+	_note_btn = Make.bare_area()
 	_note_btn.pressed.connect(toggle_note)
 	side.add_child(_note_btn)
 	_layout_note()
@@ -94,11 +87,7 @@ func _ready() -> void:
 	_hint.position = Vector2(4, 632)
 	_hint.size = Vector2(244, 28)
 	side.add_child(_hint)
-	_top = TopBar.new()
-	_top.title = ""
-	_top.show_back = true
-	_top.back_pressed.connect(_on_back)
-	add_child(_top)
+	_top = TopBar.make(self, "", _on_back)
 	if GameState.minutes_left_today() <= 0:
 		_day_over()
 		return
@@ -316,19 +305,9 @@ func start_pickup(l: Dictionary) -> void:
 	p.setup(l, chat)
 	add_child(p)
 	var res: Dictionary = await p.finished
-	var msgs: Array = chat.msgs
-	match str(res.outcome):
-		"bought":
-			chat.status = "done"
-			chat.agreed = int(res.paid)
-			msgs.append({"from": "sys", "text": "Picked up · paid $%d" % int(res.paid)})
-			Toast.show_toast("Bought %s for %s." % [ItemDB.display_name(l.inst), Palette.money_str(int(res.paid))], "good", "tag")
-		"walked":
-			chat.status = "walked"
-			msgs.append({"from": "sys", "text": "You walked away"})
-		_:
-			chat.status = "noshow"
-			msgs.append({"from": "sys", "text": "Seller didn't show"})
+	Pickup.note_result(chat, res)
+	if str(res.outcome) == "bought":
+		Toast.show_toast("Bought %s for %s." % [ItemDB.display_name(l.inst), Palette.money_str(int(res.paid))], "good", "tag")
 	var found: Array = res.get("found", [])
 	if found.has("fake"):
 		learn("fake")
@@ -341,7 +320,6 @@ func start_pickup(l: Dictionary) -> void:
 	_top.refresh()
 	app.busy = false
 	app.open_chat(l)
-	var tin := create_tween()
-	tin.tween_property(phone, "modulate:a", 1.0, 0.25)
+	create_tween().tween_property(phone, "modulate:a", 1.0, 0.25)
 	_busy = false
 	_check_time()

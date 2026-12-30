@@ -27,8 +27,7 @@ const VENUE_COLS := {
 
 static func present() -> void:
 	var m = load("res://scenes/hub/week_card.gd").new()
-	PModal.root_add(m)
-	await m.closed
+	await PModal.result_of(m)
 
 ## The friends shown (met ones, in the People order).
 static func people() -> Array:
@@ -53,7 +52,6 @@ func _build() -> void:
 	var vw := get_viewport().get_visible_rect().size.x if get_viewport() else 1280.0
 	col_w = clampf((minf(vw - 80.0, 1500.0) - 2 * 24 - 20 - NAME_W) / 7.0, 126.0, 190.0)
 	panel_size = Vector2(NAME_W + col_w * 7 + 20, 0)
-	panel.custom_minimum_size = panel_size
 	panel.padding = 24
 	body.add_theme_constant_override("separation", 8)
 	var head := HBoxContainer.new()
@@ -73,9 +71,7 @@ func _build() -> void:
 	var legend := Make.still(Vector2(NAME_W + col_w * 7 - 220, 64 if FV.level("marisol") <= 0 else 92))
 	legend.draw.connect(_draw_legend.bind(legend))
 	foot.add_child(legend)
-	var ok := BrassButton.make("Got it", "wood", 200, 64)
-	ok.pressed.connect(func(): close(null))
-	foot.add_child(ok)
+	Make.button(BrassButton.make("Got it", "wood", 200, 64), func(): close(null), foot)
 	body.add_child(foot)
 
 func _draw_grid(g: Control, ppl: Array) -> void:

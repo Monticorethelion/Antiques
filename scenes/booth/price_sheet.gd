@@ -37,16 +37,13 @@ func _build() -> void:
 	var kv: Dictionary = BL.known_value(inst)
 	var top := Make.row(26, body)
 	# --- art on a little display card ---------------------------------------------------------
-	var artbox := Control.new()
-	artbox.custom_minimum_size = Vector2(220, 230)
+	var artbox := Make.block(Vector2(220, 230))
 	artbox.draw.connect(func():
 		var r := Rect2(Vector2(4, 4), Vector2(212, 222))
 		artbox.draw_rect(Rect2(r.position + Vector2(3, 5), r.size), Color(Palette.INK, 0.2))
 		Palette.draw_round_rect(artbox, r, 12, Palette.PAPER_DARK, Color(Palette.INK, 0.5), 2.0)
 		Palette.draw_glow(artbox, Vector2(110, 110), 100, Color(Palette.GLOW, 0.35)))
-	var art := BL.art(inst, 190, 256)
-	art.position = Vector2(15, 18)
-	artbox.add_child(art)
+	Make.put(BL.art(inst, 190, 256), Vector2(15, 18), artbox)
 	top.add_child(artbox)
 	# --- facts ------------------------------------------------------------------------------------
 	var col := Make.col(6, top)
@@ -58,8 +55,7 @@ func _build() -> void:
 		var look := Make.row(10)
 		look.add_child(Palette.label("Style: " + ItemDB.styles_text(str(inst.id)), Palette.font_ui_semibold, 16, Palette.TEAL.darkened(0.2)))
 		look.add_child(Palette.label("·  Color: " + BE.colors_text(str(inst.id)), Palette.font_ui_semibold, 16, Palette.TEAL.darkened(0.2)))
-		var dots := Control.new()
-		dots.custom_minimum_size = Vector2(32, 20)
+		var dots := Make.block(Vector2(32, 20))
 		dots.draw.connect(func(): BE.draw_dots(dots, str(inst.id), 14.0 * BE.colors_of(str(inst.id)).size() + 1.0, 11.0))
 		look.add_child(dots)
 		col.add_child(look)
@@ -99,8 +95,7 @@ func _build() -> void:
 	_know = know
 	# notebook hint (handwritten slip)
 	var hint: Dictionary = BL.seen_hint(str(inst.id))
-	var slip := Control.new()
-	slip.custom_minimum_size = Vector2(560, 58)
+	var slip := Make.block(Vector2(560, 58))
 	var htxt := ""
 	if int(hint.n) > 0:
 		htxt = "Notebook: seen %s – %s (%d×)" % [Palette.money_str(int(hint.low)), Palette.money_str(int(hint.high)), int(hint.n)]
@@ -126,8 +121,7 @@ func _build() -> void:
 	var minus := IconButton.make("minus", "Less", 64)
 	minus.pressed.connect(func(): _set_price(price - BL.step_for(price)))
 	prow.add_child(minus)
-	var tagbox := Control.new()
-	tagbox.custom_minimum_size = Vector2(150, 140)
+	var tagbox := Make.block(Vector2(150, 140))
 	_tag = PriceTag.make(price)
 	_tag.position = Vector2(19, 0)
 	_tag.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -168,8 +162,7 @@ func _build() -> void:
 	if GF.is_aside(inst):
 		# rw14: set aside as a gift: a band saying who for, and the way back into stock
 		var npc := str(GF.aside_npc(inst))
-		var band := Control.new()
-		band.custom_minimum_size = Vector2(880, 46)
+		var band := Make.block(Vector2(880, 46))
 		var who := "Set aside for %s · give it the next time you chat or visit" % Palette.cast_name(npc)
 		band.draw.connect(func():
 			Palette.draw_round_rect(band, Rect2(Vector2(0, 2), Vector2(880, 42)), 10, Color(Palette.PLUM, 0.16), Color(Palette.PLUM, 0.6), 2.0)
@@ -177,26 +170,16 @@ func _build() -> void:
 			band.draw_string(Palette.font_ui_bold, Vector2(52, 30), who, HORIZONTAL_ALIGNMENT_LEFT, 810, 19, Palette.PLUM.darkened(0.3)))
 		body.add_child(band)
 		body.move_child(band, body.get_child_count() - 2)
-		var us := BrassButton.make("Back in stock", "wood", int(240 * wk), 66, "stow")
-		us.pressed.connect(func(): close(_res("unset")))
-		arow.add_child(us)
+		Make.button(BrassButton.make("Back in stock", "wood", int(240 * wk), 66, "stow"), func(): close(_res("unset")), arow)
 	elif on_display:
-		var td := BrassButton.make("Take down", "wood", int(200 * wk), 66, "back")
-		td.pressed.connect(func(): close(_res("take_down")))
-		arow.add_child(td)
+		Make.button(BrassButton.make("Take down", "wood", int(200 * wk), 66, "back"), func(): close(_res("take_down")), arow)
 	else:
 		if can_display:
-			var dp := BrassButton.make("Put on display", "sage", int(240 * wk), 66, "home")
-			dp.pressed.connect(func(): close(_res("display")))
-			arow.add_child(dp)
-		var sw := BrassButton.make("List on Swapline", "rose", int(250 * wk), 66, "tag")
-		sw.pressed.connect(func(): close(_res("swapline")))
-		arow.add_child(sw)
+			Make.button(BrassButton.make("Put on display", "sage", int(240 * wk), 66, "home"), func(): close(_res("display")), arow)
+		Make.button(BrassButton.make("List on Swapline", "rose", int(250 * wk), 66, "tag"), func(): close(_res("swapline")), arow)
 	if not GF.is_aside(inst) and GF.block_reason(inst) == "":
 		# rw14: hold it back as a gift for a friend
-		var ga := BrassButton.make("Set aside…", "plum", int(200 * wk), 66, "gift")
-		ga.pressed.connect(func(): close(_res("aside")))
-		arow.add_child(ga)
+		Make.button(BrassButton.make("Set aside…", "plum", int(200 * wk), 66, "gift"), func(): close(_res("aside")), arow)
 	var ok := BrassButton.make("Done", "teal", int(150 * wk), 66, "check")
 	ok.pressed.connect(func(): close(_res("done")))
 	_favour_row(arow, nf)
@@ -307,8 +290,7 @@ static func open(it: Dictionary, displayed: bool, displayable := true) -> Dictio
 	m.inst = it
 	m.on_display = displayed
 	m.can_display = displayable
-	PModal.root_add(m)
-	var res = await m.closed
+	var res = await PModal.result_of(m)
 	return res if typeof(res) == TYPE_DICTIONARY else {"action": "", "price": -1}
 
 ## rw4: what the guide / estimate comes to in this week's market.

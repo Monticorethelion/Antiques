@@ -89,9 +89,7 @@ static func _shape(ci: CanvasItem, pts: PackedVector2Array, col: Color, sk: bool
 		ci.draw_polyline(ol2, Color(GRAPHITE, 0.3), 1.2, true)
 	else:
 		ci.draw_colored_polygon(pts, col)
-		var ol := pts.duplicate()
-		ol.append(pts[0])
-		ci.draw_polyline(ol, INK, w, true)
+		Palette.outline(ci, pts, INK, w)
 
 static func _hatch(ci: CanvasItem, poly: PackedVector2Array, density: float) -> void:
 	var gap := 9.0 / density

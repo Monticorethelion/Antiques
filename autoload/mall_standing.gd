@@ -133,19 +133,7 @@ const DEALERS := [
 ## GameState.standing: {v, credit:{piece_id: day first yours}, tier, tier_day:{"1": day, ...},
 ##  seen (highest tier whose scene has played), extra:{key: points}, exhibits:{key: day}, best}
 static func data() -> Dictionary:
-	var d = GameState.standing
-	if typeof(d) != TYPE_DICTIONARY:
-		d = {}
-		GameState.standing = d
-	if not d.has("v"):
-		d["v"] = 1
-	for k in ["credit", "tier_day", "extra", "exhibits"]:
-		if not d.has(k) or typeof(d[k]) != TYPE_DICTIONARY:
-			d[k] = {}
-	for k in ["tier", "seen", "best"]:
-		if not d.has(k):
-			d[k] = 0
-	return d
+	return Stored.section("standing", ["credit", "tier_day", "extra", "exhibits"], [], ["tier", "seen", "best"])
 
 ## A save from before Mall Standing: credit what it already did (pieces in the registry's history and
 ## lk_back_<piece>, its trading), set the tier silently and let the current tier's scene play once

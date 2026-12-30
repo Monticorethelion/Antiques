@@ -26,8 +26,7 @@ static func present(c: Array, l: Array, e := "founders") -> Array:
 	m.cands = c
 	m.lark = l
 	m.ev = e
-	PModal.root_add(m)
-	var r = await m.closed
+	var r = await PModal.result_of(m)
 	return r if r is Array else []
 
 func _init() -> void:
@@ -41,9 +40,7 @@ func _build() -> void:
 	for i in mini(FD.SHOWCASE_MAX, cands.size()):
 		chosen[i] = true
 	var win := ev == "window"
-	var kick := Palette.label("THE WINDOW WALK  ·  THE NEST'S FRONT WINDOW" if win else "FOUNDERS' DAY  ·  THE CASE BY THE FRONT DOOR", Palette.font_ui_black, 16, Palette.ink(Palette.BRASS_DARK))
-	kick.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	body.add_child(kick)
+	Make.centred("THE WINDOW WALK  ·  THE NEST'S FRONT WINDOW" if win else "FOUNDERS' DAY  ·  THE CASE BY THE FRONT DOOR", Palette.font_ui_black, 16, Palette.ink(Palette.BRASS_DARK), body)
 	body.add_child(heading("What goes in the window" if win else "What goes on show", 30))
 	var sub := para(("[center]After supper the town walks Main Street to look at the shop windows. Your Larkspur pieces go in the Nest's. Pick up to %d to stand beside them.[/center]" if win else
 		"[center]The whole town walks Main Street today, and most of it comes through the Nest. Your Larkspur pieces go in the case. Pick up to %d for the showcase beside it.[/center]") % FD.SHOWCASE_MAX, 17, 900)
@@ -57,16 +54,12 @@ func _build() -> void:
 		var t := _tile(i)
 		_tiles.append(t)
 		row.add_child(t)
-	var cost := para("[center][i]What's shown stays off the shelves all day, and each piece will draw a visitor's offer. Sell it or keep it, your call.[/i][/center]", 15, 900)
-	body.add_child(cost)
+	body.add_child(para("[center][i]What's shown stays off the shelves all day, and each piece will draw a visitor's offer. Sell it or keep it, your call.[/i][/center]", 15, 900))
 	_foot = para("", 19, 900)
 	body.add_child(_foot)
-	var btns := HBoxContainer.new()
-	btns.alignment = BoxContainer.ALIGNMENT_CENTER
-	body.add_child(btns)
 	_go = BrassButton.make("Dress the window" if ev == "window" else "Open the case", "teal", 300)
 	_go.pressed.connect(func(): close(picks()))
-	btns.add_child(_go)
+	middle(_go)
 	_refresh()
 
 func picks() -> Array:

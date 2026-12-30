@@ -30,7 +30,6 @@ const EXAMINE_MIN := 4
 signal _closed(outcome: String)
 
 var script_id := "ch2_marisol_sale"
-var opts := {}
 var rooms := {}
 var room_order := ["parlour", "attic"]
 var current := ""
@@ -63,11 +62,7 @@ func _ready() -> void:
 	bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	add_child(bg)
 	_stage = Make.layer(self)
-	_top = TopBar.new()
-	_top.title = ""
-	_top.show_back = true
-	_top.back_pressed.connect(_on_back)
-	add_child(_top)
+	_top = TopBar.make(self, "", _on_back)
 	rng.seed = 3301 + GameState.day
 
 func play(travel: int) -> String:
@@ -174,8 +169,7 @@ func _build_hud() -> void:
 	_sketch.draw.connect(_draw_sketch)
 	_hud.add_child(_sketch)
 	var tabs := Make.row(10)
-	tabs.position = Vector2(16, 638)
-	_hud.add_child(tabs)
+	Make.put(tabs, Vector2(16, 638), _hud)
 	for rid in room_order:
 		var b := BrassButton.make(str(EData.ROOMS[rid].name), "paper", 168, 66)
 		var r: String = rid
@@ -183,14 +177,7 @@ func _build_hud() -> void:
 		tabs.add_child(b)
 		_room_btns[rid] = b
 	ScreenFit.to_bottom(tabs)
-	var card := PaperPanel.new()
-	card.look = "card"
-	card.padding = 12
-	card.seed = 9
-	card.position = Vector2(792, 606)
-	card.custom_minimum_size = Vector2(472, 100)
-	card.size = card.custom_minimum_size
-	_hud.add_child(card)
+	var card := Make.card("card", 12, 9, Rect2(792, 606, 472, 100), _hud)
 	ScreenFit.to_bottom(card)
 	ScreenFit.to_right(card)
 	var h := Make.row(10, card)
@@ -225,7 +212,6 @@ func _draw_sketch() -> void:
 		c.draw_line(o + Vector2(x, 14), o + Vector2(x, -12), Color(Palette.PLUM, 0.8), 2.0)
 		for j in 3:
 			c.draw_circle(o + Vector2(x + (2 if j % 2 == 0 else -2), -8 + j * 7), 2.2, Color(Palette.PLUM, 0.7))
-	c.draw_circle(o + Vector2(-36, -38), 4, Color(Palette.ROSE, 0.0))
 	c.draw_arc(o + Vector2(-36, -38), 7, 0, TAU, 12, Color(Palette.ROSE, 0.85), 1.5)
 	var lines := ["thumb-dent in the spout", "gilt rim worn thin", "spur mark PRESSED in", "river green, not bottle"]
 	for i in lines.size():
@@ -517,7 +503,6 @@ class ExamineCard extends PModal:
 	func _build() -> void:
 		var inst: Dictionary = entry.inst
 		var real := bool(inst.get("authentic", true))
-		heading("A closer look")
 		var row := Make.row(22, body)
 		var fr := Panel.new()
 		fr.custom_minimum_size = Vector2(240, 240)
@@ -547,11 +532,7 @@ class ExamineCard extends PModal:
 				["River green", "Bottle green, flat, and it's heavy and cold in the hand.", false]]
 		for r in rows:
 			var h := Make.row(10, v)
-			var mk := Label.new()
-			mk.text = "✓" if r[2] else "✗"
-			mk.add_theme_font_override("font", Palette.font_ui_black)
-			mk.add_theme_font_size_override("font_size", 24)
-			mk.add_theme_color_override("font_color", Palette.ink(Palette.MONEY) if r[2] else Palette.ink(Palette.DANGER))
+			var mk := Palette.label("✓" if r[2] else "✗", Palette.font_ui_black, 24, Palette.ink(Palette.MONEY) if r[2] else Palette.ink(Palette.DANGER))
 			mk.custom_minimum_size.x = 24
 			h.add_child(mk)
 			var tv := Make.col(-2, h)

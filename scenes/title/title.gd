@@ -153,27 +153,19 @@ func _build_logo() -> void:
 
 func _build_menu() -> void:
 	_menu = Make.col(14)
-	_menu.position = Vector2(92, 300)
-	_left.add_child(_menu)
-	var ng := BrassButton.make("New Game", "teal", 320, 70, "play")
-	ng.pressed.connect(_on_new_game)
-	_menu.add_child(ng)
+	Make.put(_menu, Vector2(92, 300), _left)
+	Make.button(BrassButton.make("New Game", "teal", 320, 70, "play"), _on_new_game, _menu)
 	_continue_b = BrassButton.make("Continue", "wood", 320, 70, "play")
 	_continue_b.disabled = not GameState.has_save()
 	_continue_b.pressed.connect(_on_continue)
 	_menu.add_child(_continue_b)
-	var st := BrassButton.make("Settings", "wood", 320, 70, "gear")
-	st.pressed.connect(func(): SettingsPanel.open())
-	_menu.add_child(st)
-	var cr := BrassButton.make("Credits", "wood", 320, 70, "note")
-	cr.pressed.connect(func(): PModal.root_add(Credits.new()))
-	_menu.add_child(cr)
+	Make.button(BrassButton.make("Settings", "wood", 320, 70, "gear"), func(): SettingsPanel.open(), _menu)
+	Make.button(BrassButton.make("Credits", "wood", 320, 70, "note"), func(): PModal.root_add(Credits.new()), _menu)
 	if _continue_b.disabled and _own_art:
 		var note := Palette.label("No saved booth yet", Palette.font_ui_bold, 16, Color(Palette.PAPER, 0.85) if _own_art else Palette.INK_SOFT)
 		note.add_theme_color_override("font_shadow_color", Color(Palette.INK, 0.7 if _own_art else 0.0))
 		note.add_theme_constant_override("shadow_offset_y", 1)
-		note.position = Vector2(92 + 330, 300 + 84 + 24) if _own_art else Vector2(150, 300 + 84 + 62)
-		_left.add_child(note)
+		Make.put(note, Vector2(92 + 330, 300 + 84 + 24) if _own_art else Vector2(150, 300 + 84 + 62), _left)
 		note.modulate.a = 0.0
 		create_tween().tween_property(note, "modulate:a", 1.0, 0.4).set_delay(1.2)
 	if not _continue_b.disabled:
@@ -207,8 +199,7 @@ func _intro() -> void:
 	var i := 0
 	for b in _menu.get_children():
 		b.modulate.a = 0.0
-		var t2 := create_tween()
-		t2.tween_property(b, "modulate:a", 1.0, 0.3).set_delay(0.55 + i * 0.09)
+		create_tween().tween_property(b, "modulate:a", 1.0, 0.3).set_delay(0.55 + i * 0.09)
 		i += 1
 
 # --- actions -----------------------------------------------------------------
@@ -383,8 +374,7 @@ class _Logo extends Control:
 		# tail (long, iridescent), pivoting at the rump
 		var tail := PackedVector2Array([Vector2(-6, 2), Vector2(-46, -6 - flick * 60), Vector2(-50, 0 - flick * 60), Vector2(-4, 10)])
 		draw_colored_polygon(tail, sheen.darkened(0.25))
-		tail.append(tail[0])
-		draw_polyline(tail, ink, 2.0, true)
+		Palette.outline(self, tail, ink, 2.0)
 		# body
 		var body := PackedVector2Array()
 		for i in 25:

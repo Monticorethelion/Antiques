@@ -21,8 +21,7 @@ static func present(t := 0, viv_new := false) -> void:
 	var m = load("res://scenes/hub/standing_card.gd").new()
 	m.risen = t
 	m.viv_new = viv_new
-	PModal.root_add(m)
-	await m.closed
+	await PModal.result_of(m)
 
 func _init() -> void:
 	super()
@@ -41,8 +40,7 @@ func _build() -> void:
 	hv.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	hv.add_child(Palette.label("THE MALL'S STANDING HAS RISEN" if risen > 0 else "MALL STANDING · THE MAGPIE'S NEST", Palette.font_ui_black, 17, TIER_COLS[t].darkened(0.2)))
 	hv.add_child(Palette.label(MS.tier_name(t), Palette.font_title_bold, 38, Palette.INK))
-	var line := Make.wrapped(MS.TIER_LINES[t], Palette.font_body, 19, Palette.INK_SOFT, 640)
-	hv.add_child(line)
+	hv.add_child(Make.wrapped(MS.TIER_LINES[t], Palette.font_body, 19, Palette.INK_SOFT, 640))
 	var pts := VBoxContainer.new()
 	pts.alignment = BoxContainer.ALIGNMENT_CENTER
 	head.add_child(pts)
@@ -82,9 +80,7 @@ func _build() -> void:
 			right.add_child(_bullet(str(n), 440))
 		if (ng.needs as Array).is_empty():
 			right.add_child(_bullet("Ready: the town will notice by morning.", 440))
-	var sep := Control.new()
-	sep.custom_minimum_size = Vector2(0, 4)
-	right.add_child(sep)
+	Make.block(Vector2(0, 4), right)
 	for r in MS.breakdown():
 		if int(r[1]) <= 0 and not str(r[0]).begins_with("Larkspur"):
 			continue

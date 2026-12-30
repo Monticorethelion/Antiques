@@ -26,10 +26,8 @@ static func _moved(slot: int) -> void:
 	_ly.on_changed(slot)
 
 static func groups() -> Dictionary:
-	if _groups.is_empty() and FileAccess.file_exists(PATH):
-		var d = JSON.parse_string(FileAccess.get_file_as_string(PATH))
-		if typeof(d) == TYPE_DICTIONARY:
-			_groups = d.get("groups", {})
+	if _groups.is_empty():
+		_groups = Stored.json(PATH).get("groups", {})
 	return _groups
 
 # ---------------------------------------------------------------------------------------- what goes together

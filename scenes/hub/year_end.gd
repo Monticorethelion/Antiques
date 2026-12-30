@@ -274,5 +274,4 @@ static func present(kind: String) -> void:
 	else:
 		# "open": Dot's list any day you're playing on (the Office's books, the planner's note)
 		await YC.present("list", {})
-	if GameState.autosave_enabled:
-		GameState.autosave("year")
+	GameState.autosave("year")

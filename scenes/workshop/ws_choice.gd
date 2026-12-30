@@ -21,13 +21,10 @@ static func choose(i: Dictionary) -> String:
 
 func _build() -> void:
 	panel_size = Vector2(900, 0)
-	panel.custom_minimum_size = panel_size
 	panel.padding = 26
 	body.add_theme_constant_override("separation", 10)
 	body.add_child(heading("How will you mend it?", 30))
-	var sub := Palette.label("%s · %s · %s, %d" % [ItemDB.display_name(inst), WS.material_name(inst), WS.cond_word(float(inst.condition)), int(inst.condition)], Palette.font_ui_bold, 16, Palette.INK_SOFT)
-	sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	body.add_child(sub)
+	Make.centred("%s · %s · %s, %d" % [ItemDB.display_name(inst), WS.material_name(inst), WS.cond_word(float(inst.condition)), int(inst.condition)], Palette.font_ui_bold, 16, Palette.INK_SOFT, body)
 	_row = Make.mid_row(20, body)
 	_fill()
 	var foot := Make.mid_row(20, body)
@@ -37,9 +34,7 @@ func _build() -> void:
 		pb.disabled = WS.free_slots() <= 0
 		pb.pressed.connect(func(): close("pro"))
 		foot.add_child(pb)
-	var no := BrassButton.make("Not now", "paper", COL_W, 64, "back")
-	no.pressed.connect(func(): close(""))
-	foot.add_child(no)
+	Make.button(BrassButton.make("Not now", "paper", COL_W, 64, "back"), func(): close(""), foot)
 
 func _fill() -> void:
 	for c in _row.get_children():

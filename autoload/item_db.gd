@@ -25,7 +25,7 @@ extends Node
 ##        may set inst.repro_known = true when a fake is spotted. Also reveals the item in the notebook
 ##        (research progress) and returns {low, high, repro_detected:bool, tells:[revealed tells]}.
 ##        NOTE: an undetected fake is appraised as if genuine (that's the risk!).
-##   condition_label(inst) / dirt_label(inst) / rarity_label(r) / size_label(s) -> String
+##   condition_label(inst) / dirt_label(inst) / rarity_label(r) -> String
 ##   workshop_minutes(inst, kind) -> int     kind "clean"|"repair"|"restore": 15 min for small common
 ##                                           pieces up to several days for large rare furniture.
 ##   category_label(cat) -> String ; categories() -> Array[String]
@@ -147,16 +147,10 @@ func _exit_tree() -> void:
 	clear_caches()
 
 func _load() -> void:
-	defs = {}
-	set_defs = {}
-	if FileAccess.file_exists("res://data/items.json"):
-		var d = JSON.parse_string(FileAccess.get_file_as_string("res://data/items.json"))
-		if typeof(d) == TYPE_DICTIONARY:
-			defs = d.get("items", d)
-	if FileAccess.file_exists("res://data/sets.json"):
-		var s = JSON.parse_string(FileAccess.get_file_as_string("res://data/sets.json"))
-		if typeof(s) == TYPE_DICTIONARY:
-			set_defs = s.get("sets", s)
+	var d := Stored.json("res://data/items.json")
+	defs = d.get("items", d)
+	var s := Stored.json("res://data/sets.json")
+	set_defs = s.get("sets", s)
 	for id in defs:
 		var def: Dictionary = defs[id]
 		def["id"] = id
@@ -166,11 +160,7 @@ func _load() -> void:
 		def["base_value"] = int(def.get("base_value", 10))
 		def["rarity"] = int(def.get("rarity", 1))
 		def["workshop_minutes"] = int(def.get("workshop_minutes", 30))
-	_styles = {}
-	if FileAccess.file_exists("res://data/styles.json"):
-		var st = JSON.parse_string(FileAccess.get_file_as_string("res://data/styles.json"))
-		if typeof(st) == TYPE_DICTIONARY:
-			_styles = st
+	_styles = Stored.json("res://data/styles.json")
 
 # =============================================================================================
 # Catalogue

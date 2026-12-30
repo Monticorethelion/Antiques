@@ -2,7 +2,7 @@ class_name HubGlyphs
 extends RefCounted
 ## Extra line glyphs for the hub/office (P8) in the same style as PIcons (-1..1 box, round caps).
 ##   HubGlyphs.draw(ci, "wrench", centre, size, colour)
-## Names: wrench, book, moon, phone, van, door, sun, booth, perk, ledger, save, map, bell, music, lock, heart
+## Names: wrench, book, moon, phone, van, door, booth, perk, ledger, save, music, lock, heart
 
 static func _pl(ci: CanvasItem, pts: Array, col: Color, w: float, s: float, c: Vector2) -> void:
 	var p := PackedVector2Array()
@@ -19,7 +19,7 @@ static func _poly(ci: CanvasItem, pts: Array, col: Color, s: float, c: Vector2) 
 	ci.draw_colored_polygon(p, col)
 
 static func has(name: String) -> bool:
-	return name in ["wrench", "book", "moon", "phone", "van", "door", "sun", "booth", "perk", "ledger", "save", "map", "bell", "music", "teacup", "chair", "ring", "frame", "lock", "heart"]
+	return name in ["wrench", "book", "moon", "phone", "van", "door", "booth", "perk", "ledger", "save", "music", "teacup", "chair", "ring", "frame", "lock", "heart"]
 
 static func draw(ci: CanvasItem, name: String, c: Vector2, size: float, col: Color, w: float = -1.0) -> void:
 	var s := size * 0.5
@@ -52,11 +52,6 @@ static func draw(ci: CanvasItem, name: String, c: Vector2, size: float, col: Col
 		"door":
 			_pl(ci, [Vector2(-0.5, 0.8), Vector2(-0.5, -0.8), Vector2(0.5, -0.8), Vector2(0.5, 0.8)], col, w, s, c)
 			ci.draw_circle(c + Vector2(0.25, 0.05) * s, 0.09 * s, col)
-		"sun":
-			ci.draw_circle(c, 0.34 * s, col)
-			for i in 8:
-				var a := i * TAU / 8.0
-				_pl(ci, [Vector2(cos(a), sin(a)) * 0.52, Vector2(cos(a), sin(a)) * 0.78], col, w, s, c)
 		"booth":
 			_pl(ci, [Vector2(-0.8, -0.2), Vector2(-0.65, -0.7), Vector2(0.65, -0.7), Vector2(0.8, -0.2), Vector2(-0.8, -0.2)], col, w, s, c)
 			_pl(ci, [Vector2(-0.65, -0.2), Vector2(-0.65, 0.75), Vector2(0.65, 0.75), Vector2(0.65, -0.2)], col, w, s, c)
@@ -80,14 +75,6 @@ static func draw(ci: CanvasItem, name: String, c: Vector2, size: float, col: Col
 			_pl(ci, [Vector2(-0.7, -0.75), Vector2(0.45, -0.75), Vector2(0.75, -0.45), Vector2(0.75, 0.75), Vector2(-0.7, 0.75), Vector2(-0.7, -0.75)], col, w, s, c)
 			_pl(ci, [Vector2(-0.4, -0.75), Vector2(-0.4, -0.3), Vector2(0.3, -0.3), Vector2(0.3, -0.75)], col, w * 0.8, s, c)
 			ci.draw_rect(Rect2(c + Vector2(-0.42, 0.15) * s, Vector2(0.84, 0.45) * s), col, false, w * 0.8)
-		"map":
-			_pl(ci, [Vector2(-0.8, -0.55), Vector2(-0.28, -0.75), Vector2(0.28, -0.55), Vector2(0.8, -0.75), Vector2(0.8, 0.6), Vector2(0.28, 0.8), Vector2(-0.28, 0.6), Vector2(-0.8, 0.8), Vector2(-0.8, -0.55)], col, w, s, c)
-			_pl(ci, [Vector2(-0.28, -0.75), Vector2(-0.28, 0.6)], col, w * 0.7, s, c)
-			_pl(ci, [Vector2(0.28, -0.55), Vector2(0.28, 0.8)], col, w * 0.7, s, c)
-		"bell":
-			_pl(ci, [Vector2(-0.6, 0.45), Vector2(-0.5, -0.1), Vector2(-0.3, -0.45), Vector2(0, -0.55), Vector2(0.3, -0.45), Vector2(0.5, -0.1), Vector2(0.6, 0.45), Vector2(-0.6, 0.45)], col, w, s, c)
-			_pl(ci, [Vector2(-0.85, 0.65), Vector2(0.85, 0.65)], col, w, s, c)
-			ci.draw_circle(c + Vector2(0, -0.7) * s, 0.1 * s, col)
 		"teacup":
 			_pl(ci, [Vector2(-0.62, -0.3), Vector2(-0.52, 0.2), Vector2(-0.3, 0.45), Vector2(0.3, 0.45), Vector2(0.52, 0.2), Vector2(0.62, -0.3), Vector2(-0.62, -0.3)], col, w, s, c)
 			ci.draw_arc(c + Vector2(0.72, -0.02) * s, 0.2 * s, -PI * 0.6, PI * 0.6, 12, col, w, true)
@@ -122,8 +109,6 @@ static func draw(ci: CanvasItem, name: String, c: Vector2, size: float, col: Col
 class GlyphButton extends IconButton:
 	var glyph := ""
 	var badge := 0
-	var glow := false
-	var _t := 0.0
 
 	static func mk(g: String, caption: String, dia: float = 60.0) -> GlyphButton:
 		var b := GlyphButton.new()
@@ -135,18 +120,9 @@ class GlyphButton extends IconButton:
 		b.custom_minimum_size = Vector2(maxf(84, dia + 24), dia + (32 if caption != "" else 12))
 		return b
 
-	func _process(d: float) -> void:
-		if glow:
-			_t = PatinaSettings.loop_time(_t + d)
-			if _face:
-				_face.queue_redraw()
-
 	func _draw_face(f: Control, r: Rect2, state: String) -> void:
 		var cap_h := 24.0 if show_caption and text != "" else 0.0
 		var c := Vector2(r.size.x * 0.5, (r.size.y - cap_h) * 0.5 + (2.0 if state == "pressed" else 0.0))
-		if glow:
-			var a := 0.35 + 0.25 * sin(_t * 3.0)
-			f.draw_circle(c, diameter * 0.5 + 9 + 3 * sin(_t * 3.0), Color(Palette.GLOW, a * 0.5))
 		super._draw_face(f, r, state)
 		if HubGlyphs.has(glyph):
 			var gc := glyph_color if state != "disabled" else Color(glyph_color, 0.7)

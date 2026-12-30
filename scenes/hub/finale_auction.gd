@@ -74,9 +74,7 @@ func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	add_child(Make.backdrop(load("res://art/backgrounds/storage_facility.svg")))
 	_stage = Make.layer(self)
-	_top = TopBar.new()
-	_top.title = ""
-	add_child(_top)
+	_top = TopBar.make(self)
 
 func play(travel: int) -> Dictionary:
 	if travel > 0:
@@ -96,8 +94,7 @@ func play(travel: int) -> Dictionary:
 	phase_changed.emit("chest")
 	var wc := WarChest.new()
 	wc.fa = self
-	PModal.root_add(wc)
-	await wc.closed
+	await PModal.result_of(wc)
 	# the peek
 	_top.visible = false
 	var pv = PeekView.new()
@@ -342,9 +339,7 @@ class WarChest extends PModal:
 
 	func _build() -> void:
 		body.add_theme_constant_override("separation", 10)
-		var cap := Palette.label("PELLERIN STORAGE · UNIT 31C · ONE LOT ONLY", Palette.font_ui_black, 16, Palette.ink(Palette.ROSE))
-		cap.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		body.add_child(cap)
+		Make.centred("PELLERIN STORAGE · UNIT 31C · ONE LOT ONLY", Palette.font_ui_black, 16, Palette.ink(Palette.ROSE), body)
 		var h := Palette.label("Your war chest", Palette.font_title_bold, 40, Palette.INK)
 		h.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		body.add_child(h)
@@ -355,8 +350,7 @@ class WarChest extends PModal:
 		left.add_child(_line("you", "Cash in your pocket", fa.start_cash, false))
 		for e in fa.chest:
 			left.add_child(_line(str(e.who), str(e.label), int(e.amount), true))
-		var rule := Control.new()
-		rule.custom_minimum_size = Vector2(0, 12)
+		var rule := Make.block(Vector2(0, 12))
 		rule.draw.connect(func(): rule.draw_line(Vector2(0, 6), Vector2(rule.size.x, 6), Palette.INK, 2.0))
 		left.add_child(rule)
 		var tot := HBoxContainer.new()
@@ -397,12 +391,10 @@ class WarChest extends PModal:
 
 	func _line(who: String, text: String, amount: int, plus: bool) -> Control:
 		var h := Make.row(10)
-		var face := Control.new()
-		face.custom_minimum_size = Vector2(48, 48)
+		var face := Make.block(Vector2(48, 48))
 		if who != "you":
 			var m := FinaleAuction_cast_medallion(who, 44)
-			m.position = Vector2(2, 2)
-			face.add_child(m)
+			Make.put(m, Vector2(2, 2), face)
 			var ring := Control.new()
 			ring.size = Vector2(48, 48)
 			ring.draw.connect(func(): ring.draw_arc(Vector2(24, 24), 23, 0, TAU, 32, Palette.INK, 2.5, true))
@@ -435,8 +427,7 @@ class WarChest extends PModal:
 
 	func _rival_row(id: String) -> Control:
 		var h := Make.row(10)
-		var face := Control.new()
-		face.custom_minimum_size = Vector2(56, 56)
+		var face := Make.block(Vector2(56, 56))
 		if id == "panama":
 			face.clip_children = CanvasItem.CLIP_CHILDREN_AND_DRAW
 			face.draw.connect(func(): face.draw_circle(Vector2(28, 28), 27, Color("#e8d6a0")))
@@ -485,33 +476,12 @@ class WarChest extends PModal:
 
 # =========================================================================================== rope-line bust for the Panama hat
 class PanamaBust extends "res://scenes/venues/auction/rival_bust.gd":
-	func setup(id: String, paddle_no: int) -> void:
-		rid = id
-		data = PANAMA
-		paddle = paddle_no
-		custom_minimum_size = Vector2(W, 350)
-		size = custom_minimum_size
-		mouse_filter = Control.MOUSE_FILTER_IGNORE
-		_clip = Make.still()
-		_clip.clip_contents = true
-		_clip.size = Vector2(W, PORTRAIT_H)
-		add_child(_clip)
-		_tex = TextureRect.new()
-		_tex.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-		_tex.stretch_mode = TextureRect.STRETCH_SCALE
-		_place_tex()
-		_tex.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		_clip.add_child(_tex)
-		set_expr("neutral", true)
+	func _person(_id: String) -> Dictionary:
+		return PANAMA
 
-	func set_expr(e: String, instant := false) -> void:
-		if e == expr and not instant:
-			return
-		expr = e
+	func _picture(e: String) -> Texture2D:
 		var p := "res://scenes/hub/art/panama_%s.svg" % ("smile" if e == "laugh" else e)
-		_tex.texture = load(p) if ResourceLoader.exists(p) else load("res://scenes/hub/art/panama_neutral.svg")
-		if not instant:
-			_pop = 1.0
+		return load(p) if ResourceLoader.exists(p) else load("res://scenes/hub/art/panama_neutral.svg")
 
 # =========================================================================================== live bidding, story rivals
 class FinaleBid extends "res://scenes/venues/auction/bid_view.gd":
@@ -531,8 +501,7 @@ class FinaleBid extends "res://scenes/venues/auction/bid_view.gd":
 			var old = busts["walt"]
 			var nb := PanamaBust.new()
 			nb.setup("panama", 31)
-			nb.position = old.position
-			add_child(nb)
+			Make.put(nb, old.position, self)
 			move_child(nb, old.get_index())
 			remove_child(old)
 			old.queue_free()
@@ -553,24 +522,11 @@ class FinaleBid extends "res://scenes/venues/auction/bid_view.gd":
 		_schedule_all()
 		_refresh_buttons()
 
-	func _rival_bid(id: String, amt: int) -> void:
-		var jumped := amt > _next_amount()
-		_place_bid(id, amt)
-		busts[id].raise_paddle()
-		if jumped:
-			_rival_says(id, _line(id, "jump"))
-		elif rng.randf() < 0.45:
-			_rival_says(id, _line(id, "bid"))
+	func _init() -> void:
+		chatty = 0.45
 
-	func _rival_drop(id: String) -> void:
-		var r: Dictionary = R[id]
-		r.out = true
-		r.bid_at = -1.0
-		r.drop_at = -1.0
-		busts[id].set_out(true)
-		busts[id].set_expr("annoyed" if id != "vivian" else "worried")
-		_rival_says(id, _line(id, "out"))
-		PSfx.play("page", 0.7, -8.0)
+	func _sore_face(id: String) -> String:
+		return "annoyed" if id != "vivian" else "worried"
 
 	func _line(id: String, kind: String) -> String:
 		var arr: Array = LINES.get(id, {}).get(kind, [])

@@ -66,8 +66,7 @@ static var _data: Dictionary = {}
 # ============================================================================================
 static func defs() -> Dictionary:
 	if _data.is_empty():
-		var d = JSON.parse_string(FileAccess.get_file_as_string(DATA_PATH)) if FileAccess.file_exists(DATA_PATH) else null
-		_data = d if typeof(d) == TYPE_DICTIONARY else {"order": [], "people": {}}
+		_data = Stored.json(DATA_PATH, {"order": [], "people": {}})
 	return _data
 
 static func friends() -> Array:
@@ -85,8 +84,7 @@ static func name_of(npc: String) -> String:
 static var _cast_cache: Dictionary = {}
 static func _cast() -> Dictionary:
 	if _cast_cache.is_empty():
-		var d = JSON.parse_string(FileAccess.get_file_as_string("res://data/cast.json"))
-		_cast_cache = d if typeof(d) == TYPE_DICTIONARY else {}
+		_cast_cache = Stored.json("res://data/cast.json")
 	return _cast_cache
 
 static func cast_def(npc: String) -> Dictionary:
@@ -898,13 +896,10 @@ static func _pick_scene(npc: String, evening: bool, spot_k := "") -> Dictionary:
 	var top := -1
 	for v in cands:
 		top = maxi(top, int(v.tier))
-	for v in cands:
-		if int(v.tier) >= top - 1 and not seen.has(str(v.label)):
-			if int(v.tier) == top:
+	for vt in [top, top - 1]:
+		for v in cands:
+			if int(v.tier) == vt and not seen.has(str(v.label)):
 				return {"label": str(v.label), "quiet": ""}
-	for v in cands:
-		if int(v.tier) >= top - 1 and not seen.has(str(v.label)):
-			return {"label": str(v.label), "quiet": ""}
 	# all seen: a quiet visit (one line), not one said in the last REPEAT_DAYS. A line is a string or
 	# {t, spot}: one set in a place (Dot's diner, her office) is only said there.
 	var pool: Array = def(npc).get("eve_quiet" if evening else "visit_quiet", [])
@@ -1120,11 +1115,9 @@ static func send_remark(walkin_key: String, d := -1) -> String:
 ## The People page's line for what a friend's word does now, or "".
 static func send_line(npc: String) -> String:
 	var t := tier(npc)
-	if t >= 4:
-		return "Sends people to your booth (+%d%% browsers), and now and then a buyer for something you hold" % int(round(SEND_KINDRED * 100.0))
-	if t == 3:
-		return "Sends people to your booth (+%d%% browsers), and now and then a buyer for something you hold" % int(round(SEND_CLOSE * 100.0))
-	return ""
+	if t < 3:
+		return ""
+	return "Sends people to your booth (+%d%% browsers), and now and then a buyer for something you hold" % int(round((SEND_KINDRED if t >= 4 else SEND_CLOSE) * 100.0))
 
 ## A buyer a friend sends for one piece you hold (the hub's morning card: sell it, or keep it). At most one offer
 ## open and one a week (BUYER_EVERY); each night the chance is BUYER_CHANCE_CLOSE per Close friend and
@@ -1157,10 +1150,8 @@ static func buyer_block(inst: Dictionary) -> String:
 	var BLs = load("res://scenes/booth/booth_logic.gd")
 	if GameState.is_on_bench(uid) or BLs.is_listed(uid) or BLs.on_show(inst) or BLs.reserved_for_requests().has(uid):
 		return "busy"
-	var RGs = load("res://autoload/regulars.gd")
-	for cid in RGs.ids():
-		if RGs.withheld(str(cid)) != "" and RGs.withheld(str(cid)) == str(inst.get("id", "")):
-			return "kept for a regular"
+	if load("res://autoload/regulars.gd").waiting_for(str(inst.get("id", ""))) != "":
+		return "kept for a regular"
 	if ItemDB.street_value(inst) < BUYER_MIN:
 		return "too small"
 	return ""

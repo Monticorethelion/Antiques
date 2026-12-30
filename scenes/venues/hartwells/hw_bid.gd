@@ -81,11 +81,7 @@ func _ready() -> void:
 func _build() -> void:
 	_bg = Make.backdrop(load("res://art/backgrounds/%s.svg" % HW.BG))
 	add_child(_bg)
-	var dim := ColorRect.new()
-	dim.color = Color(Palette.NIGHT, 0.45)
-	dim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	dim.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(dim)
+	Make.wash(Color(Palette.NIGHT, 0.45), self)
 	_pip = Make.picture(null, null, TextureRect.STRETCH_KEEP_ASPECT)
 	_pip.flip_h = true
 	add_child(_pip)
@@ -140,8 +136,7 @@ func _build_card() -> void:
 		v.add_child(Palette.label("You didn't view it. The estimate's all you have.", Palette.font_hand, 19, Palette.INK_SOFT))
 	var cond := Make.wrapped(HW.condition_line(lot) if HW.viewed(lot) else "", Palette.font_hand, 18, Color("#34527a"), LEFT_W - 40)
 	v.add_child(cond)
-	var prem := Make.wrapped("Buyer's premium %d%%: you pay the hammer and %d%% on top." % [int(HW.PREMIUM * 100), int(HW.PREMIUM * 100)], Palette.font_ui_bold, 16, Palette.INK_SOFT, LEFT_W - 40)
-	v.add_child(prem)
+	v.add_child(Make.wrapped("Buyer's premium %d%%: you pay the hammer and %d%% on top." % [int(HW.PREMIUM * 100), int(HW.PREMIUM * 100)], Palette.font_ui_bold, 16, Palette.INK_SOFT, LEFT_W - 40))
 	_cash_l = Palette.label("", Palette.font_ui_black, 16, Palette.INK)
 	v.add_child(_cash_l)
 
@@ -628,9 +623,7 @@ func _draw_room() -> void:
 	Palette.draw_round_rect(c, p, 8, Color("#fbf5e8", 0.96), Color(ink, 0.4), 1.5)
 	c.draw_rect(Rect2(p.position + Vector2(0, 6), Vector2(6, p.size.y - 12)), Palette.cast_color("pip"))
 	c.draw_string(Palette.font_ui_black, p.position + Vector2(16, 20), "PIP", HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Palette.ink(Palette.cast_color("pip")))
-	var fs := 19
-	while fs > 14 and Palette.font_body_medium.get_string_size(_patter, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x > p.size.x - 70:
-		fs -= 1
+	var fs := ScreenFit.text_size(Palette.font_body_medium, _patter, p.size.x - 70, 19, 14)
 	c.draw_string(Palette.font_body_medium, p.position + Vector2(52, 31), _patter, HORIZONTAL_ALIGNMENT_LEFT, p.size.x - 62, fs, ink)
 	# the bidders
 	for i in order.size():
@@ -705,9 +698,7 @@ func _draw_bidder(c: Control, r: Rect2, id: String) -> void:
 	c.draw_string(Palette.font_ui_black, Vector2(r.position.x + 6, y), nm, HORIZONTAL_ALIGNMENT_CENTER, r.size.x - 12, 17, ink if not out else Palette.INK_SOFT)
 	var sub := str(d.get("who", ""))
 	# the line about who they are, whole: a size down (to 11) rather than cut off on a narrow card
-	var sfs := 15
-	while sfs > 11 and Palette.font_hand.get_string_size(sub, HORIZONTAL_ALIGNMENT_LEFT, -1, sfs).x > r.size.x - 12:
-		sfs -= 1
+	var sfs := ScreenFit.text_size(Palette.font_hand, sub, r.size.x - 12, 15, 11)
 	c.draw_string(Palette.font_hand, Vector2(r.position.x + 6, y + 20), sub, HORIZONTAL_ALIGNMENT_CENTER, r.size.x - 12, sfs, Palette.INK_SOFT)
 	# state chip
 	var chip := "HOLDS THE BID" if lead else ("OUT" if out else ("WATCH!" if str(st.tell_text) != "" else "IN"))

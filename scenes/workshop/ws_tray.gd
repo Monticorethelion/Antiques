@@ -36,8 +36,7 @@ func _ready() -> void:
 	resized.connect(_clamp_scroll)
 	add_to_group("patina_refit")
 	_holder = Make.still()
-	_holder.position = Vector2(0, 0)
-	add_child(_holder)
+	Make.put(_holder, Vector2(0, 0), self)
 	_over = Make.layer(self, _draw_over)
 
 func set_items(list: Array, sel: String) -> void:
@@ -50,8 +49,7 @@ func set_items(list: Array, sel: String) -> void:
 	for i in vis.size():
 		var it: Dictionary = vis[i]
 		var tr := WS.art_rect(it, 76)
-		tr.position = _cell_pos(i) + Vector2((CELL.x - 76) * 0.5, 4)
-		_holder.add_child(tr)
+		Make.put(tr, _cell_pos(i) + Vector2((CELL.x - 76) * 0.5, 4), _holder)
 		if WS.on_bench(str(it.uid)):
 			tr.modulate = Color(0.75, 0.72, 0.7, 0.75)
 		_arts[str(it.uid)] = tr

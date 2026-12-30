@@ -65,8 +65,7 @@ func setup(obj: Dictionary, insts: Array, is_interactive: bool) -> void:
 		art = ItemDB.make_art(items[0], 256)
 		art.custom_minimum_size = Vector2.ZERO
 		art.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		art.position = Vector2((size.x - px) * 0.5, size.y - px)
-		add_child(art)
+		Make.put(art, Vector2((size.x - px) * 0.5, size.y - px), self)
 		art.size = Vector2(px, px)
 		art.set_deferred("size", Vector2(px, px))
 		if kind == "tarp":
@@ -105,8 +104,7 @@ func set_blocked(b: bool, animate := true) -> void:
 		_dim = 1.0 if b else 0.0
 		_apply_dim()
 		return
-	var tw := create_tween()
-	tw.tween_method(func(v): _dim = v; _apply_dim(), _dim, 1.0 if b else 0.0, 0.3)
+	create_tween().tween_method(func(v): _dim = v; _apply_dim(), _dim, 1.0 if b else 0.0, 0.3)
 	if was and not b:
 		# freed up: a little settle hop
 		var tw2 := create_tween()
@@ -291,9 +289,7 @@ func _draw_heap() -> void:
 		var x := w * (0.12 + 0.18 * i) + sin(sd + i * 2.0) * 10.0
 		cover.draw_line(Vector2(x, h * 0.45), Vector2(x + (i % 2 * 2 - 1) * w * 0.04, h - 4), Color(pal[1], 0.8 * a), 3.0)
 	cover.draw_polyline(pts.slice(1, n + 2), Color(pal[2], 0.85 * a), 5.0)
-	var p2 := pts.duplicate()
-	p2.append(pts[0])
-	cover.draw_polyline(p2, Color(INK, a), 2.6, true)
+	Palette.outline(cover, pts, Color(INK, a), 2.6)
 	if blue:
 		for gx in [0.06, 0.5, 0.94]:
 			cover.draw_circle(Vector2(w * gx, h - 9), 3.5, Color("#c9c4b6", a))
@@ -342,15 +338,11 @@ func _draw_dresser() -> void:
 			var x := w * (0.18 + 0.22 * i)
 			cover.draw_line(Vector2(x, top + 6), Vector2(x - 6 + i * 4, h - 4), Color(SHEET[1], 0.9 * a), 3.0)
 		cover.draw_line(Vector2(w * 0.1, top - 6), Vector2(w * 0.9, top - 8), Color(SHEET[2], a), 4.0)
-		var p2 := pts.duplicate()
-		p2.append(pts[0])
-		cover.draw_polyline(p2, Color(INK, a), 2.6, true)
+		Palette.outline(cover, pts, Color(INK, a), 2.6)
 		cover.draw_set_transform(Vector2.ZERO, 0, Vector2.ONE)
 
 func _ol(pts: PackedVector2Array, w := 2.6) -> void:
-	var p2 := pts.duplicate()
-	p2.append(pts[0])
-	cover.draw_polyline(p2, INK, w, true)
+	Palette.outline(cover, pts, INK, w)
 
 func _poly(pts: PackedVector2Array, col: Color, w := 2.6) -> void:
 	cover.draw_colored_polygon(pts, col)
@@ -448,9 +440,7 @@ func _draw_tarp() -> void:
 		cover.draw_line(Vector2(x, h * 0.28), Vector2(x - w * 0.02, h - 4), Color(INK, 0.35), 1.6)
 	# lit top
 	cover.draw_polyline(pts.slice(1, n + 2), Color(pal[2], 0.8), 5.0)
-	var p2 := pts.duplicate()
-	p2.append(pts[0])
-	cover.draw_polyline(p2, INK, 2.6, true)
+	Palette.outline(cover, pts, INK, 2.6)
 	if blue:
 		for gx in [0.12, 0.88]:
 			cover.draw_circle(Vector2(w * gx, h - 10), 3.5, Color("#c9c4b6"))
@@ -503,9 +493,7 @@ func _draw_bag() -> void:
 	# shine streaks
 	cover.draw_arc(c + Vector2(-w * 0.12, -h * 0.06), w * 0.2, PI * 1.1, PI * 1.5, 10, Color(BAG[2], 0.8), 3.0)
 	cover.draw_arc(c + Vector2(w * 0.1, h * 0.05), w * 0.12, PI * 1.2, PI * 1.45, 8, Color(BAG[2], 0.5), 2.0)
-	var p2 := pts.duplicate()
-	p2.append(pts[0])
-	cover.draw_polyline(p2, INK, 2.6, true)
+	Palette.outline(cover, pts, INK, 2.6)
 	# knot + ears
 	var kt := Vector2(w * 0.5, h * 0.22)
 	_poly(PackedVector2Array([kt + Vector2(-10, 4), kt + Vector2(-26, -18), kt + Vector2(-8, -10), kt + Vector2(0, -4)]), base_c, 2.2)

@@ -67,11 +67,7 @@ func _clear() -> void:
 	_offer_mode = false
 
 func _lbl(t: String, font: Font, s: int, col: Color, wrap_w := 0.0) -> Label:
-	var l := Label.new()
-	l.text = t
-	l.add_theme_font_override("font", font)
-	l.add_theme_font_size_override("font_size", s)
-	l.add_theme_color_override("font_color", col)
+	var l := Palette.label(t, font, s, col)
 	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	if wrap_w > 0.0:
 		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -110,20 +106,18 @@ func _btn(t: String, col: Color, r: Rect2, cb: Callable, font_size := 18, text_c
 	b.size = r.size
 	return b
 
-func _status_bar(dark := false) -> void:
+func _status_bar() -> void:
 	var c := Make.still()
 	c.size = Vector2(W, STATUS_TOP)
-	var col := Color.WHITE if dark else TXT
 	c.draw.connect(func():
-		if dark:
-			c.draw_rect(Rect2(0, 0, W, STATUS_TOP), DEEP)
+		c.draw_rect(Rect2(0, 0, W, STATUS_TOP), DEEP)
 		var t := Palette.time_str(GameState.minute)
-		c.draw_string(Palette.font_ui_black, Vector2(30, 25), t, HORIZONTAL_ALIGNMENT_LEFT, -1, 19, col)
+		c.draw_string(Palette.font_ui_black, Vector2(30, 25), t, HORIZONTAL_ALIGNMENT_LEFT, -1, 19, Color.WHITE)
 		for i in 4:
-			c.draw_rect(Rect2(W - 112 + i * 8, 22 - i * 4, 5, 5 + i * 4), col)
-		c.draw_rect(Rect2(W - 66, 10, 34, 15), col, false, 2.0)
-		c.draw_rect(Rect2(W - 63, 13, 22, 9), col)
-		c.draw_rect(Rect2(W - 31, 14, 3, 7), col))
+			c.draw_rect(Rect2(W - 112 + i * 8, 22 - i * 4, 5, 5 + i * 4), Color.WHITE)
+		c.draw_rect(Rect2(W - 66, 10, 34, 15), Color.WHITE, false, 2.0)
+		c.draw_rect(Rect2(W - 63, 13, 22, 9), Color.WHITE)
+		c.draw_rect(Rect2(W - 31, 14, 3, 7), Color.WHITE))
 	var tk := Timer.new()
 	tk.wait_time = 1.0
 	tk.autostart = true
@@ -132,9 +126,7 @@ func _status_bar(dark := false) -> void:
 	_root.add_child(c)
 
 func _app_bar(title: String, back: bool, extra := "") -> void:
-	var c := Make.still()
-	c.position = Vector2(0, STATUS_TOP)
-	c.size = Vector2(W, BAR_H)
+	var c := Make.spot(Rect2(Vector2(0, STATUS_TOP), Vector2(W, BAR_H)))
 	c.draw.connect(func():
 		c.draw_rect(Rect2(0, 0, W, BAR_H), DEEP)
 		if not back:
@@ -149,12 +141,9 @@ func _app_bar(title: String, back: bool, extra := "") -> void:
 				c.draw_string(Palette.font_ui_bold, Vector2(W - 24 - Palette.font_ui_bold.get_string_size(extra, HORIZONTAL_ALIGNMENT_LEFT, -1, 19).x, 42), extra, HORIZONTAL_ALIGNMENT_LEFT, -1, 19, Color(1, 1, 1, 0.8)))
 	_root.add_child(c)
 	if back:
-		var b := Make.tap_area()
+		var b := Make.bare_area()
 		b.position = Vector2(0, STATUS_TOP - 6)
 		b.size = Vector2(96, 76)
-		var e := StyleBoxEmpty.new()
-		for k in ["normal", "hover", "pressed", "hover_pressed", "focus"]:
-			b.add_theme_stylebox_override(k, e)
 		b.pressed.connect(_on_back)
 		_root.add_child(b)
 
@@ -213,9 +202,7 @@ func _avatar(seller: Dictionary, d: float) -> Control:
 	return c
 
 func _bottom_nav(active: String) -> void:
-	var c := Make.still()
-	c.position = Vector2(0, H - NAV_H)
-	c.size = Vector2(W, NAV_H)
+	var c := Make.spot(Rect2(Vector2(0, H - NAV_H), Vector2(W, NAV_H)))
 	var unread := 0
 	for id in chats:
 		if str(chats[id].status) in ["open", "agreed", "deposit"]:
@@ -240,12 +227,9 @@ func _bottom_nav(active: String) -> void:
 	_root.add_child(c)
 	for i in 3:
 		var key: String = ["feed", "inbox", "sell"][i]
-		var b := Make.tap_area()
+		var b := Make.bare_area()
 		b.position = Vector2(W / 3.0 * i, H - NAV_H)
 		b.size = Vector2(W / 3.0, NAV_H)
-		var e := StyleBoxEmpty.new()
-		for k in ["normal", "hover", "pressed", "hover_pressed", "focus"]:
-			b.add_theme_stylebox_override(k, e)
 		b.pressed.connect(func():
 			if busy:
 				return
@@ -276,12 +260,10 @@ const ROW_H := 206.0
 func open_feed() -> void:
 	screen = "feed"
 	_clear()
-	_status_bar(true)
+	_status_bar()
 	_app_bar("", false)
 	# search pill + caption
-	var pill := Make.still()
-	pill.position = Vector2(0, STATUS_TOP + BAR_H)
-	pill.size = Vector2(W, PILL_H)
+	var pill := Make.spot(Rect2(Vector2(0, STATUS_TOP + BAR_H), Vector2(W, PILL_H)))
 	var n_new := 0
 	for l in listings:
 		if bool(l.is_new):
@@ -302,8 +284,7 @@ func open_feed() -> void:
 	for i in listings.size():
 		var l: Dictionary = listings[i]
 		var card := _feed_card(l, W - 24, ROW_H - 12)
-		card.position = Vector2(12, 12 + i * ROW_H)
-		sc.content.add_child(card)
+		Make.put(card, Vector2(12, 12 + i * ROW_H), sc.content)
 		sc.add_hit(card, open_listing.bind(l))
 	sc.content_h = 12 + listings.size() * ROW_H + 8
 	sc.scroll = clampf(_feed_scroll_pos, 0.0, sc.max_scroll())
@@ -326,9 +307,7 @@ func _feed_card(l: Dictionary, cw: float, ch: float) -> Control:
 		Palette.draw_round_rect(card, Rect2(Vector2(1, 4), card.size), 16, Color(0, 0, 0, 0.1))
 		Palette.draw_round_rect(card, Rect2(Vector2.ZERO, card.size), 16, Color.WHITE))
 	card.add_child(ph)
-	var info := Make.still()
-	info.position = Vector2(pw + 18, 0)
-	info.size = Vector2(cw - pw - 30, ch)
+	var info := Make.spot(Rect2(Vector2(pw + 18, 0), Vector2(cw - pw - 30, ch)))
 	var tw_ := cw - pw - 30
 	info.draw.connect(func():
 		info.draw_string(Palette.font_ui_black, Vector2(0, 40), "$%d" % int(l.price), HORIZONTAL_ALIGNMENT_LEFT, -1, 32, TXT)
@@ -387,7 +366,7 @@ func open_listing(l: Dictionary) -> void:
 	ItemDB.record_price(str(l.shown_id), int(l.price), "online")
 	if not bool((l.inst as Dictionary).get("misdescribed", false)):
 		GameState.specialist_peek(l.inst)   # a specialty reads even a blurry photo
-	_status_bar(true)
+	_status_bar()
 	_app_bar("Listing", true, "%.1f mi away" % float(l.dist))
 	var bar_h := 100.0
 	var sc = Scroll.new()
@@ -408,9 +387,7 @@ func open_listing(l: Dictionary) -> void:
 		ph2.size = Vector2(W, PH)
 		ph2.visible = false
 		sc.content.add_child(ph2)
-	var dots := Make.still()
-	dots.position = Vector2(0, PH - 44)
-	dots.size = Vector2(W, 36)
+	var dots := Make.spot(Rect2(Vector2(0, PH - 44), Vector2(W, 36)))
 	var n_ph := 2 if extra else 1
 	dots.draw.connect(func():
 		Palette.draw_round_rect(dots, Rect2(W - 92, 0, 76, 32), 16, Color(0, 0, 0, 0.5))
@@ -425,12 +402,8 @@ func open_listing(l: Dictionary) -> void:
 		ph2.visible = _photo_variant == 1
 		dots.queue_redraw())
 	var y := PH + 14.0
-	var price := _lbl("$%d" % int(l.price), Palette.font_ui_black, 40, TXT)
-	price.position = Vector2(24, y)
-	sc.content.add_child(price)
-	var heart := Make.still()
-	heart.position = Vector2(W - 92, y)
-	heart.size = Vector2(68, 64)
+	Make.put(_lbl("$%d" % int(l.price), Palette.font_ui_black, 40, TXT), Vector2(24, y), sc.content)
+	var heart := Make.spot(Rect2(Vector2(W - 92, y), Vector2(68, 64)))
 	heart.draw.connect(func():
 		heart.draw_circle(Vector2(34, 32), 30, Color.WHITE)
 		heart.draw_arc(Vector2(34, 32), 30, 0, TAU, 32, LINE, 2.5)
@@ -448,35 +421,23 @@ func open_listing(l: Dictionary) -> void:
 		heart.queue_redraw())
 	y += 60
 	var title := _lbl(str(l.title), Palette.font_ui_bold, 26, TXT, W - 48)
-	title.position = Vector2(24, y)
-	sc.content.add_child(title)
+	Make.put(title, Vector2(24, y), sc.content)
 	y += _text_h(str(l.title), Palette.font_ui_bold, 26, W - 48) + 6
-	var meta := _lbl("Listed %s · %.1f mi away · pickup only" % [str(l.posted), float(l.dist)], Palette.font_ui_semibold, 18, MUTED)
-	meta.position = Vector2(24, y)
-	sc.content.add_child(meta)
+	Make.put(_lbl("Listed %s · %.1f mi away · pickup only" % [str(l.posted), float(l.dist)], Palette.font_ui_semibold, 18, MUTED), Vector2(24, y), sc.content)
 	y += 40
 	sc.content.add_child(_hr(y))
 	y += 16
-	var dh := _lbl("Description", Palette.font_ui_black, 21, TXT)
-	dh.position = Vector2(24, y)
-	sc.content.add_child(dh)
+	Make.put(_lbl("Description", Palette.font_ui_black, 21, TXT), Vector2(24, y), sc.content)
 	y += 34
 	var desc := _lbl(str(l.desc), Palette.font_ui_semibold, 20, TXT, W - 48)
-	desc.position = Vector2(24, y)
-	sc.content.add_child(desc)
+	Make.put(desc, Vector2(24, y), sc.content)
 	y += _text_h(str(l.desc), Palette.font_ui_semibold, 20, W - 48) + 18
 	sc.content.add_child(_hr(y))
 	y += 18
 	var sel: Dictionary = l.seller
-	var av := _avatar(sel, 72)
-	av.position = Vector2(24, y)
-	sc.content.add_child(av)
-	var sn := _lbl(str(sel.name), Palette.font_ui_black, 24, TXT)
-	sn.position = Vector2(112, y + 2)
-	sc.content.add_child(sn)
-	var stars := Make.still()
-	stars.position = Vector2(112, y + 40)
-	stars.size = Vector2(360, 28)
+	Make.put(_avatar(sel, 72), Vector2(24, y), sc.content)
+	Make.put(_lbl(str(sel.name), Palette.font_ui_black, 24, TXT), Vector2(112, y + 2), sc.content)
+	var stars := Make.spot(Rect2(Vector2(112, y + 40), Vector2(360, 28)))
 	stars.draw.connect(func():
 		var r := float(sel.rating)
 		for k in 5:
@@ -486,9 +447,7 @@ func open_listing(l: Dictionary) -> void:
 		stars.draw_string(Palette.font_ui_bold, Vector2(134, 20), t, HORIZONTAL_ALIGNMENT_LEFT, -1, 18, MUTED))
 	sc.content.add_child(stars)
 	y += 86
-	var sj := _lbl("%s  ·  %s" % [str(sel.joined), str(sel.reply)], Palette.font_ui_semibold, 18, MUTED, W - 48)
-	sj.position = Vector2(24, y)
-	sc.content.add_child(sj)
+	Make.put(_lbl("%s  ·  %s" % [str(sel.joined), str(sel.reply)], Palette.font_ui_semibold, 18, MUTED, W - 48), Vector2(24, y), sc.content)
 	y += _text_h("%s  ·  %s" % [str(sel.joined), str(sel.reply)], Palette.font_ui_semibold, 18, W - 48) + 24
 	sc.content_h = y
 	# bottom action bar
@@ -525,12 +484,10 @@ func _text_h(t: String, f: Font, s: int, w: float) -> float:
 func open_inbox() -> void:
 	screen = "inbox"
 	_clear()
-	_status_bar(true)
+	_status_bar()
 	_app_bar("", false)
 	# "your deals" summary card: what's agreed, what's pending, time left today
-	var head := Make.still()
-	head.position = Vector2(0, STATUS_TOP + BAR_H)
-	head.size = Vector2(W, 112)
+	var head := Make.spot(Rect2(Vector2(0, STATUS_TOP + BAR_H), Vector2(W, 112)))
 	var n_agreed := 0
 	var n_open := 0
 	var n_done := 0
@@ -574,9 +531,7 @@ func open_inbox() -> void:
 	rows.sort_custom(func(a, b): return int(order.get(str(chats[a.id].status), 3)) < int(order.get(str(chats[b.id].status), 3)))
 	for l in rows:
 		var c: Dictionary = chats[l.id]
-		var row := Make.still()
-		row.position = Vector2(0, y)
-		row.size = Vector2(W, RH)
+		var row := Make.spot(Rect2(Vector2(0, y), Vector2(W, RH)))
 		var msgs: Array = c.msgs
 		var last := "" if msgs.is_empty() else str(msgs[-1].get("text", "Photo"))
 		var st := str(c.status)
@@ -594,16 +549,12 @@ func open_inbox() -> void:
 				var tc: Color = {"agreed": Color("#4f8a4b"), "done": Color("#4f8a4b"), "deposit": Color("#c9a24a"), "open": DEEP}.get(st, MUTED)
 				Palette.draw_round_rect(row, Rect2(W - tw - 18, 14, tw, 30), 15, tc)
 				row.draw_string(Palette.font_ui_black, Vector2(W - tw - 7, 35), tag, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Color.WHITE))
-		var av := _avatar(l.seller, 72)
-		av.position = Vector2(20, 20)
-		row.add_child(av)
+		Make.put(_avatar(l.seller, 72), Vector2(20, 20), row)
 		sc.content.add_child(row)
 		sc.add_hit(row, open_chat.bind(l))
 		y += RH
 	if y == 0.0:
-		var e := _lbl("No conversations yet. Find something you like and message the seller.", Palette.font_ui_semibold, 21, MUTED, W - 80)
-		e.position = Vector2(40, 40)
-		sc.content.add_child(e)
+		Make.put(_lbl("No conversations yet. Find something you like and message the seller.", Palette.font_ui_semibold, 21, MUTED, W - 80), Vector2(40, 40), sc.content)
 	sc.content_h = y
 	_bottom_nav("inbox")
 	changed.emit()
@@ -611,11 +562,9 @@ func open_inbox() -> void:
 func open_sell() -> void:
 	screen = "sell"
 	_clear()
-	_status_bar(true)
+	_status_bar()
 	_app_bar("", false)
-	var c := Make.still()
-	c.position = Vector2(0, STATUS_TOP + BAR_H)
-	c.size = Vector2(W, H - NAV_H - STATUS_TOP - BAR_H)
+	var c := Make.spot(Rect2(Vector2(0, STATUS_TOP + BAR_H), Vector2(W, H - NAV_H - STATUS_TOP - BAR_H)))
 	c.draw.connect(func():
 		var ctr := Vector2(W * 0.5, 84)
 		c.draw_circle(ctr, 70, Color("#ffe4da"))
@@ -658,11 +607,9 @@ func open_chat(l: Dictionary) -> void:
 	current = l
 	var chat := chat_for(l)
 	_clear()
-	_status_bar(true)
+	_status_bar()
 	# header with avatar
-	var hdr := Make.still()
-	hdr.position = Vector2(0, STATUS_TOP)
-	hdr.size = Vector2(W, BAR_H)
+	var hdr := Make.spot(Rect2(Vector2(0, STATUS_TOP), Vector2(W, BAR_H)))
 	var online_txt: String = {"clueless": "Active 20 min ago", "savvy": "Active now", "flaky": "Active yesterday", "scammer": "Active now", "sentimental": "Active 2 hrs ago"}[l.persona]
 	hdr.draw.connect(func():
 		hdr.draw_rect(Rect2(0, 0, W, BAR_H), DEEP)
@@ -670,21 +617,14 @@ func open_chat(l: Dictionary) -> void:
 		hdr.draw_string(Palette.font_ui_black, Vector2(120, 30), str(l.seller.name), HORIZONTAL_ALIGNMENT_LEFT, W - 140, 23, Color.WHITE)
 		hdr.draw_string(Palette.font_ui_bold, Vector2(120, 55), online_txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 17, Color(1, 1, 1, 0.75)))
 	_root.add_child(hdr)
-	var av := _avatar(l.seller, 52)
-	av.position = Vector2(56, STATUS_TOP + 7)
-	_root.add_child(av)
-	var bk := Make.tap_area()
+	Make.put(_avatar(l.seller, 52), Vector2(56, STATUS_TOP + 7), _root)
+	var bk := Make.bare_area()
 	bk.position = Vector2(0, STATUS_TOP - 6)
 	bk.size = Vector2(112, 76)
-	var em := StyleBoxEmpty.new()
-	for k in ["normal", "hover", "pressed", "hover_pressed", "focus"]:
-		bk.add_theme_stylebox_override(k, em)
 	bk.pressed.connect(_on_back)
 	_root.add_child(bk)
 	# item strip
-	var strip := Make.still()
-	strip.position = Vector2(0, STATUS_TOP + BAR_H)
-	strip.size = Vector2(W, STRIP_H)
+	var strip := Make.spot(Rect2(Vector2(0, STATUS_TOP + BAR_H), Vector2(W, STRIP_H)))
 	strip.draw.connect(func():
 		strip.draw_rect(Rect2(0, 0, W, STRIP_H), Color.WHITE)
 		strip.draw_line(Vector2(0, STRIP_H - 1), Vector2(W, STRIP_H - 1), LINE, 2)
@@ -711,8 +651,7 @@ func open_chat(l: Dictionary) -> void:
 	# messages
 	_chat_scroll = Scroll.new()
 	var top := STATUS_TOP + BAR_H + STRIP_H
-	_chat_scroll.position = Vector2(0, top)
-	_root.add_child(_chat_scroll)
+	Make.put(_chat_scroll, Vector2(0, top), _root)
 	_render_messages()
 	_render_composer()
 	if is_instance_valid(_strip):
@@ -740,9 +679,7 @@ func _render_messages() -> void:
 	sc.clear()
 	var chat := chat_for(current)
 	var y := 14.0
-	var day_l := _lbl("Today", Palette.font_ui_bold, 17, MUTED)
-	day_l.position = Vector2(W * 0.5 - 22, y)
-	sc.content.add_child(day_l)
+	Make.put(_lbl("Today", Palette.font_ui_bold, 17, MUTED), Vector2(W * 0.5 - 22, y), sc.content)
 	y += 34
 	for m in chat.msgs:
 		var b := _bubble(m)
@@ -754,9 +691,7 @@ func _render_messages() -> void:
 		sc.content.add_child(b)
 		y += b.size.y + 10
 	if _typing:
-		var t := Make.still()
-		t.position = Vector2(16, y)
-		t.size = Vector2(92, 46)
+		var t := Make.spot(Rect2(Vector2(16, y), Vector2(92, 46)))
 		t.draw.connect(func():
 			Palette.draw_round_rect(t, Rect2(0, 0, 92, 46), 23, Color("#efe7da"))
 			var ph := PatinaSettings.loop_time(Time.get_ticks_msec() / 160.0)

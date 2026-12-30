@@ -15,13 +15,11 @@ var _list: Control
 var _detail: VBoxContainer
 var _grid: GridContainer
 var _sub: Label
-var _open_n := 0
 
 static func open(d: int) -> Dictionary:
 	var p = load("res://scenes/venues/hartwells/hw_catalogue.gd").new()
 	p.day = d
-	PModal.root_add(p)
-	var r = await p.closed
+	var r = await PModal.result_of(p)
 	return r if r is Dictionary else {}
 
 func _init() -> void:
@@ -42,16 +40,10 @@ func _build() -> void:
 	_list.add_child(heading("The catalogue" if not HW.sale_done(day) else "How the sale went", 30))
 	_sub = Make.wrapped("", Palette.font_body, 18, Palette.INK_SOFT, 900)
 	_list.add_child(_sub)
-	_grid = GridContainer.new()
-	_grid.columns = 2
-	_grid.add_theme_constant_override("h_separation", 12)
-	_grid.add_theme_constant_override("v_separation", 10)
-	_list.add_child(_grid)
+	_grid = Make.grid(2, 12, 10, _list)
 	var foot := HBoxContainer.new()
 	foot.alignment = BoxContainer.ALIGNMENT_END
-	var done_b := BrassButton.make("Close the catalogue", "paper", 260, 64)
-	done_b.pressed.connect(func(): close({}))
-	foot.add_child(done_b)
+	Make.button(BrassButton.make("Close the catalogue", "paper", 260, 64), func(): close({}), foot)
 	_list.add_child(foot)
 	_detail = Make.col(10)
 	_detail.visible = false
@@ -102,13 +94,10 @@ func _state(l: Dictionary, rows: Array) -> Array:
 	return ["  ·  ".join(bits), Color("#a3383a") if HW.marked(l) else Color("#34527a")]
 
 static func _fs(font: Font, t: String, w: float, fs: int, lo := 13) -> int:
-	while fs > lo and font.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x > w:
-		fs -= 1
-	return fs
+	return ScreenFit.text_size(font, t, w, fs, lo)
 
 func _cell(l: Dictionary, rows: Array) -> Control:
-	var c := Control.new()
-	c.custom_minimum_size = CELL
+	var c := Make.block(CELL)
 	c.mouse_filter = Control.MOUSE_FILTER_STOP
 	var insts: Array = l.get("insts", [])
 	var aid := str((insts[0] as Dictionary).get("id", l.id)) if not insts.is_empty() else str(l.get("art", l.id))
@@ -161,7 +150,6 @@ func _lot(n: int) -> Dictionary:
 	return {}
 
 func _show(n: int) -> void:
-	_open_n = n
 	var l := _lot(n)
 	if l.is_empty():
 		return
@@ -241,8 +229,7 @@ func _show(n: int) -> void:
 func _why_wrap(b: BrassButton, why: String) -> Control:
 	if why == "":
 		return b
-	var w := Control.new()
-	w.custom_minimum_size = b.custom_minimum_size
+	var w := Make.block(b.custom_minimum_size)
 	w.mouse_filter = Control.MOUSE_FILTER_STOP
 	w.add_child(b)
 	b.mouse_filter = Control.MOUSE_FILTER_IGNORE

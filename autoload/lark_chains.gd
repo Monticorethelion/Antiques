@@ -659,17 +659,12 @@ static func offers_at(where: String, cid := "", unasked := true) -> Array:
 static func booth_callers() -> Array:
 	var out: Array = []
 	for id in LK.PIECES:
-		for_booth(id, out)
+		var r := route(id)
+		if r.is_empty() or str(r.where) != "booth" or str(r.kind) != "buy" or out.has(str(r.who)):
+			continue
+		if int(LK.entry(id).get("declined", -1)) != GameState.day and GameState.money >= int(r.price):
+			out.append(str(r.who))
 	return out
-
-static func for_booth(id: String, out: Array) -> void:
-	var r := route(id)
-	if r.is_empty() or str(r.where) != "booth" or str(r.kind) != "buy":
-		return
-	if int(LK.entry(id).get("declined", -1)) == GameState.day or GameState.money < int(r.price):
-		return
-	if not out.has(str(r.who)):
-		out.append(str(r.who))
 
 ## Buys a piece back from whoever holds it. Pays the price, adds a genuine instance vouched for by the
 ## holder (LK.mark_from), so the registry's gate takes it in: `inst` when the venue has the instance on

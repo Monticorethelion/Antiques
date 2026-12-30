@@ -256,11 +256,7 @@ func _build() -> void:
 	# Standing rises (tap: what it's about)
 	neighbour_sign = NeighbourSign.new()
 	add_child(neighbour_sign)
-	top_bar = TopBar.new()
-	top_bar.title = ""
-	top_bar.show_back = true
-	top_bar.back_pressed.connect(_on_back)
-	add_child(top_bar)
+	top_bar = TopBar.make(self, "", _on_back)
 	_ghost = Make.picture()
 	_ghost.size = Vector2(120, 120)
 	_ghost.pivot_offset = Vector2(60, 60)
@@ -474,8 +470,7 @@ func _refresh_sold() -> void:
 ## What's sold since you last looked: the list, and the gaps' tickets put away.
 func open_sold() -> void:
 	var m := SoldSheet.new()
-	PModal.root_add(m)
-	var res = await m.closed
+	var res = await PModal.result_of(m)
 	if not is_inside_tree():
 		return
 	if res == "clear" or res == "stock":
@@ -535,11 +530,9 @@ func _build_shift_bar() -> void:
 	_shift_progress.draw.connect(_draw_shift_progress)
 	card.add_child(_shift_progress)
 	_takings_l = Palette.label("$0", Palette.font_title_black, 30, Palette.ink(Palette.MONEY))
-	_takings_l.position = Vector2(388, 6)
-	card.add_child(_takings_l)
+	Make.put(_takings_l, Vector2(388, 6), card)
 	_visitors_l = Palette.label("", Palette.font_ui_semibold, 16, Palette.INK_SOFT)
-	_visitors_l.position = Vector2(390, 44)
-	card.add_child(_visitors_l)
+	Make.put(_visitors_l, Vector2(390, 44), card)
 	var close_b := BrassButton.make("Close early", "wood", 210, 70, "close")
 	close_b.position = Vector2(580, 2)
 	close_b.pressed.connect(close_early)
@@ -1510,8 +1503,7 @@ func _show_looks() -> void:
 	if _blocked() and mode == "curate":
 		return
 	var m := LooksSheet.new()
-	PModal.root_add(m)
-	var res = await m.closed
+	var res = await PModal.result_of(m)
 	if typeof(res) == TYPE_STRING and res != "" and is_inside_tree():
 		if res == "dress":
 			open_panel("dress")
@@ -1523,8 +1515,7 @@ func _show_appeal_tips() -> void:
 		return
 	var m := AppealTips.new()
 	m.allow_rotate = mode == "curate"
-	PModal.root_add(m)
-	var res = await m.closed
+	var res = await PModal.result_of(m)
 	if typeof(res) == TYPE_STRING and res == "rotate":
 		rotate_stale(true)
 
@@ -1534,8 +1525,7 @@ func _show_appeal_tips() -> void:
 func open_requests() -> void:
 	BL.clear_notes()
 	var m := RequestsBoard.new()
-	PModal.root_add(m)
-	await m.closed
+	await PModal.result_of(m)
 	_update_badges()
 
 func open_swapline(uid: String = "") -> void:
@@ -1768,8 +1758,7 @@ func _refresh_shift_bar() -> void:
 func _end_shift() -> void:
 	var m := ShiftReport.new()
 	m.report = report
-	PModal.root_add(m)
-	var res = await m.closed
+	var res = await PModal.result_of(m)
 	mode = "curate"
 	GameState.autosave("shift")
 	shift_bar.visible = false
@@ -1828,9 +1817,7 @@ func _leave() -> void:
 func _make_cust_card(cid: String) -> Control:
 	var d := BL.cdef(cid)
 	var st := BL.cstate(cid)
-	var c := Make.still()
-	c.position = Vector2(get_viewport_rect().size.x - ScreenFit.safe_sides().y - 262.0, 98)
-	c.size = Vector2(250, 150)
+	var c := Make.spot(Rect2(Vector2(get_viewport_rect().size.x - ScreenFit.safe_sides().y - 262.0, 98), Vector2(250, 150)))
 	var known := BL.traits_known(cid)
 	var favs: Array = d.get("favourites", [])
 	if known and not BL.styles_for(cid).is_empty():
@@ -1949,8 +1936,7 @@ func _lookers_beat(cids: Array) -> void:
 	slip.modulate.a = 0.0
 	fx_layer.add_child(slip)
 	PSfx.play("door_bell", 1.1, -8.0)
-	var tw := create_tween()
-	tw.tween_property(slip, "modulate:a", 1.0, 0.25)
+	create_tween().tween_property(slip, "modulate:a", 1.0, 0.25)
 	await _browse("")
 	await get_tree().create_timer(0.9 if told.is_empty() else 2.6).timeout
 	if not is_instance_valid(slip):
@@ -2220,8 +2206,7 @@ func _browse(pick: String) -> void:
 				continue
 		var n: Node2D = items[s]
 		n.stir()
-		var tw := create_tween()
-		tw.tween_property(n, "gaze", 1.0, 0.18)
+		create_tween().tween_property(n, "gaze", 1.0, 0.18)
 		await get_tree().create_timer(0.55).timeout
 		if not is_instance_valid(n):
 			continue

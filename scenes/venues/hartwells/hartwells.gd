@@ -1,4 +1,4 @@
-extends Control
+extends "res://scenes/venues/place_room.gd"
 ## Rework step 20: Hartwell's, the auction house in the city, a late-game place (rules: autoload/hartwells.gd
 ## "HW"; scenes: data/story/rw20_hartwells.vn; host: Philippa "Pip" Hartwell, data/cast.json "pip").
 ## The saleroom (art/backgrounds/hartwells_saleroom.svg), Pip on the left, and on the right the room's card: the
@@ -17,92 +17,25 @@ const HW := preload("res://autoload/hartwells.gd")
 const HWCatalogue := preload("res://scenes/venues/hartwells/hw_catalogue.gd")
 const HWConsign := preload("res://scenes/venues/hartwells/hw_consign.gd")
 const HWBid := preload("res://scenes/venues/hartwells/hw_bid.gd")
-const CARD := Vector2(560, 96)
-
-var busy := false
-var travelled := false
-var _top: TopBar
-var _bg: TextureRect
-var _pip: TextureRect
-var _panel: PaperPanel
-var _clock_l: Label
-var _foot_l: RichTextLabel
-var _cards: Dictionary = {}
-var _last := ""
-## shots / tests: {"skip_arrival": true, "no_travel": true}
-var opts: Dictionary = {}
 ## the bid view while a lot's being sold (shots look at it)
 var bid_view: Control
 
 func _ready() -> void:
-	set_anchors_preset(Control.PRESET_FULL_RECT)
-	_bg = Make.backdrop(load("res://art/backgrounds/%s.svg" % HW.BG))
-	add_child(_bg)
-	_pip = Make.picture(load("res://art/characters/pip/smile.svg"), null, TextureRect.STRETCH_KEEP_ASPECT)
-	_pip.anchor_top = 1.0
-	_pip.anchor_bottom = 1.0
-	var fr := PersonArt.figure_rect(Vector2(24, -630), 0.7)
-	_pip.offset_left = fr.position.x
-	_pip.offset_right = fr.end.x
-	_pip.offset_top = fr.position.y
-	_pip.offset_bottom = fr.end.y
-	add_child(_pip)
-	_build_panel()
-	_top = TopBar.new()
-	_top.title = "Hartwell's"
-	_top.show_back = true
-	_top.back_pressed.connect(_on_back)
-	add_child(_top)
-	var p: Dictionary = Router.params if Router.current_key == "venue_hartwells" else {}
-	opts = p
-	var arrive := GameState.minute + (0 if bool(p.get("no_travel", false)) else HW.TRAVEL)
-	var why := HW.enter_reason(arrive)
-	if why != "":
-		_refresh()
-		_closed(why)
+	rules = HW
+	accent = Color("#2c3a5c")
+	card = Vector2(560, 96)
+	title_gap = 150.0
+	line_y = 58.0
+	_build_room(HW.BG, "pip")
+	var v := _build_panel("HARTWELL & SONS, AUCTIONEERS  ·  EST. 1931", "The saleroom", Color("#2c3a5c"))
+	_add_cards(v, ["catalogue", "desk", "seat"])
+	_top = TopBar.make(self, "Hartwell's", _on_back)
+	if not _drive_in("venue_hartwells", HW.DOORS):
 		return
-	if not bool(p.get("no_travel", false)):
-		GameState.advance_time(HW.TRAVEL)
-		travelled = true
-	if GameState.minute < HW.DOORS:
-		GameState.advance_time(HW.DOORS - GameState.minute)
-	HW.data()["visits"] = int(HW.data().visits) + 1
 	HW.fix_catalogue(GameState.day)
-	_refresh()
-	if not bool(p.get("skip_arrival", false)):
-		_arrive.call_deferred()
+	_settle_in()
 
-# ---------------------------------------------------------------------------------------- the card
-func _build_panel() -> void:
-	_panel = Make.paper("card", 20)
-	_panel.anchor_left = 1.0
-	_panel.anchor_right = 1.0
-	_panel.offset_left = -24 - 604
-	_panel.offset_right = -24
-	_panel.offset_top = 92
-	_panel.mouse_filter = Control.MOUSE_FILTER_STOP
-	add_child(_panel)
-	var v := Make.col(8, _panel)
-	v.add_child(Palette.label("HARTWELL & SONS, AUCTIONEERS  ·  EST. 1931", Palette.font_ui_black, 16, Palette.ink(Palette.BRASS_DARK)))
-	var hrow := HBoxContainer.new()
-	var h := Palette.label("The saleroom", Palette.font_title_bold, 30, Palette.INK)
-	h.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	hrow.add_child(h)
-	_clock_l = Palette.label("", Palette.font_hand, 22, Color("#2c3a5c"))
-	_clock_l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	hrow.add_child(_clock_l)
-	v.add_child(hrow)
-	for k in ["catalogue", "desk", "seat"]:
-		var c := _card(k)
-		_cards[k] = c
-		v.add_child(c)
-	_foot_l = Make.rich(Palette.font_hand, 20, Color("#34527a"), CARD.x)
-	v.add_child(_foot_l)
-
-func _pre() -> bool:
-	return not HW.sale_done() and GameState.minute < HW.SALE_AT
-
-func card_info(k: String) -> Dictionary:
+func _card_info(k: String) -> Dictionary:
 	var d := GameState.day
 	match k:
 		"catalogue":
@@ -161,54 +94,12 @@ func card_info(k: String) -> Dictionary:
 func _sale_running() -> bool:
 	return bid_view != null and is_instance_valid(bid_view)
 
-func _card(k: String) -> Control:
-	var c := Control.new()
-	c.custom_minimum_size = CARD
-	c.mouse_filter = Control.MOUSE_FILTER_STOP
-	c.draw.connect(func():
-		var inf := card_info(k)
-		var ok := bool(inf.get("ok", false)) and not busy
-		var r := Rect2(Vector2.ZERO, CARD)
-		Palette.draw_round_rect(c, Rect2(r.position + Vector2(2, 4), r.size), 12, Color(Palette.INK, 0.18))
-		Palette.draw_round_rect(c, r, 12, Palette.PAPER_LIGHT if ok else Palette.PAPER_DARK, Color(Palette.INK, 0.5), 2.0)
-		var acc := Color("#2c3a5c")
-		c.draw_rect(Rect2(0, 8, 6, CARD.y - 16), acc if ok else Color(acc, 0.35))
-		var ic := Vector2(40, CARD.y * 0.5)
-		c.draw_circle(ic, 24, acc if ok else Color(acc, 0.4))
-		PIcons.draw(c, str(inf.get("icon", "note")), ic, 26, Palette.PAPER_LIGHT)
-		var x := 76.0
-		c.draw_string(Palette.font_ui_black, Vector2(x, 30), str(inf.get("title", "")), HORIZONTAL_ALIGNMENT_LEFT, CARD.x - x - 150, 20, Palette.INK if ok else Palette.INK_SOFT)
-		var cost := str(inf.get("cost", ""))
-		var cw := Palette.font_ui_black.get_string_size(cost, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x + 40
-		var cr := Rect2(Vector2(CARD.x - cw - 12, 12), Vector2(cw, 26))
-		Palette.draw_round_rect(c, cr, 13, Color("#2f6f73") if ok else Color("#8a7d6c"))
-		PIcons.draw(c, "clock", cr.position + Vector2(15, 13), 16, Palette.PAPER_LIGHT)
-		c.draw_string(Palette.font_ui_black, cr.position + Vector2(28, 19), cost, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Palette.PAPER_LIGHT)
-		var lines := ScreenFit.wrap(Palette.font_hand, str(inf.get("line", "")), 19, CARD.x - x - 16).slice(0, 2)
-		var y := 58.0
-		for ln in lines:
-			c.draw_string(Palette.font_hand, Vector2(x, y), str(ln), HORIZONTAL_ALIGNMENT_LEFT, -1, 19, Color("#34527a") if ok else Palette.INK_SOFT)
-			y += 21.0)
-	c.gui_input.connect(func(e: InputEvent):
-		if e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT:
-			c.accept_event()
-			if busy or VN.active:
-				return
-			var inf := card_info(k)
-			if not bool(inf.get("ok", false)):
-				PSfx.play("click", 0.7, -8.0)
-				var why := str(inf.get("line", ""))
-				if k == "desk":
-					why = _desk_why()
-				Toast.show_toast(why, "info", "info", 3.4)
-				return
-			PSfx.play("click")
-			_do(k))
-	return c
+func _refuse(k: String) -> void:
+	Toast.show_toast(_desk_why() if k == "desk" else str(_card_info(k).get("line", "")), "info", "info", 3.4)
 
 ## The desk's whole reason, on a tap (the card's line is short).
 func _desk_why() -> String:
-	var why := str(card_info("desk").get("line", ""))
+	var why := str(_card_info("desk").get("line", ""))
 	for it in HW.candidates():
 		var r := HW.consign_reason(it)
 		if r != "":
@@ -239,23 +130,6 @@ func _refresh() -> void:
 		_top.refresh()
 
 # ---------------------------------------------------------------------------------------- talk
-func _say(lines: Array, who := "pip", expr := "smile") -> void:
-	_pip.visible = false
-	VN.begin()
-	VN.show_char(who, expr, "center")
-	for l in lines:
-		if l is Array:
-			await VN.say(str(l[0]), str(l[1]), str(l[2]) if (l as Array).size() > 2 else "")
-		else:
-			await VN.say(who, str(l), expr)
-	await VN.finish()
-	_pip.visible = true
-
-func _play(label: String) -> void:
-	_pip.visible = false
-	await VN.play(HW.SCRIPT, label)
-	_pip.visible = true
-
 const HELLO := [
 	"Good afternoon. Catalogue's on the table by the door, coffee's in the back for anyone who looks like they'll bid.",
 	"You found us again. The bridge was kind, then.",
@@ -322,8 +196,7 @@ func _on_back() -> void:
 			return
 	if travelled and GameState.minutes_left_today() > 0:
 		GameState.advance_time(mini(HW.RETURN, GameState.minutes_left_today()))
-	if GameState.autosave_enabled:
-		GameState.autosave("hartwells")
+	GameState.autosave("hartwells")
 	Router.goto("hub")
 
 # ---------------------------------------------------------------------------------------- doing things
@@ -409,8 +282,7 @@ func _sale() -> void:
 	_last = "The sale: %s." % (", ".join(bits) if not bits.is_empty() else "you watched it all go")
 	_refresh()
 	await HWCatalogue.open(d)
-	if GameState.autosave_enabled:
-		GameState.autosave("hartwells_sale")
+	GameState.autosave("hartwells_sale")
 
 func _bid(lot: Dictionary) -> Dictionary:
 	var v = HWBid.new()

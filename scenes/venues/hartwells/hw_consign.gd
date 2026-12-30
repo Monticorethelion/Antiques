@@ -17,8 +17,7 @@ var _uid := ""
 
 static func pick() -> Dictionary:
 	var p = load("res://scenes/venues/hartwells/hw_consign.gd").new()
-	PModal.root_add(p)
-	var r = await p.closed
+	var r = await PModal.result_of(p)
 	return r if r is Dictionary else {}
 
 func _init() -> void:
@@ -41,11 +40,7 @@ func _build() -> void:
 	sub.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	sub.custom_minimum_size.x = 868
 	_list.add_child(sub)
-	_grid = GridContainer.new()
-	_grid.columns = 2
-	_grid.add_theme_constant_override("h_separation", 12)
-	_grid.add_theme_constant_override("v_separation", 10)
-	_list.add_child(_grid)
+	_grid = Make.grid(2, 12, 10, _list)
 	var cands := HW.candidates()
 	var ok: Array = []
 	var no: Array = []
@@ -60,17 +55,14 @@ func _build() -> void:
 		_grid.add_child(_cell(it))
 	var foot := HBoxContainer.new()
 	foot.alignment = BoxContainer.ALIGNMENT_END
-	var cancel := BrassButton.make("Not today", "paper", 200, 64)
-	cancel.pressed.connect(func(): close({}))
-	foot.add_child(cancel)
+	Make.button(BrassButton.make("Not today", "paper", 200, 64), func(): close({}), foot)
 	_list.add_child(foot)
 	_res = Make.col(12)
 	_res.visible = false
 	body.add_child(_res)
 
 func _cell(it: Dictionary) -> Control:
-	var c := Control.new()
-	c.custom_minimum_size = CELL
+	var c := Make.block(CELL)
 	c.mouse_filter = Control.MOUSE_FILTER_STOP
 	var why := HW.consign_reason(it)
 	var ok := why == ""
@@ -107,9 +99,7 @@ func _cell(it: Dictionary) -> Control:
 	return c
 
 static func _fs(font: Font, t: String, w: float, fs: int, lo := 13) -> int:
-	while fs > lo and font.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x > w:
-		fs -= 1
-	return fs
+	return ScreenFit.text_size(font, t, w, fs, lo)
 
 func _reserve(uid: String) -> void:
 	_uid = uid

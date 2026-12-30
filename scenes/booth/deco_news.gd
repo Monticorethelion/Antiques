@@ -15,9 +15,7 @@ func _init() -> void:
 
 func _build() -> void:
 	var t := "Something for the booth" if not keys.is_empty() else "Word's getting round"
-	var h := Palette.label(t, Palette.font_title_bold, 32, Palette.INK)
-	h.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	body.add_child(h)
+	Make.centred(t, Palette.font_title_bold, 32, Palette.INK, body)
 	for s in said:
 		body.add_child(_line(str(s), Palette.font_hand, 26, Color("#2b4a7a"), 650, true))
 	for key in keys.slice(0, 3):
@@ -35,12 +33,8 @@ func _build() -> void:
 		body.add_child(_line("And %d more, in Dress it up." % (keys.size() - 3), Palette.font_ui_semibold, 18, Palette.INK_SOFT, 650, true))
 	var c := Make.mid_row(16)
 	if not keys.is_empty():
-		var db := BrassButton.make("Dress it up", "plum", 220, 66, "home")
-		db.pressed.connect(func(): close("dress"))
-		c.add_child(db)
-	var ok := BrassButton.make("Lovely", "teal", 180, 66, "check")
-	ok.pressed.connect(func(): close(""))
-	c.add_child(ok)
+		Make.button(BrassButton.make("Dress it up", "plum", 220, 66, "home"), func(): close("dress"), c)
+	Make.button(BrassButton.make("Lovely", "teal", 180, 66, "check"), func(): close(""), c)
 	body.add_child(c)
 
 func _line(t: String, f: Font, sz: int, col: Color, w: float, mid: bool) -> Label:

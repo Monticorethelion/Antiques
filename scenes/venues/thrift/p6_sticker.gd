@@ -14,9 +14,6 @@ var sale_price := 0
 var col := Color("#f2c230")
 var pattern := "yellow"
 var tilt := 0.0
-## keen_eye: a periodic sparkle sweep across this sticker (a sleeper is hiding under it).
-var glint := false
-var _t := 0.0
 
 func setup(p: int, c: Color, sale := 0) -> void:
 	price = p
@@ -34,11 +31,6 @@ static func pattern_for(c: Color) -> String:
 		if (TData.TAG_COLORS[k] as Color).is_equal_approx(c):
 			return k
 	return "yellow"
-
-func _process(delta: float) -> void:
-	if glint:
-		_t = PatinaSettings.loop_time(_t + delta)
-		queue_redraw()
 
 ## The coloured dot itself (ring + pattern + white centre), centred on c. Used by the inspect panel too.
 static func draw_dot(ci: CanvasItem, c: Vector2, r: float, color: Color, pat: String, with_centre := true) -> void:
@@ -105,25 +97,3 @@ func _draw() -> void:
 		Palette.draw_round_rect(self, br, 8, Color("#fffaf0"))
 		draw_string(f, Vector2(-sw * 0.5, 3), s, HORIZONTAL_ALIGNMENT_LEFT, -1, 24, Color("#c0392b"))
 	draw_set_transform(Vector2.ZERO, 0, Vector2.ONE)
-	if glint:
-		_draw_glint(c)
-
-## A bright band sweeps diagonally across the sticker, then a four-point star flares on its rim.
-func _draw_glint(c: Vector2) -> void:
-	var cyc := fmod(_t, 1.6)
-	var R := R_OUT
-	var br := 0.5 + 0.5 * sin(_t * 4.0)
-	draw_arc(c, R + 4.0, 0, TAU, 40, Color(1.0, 0.84, 0.35, 0.35 + 0.35 * br), 2.5 + br * 1.5)
-	if cyc < 0.6:
-		var k := cyc / 0.6
-		var off := lerpf(-R - 8, R + 8, k)
-		var dir := Vector2(1, 1).normalized()
-		var tan := Vector2(-1, 1).normalized()
-		var t := -7.0
-		while t <= 7.0:
-			var o := off + t
-			if absf(o) < R:
-				var L := sqrt(R * R - o * o)
-				var a := (1.0 - absf(t) / 7.0) * 0.85
-				draw_line(c + dir * o - tan * L, c + dir * o + tan * L, Color(1, 1, 0.92, a), 1.6)
-			t += 1.5

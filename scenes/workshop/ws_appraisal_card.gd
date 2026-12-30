@@ -15,22 +15,16 @@ static func show_card(i: Dictionary, r: Dictionary, g: Dictionary) -> void:
 	m.res = r
 	m.game = g
 	m.dismissable = false
-	PModal.root_add(m)
-	await m.closed
+	await PModal.result_of(m)
 
 func _build() -> void:
 	panel_size = Vector2(780, 0)
-	panel.custom_minimum_size = panel_size
 	panel.look = "card"
 	body.add_child(heading("Valuation", 34))
 	body.add_child(ornament())
 	var row := Make.row(24, body)
-	var left := Control.new()
-	left.custom_minimum_size = Vector2(220, 240)
-	row.add_child(left)
-	var tr := preload("res://scenes/workshop/ws_common.gd").art_rect(inst, 210, 256)
-	tr.position = Vector2(5, 10)
-	left.add_child(tr)
+	var left := Make.block(Vector2(220, 240), row)
+	Make.put(preload("res://scenes/workshop/ws_common.gd").art_rect(inst, 210, 256), Vector2(5, 10), left)
 	_stamp = Make.still(Vector2(220, 240))
 	_stamp.size = Vector2(220, 240)
 	_stamp.draw.connect(_draw_stamp)
@@ -68,16 +62,12 @@ func _build() -> void:
 	right.add_child(fl)
 	if res.get("repro_detected", false):
 		var hb := Make.row(10)
-		var bust := preload("res://scenes/workshop/ws_common.gd").portrait_bust("dot", "surprised", 74)
-		hb.add_child(bust)
+		hb.add_child(preload("res://scenes/workshop/ws_common.gd").portrait_bust("dot", "surprised", 74))
 		hb.add_child(Make.wrapped("Dot: \"A copy, love. A good one, but a copy. Better we learn it here than a customer learns it at the till.\"", Palette.font_body_italic, 17, Palette.INK, 380))
 		right.add_child(hb)
-	var br := HBoxContainer.new()
-	br.alignment = BoxContainer.ALIGNMENT_CENTER
-	body.add_child(br)
 	var b := BrassButton.make("Note it down", "plum", 280, 68, "note")
 	b.pressed.connect(func(): close(true))
-	br.add_child(b)
+	middle(b)
 	_animate(lo, hi)
 
 func _animate(lo: int, hi: int) -> void:

@@ -6,7 +6,6 @@ extends Control
 
 signal item_tapped(entry: Dictionary, node: Control)
 signal time_spent(minutes: int)
-signal uncovered(entry: Dictionary, node: Control)
 
 const Junk := preload("res://scenes/venues/thrift/thrift_junk.gd")
 const TData := preload("res://scenes/venues/thrift/thrift_data.gd")
@@ -61,10 +60,8 @@ func _ready() -> void:
 		if TData.effective_price(e, deal) < int(e.price):
 			sale = TData.effective_price(e, deal)
 		st.setup(int(e.price), TData.TAG_COLORS[e.color], sale)
-		st.glint = false
 		st.visible = not bool(e.get("hidden_tag", false))
-		st.position = Vector2(80, 76)
-		n.add_child(st)
+		Make.put(st, Vector2(80, 76), n)
 		add_child(n)
 		items.append({"entry": e, "node": n, "open": false})
 	# junk: a few right on top of each item, then a general heap
@@ -127,7 +124,6 @@ func _refresh_cover(silent := false) -> void:
 			if not silent:
 				n.pop()
 				PSfx.play("pop", 1.1, -6.0)
-				uncovered.emit(it.entry, n)
 				_sparkle(n.position + Vector2(68, 60))
 
 func is_open(key: String) -> bool:
@@ -141,10 +137,6 @@ func node_for(key: String) -> Control:
 		if str(it.entry.key) == key and is_instance_valid(it.node):
 			return it.node
 	return null
-
-func node_center(key: String) -> Vector2:
-	var n := node_for(key)
-	return n.position + Vector2(68, 68) if n else Vector2(640, 360)
 
 func remove_entry(key: String) -> void:
 	for it in items:
@@ -192,8 +184,7 @@ func toss(j) -> void:
 
 func _sparkle(p: Vector2) -> void:
 	var s := Make.still()
-	s.position = p
-	add_child(s)
+	Make.put(s, p, self)
 	var t := [0.0]
 	s.draw.connect(func():
 		for i in 8:

@@ -81,8 +81,7 @@ static var _data: Dictionary = {}
 # ============================================================================================
 static func defs() -> Dictionary:
 	if _data.is_empty():
-		var d = JSON.parse_string(FileAccess.get_file_as_string(DATA_PATH)) if FileAccess.file_exists(DATA_PATH) else null
-		_data = d if typeof(d) == TYPE_DICTIONARY else {}
+		_data = Stored.json(DATA_PATH)
 	return _data
 
 static func def(npc: String) -> Dictionary:

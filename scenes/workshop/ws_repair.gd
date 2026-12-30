@@ -195,9 +195,7 @@ func _build() -> void:
 	rail.add_child(hb)
 	# (every other piece is offered the restorer on the choice card)
 	if WS.is_beads(inst) and pro_available(inst):
-		var pb := BrassButton.make("Send to a restorer", "plum", 262, 64, "coin", 18)
-		pb.pressed.connect(_send_out)
-		rail.add_child(pb)
+		Make.button(BrassButton.make("Send to a restorer", "plum", 262, 64, "coin", 18), _send_out, rail)
 	dot_tip({"iron": "\"Cover the hole, press it, done. Nobody ever framed an iron-on patch, mind.\"",
 		"wax": "\"Wax stick's a fib, love, but a polite one. Stay on the scratch.\"",
 		"rub": "\"One pass, edge to edge. That cloth dries out faster than Gus at a wedding.\"",
@@ -1050,9 +1048,7 @@ func _fill_draw() -> void:
 					var a1: Vector2 = g.c + Vector2(g.len * 0.42, yy).rotated(g.a)
 					fx.draw_line(a0, a1, Color(1, 0.97, 0.88, 0.35 * sin(sand * PI)), 1.0, true)
 		# outline of the gouge fades out as it's filled & sanded flush
-		var ol := cav.duplicate()
-		ol.append(cav[0])
-		fx.draw_polyline(ol, Color(Palette.INK, 0.85 * vis), 2.0, true)
+		Palette.outline(fx, cav, Color(Palette.INK, 0.85 * vis), 2.0)
 		# tiny splinters at the ends while it's still open
 		if g.fill < 0.2:
 			for sgn in [-1.0, 1.0]:
@@ -1863,8 +1859,7 @@ func _rs_release(_p: Vector2) -> void:
 	b2.home = home2
 	b2.slot = rs_next
 	var from: Vector2 = b2.p
-	var tw := create_tween()
-	tw.tween_method(func(tt: float): b2.p = from.lerp(home2, tt), 0.0, 1.0, 0.12)
+	create_tween().tween_method(func(tt: float): b2.p = from.lerp(home2, tt), 0.0, 1.0, 0.12)
 	PSfx.play("pop", 1.3, -8.0)
 	rs_phase = "knot"
 	_set_info("Now the knot: hold anywhere to pull the silk, let go in the green.")

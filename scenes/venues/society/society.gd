@@ -1,4 +1,4 @@
-extends Control
+extends "res://scenes/venues/place_room.gd"
 ## Rework step 19: the Larkspur Falls Historical Society, a late-game place (rules: autoload/society.gd "HS";
 ## scenes: data/story/rw19_society.vn; host: Hazel Kowalczyk, data/cast.json "hazel").
 ## The reading room of the old Number Two schoolhouse (art/backgrounds/society_room.svg), Hazel on the left, and
@@ -16,95 +16,26 @@ const HS := preload("res://autoload/society.gd")
 const MS := preload("res://autoload/mall_standing.gd")
 const LK := preload("res://autoload/larkspur.gd")
 const SocietyPick := preload("res://scenes/venues/society/society_pick.gd")
-const CARD := Vector2(560, 92)
-
-var busy := false
-var _top: TopBar
-var _bg: TextureRect
-var _hazel: TextureRect
-var _panel: PaperPanel
-var _clock_l: Label
-var _foot_l: RichTextLabel
-var _cards: Dictionary = {}
 ## r2: the Society's case, drawn in the room's open floor between Hazel and the card (the painted one by the
 ## window sits behind the card at both widths): what you've lent is in it
 var _case_view: Control
 const CASE_SIZE := Vector2(204, 178)
-## r2: what just happened at the table, in a line at the card's foot (instead of a toast over the next card)
-var _last := ""
-## shots / tests: {"skip_arrival": true} skips the greeting
-var opts: Dictionary = {}
 
 func _ready() -> void:
-	set_anchors_preset(Control.PRESET_FULL_RECT)
-	_bg = Make.backdrop(load("res://art/backgrounds/%s.svg" % HS.BG))
-	add_child(_bg)
-	_hazel = Make.picture(load("res://art/characters/hazel/smile.svg"), null, TextureRect.STRETCH_KEEP_ASPECT)
-	_hazel.anchor_top = 1.0
-	_hazel.anchor_bottom = 1.0
-	var fr := PersonArt.figure_rect(Vector2(24, -630), 0.7)
-	_hazel.offset_left = fr.position.x
-	_hazel.offset_right = fr.end.x
-	_hazel.offset_top = fr.position.y
-	_hazel.offset_bottom = fr.end.y
-	add_child(_hazel)
+	rules = HS
+	accent = Color("#a8503c")
+	_build_room(HS.BG, "hazel")
 	_case_view = Make.still()
 	_case_view.size = CASE_SIZE
 	_case_view.draw.connect(_draw_case)
 	add_child(_case_view)
 	resized.connect(_place_case)
-	_build_panel()
-	_top = TopBar.new()
-	_top.title = "Historical Society"
-	_top.show_back = true
+	var v := _build_panel("THE HISTORICAL SOCIETY  ·  THE OLD NUMBER TWO SCHOOLHOUSE", "The reading room", Color("#6e3226"))
+	_add_cards(v, ["research", "case", "archive", "support"])
 	# r2: the bar's clock says this place's hours, not the mall's
-	_top.close_note = "Closes 3 PM"
-	_top.back_pressed.connect(_on_back)
-	add_child(_top)
-	var p: Dictionary = Router.params if Router.current_key == "venue_society" else {}
-	opts = p
-	var arrive := GameState.minute + (0 if bool(p.get("no_travel", false)) else HS.TRAVEL)
-	var why := HS.enter_reason(arrive)
-	if why != "":
-		_refresh()
-		_closed(why)
-		return
-	if not bool(p.get("no_travel", false)):
-		GameState.advance_time(HS.TRAVEL)
-	if GameState.minute < HS.OPEN:
-		# early: you wait on the step till ten
-		GameState.advance_time(HS.OPEN - GameState.minute)
-	HS.data()["visits"] = int(HS.data().visits) + 1
-	_refresh()
-	if not bool(p.get("skip_arrival", false)):
-		_arrive.call_deferred()
-
-# ---------------------------------------------------------------------------------------- the card
-func _build_panel() -> void:
-	_panel = Make.paper("card", 20)
-	_panel.anchor_left = 1.0
-	_panel.anchor_right = 1.0
-	_panel.offset_left = -24 - 604
-	_panel.offset_right = -24
-	_panel.offset_top = 92
-	_panel.mouse_filter = Control.MOUSE_FILTER_STOP
-	add_child(_panel)
-	var v := Make.col(8, _panel)
-	v.add_child(Palette.label("THE HISTORICAL SOCIETY  ·  THE OLD NUMBER TWO SCHOOLHOUSE", Palette.font_ui_black, 16, Palette.ink(Palette.BRASS_DARK)))
-	var hrow := HBoxContainer.new()
-	var h := Palette.label("The reading room", Palette.font_title_bold, 30, Palette.INK)
-	h.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	hrow.add_child(h)
-	_clock_l = Palette.label("", Palette.font_hand, 22, Color("#6e3226"))
-	_clock_l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	hrow.add_child(_clock_l)
-	v.add_child(hrow)
-	for k in ["research", "case", "archive", "support"]:
-		var c := _card(k)
-		_cards[k] = c
-		v.add_child(c)
-	_foot_l = Make.rich(Palette.font_hand, 20, Color("#34527a"), CARD.x)
-	v.add_child(_foot_l)
+	_top = TopBar.make(self, "Historical Society", _on_back, "Closes 3 PM")
+	if _drive_in("venue_society", HS.OPEN):
+		_settle_in()
 
 ## One of the room's four things to do: {title, cost, line, ok, icon}.
 func _card_info(k: String) -> Dictionary:
@@ -170,55 +101,6 @@ func _card_info(k: String) -> Dictionary:
 			return {"title": "Support the Society", "cost": _dur(HS.DESK_MIN), "line": line4, "ok": ok4, "icon": "coin"}
 	return {}
 
-func _card(k: String) -> Control:
-	var c := Control.new()
-	c.custom_minimum_size = CARD
-	c.mouse_filter = Control.MOUSE_FILTER_STOP
-	c.draw.connect(func():
-		var inf := _card_info(k)
-		var ok := bool(inf.get("ok", false)) and not busy
-		var r := Rect2(Vector2.ZERO, CARD)
-		Palette.draw_round_rect(c, Rect2(r.position + Vector2(2, 4), r.size), 12, Color(Palette.INK, 0.18))
-		Palette.draw_round_rect(c, r, 12, Palette.PAPER_LIGHT if ok else Palette.PAPER_DARK, Color(Palette.INK, 0.5), 2.0)
-		c.draw_rect(Rect2(0, 8, 6, CARD.y - 16), Color("#a8503c") if ok else Color("#a8503c", 0.35))
-		var ic := Vector2(40, CARD.y * 0.5)
-		c.draw_circle(ic, 24, Color("#a8503c") if ok else Color("#a8503c", 0.4))
-		PIcons.draw(c, str(inf.get("icon", "note")), ic, 26, Palette.PAPER_LIGHT)
-		var x := 76.0
-		c.draw_string(Palette.font_ui_black, Vector2(x, 30), str(inf.get("title", "")), HORIZONTAL_ALIGNMENT_LEFT, CARD.x - x - 110, 20, Palette.INK if ok else Palette.INK_SOFT)
-		# the cost, as a clock chip on the right
-		var cost := str(inf.get("cost", ""))
-		var cw := Palette.font_ui_black.get_string_size(cost, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x + 40
-		var cr := Rect2(Vector2(CARD.x - cw - 12, 12), Vector2(cw, 26))
-		Palette.draw_round_rect(c, cr, 13, Color("#2f6f73") if ok else Color("#8a7d6c"))
-		PIcons.draw(c, "clock", cr.position + Vector2(15, 13), 16, Palette.PAPER_LIGHT)
-		c.draw_string(Palette.font_ui_black, cr.position + Vector2(28, 19), cost, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Palette.PAPER_LIGHT)
-		var lines := ScreenFit.wrap(Palette.font_hand, str(inf.get("line", "")), 19, CARD.x - x - 16).slice(0, 2)
-		var y := 56.0
-		for ln in lines:
-			c.draw_string(Palette.font_hand, Vector2(x, y), str(ln), HORIZONTAL_ALIGNMENT_LEFT, -1, 19, Color("#34527a") if ok else Palette.INK_SOFT)
-			y += 21.0)
-	c.gui_input.connect(func(e: InputEvent):
-		if e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT:
-			c.accept_event()
-			if busy or VN.active:
-				return
-			var inf := _card_info(k)
-			if not bool(inf.get("ok", false)):
-				PSfx.play("click", 0.7, -8.0)
-				Toast.show_toast(str(inf.get("line", "")), "info", "info", 3.0)
-				return
-			PSfx.play("click")
-			_do(k))
-	return c
-
-static func _dur(m: int) -> String:
-	if m < 60:
-		return "%d min" % m
-	if m % 60 == 0:
-		return "%d h" % (m / 60)
-	return "%d h %02d" % [m / 60, m % 60]
-
 ## The case sits centred in the floor between Hazel (to x 444) and the card (604 + 24 from the right).
 func _place_case() -> void:
 	if _case_view == null:
@@ -262,9 +144,7 @@ func _draw_case() -> void:
 	c.draw_rect(box, ink, false, 1.2)
 	# a label under it
 	var t := "In the case: the %s" % HS._name(l.inst) if not l.is_empty() else "The Society's case"
-	var fs := 18
-	while fs > 13 and Palette.font_hand.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x > CASE_SIZE.x:
-		fs -= 1
+	var fs := ScreenFit.text_size(Palette.font_hand, t, CASE_SIZE.x, 18, 13)
 	var lw := Palette.font_hand.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x + 16
 	Palette.draw_round_rect(c, Rect2((CASE_SIZE.x - lw) * 0.5, 0, lw, 22), 8, Color("#fbf5e8", 0.92), Color(ink, 0.4), 1.0)
 	c.draw_string(Palette.font_hand, Vector2(0, 17), t, HORIZONTAL_ALIGNMENT_CENTER, CASE_SIZE.x, fs, Color("#34527a"))
@@ -290,23 +170,6 @@ func _refresh() -> void:
 		_top.refresh()
 
 # ---------------------------------------------------------------------------------------- talk
-func _say(lines: Array, who := "hazel", expr := "smile") -> void:
-	_hazel.visible = false
-	VN.begin()
-	VN.show_char(who, expr, "center")
-	for l in lines:
-		if l is Array:
-			await VN.say(str(l[0]), str(l[1]), str(l[2]) if (l as Array).size() > 2 else "")
-		else:
-			await VN.say(who, str(l), expr)
-	await VN.finish()
-	_hazel.visible = true
-
-func _play(label: String) -> void:
-	_hazel.visible = false
-	await VN.play(HS.SCRIPT, label)
-	_hazel.visible = true
-
 const HELLO := [
 	"Gloves are by the door. The kettle's a lie: we don't have one. There's a flask.",
 	"Back again. The boxes have missed you. I have not, particularly. Sit down.",
@@ -419,13 +282,13 @@ func _case() -> void:
 	var ln := HS.on_loan()
 	if not ln.is_empty():
 		var lnm := HS._name(ln.inst)
-		_hazel.visible = false
+		_host.visible = false
 		VN.begin()
 		VN.show_char("hazel", "neutral", "center")
 		var i: int = await VN.ask("The %s is in the case till %s. Home early, the Nest keeps its points; the loan's reputation stays here." % [lnm, HS.day_text(int(ln.back))],
 			["Ask for it back (30 min)", "Give a piece for good", "Not now"], "hazel")
 		await VN.finish()
-		_hazel.visible = true
+		_host.visible = true
 		if i == 0:
 			var back := HS.recall()
 			if not back.is_empty():
@@ -506,14 +369,14 @@ func _support() -> void:
 		opts_l.append(t)
 		kinds.append(kind)
 	opts_l.append("Not today")
-	_hazel.visible = false
+	_host.visible = false
 	VN.begin()
 	VN.show_char("hazel", "thinking", "center")
 	# r2: the purchase fund (Vivian's "the Historical Society would have paid you very nicely" for Agnes's
 	# sketchbook, rw9_vivian.vn) buys the town's own papers and nothing else
 	var i: int = await VN.ask("We've a purchase fund for the town's own papers, and we may spend it on nothing else. Everything else runs on jumble sales and stubbornness.", opts_l, "hazel")
 	await VN.finish()
-	_hazel.visible = true
+	_host.visible = true
 	if i < 0 or i >= kinds.size():
 		return
 	var kind := str(kinds[i])

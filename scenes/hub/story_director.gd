@@ -13,11 +13,7 @@ static var _beats: Array = []
 
 static func beats() -> Array:
 	if _beats.is_empty():
-		var f := FileAccess.open(BEATS_PATH, FileAccess.READ)
-		if f:
-			var d = JSON.parse_string(f.get_as_text())
-			if typeof(d) == TYPE_DICTIONARY:
-				_beats = d.get("beats", [])
+		_beats = Stored.json(BEATS_PATH).get("beats", [])
 	return _beats
 
 static func seen(b: Dictionary) -> bool:

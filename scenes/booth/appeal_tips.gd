@@ -37,8 +37,7 @@ func _build() -> void:
 	col.add_child(para("A good-looking booth brings [b]more visitors[/b] each shift, makes browsers more likely to [b]pick something up[/b], and loosens a [b]Decorator's[/b] purse strings.", 19, 700))
 	for k in ["stocked", "clean", "condition", "variety", "sets", "fairness"]:
 		var v := float(parts.get(k, 0.0))
-		var row := Control.new()
-		row.custom_minimum_size = Vector2(700, 30)
+		var row := Make.block(Vector2(700, 30))
 		var info: Array = INFO[k]
 		row.draw.connect(func():
 			row.draw_string(Palette.font_ui_bold, Vector2(0, 20), str(info[0]), HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Palette.INK)
@@ -50,8 +49,7 @@ func _build() -> void:
 		col.add_child(row)
 	# rw3: new arrivals and stale stock
 	var fr: Dictionary = a.get("fresh", {})
-	var frow := Control.new()
-	frow.custom_minimum_size = Vector2(700, 48)
+	var frow := Make.block(Vector2(700, 48))
 	var chips: Array = AppealCard.fresh_chips(fr)
 	frow.draw.connect(func():
 		frow.draw_string(Palette.font_ui_bold, Vector2(0, 22), "New & stale", HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Palette.INK)
@@ -87,8 +85,6 @@ func _build() -> void:
 	var c := Make.mid_row(16)
 	if int(fr.get("stale", 0)) > 0 and allow_rotate:
 		# rw3: take the stale pieces down to rest (booth.gd rotate_stale)
-		var rb := BrassButton.make("Rest %d stale in the stockroom" % int(fr.stale) if int(fr.stale) > 1 else "Rest it in the stockroom", "paper", 360, 66, "stow", 19)
-		rb.pressed.connect(func(): close("rotate"))
-		c.add_child(rb)
+		Make.button(BrassButton.make("Rest %d stale in the stockroom" % int(fr.stale) if int(fr.stale) > 1 else "Rest it in the stockroom", "paper", 360, 66, "stow", 19), func(): close("rotate"), c)
 	c.add_child(ok)
 	body.add_child(c)

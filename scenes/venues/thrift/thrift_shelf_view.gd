@@ -234,8 +234,7 @@ func _add_filler_item(by: Control, id: String, base: Vector2, rng: RandomNumberG
 	var dot := JunkDot.new()
 	dot.cents = cents
 	var vr: Rect2 = n.visible_rect()
-	dot.position = Vector2(vr.get_center().x + rng.randf_range(-20, 20), vr.end.y - rng.randf_range(30, 52))
-	n.add_child(dot)
+	Make.put(dot, Vector2(vr.get_center().x + rng.randf_range(-20, 20), vr.end.y - rng.randf_range(30, 52)), n)
 
 func _add_item(by: Control, e: Dictionary, base: Vector2, rng: RandomNumberGenerator) -> void:
 	var big := str(ItemDB.get_def(str(e.inst.id)).get("size", "m")) != "s"
@@ -259,8 +258,7 @@ func _add_item(by: Control, e: Dictionary, base: Vector2, rng: RandomNumberGener
 	var vr: Rect2 = n.visible_rect()
 	# wherever the volunteer's thumb landed: low on the piece, to one side
 	var side := rng.randf()
-	st.position = Vector2(lerpf(vr.position.x - 14, vr.end.x - 62, side), vr.end.y - rng.randf_range(62, 84))
-	n.add_child(st)
+	Make.put(st, Vector2(lerpf(vr.position.x - 14, vr.end.x - 62, side), vr.end.y - rng.randf_range(62, 84)), n)
 
 # ------------------------------------------------------------------------------------------ bays
 func go_bay(i: int, instant := false) -> void:
@@ -271,8 +269,7 @@ func go_bay(i: int, instant := false) -> void:
 	if instant:
 		_strip.position.x = tx
 	else:
-		var tw := create_tween()
-		tw.tween_property(_strip, "position:x", tx, 0.34).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+		create_tween().tween_property(_strip, "position:x", tx, 0.34).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 		if changed:
 			PSfx.play("whoosh", 1.35, -14.0)
 	_quip = {}
@@ -334,12 +331,6 @@ func remove_entry(key: String) -> void:
 		tw.tween_property(n, "modulate:a", 0.0, 0.25)
 		tw.tween_property(n, "position:y", n.position.y - 30, 0.25)
 		tw.chain().tween_callback(n.queue_free)
-
-func node_center(key: String) -> Vector2:
-	if nodes.has(key):
-		var n: Control = nodes[key]
-		return n.get_parent().position + _strip.position + n.position + n.size * 0.5
-	return Vector2(640, 360)
 
 ## Screen point of a procedural junk piece in the current bay (for pokes / tests).
 func junk_point(i := 0) -> Vector2:
@@ -483,8 +474,7 @@ class Bay extends Control:
 		var target: float = 0.0 if absf(f.off) > 1.0 else f.dir * 140.0
 		if f.x + target > view.X1 - 50 or f.x + target < view.X0 + 50:
 			target = -target
-		var tw := create_tween()
-		tw.tween_method(func(v): f.off = v; front_layer.queue_redraw(), f.off, target, 0.3).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+		create_tween().tween_method(func(v): f.off = v; front_layer.queue_redraw(), f.off, target, 0.3).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 		PSfx.play("click", 0.7 + randf() * 0.2, -8.0)
 
 	func _draw() -> void:

@@ -25,9 +25,7 @@ func _draw() -> void:
 
 func _ol(pts: PackedVector2Array, col: Color, w := 2.6) -> void:
 	draw_colored_polygon(pts, col)
-	var p2 := pts.duplicate()
-	p2.append(pts[0])
-	draw_polyline(p2, INK, w, true)
+	Palette.outline(self, pts, INK, w)
 
 func _prop(kind: String, x: float, base: float, rng: RandomNumberGenerator) -> void:
 	match kind:

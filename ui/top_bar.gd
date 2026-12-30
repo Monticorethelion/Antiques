@@ -2,8 +2,7 @@ class_name TopBar
 extends Control
 ## HUD strip: a wooden shelf with paper chips for money (animated count + floating +/-),
 ## day & weekday, clock, reputation and the weekly-rent countdown. Bound to GameState signals.
-##   var bar := TopBar.new(); bar.title = "Workshop"; bar.show_back = true
-##   bar.back_pressed.connect(func(): Router.goto("hub")); add_child(bar)
+##   var bar := TopBar.make(self, "Workshop", func(): Router.goto("hub"))
 ## It anchors itself to the top of its parent (height 88). Call refresh() after editing GameState
 ## fields directly (signals cover money/time). Chip widths are reserved from sample strings so the
 ## row never jitters; with a title, the title takes all the free room. The bar is in the group
@@ -47,6 +46,17 @@ var _money_tw: Tween
 var _last_rep := -999
 var _poll := 0.0
 
+## A bar on top of `screen`, with a Back button if `on_back` is given; `note` is its close_note.
+static func make(screen: Control, heading := "", on_back := Callable(), note := "") -> TopBar:
+	var bar := TopBar.new()
+	bar.title = heading
+	bar.close_note = note
+	if on_back.is_valid():
+		bar.show_back = true
+		bar.back_pressed.connect(on_back)
+	screen.add_child(bar)
+	return bar
+
 class _Chip extends Control:
 	var icon := "coin"
 	var main := ""
@@ -75,7 +85,12 @@ class _Chip extends Control:
 		mouse_filter = Control.MOUSE_FILTER_IGNORE
 		custom_minimum_size = Vector2(150, 64)
 
+	var _shown: Array = []
+
 	func set_text(m: String, s: String = "") -> void:
+		if _shown == [m, s, meter, urgent]:
+			return
+		_shown = [m, s, meter, urgent]
 		main = m
 		sub = s
 		var f: Font = Palette.font_ui_black
@@ -176,10 +191,8 @@ func _ready() -> void:
 	_rent_chip.reserve(["$888"], ["Rent in 6 days"])
 	GameState.money_changed.connect(_on_money)
 	GameState.time_changed.connect(func(_d, _m): refresh())
-	if GameState.has_signal("day_started"):
-		GameState.day_started.connect(func(_d): refresh())
-	if GameState.has_signal("reputation_changed"):
-		GameState.connect("reputation_changed", func(_v): refresh())
+	GameState.day_started.connect(func(_d): refresh())
+	GameState.reputation_changed.connect(func(_v): refresh())
 	_shown_money = GameState.money
 	refresh()
 

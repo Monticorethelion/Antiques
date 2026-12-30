@@ -81,8 +81,7 @@ static func fit(insts: Array, sz: float, cap := 1.0) -> Control:
 	holder.size = Vector2(sz, sz)
 	var a = load("res://scenes/booth/stack_art.gd").new()
 	a.setup(insts, unit)
-	a.position = Vector2(sz * 0.5 - b.get_center().x * unit, sz * 0.5 - b.get_center().y * unit)
-	holder.add_child(a)
+	Make.put(a, Vector2(sz * 0.5 - b.get_center().x * unit, sz * 0.5 - b.get_center().y * unit), holder)
 	return holder
 
 # ---------------------------------------------------------------------------------------- textures

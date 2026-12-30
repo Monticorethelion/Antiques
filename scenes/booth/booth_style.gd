@@ -311,8 +311,7 @@ static func _draw_rug(ci: CanvasItem, W: float) -> void:
 		for k in 5:
 			var p := _oval(ctr, Vector2(half - k * 8.0, 7.6 - k * 1.45))
 			ci.draw_colored_polygon(p, a if k % 2 == 0 else b)
-			p.append(p[0])
-			ci.draw_polyline(p, Color(Palette.INK, 0.8 if k == 0 else 0.3), 0.4 if k == 0 else 0.25, true)
+			Palette.outline(ci, p, Color(Palette.INK, 0.8 if k == 0 else 0.3), 0.4 if k == 0 else 0.25)
 		return
 	var tr := func(u: float, v: float) -> Vector2:
 		var y := 5.0 + v * 15.0
@@ -409,8 +408,7 @@ static func _draw_lights(ci: CanvasItem, W: float, t: float) -> void:
 				ci.draw_colored_polygon(ov, Color(cols[i % 4]).lightened(0.12))
 				for k in range(-2, 3):
 					ci.draw_line(c + Vector2(-sqrt(1.0 - pow(k * 1.6 / 4.4, 2)) * 5.0, k * 1.6), c + Vector2(sqrt(1.0 - pow(k * 1.6 / 4.4, 2)) * 5.0, k * 1.6), Color(Palette.INK, 0.3), 0.25)
-				ov.append(ov[0])
-				ci.draw_polyline(ov, Palette.INK, 0.4, true)
+				Palette.outline(ci, ov, Palette.INK, 0.4)
 		"sconce":
 			for x in [7.0, W - 7.0]:
 				var c := Vector2(x, -70.0)
@@ -542,8 +540,7 @@ static func _edging(ci: CanvasItem, x0: float, x1: float, y: float, col: Color) 
 		var c := Vector2(x0 + (i + 0.5) * st, -y + 0.7)
 		var p := PackedVector2Array([c + Vector2(-st * 0.5, -0.8), c + Vector2(st * 0.5, -0.8), c + Vector2(st * 0.36, 0.6), c + Vector2(0, 1.0), c + Vector2(-st * 0.36, 0.6)])
 		ci.draw_colored_polygon(p, col)
-		p.append(p[0])
-		ci.draw_polyline(p, Color(Palette.INK, 0.5), 0.16, true)
+		Palette.outline(ci, p, Color(Palette.INK, 0.5), 0.16)
 
 ## What goes over the stock: the glass of a case or a secretary's doors.
 static func draw_glass(ci: CanvasItem, surf: Array) -> void:

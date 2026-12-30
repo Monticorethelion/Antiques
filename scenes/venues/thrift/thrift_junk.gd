@@ -18,9 +18,7 @@ static func bin_size(kind: String) -> Vector2:
 
 static func _poly(ci: CanvasItem, pts: PackedVector2Array, fill: Color, w := OW) -> void:
 	ci.draw_colored_polygon(pts, fill)
-	var closed := pts.duplicate()
-	closed.append(pts[0])
-	ci.draw_polyline(closed, INK, w, true)
+	Palette.outline(ci, pts, INK, w)
 
 static func _rect(ci: CanvasItem, r: Rect2, fill: Color, rad := 6.0) -> void:
 	Palette.draw_round_rect(ci, r.grow(OW * 0.5), rad + 1.5, INK)
@@ -87,9 +85,7 @@ static func draw_shelf(ci: CanvasItem, kind: String, col: Color, s := 1.0) -> vo
 				var x := (-18 + i * 30) * s
 				var p := PackedVector2Array([Vector2(x - 14 * s, -64 * s), Vector2(x + 14 * s, -64 * s), Vector2(x + 10 * s, 0), Vector2(x - 10 * s, 0)])
 				ci.draw_colored_polygon(p, Color(col.lightened(0.4), 0.55))
-				var cl := p.duplicate()
-				cl.append(p[0])
-				ci.draw_polyline(cl, INK, 2.5, true)
+				Palette.outline(ci, p, INK, 2.5)
 				ci.draw_line(Vector2(x - 8 * s, -56 * s), Vector2(x - 6 * s, -10 * s), Color(1, 1, 1, 0.7), 3 * s)
 		"lamp":
 			ci.draw_line(Vector2(0, -8 * s), Vector2(0, -70 * s), INK, 6 * s)
@@ -196,9 +192,7 @@ static func draw_bin(ci: CanvasItem, kind: String, col: Color, seed := 0) -> voi
 			var p := PackedVector2Array([Vector2(-hx + 10, -hy + 30), Vector2(-hx + 30, -hy + 4), Vector2(-hx + 50, -hy + 26),
 				Vector2(hx - 50, -hy + 26), Vector2(hx - 30, -hy + 4), Vector2(hx - 10, -hy + 30), Vector2(hx - 4, hy - 8), Vector2(-hx + 4, hy - 8)])
 			ci.draw_colored_polygon(p, Color(1, 1, 1, 0.75))
-			var cl := p.duplicate()
-			cl.append(p[0])
-			ci.draw_polyline(cl, INK, 2.5, true)
+			Palette.outline(ci, p, INK, 2.5)
 			ci.draw_string(Palette.font_ui_black, Vector2(-34, 22), "THANK", HORIZONTAL_ALIGNMENT_LEFT, -1, 17, Color(col, 0.9))
 			ci.draw_string(Palette.font_ui_black, Vector2(-24, 42), "YOU", HORIZONTAL_ALIGNMENT_LEFT, -1, 17, Color(col, 0.9))
 			for i in 3:

@@ -85,11 +85,7 @@ func _ready() -> void:
 	tray.picked.connect(_on_pick)
 	add_child(tray)
 	overlay_host = Make.layer(self)
-	top_bar = TopBar.new()
-	top_bar.title = ""
-	top_bar.show_back = true
-	top_bar.back_pressed.connect(_leave)
-	add_child(top_bar)
+	top_bar = TopBar.make(self, "", _leave)
 	GameState.job_finished.connect(_on_job_finished)
 	GameState.time_changed.connect(_on_time)
 	GameState.inventory_changed.connect(_on_inventory)
@@ -161,12 +157,8 @@ func _build_bench() -> void:
 	ScreenFit.to_left(btn_tools)
 
 func _build_info() -> void:
-	info = Make.paper("card", 18, 3)
-	info.position = Vector2(958, 98)
-	info.custom_minimum_size = Vector2(310, 496)
-	info.size = Vector2(310, 496)
+	info = Make.card("card", 18, 3, Rect2(958, 98, 310, 496), self)
 	info.mouse_filter = Control.MOUSE_FILTER_STOP
-	add_child(info)
 	ScreenFit.to_bottom(info)
 	ScreenFit.to_right(info)
 	var col := Make.col(4, info)
@@ -208,9 +200,7 @@ func _refresh_info() -> void:
 	mk.custom_minimum_size.x = INFO_W
 	info_box.add_child(mk)
 	info_box.add_child(Palette.label("Material: %s%s" % [WS.material_name(inst), " · gilt" if WS.is_gilt(inst) else ""], Palette.font_ui_semibold, 16, Palette.TEAL.darkened(0.15)))
-	var sp := Control.new()
-	sp.custom_minimum_size = Vector2(0, 4)
-	info_box.add_child(sp)
+	Make.block(Vector2(0, 4), info_box)
 	var cb := WS.stat("Condition", float(inst.condition))
 	cb.custom_minimum_size = Vector2(INFO_W, 46)
 	info_box.add_child(cb)
@@ -614,11 +604,6 @@ func _finish_appraise(inst: Dictionary, r: Dictionary) -> void:
 		res["repro_detected"] = false
 	else:
 		res = ItemDB.appraise(inst, skill, tools_n)
-	# (rw21 r2: a masterwork's time is its stages', on the Restore card: no clean / repair estimate)
-	if WS.job_for(sel_uid).is_empty() and not RB.is_mw(inst):
-		var th := WS.time_hint(inst)
-		if th != "":
-			info_box.add_child(Make.wrapped(th, Palette.font_ui_bold, 16, Palette.TEAL.darkened(0.15), INFO_W))
 	var tf: Array = inst.get("tells_found", [])
 	for s in r.get("found", []):
 		if not tf.has(s):

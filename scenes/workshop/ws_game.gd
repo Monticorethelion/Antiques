@@ -148,7 +148,7 @@ func _draw_backdrop(c: Control) -> void:
 	for i in range(1, 11):
 		var y := inner.position.y + inner.size.y * i / 11.0
 		c.draw_line(Vector2(inner.position.x, y), Vector2(inner.end.x, y), Color(1, 1, 1, 0.045), 1.0)
-	_dashed_rect(c, m.grow(-8), Color(Palette.BRASS_LIGHT, 0.35), 10, 7)
+	WS.dashed_rect(c, m.grow(-8), Color(Palette.BRASS_LIGHT, 0.35), 10, 7)
 	# ruler ticks along the top edge
 	for i in range(0, 60):
 		var x := m.position.x + 40 + i * 10.4
@@ -170,17 +170,6 @@ func _draw_backdrop(c: Control) -> void:
 	c.draw_line(rr.position + Vector2(8, 6), Vector2(rr.end.x - 8, rr.position.y + 6), Color(1, 1, 1, 0.25), 1.5)
 	c.draw_string(f, Vector2(rr.position.x + 28, rr.position.y + 26), tt, HORIZONTAL_ALIGNMENT_LEFT, -1, 18, Palette.PAPER)
 
-static func _dashed_rect(c: CanvasItem, r: Rect2, col: Color, dash: float, gap: float) -> void:
-	var pts := [r.position, Vector2(r.end.x, r.position.y), r.end, Vector2(r.position.x, r.end.y), r.position]
-	for i in 4:
-		var a: Vector2 = pts[i]
-		var b: Vector2 = pts[i + 1]
-		var L := a.distance_to(b)
-		var d := 0.0
-		while d < L:
-			c.draw_line(a.lerp(b, d / L), a.lerp(b, minf(d + dash, L) / L), col, 1.5)
-			d += dash + gap
-
 static func _ellipse(c: CanvasItem, ctr: Vector2, rad: Vector2, col: Color) -> void:
 	var pts := PackedVector2Array()
 	for i in 28:
@@ -189,16 +178,9 @@ static func _ellipse(c: CanvasItem, ctr: Vector2, rad: Vector2, col: Color) -> v
 	c.draw_colored_polygon(pts, col)
 
 func _build_note() -> void:
-	note = PaperPanel.new()
-	note.look = "note"
+	note = Make.card("note", 20, 41, Rect2(NOTE.position, NOTE.size), self)
 	note.pin = true
-	note.seed = 41
-	note.padding = 20
-	note.position = NOTE.position
-	note.custom_minimum_size = NOTE.size
-	note.size = NOTE.size
 	note.mouse_filter = Control.MOUSE_FILTER_STOP
-	add_child(note)
 	note_box = Make.col(8, note)
 	note_title = Make.wrapped(title_text, Palette.font_title_bold, 26, Palette.INK, NOTE.size.x - 44 - 54)
 	note_title.size_flags_vertical = Control.SIZE_SHRINK_CENTER

@@ -65,7 +65,6 @@ var _door_y := 0.0          # 0 = closed (covers the doorway), 1 = fully up
 var _t := 0.0
 var _motes: Array = []
 var _notes: Array = []      # {pos, text, t, age, glint}
-var _flash := 0.0
 var _ended := false
 var _focus: Object = null       # the object the beam is resolving right now
 var _focus_k := 0.0
@@ -225,7 +224,6 @@ func _end() -> void:
 	running = false
 	for n in _notes:
 		n.age = maxf(float(n.age), 2.0)
-	_flash = 1.0
 	_focus = null
 	PSfx.play("whoosh", 0.5, -2.0)
 	var tw := create_tween()
@@ -320,8 +318,6 @@ func _draw_fx() -> void:
 			PIcons.draw(_fx, "sparkle", Vector2(rr.end.x - 2, rr.position.y + 2), 16, Color(Palette.BRASS_DARK, a))
 		_fx.draw_set_transform(Vector2.ZERO, 0, Vector2.ONE)
 	_draw_torch()
-	if _flash > 0.0:
-		_flash = maxf(0.0, _flash - dt * 2.0)
 
 ## Your hand and the flashlight, coming in from the bottom right, aimed at the beam.
 func _draw_torch() -> void:

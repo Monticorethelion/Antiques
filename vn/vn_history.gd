@@ -36,11 +36,8 @@ func _ready() -> void:
 	var t := Palette.label("The Story So Far", Palette.font_title_bold, 34, Palette.INK)
 	t.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	head.add_child(t)
-	var close_b := IconButton.make("close", "Close", 54)
-	close_b.pressed.connect(close)
-	head.add_child(close_b)
-	var rule := Control.new()
-	rule.custom_minimum_size = Vector2(0, 6)
+	Make.button(IconButton.make("close", "Close", 54), close, head)
+	var rule := Make.block(Vector2(0, 6))
 	rule.draw.connect(func(): rule.draw_line(Vector2(0, 3), Vector2(rule.size.x, 3), Palette.BRASS_DARK, 1.5))
 	v.add_child(rule)
 	var wrap := Control.new()
@@ -172,8 +169,7 @@ func _choice_entry(text: String) -> Control:
 	slip.add_theme_stylebox_override("panel", sb)
 	m.add_child(slip)
 	var h := Make.row(10, slip)
-	var ic := Control.new()
-	ic.custom_minimum_size = Vector2(28, 28)
+	var ic := Make.block(Vector2(28, 28))
 	ic.draw.connect(func():
 		ic.draw_circle(Vector2(14, 14), 13, Palette.TEAL)
 		PIcons.draw(ic, "check", Vector2(14, 14), 16, Palette.PAPER_LIGHT))

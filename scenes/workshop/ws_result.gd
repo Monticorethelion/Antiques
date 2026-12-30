@@ -39,8 +39,7 @@ static func show_result(b: Dictionary, a: Dictionary, r: Dictionary, mins: int, 
 	m.mv_before = mv0
 	m.mv_after = mv1
 	m.dismissable = false
-	PModal.root_add(m)
-	await m.closed
+	await PModal.result_of(m)
 
 func _quality_band() -> String:
 	var kind := str(res.get("kind", ""))
@@ -61,7 +60,6 @@ func _quality_band() -> String:
 
 func _build() -> void:
 	panel_size = Vector2(960, 0)
-	panel.custom_minimum_size = panel_size
 	panel.padding = 28
 	body.add_theme_constant_override("separation", 10)
 	var kind := str(res.get("kind", ""))
@@ -94,12 +92,9 @@ func _build() -> void:
 	col.add_child(_build_value())
 	col.add_child(_build_dot(band))
 	col.add_child(_build_slip())
-	var br := HBoxContainer.new()
-	br.alignment = BoxContainer.ALIGNMENT_CENTER
-	body.add_child(br)
 	var b := BrassButton.make("Send it off" if res.get("pro", false) else ("Put it on the bench" if minutes > 0 else "Done"), "money", 340, 68, "clock")
 	b.pressed.connect(func(): close(true))
-	br.add_child(b)
+	middle(b)
 	PSfx.play("whoosh", 1.0, -10.0)
 
 # ---- the before / after wipe ----------------------------------------------------------------
@@ -471,16 +466,13 @@ func _build_dot(band: String) -> Control:
 		"scuffed": ["annoyed", "You took some of the finish off with the grime. Wrong cleaner for that, love."],
 	}
 	var m := str(res.get("method", ""))
-	if band == "superb" and m == "polish":
-		lines["superb"] = ["laugh", "Ha! You could check your lipstick in that."]
-	elif band == "superb" and m == "stitch":
-		lines["superb"] = ["laugh", "Ha! Small, even stitches. That seam'll outlast the pair of us."]
-	elif band == "superb" and m == "restring":
-		lines["superb"] = ["laugh", "Every pearl sitting pretty, every knot snug. Rosalind's own hands."]
-	elif band == "superb" and m == "mend":
-		lines["superb"] = ["laugh", "Ha! You'd need a lamp and a grudge to find that tear."]
-	elif band == "superb" and m == "tissue":
-		lines["superb"] = ["laugh", "Ha! I've read that page twice and I still can't tell you where it tore."]
+	lines["superb"][1] = {
+		"polish": "Ha! You could check your lipstick in that.",
+		"stitch": "Ha! Small, even stitches. That seam'll outlast the pair of us.",
+		"restring": "Every pearl sitting pretty, every knot snug. Rosalind's own hands.",
+		"mend": "Ha! You'd need a lamp and a grudge to find that tear.",
+		"tissue": "Ha! I've read that page twice and I still can't tell you where it tore.",
+	}.get(m, lines["superb"][1])
 	if band == "good" and Fix.tier(m) == "quick":
 		lines["good"] = ["neutral", {"mend": "Taped is taped. It'll sell, just not to a fusspot.", "iron": "It covers the hole. Somebody'll call it character.",
 			"glue": "It holds water, near enough. Turn the seam to the wall.", "wax": "From across the booth? Lovely. From up close? Stay across the booth.",
@@ -512,6 +504,12 @@ func _build_dot(band: String) -> Control:
 	return hb
 
 # ---- bench slip ------------------------------------------------------------------------------
+## What a mended piece waits for on the bench.
+const CURES := {"fill": "the filler and finish to harden", "polish": "the wax to set", "mend": "the tape to bed down",
+	"tissue": "the paste to dry under weights", "iron": "the patch to cool flat", "wax": "the wax to go hard",
+	"rub": "the polish to haze off", "epoxy": "the epoxy to cure in its clamps", "stitch": "the thread to settle",
+	"restring": "the silk to relax", "pro": "the restorer to send it back"}
+
 func _build_slip() -> Control:
 	var slip := Make.paper("plain", 10, 5)
 	slip.paper_color = Palette.MANILA
@@ -525,30 +523,7 @@ func _build_slip() -> Control:
 	sl.add_theme_font_size_override("normal_font_size", 20)
 	sl.add_theme_constant_override("line_separation", -3)
 	var kind := str(res.get("kind", ""))
-	var why := "the glue to cure"
-	match str(res.get("method", "")):
-		"fill":
-			why = "the filler and finish to harden"
-		"polish":
-			why = "the wax to set"
-		"mend":
-			why = "the tape to bed down"
-		"tissue":
-			why = "the paste to dry under weights"
-		"iron":
-			why = "the patch to cool flat"
-		"wax":
-			why = "the wax to go hard"
-		"rub":
-			why = "the polish to haze off"
-		"epoxy":
-			why = "the epoxy to cure in its clamps"
-		"stitch":
-			why = "the thread to settle"
-		"restring":
-			why = "the silk to relax"
-		"pro":
-			why = "the restorer to send it back"
+	var why: String = CURES.get(str(res.get("method", "")), "the glue to cure")
 	if kind == "clean":
 		why = "it to dry properly"
 	var done_at := GameState.abs_minute() + minutes

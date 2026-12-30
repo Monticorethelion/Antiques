@@ -19,8 +19,7 @@ static func present_if_due() -> void:
 		return
 	MT.mark_rumour_seen()
 	await present()
-	if GameState.autosave_enabled:
-		GameState.autosave("rumour_card")
+	GameState.autosave("rumour_card")
 
 static func present() -> void:
 	var rr := MT.rumour()
@@ -28,8 +27,7 @@ static func present() -> void:
 		return
 	var m = load("res://scenes/hub/rumour_card.gd").new()
 	m.r = rr
-	PModal.root_add(m)
-	await m.closed
+	await PModal.result_of(m)
 
 func _init() -> void:
 	super()

@@ -127,12 +127,6 @@ func remove_entry(key: String) -> void:
 			tw.tween_property(n, "modulate:a", 0.0, 0.3)
 			tw.tween_callback(n.queue_free)
 
-func node_center(key: String) -> Vector2:
-	if nodes.has(key):
-		var n: Control = nodes[key]
-		return n.position + n.visible_rect().get_center()
-	return Vector2(640, 360)
-
 func _process(delta: float) -> void:
 	_t = PatinaSettings.loop_time(_t + delta)
 	if kind == "back" or kind == "case":

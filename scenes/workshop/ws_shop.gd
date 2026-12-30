@@ -15,13 +15,11 @@ var _tabs: Dictionary = {}
 
 static func open() -> int:
 	var m = load("res://scenes/workshop/ws_shop.gd").new()
-	PModal.root_add(m)
-	await m.closed
+	await PModal.result_of(m)
 	return m.bought
 
 func _build() -> void:
 	panel_size = Vector2(940, 0)
-	panel.custom_minimum_size = panel_size
 	panel.padding = 26
 	body.add_theme_constant_override("separation", 8)
 	var top := HBoxContainer.new()
@@ -39,9 +37,7 @@ func _build() -> void:
 	_money = Palette.label("", Palette.font_ui_black, 22, Palette.ink(Palette.MONEY))
 	_money.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	top.add_child(_money)
-	var close_b := BrassButton.make("Done", "wood", 130, 64)
-	close_b.pressed.connect(func(): close(bought))
-	top.add_child(close_b)
+	Make.button(BrassButton.make("Done", "wood", 130, 64), func(): close(bought), top)
 	_rows = Make.col(6, body)
 	_fill()
 

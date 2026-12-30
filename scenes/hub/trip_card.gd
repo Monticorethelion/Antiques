@@ -13,8 +13,7 @@ static func open_for(k: String) -> bool:
 	var c = load("res://scenes/hub/trip_card.gd").new()
 	c.key = k
 	c.dismiss_result = false
-	PModal.root_add(c)
-	var r = await c.closed
+	var r = await PModal.result_of(c)
 	# rw17: "Preview with Marisol" (the estate card on a preview day): the walk round plays from here
 	if c.preview:
 		await load("res://scenes/hub/favour_ui.gd").marisol_preview()
@@ -27,7 +26,6 @@ var preview := false
 func _build() -> void:
 	var v: Dictionary = HV.VENUES[key]
 	panel_size = Vector2(660, 0)
-	panel.custom_minimum_size = panel_size
 	panel.padding = 26
 	var open := GameState.venue_open(key)
 	if key == "online":
@@ -195,9 +193,7 @@ func _build() -> void:
 	_add_odds()
 	# buttons
 	var btns := Make.mid_row(20, body)
-	var no := BrassButton.make("Not now", "paper", 200)
-	no.pressed.connect(func(): close(false))
-	btns.add_child(no)
+	Make.button(BrassButton.make("Not now", "paper", 200), func(): close(false), btns)
 	var go_txt := "Open Swapline" if key == "online" else "Drive there"
 	if done:
 		go_txt = "Done today"

@@ -17,8 +17,7 @@ static func present(k: String, v: String = "") -> String:
 	m.kind = k
 	m.verdict = v
 	m.dismissable = false
-	PModal.root_add(m)
-	var r = await m.closed
+	var r = await PModal.result_of(m)
 	return str(r)
 
 func _build() -> void:
@@ -40,7 +39,6 @@ func _build() -> void:
 	add_child(bg)
 	move_child(bg, 1)
 	panel_size = Vector2(760, 0)
-	panel.custom_minimum_size = panel_size
 	var over := kind == "game_over"
 	var late := kind == "late"
 	body.add_child(heading("The Lease Ends" if over else ("The Set is Whole" if late else "The Season's End"), 40))
@@ -52,16 +50,10 @@ func _build() -> void:
 		var sh := int(GameState.flags.get("game_over_short", 0))
 		verdict = "Rent night came and the till was %s short. Dot closed the book on booth fourteen and a half, gently." % Palette.money_str(sh) if sh > 0 else "Rent night came and the till couldn't cover it."
 	if verdict != "":
-		var v := para("[center]" + verdict + "[/center]", 21, 680)
-		body.add_child(v)
+		body.add_child(para("[center]" + verdict + "[/center]", 21, 680))
 	if not over:
-		var ml := para("[center][i]" + SE.mall_line() + "[/i][/center]", 18, 680)
-		body.add_child(ml)
-	var grid := GridContainer.new()
-	grid.columns = 3
-	grid.add_theme_constant_override("h_separation", 12)
-	grid.add_theme_constant_override("v_separation", 12)
-	body.add_child(grid)
+		body.add_child(para("[center][i]" + SE.mall_line() + "[/i][/center]", 18, 680))
+	var grid := Make.grid(3, 12, 12, body)
 	var st := GameState.stats
 	var ls := GameState.larkspur_count()
 	var cells := [
@@ -104,20 +96,12 @@ func _build() -> void:
 		so.pressed.connect(func(): close("start_over"))
 		btns.add_child(so)
 		if has_r:
-			var r := BrassButton.make("Back to rent day", "teal", 250)
-			r.pressed.connect(func(): close("load_rent"))
-			btns.add_child(r)
+			Make.button(BrassButton.make("Back to rent day", "teal", 250), func(): close("load_rent"), btns)
 		elif has_m:
-			var l := BrassButton.make("Load last morning", "teal", 250)
-			l.pressed.connect(func(): close("load"))
-			btns.add_child(l)
+			Make.button(BrassButton.make("Load last morning", "teal", 250), func(): close("load"), btns)
 		elif has_a:
-			var la := BrassButton.make("Load last save", "teal", 236)
-			la.pressed.connect(func(): close("load_auto"))
-			btns.add_child(la)
-		var t := BrassButton.make("Title screen", "paper", 190)
-		t.pressed.connect(func(): close("title"))
-		btns.add_child(t)
+			Make.button(BrassButton.make("Load last save", "teal", 236), func(): close("load_auto"), btns)
+		Make.button(BrassButton.make("Title screen", "paper", 190), func(): close("title"), btns)
 	else:
 		# rw11: Continue (a free-play year on this save) or Start over (a new season)
 		var missing := 5 - GameState.larkspur_count()
@@ -130,12 +114,8 @@ func _build() -> void:
 		var wl := para("[center][i]" + what + "  Start over: a new season from day one.[/i][/center]", 16, 680)
 		body.add_child(wl)
 		body.move_child(wl, btns.get_index())
-		var so := BrassButton.make("Start over", "paper", 220)
-		so.pressed.connect(func(): close("start_over"))
-		btns.add_child(so)
-		var k := BrassButton.make("Keep trading" if late else "Continue", "teal", 260)
-		k.pressed.connect(func(): close("continue"))
-		btns.add_child(k)
+		Make.button(BrassButton.make("Start over", "paper", 220), func(): close("start_over"), btns)
+		Make.button(BrassButton.make("Keep trading" if late else "Continue", "teal", 260), func(): close("continue"), btns)
 
 func _cell(cap: String, val: String, col: Color) -> Control:
 	var c := Make.still(Vector2(222, 76))

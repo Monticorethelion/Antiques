@@ -132,11 +132,7 @@ func refresh() -> void:
 
 ## The eight parts of the room, as little tabs.
 func _sections() -> void:
-	var g := GridContainer.new()
-	g.columns = 4
-	g.add_theme_constant_override("h_separation", 5)
-	g.add_theme_constant_override("v_separation", 5)
-	_list.add_child(g)
+	var g := Make.grid(4, 5, 5, _list)
 	for sec in ROOM:
 		var b := _bare(Vector2((size.x - 26.0 - 15.0) / 4.0, 64))
 		var on := section == str(sec[0])
@@ -154,10 +150,8 @@ func _sections() -> void:
 		g.add_child(b)
 
 func _bare(sz: Vector2) -> Button:
-	var b := Make.tap_area(sz)
+	var b := Make.bare_area(sz)
 	b.mouse_filter = Control.MOUSE_FILTER_PASS
-	for st in ["normal", "hover", "pressed", "hover_pressed", "disabled", "focus"]:
-		b.add_theme_stylebox_override(st, StyleBoxEmpty.new())
 	return b
 
 ## Takes down whatever was only being tried on. True if there was something.
@@ -203,8 +197,7 @@ func _buy_it() -> void:
 
 func _name_it() -> void:
 	var m := SignName.new()
-	PModal.root_add(m)
-	var res = await m.closed
+	var res = await PModal.result_of(m)
 	if typeof(res) != TYPE_STRING or not is_inside_tree():
 		return
 	LY.data().style["name"] = res
@@ -288,11 +281,7 @@ func _borrow(k: String) -> void:
 	changed.emit()
 
 func _swatches(kind: String, cur: String, what: Callable, many: Array = []) -> void:
-	var g := GridContainer.new()
-	g.columns = 3 if size.x >= 380.0 else 2
-	g.add_theme_constant_override("h_separation", 6)
-	g.add_theme_constant_override("v_separation", 6)
-	_list.add_child(g)
+	var g := Make.grid(3 if size.x >= 380.0 else 2, 6, 6, _list)
 	var w := (size.x - 26.0 - 6.0 * (g.columns - 1)) / g.columns
 	var l: Array = STY.list(kind) if kind != "prop" else DC.of_kind("prop").map(func(e): return [e.id, e.name])
 	# yours first, then the ones still to get

@@ -530,8 +530,7 @@ func _tag_paper(c: Control, r: Rect2, col: Color) -> void:
 		sh.append(q + Vector2(2, 3))
 	c.draw_colored_polygon(sh, Color(Palette.INK, 0.3))
 	c.draw_colored_polygon(pts, col)
-	pts.append(pts[0])
-	c.draw_polyline(pts, Palette.INK, 2.0, true)
+	Palette.outline(c, pts, Palette.INK, 2.0)
 
 const STALE_PAPER := Color("#d8cdb8")
 

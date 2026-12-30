@@ -179,22 +179,7 @@ const BIDDERS := {
 ## viewed:[n], marks:[n], results:[{n, line}]}}, told: {"<sale>": true} (catalogue news), bought (lots won),
 ## sold (consignments sold), net (what they brought), fees}
 static func data() -> Dictionary:
-	var d = GameState.hartwells
-	if typeof(d) != TYPE_DICTIONARY:
-		d = {}
-		GameState.hartwells = d
-	if not d.has("v"):
-		d["v"] = 1
-	for k in ["sales", "told"]:
-		if not d.has(k) or typeof(d[k]) != TYPE_DICTIONARY:
-			d[k] = {}
-	for k in ["cons", "news"]:
-		if not d.has(k) or typeof(d[k]) != TYPE_ARRAY:
-			d[k] = []
-	for k in ["visits", "bought", "sold", "net", "fees", "spent"]:
-		if not d.has(k):
-			d[k] = 0
-	return d
+	return Stored.section("hartwells", ["sales", "told"], ["cons", "news"], ["visits", "bought", "sold", "net", "fees", "spent"])
 
 ## A loaded save's consigned pieces come back through JSON: their floats (quality) as the inventory's are.
 static func on_load() -> void:
@@ -985,10 +970,9 @@ static func consign_reason(inst: Dictionary) -> String:
 	var sid := str(ItemDB.get_def(str(inst.get("id", ""))).get("set_id", ""))
 	if sid != "" and BL.shown_uids().has(uid) and BL.whole_sets_shown().has(sid):
 		return "It's part of a whole set on show at your booth."
-	var RG = load("res://autoload/regulars.gd")
-	for cid in RG.ids():
-		if RG.withheld(str(cid)) != "" and RG.withheld(str(cid)) == str(inst.get("id", "")):
-			return "You're keeping it for %s." % str(BL.cdef(str(cid)).get("name", "one of your regulars"))
+	var cid: String = load("res://autoload/regulars.gd").waiting_for(str(inst.get("id", "")))
+	if cid != "":
+		return "You're keeping it for %s." % str(BL.cdef(cid).get("name", "one of your regulars"))
 	if bool(inst.get("repro_known", false)):
 		return "A known copy. Hartwell's sells the real thing."
 	var hf := int(inst.get("hw_from", 0))

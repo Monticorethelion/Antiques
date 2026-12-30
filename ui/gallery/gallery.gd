@@ -58,8 +58,7 @@ func _ready() -> void:
 
 	# --- column 2: brass buttons ------------------------------------------
 	var col2 := Make.col(12)
-	col2.position = Vector2(452, 112)
-	add_child(col2)
+	Make.put(col2, Vector2(452, 112), self)
 	col2.add_child(_cap("BrassButton"))
 	var variants := [["Buy it", "teal", "bag"], ["Haggle", "wood", "speech"], ["Sell", "money", "coin"], ["Walk away", "rose", ""], ["Appraise", "plum", "search"], ["Paper", "paper", ""]]
 	for v in variants:

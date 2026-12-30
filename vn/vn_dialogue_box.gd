@@ -216,8 +216,7 @@ func _draw_moving() -> void:
 		var pts := PackedVector2Array([p + Vector2(-10, -7), p + Vector2(10, -7), p + Vector2(0, 7)])
 		_moving.draw_colored_polygon(PackedVector2Array([pts[0] + Vector2(1, 3), pts[1] + Vector2(1, 3), pts[2] + Vector2(1, 3)]), Color(Palette.INK, 0.25 * a))
 		_moving.draw_colored_polygon(pts, Color(Palette.BRASS, a))
-		pts.append(pts[0])
-		_moving.draw_polyline(pts, Color(Palette.BRASS_DARK, a), 2.0, true)
+		Palette.outline(_moving, pts, Color(Palette.BRASS_DARK, a), 2.0)
 		_moving.draw_line(Vector2(size.x - 51, size.y - 16), Vector2(size.x - 29, size.y - 16), Color(Palette.INK, 0.18 * a * (1.0 - b / 8.0)), 3.0, true)
 
 const TAG_FS := 19

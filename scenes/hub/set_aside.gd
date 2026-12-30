@@ -35,8 +35,7 @@ func _init() -> void:
 static func pick(it: Dictionary) -> String:
 	var m = load("res://scenes/hub/set_aside.gd").new()
 	m.inst = it
-	PModal.root_add(m)
-	var r = await m.closed
+	var r = await PModal.result_of(m)
 	return str(r) if r != null else ""
 
 static func pronoun(npc: String) -> String:
@@ -48,11 +47,7 @@ func _build() -> void:
 	var kv: Dictionary = BL.known_value(inst)
 	var sub := "%s · would fetch about %s at the booth. A gift costs you the sale: the thing they love counts most, a fine one more." % [nm, Palette.money_str(int(kv.get("value", 0)))]
 	body.add_child(Make.wrapped(sub, Palette.font_body, 18, Palette.INK_SOFT, 812))
-	var grid := GridContainer.new()
-	grid.columns = 2
-	grid.add_theme_constant_override("h_separation", 12)
-	grid.add_theme_constant_override("v_separation", 10)
-	body.add_child(grid)
+	var grid := Make.grid(2, 12, 10, body)
 	for npc in FR.friends():
 		var n := str(npc)
 		if not FR.met(n):
@@ -66,14 +61,11 @@ func _build() -> void:
 	cl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	cl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	foot.add_child(cl)
-	var cancel := BrassButton.make("Not now", "paper", 170, 64)
-	cancel.pressed.connect(func(): close(""))
-	foot.add_child(cancel)
+	Make.button(BrassButton.make("Not now", "paper", 170, 64), func(): close(""), foot)
 	body.add_child(foot)
 
 func _cell(npc: String) -> Control:
-	var c := Control.new()
-	c.custom_minimum_size = CELL
+	var c := Make.block(CELL)
 	var why := GF.can_set_aside(inst, npc)
 	var ok := why == ""
 	var f := GF.forecast(npc, inst)

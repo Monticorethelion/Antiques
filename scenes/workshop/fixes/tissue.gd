@@ -184,8 +184,7 @@ func _strip(line: PackedVector2Array, off: Vector2, a: float) -> void:
 		moved.append(p + off)
 	var poly := ribbon(moved, HALF_W)
 	g.fx.draw_colored_polygon(poly, Color("#fbf3dc", a))
-	poly.append(poly[0])
-	g.fx.draw_polyline(poly, Color("#b79f6e", a * 0.7), 1.2, true)
+	Palette.outline(g.fx, poly, Color("#b79f6e", a * 0.7), 1.2)
 
 func demo() -> Dictionary:
 	match phase:

@@ -62,11 +62,7 @@ func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	add_to_group("chat_quiet")
 	add_child(Kit.bg("res://art/backgrounds/antique_store.svg", Color(0.62, 0.55, 0.6)))
-	var wash := ColorRect.new()
-	wash.color = Color(Palette.NIGHT, 0.3)
-	Kit.full_rect(wash)
-	wash.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(wash)
+	Make.wash(Color(Palette.NIGHT, 0.3), self)
 	desk = Make.still(Vector2.ZERO, self)
 	ScreenFit.centre(desk, true)
 	_portrait = VNPortrait.new()
@@ -96,14 +92,7 @@ func _say(t: String, expr: String) -> void:
 
 # ------------------------------------------------------------------------------------------ build
 func _build_card() -> void:
-	var card := PaperPanel.new()
-	card.look = "card"
-	card.padding = 22
-	card.seed = 71
-	card.position = Vector2(524, 92)
-	card.custom_minimum_size = Vector2(744, 620)
-	card.size = card.custom_minimum_size
-	desk.add_child(card)
+	var card := Make.card("card", 22, 71, Rect2(524, 92, 744, 620), desk)
 	var v := Make.col(5, card)
 	v.add_child(Kit.lbl("THE COUNTER · HAGGLING WITH JUNE", Palette.font_ui_black, 16, Palette.PLUM))
 	# item row
@@ -194,8 +183,7 @@ func _build_card() -> void:
 	br.add_child(_offer_b)
 
 func _rule() -> Control:
-	var c := Control.new()
-	c.custom_minimum_size = Vector2(0, 6)
+	var c := Make.block(Vector2(0, 6))
 	c.draw.connect(func(): c.draw_line(Vector2(0, 3), Vector2(c.size.x, 3), Color(Palette.BRASS_DARK, 0.5), 1.5))
 	return c
 

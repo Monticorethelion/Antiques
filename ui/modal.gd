@@ -2,8 +2,8 @@ class_name PModal
 extends CanvasLayer
 ## Base for modal pop-ups: dims the screen, centres a PaperPanel, pops it in, and frees itself
 ## on close. Subclasses fill `body` (a VBoxContainer inside the panel) in _build().
-##   var m := PModal.new(); m.panel_size = Vector2(640, 0); get_tree().root.add_child(m)
-##   var result = await m.closed
+##   var m := PModal.new(); m.panel_size = Vector2(640, 0)
+##   var result = await PModal.result_of(m)
 ## Tapping the dimmed backdrop closes with `dismiss_result` when `dismissable` is true.
 
 signal closed(result: Variant)
@@ -11,7 +11,11 @@ signal closed(result: Variant)
 var panel: PaperPanel
 var body: VBoxContainer
 var dimmer: ColorRect
-var panel_size := Vector2(620, 0)
+var panel_size := Vector2(620, 0):
+	set(v):
+		panel_size = v
+		if panel:
+			panel.custom_minimum_size = v
 var dismissable := true
 var dismiss_result: Variant = null
 var _wrap: Control
@@ -103,6 +107,13 @@ func heading(txt: String, size: int = 34) -> Label:
 	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	return l
 
+## Adds `n` to the body, kept to the middle.
+func middle(n: Control) -> void:
+	var r := HBoxContainer.new()
+	r.alignment = BoxContainer.ALIGNMENT_CENTER
+	body.add_child(r)
+	r.add_child(n)
+
 func ornament() -> Control:
 	var o := Make.still(Vector2(0, 14))
 	o.draw.connect(func():
@@ -128,6 +139,11 @@ func para(txt: String, size: int = 21, width: float = 0.0) -> RichTextLabel:
 	if width > 0:
 		r.custom_minimum_size.x = width
 	return r
+
+## Shows `m` over everything; what it was closed with.
+static func result_of(m: PModal) -> Variant:
+	root_add(m)
+	return await m.closed
 
 static func root_add(n: Node) -> void:
 	var tree := Engine.get_main_loop() as SceneTree

@@ -65,13 +65,9 @@ func _row(r: Array) -> Control:
 	var slot := int(r[3])
 	var on: Array = BL.ST.uids_at(slot)
 	var it: Dictionary = GameState.get_item(uid)
-	var b := Make.tap_area(Vector2(size.x - 16, ROW_H))
+	var b := Make.bare_area(Vector2(size.x - 16, ROW_H))
 	b.mouse_filter = Control.MOUSE_FILTER_PASS
-	for st in ["normal", "hover", "pressed", "hover_pressed", "disabled", "focus"]:
-		b.add_theme_stylebox_override(st, StyleBoxEmpty.new())
-	var art: Control = StackArt.fit(on.map(func(u): return GameState.get_item(str(u))), 58) if on.size() > 1 else BL.art(it, 58)
-	art.position = Vector2(6, 8)
-	b.add_child(art)
+	Make.put(StackArt.fit(on.map(func(u): return GameState.get_item(str(u))), 58) if on.size() > 1 else BL.art(it, 58), Vector2(6, 8), b)
 	var where := LY.where_words(slot)
 	b.draw.connect(func():
 		var w := b.size.x

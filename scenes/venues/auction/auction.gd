@@ -49,11 +49,7 @@ func _ready() -> void:
 	_bg = Make.backdrop(load("res://art/backgrounds/storage_facility.svg"))
 	add_child(_bg)
 	_stage = Make.layer(self)
-	_top = TopBar.new()
-	_top.title = ""
-	_top.show_back = true
-	_top.back_pressed.connect(_on_back)
-	add_child(_top)
+	_top = TopBar.make(self, "", _on_back)
 	if GameState.has_perk("keen_eye"):
 		peek_seconds += 1.0
 	if GameState.has_perk("early_bird"):
@@ -107,14 +103,6 @@ func _intro() -> void:
 	await GameState.lark().chains().venue_offers("auction", self)
 	await VN.finish()
 	_show_sheet()
-
-func _closed_today() -> void:
-	await get_tree().create_timer(0.4).timeout
-	VN.begin()
-	VN.show_char("gus", "smile", "right")
-	await VN.say("gus", "That's the whole sheet for today, friend. Come back next sale day. I'll save you a spot on the rope.", "smile")
-	await VN.finish()
-	Router.goto("hub")
 
 func _swap(v: Control) -> void:
 	if current_view and is_instance_valid(current_view):
@@ -313,25 +301,14 @@ func _wrap_up(finished := true) -> void:
 # ------------------------------------------------------------------------------------------- run sheet
 func _build_sheet() -> Control:
 	var root := Make.layer()
-	var dim := ColorRect.new()
-	dim.color = Color(Palette.NIGHT, 0.35)
-	dim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	dim.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	root.add_child(dim)
+	Make.wash(Color(Palette.NIGHT, 0.35), root)
 	var desk := Control.new()   # the sheet and the note stay together, in the middle of any screen
 	desk.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	root.add_child(desk)
 	ScreenFit.centre(desk)
-	var card := PaperPanel.new()
-	card.look = "card"
+	var card := Make.card("card", 26, 21, Rect2(150, 98, 760, 600), desk)
 	card.tape = true
-	card.padding = 26
-	card.seed = 21
-	card.position = Vector2(150, 98)
-	card.custom_minimum_size = Vector2(760, 600)
-	card.size = card.custom_minimum_size
 	card.rotation = -0.008
-	desk.add_child(card)
 	var v := VBoxContainer.new()
 	v.add_theme_constant_override("separation", 3 if units.size() > 3 else 8)   # four lots still end above the edge
 	card.add_child(v)
@@ -347,9 +324,7 @@ func _build_sheet() -> Control:
 	var faces := Make.row(6, rope)
 	for id in rivals:
 		var holder := Make.still(Vector2(52, 52))
-		var med := AData.face_medallion(str(id), 48)
-		med.position = Vector2(2, 2)
-		holder.add_child(med)
+		Make.put(AData.face_medallion(str(id), 48), Vector2(2, 2), holder)
 		holder.draw.connect(func(): holder.draw_arc(Vector2(26, 26), 25, 0, TAU, 32, Palette.INK, 2.5, true))
 		var ring := Make.still()
 		ring.size = Vector2(52, 52)
@@ -368,12 +343,8 @@ func _build_sheet() -> Control:
 	home.icon_name = "home"
 	home.pressed.connect(_on_back)
 	row.add_child(home)
-	var skip := BrassButton.make("Sit this one out", "paper", 230, 72)
-	skip.pressed.connect(skip_current)
-	row.add_child(skip)
-	var go := BrassButton.make("Peek at %s" % u.label, "teal", 250, 72, "eye")
-	go.pressed.connect(peek_current)
-	row.add_child(go)
+	Make.button(BrassButton.make("Sit this one out", "paper", 230, 72), skip_current, row)
+	Make.button(BrassButton.make("Peek at %s" % u.label, "teal", 250, 72, "eye"), peek_current, row)
 	# side note: Rosalind-style pencil tip
 	var note := PaperPanel.new()
 	note.look = "note"

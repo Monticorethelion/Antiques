@@ -220,6 +220,7 @@ func play(script_id: String, label: String = "") -> void:
 			push_warning("VN: label '%s' not in %s" % [label, script_id])
 	while pc < cmds.size():
 		var c: Dictionary = cmds[pc]
+		var to = null   # the label to go to next
 		pc += 1
 		_cmd_serial += 1
 		match c.t:
@@ -272,24 +273,12 @@ func play(script_id: String, label: String = "") -> void:
 				for e in picked.effects:
 					_exec_effect(e)
 				if picked.target != "":
-					if labels.has(picked.target):
-						pc = labels[picked.target]
-					else:
-						push_warning("VN: unknown label " + picked.target)
-						break
+					to = picked.target
 			"jump":
-				if labels.has(c.target):
-					pc = labels[c.target]
-				else:
-					push_warning("VN: unknown label " + c.target)
-					break
+				to = c.target
 			"if":
 				if VNParser.eval_cond(c.cond):
-					if labels.has(c.target):
-						pc = labels[c.target]
-					else:
-						push_warning("VN: unknown label " + c.target)
-						break
+					to = c.target
 			"set", "rel", "money", "call", "sfx":
 				_exec_effect(c)
 				if c.t == "call":
@@ -298,6 +287,11 @@ func play(script_id: String, label: String = "") -> void:
 				await _wait(c.sec if not skip_mode else 0.02)
 			"end":
 				break
+		if to != null:
+			if not labels.has(to):
+				push_warning("VN: unknown label " + str(to))
+				break
+			pc = labels[to]
 	_depth -= 1
 	current_script = prev_script
 	if _depth <= 0:
@@ -520,8 +514,7 @@ func _open() -> void:
 	active = true
 	Toast.make_way()   # off the speaker's face
 	_root.visible = true
-	var tw := create_tween()
-	tw.tween_property(_root, "modulate:a", 1.0, 0.2)
+	create_tween().tween_property(_root, "modulate:a", 1.0, 0.2)
 	_update_scrim()
 	_fade_under(true)
 
@@ -554,8 +547,7 @@ func _update_scrim(time := 0.25) -> void:
 			heavy = 0.55
 	_scrim.go(target, heavy, time)
 	var fl := target if n > 0 else 0.0
-	var tw := create_tween()
-	tw.tween_property(_floor, "strength", fl, time).set_trans(Tween.TRANS_SINE)
+	create_tween().tween_property(_floor, "strength", fl, time).set_trans(Tween.TRANS_SINE)
 
 func _schedule_autoclose() -> void:
 	if _depth > 0 or _hold > 0:
@@ -593,47 +585,52 @@ func _load_script(script_id: String) -> Dictionary:
 	_cache[script_id] = d
 	return d
 
+static var _re_token := RegEx.create_from_string("\\{(\\w+)(?::([a-z_]+|[0-3]))?\\}")
+
 func _interp(t: String) -> String:
-	t = t.replace("{name}", str(GameState.player_name)).replace("{player}", str(GameState.player_name))
-	t = t.replace("{money}", Palette.money_str(GameState.money))
-	# rw8: {lk_price:<piece id>} = what getting that Larkspur piece back costs now (the registry's price)
-	if t.contains("{lk_price:"):
-		var re := RegEx.create_from_string("\\{lk_price:([a-z_]+)\\}")
-		for m in re.search_all(t):
-			t = t.replace(m.get_string(0), Palette.money_str(int(GameState.lark().chains().route(m.get_string(1)).get("price", 0))))
-	# rw9: {v_piece} = the Larkspur piece on the table in a Vivian scene (flags.v9_piece), lower case
-	if t.contains("{v_piece}"):
-		var vp := str(GameState.flags.get("v9_piece", ""))
-		t = t.replace("{v_piece}", str(GameState.lark().SHORT.get(vp, "piece")).to_lower())
-	# rw9: {v_deal} = what Vivian sells it at after a wager win / a public proof (what she paid, plus her
-	# trouble); {v_stake} = what you put up at her wager
-	# rw20: {hw_sale} = the next Hartwell's sale (flags.hw_first_sale), as the hub says it
-	if t.contains("{hw_sale}"):
-		var hd := int(GameState.flags.get("hw_first_sale", 0))
-		t = t.replace("{hw_sale}", "%s, day %d" % [Palette.weekday(hd), hd] if hd > 0 else "a Thursday")
-	# rw21: {cg_price} = what Vivian pays for Agnes Thorne's charger (flags.cg_price: RB.cg_price)
-	if t.contains("{cg_price}"):
-		t = t.replace("{cg_price}", Palette.money_str(int(GameState.flags.get("cg_price", 0))))
-	# rw22: {fs_prize} = the Harvest Social's raffle prize from the Nest, lower case after "the"
-	if t.contains("{fs_prize}"):
-		var pz := str(GameState.flags.get("fs_prize_name", "piece"))
-		t = t.replace("{fs_prize}", pz.trim_prefix("The ").trim_prefix("A ") if pz != "" else "piece")
-	if t.contains("{v_deal}"):
-		t = t.replace("{v_deal}", Palette.money_str(int(GameState.flags.get("v9_deal", 0))))
-	if t.contains("{v_stake}"):
-		t = t.replace("{v_stake}", str(GameState.flags.get("v9_stake_label", "your stake")))
-	# rw10: {dot_cut:<tier>} = Dot's cut (whole percent) at that Mall Standing tier, with any favour rate
-	if t.contains("{dot_cut:"):
-		var re2 := RegEx.create_from_string("\\{dot_cut:([0-3])\\}")
-		for m in re2.search_all(t):
-			t = t.replace(m.get_string(0), str(load("res://autoload/mall_standing.gd").dot_pct_at(int(m.get_string(1)))))
-	# rw17: {dot_fav:<level>} = Dot's cut (whole percent) with her favour at that level, at today's Mall
-	# Standing ({dot_fav:0}: without it): her favour scenes never hard-code a number
-	if t.contains("{dot_fav:"):
-		var re3 := RegEx.create_from_string("\\{dot_fav:([0-3])\\}")
-		for m in re3.search_all(t):
-			t = t.replace(m.get_string(0), str(load("res://autoload/favours.gd").dot_pct(int(m.get_string(1)))))
+	if t.contains("{"):
+		t = t.replace("{name}", str(GameState.player_name)).replace("{player}", str(GameState.player_name))
+		for m in _re_token.search_all(t):
+			t = t.replace(m.get_string(), _token(m.get_string(1), m.get_string(2), m.get_string()))
 	return t
+
+## What a {token} in a line reads as now (an unknown one stays as written).
+func _token(key: String, arg: String, raw: String) -> String:
+	var f: Dictionary = GameState.flags
+	match key:
+		"money":
+			return Palette.money_str(GameState.money)
+		# rw8: {lk_price:<piece id>} = what getting that Larkspur piece back costs now (the registry's price)
+		"lk_price":
+			return Palette.money_str(int(GameState.lark().chains().route(arg).get("price", 0)))
+		# rw9: {v_piece} = the Larkspur piece on the table in a Vivian scene (flags.v9_piece), lower case
+		"v_piece":
+			return str(GameState.lark().SHORT.get(str(f.get("v9_piece", "")), "piece")).to_lower()
+		# rw9: {v_deal} = what Vivian sells it at after a wager win / a public proof (what she paid, plus her
+		# trouble); {v_stake} = what you put up at her wager
+		"v_deal":
+			return Palette.money_str(int(f.get("v9_deal", 0)))
+		"v_stake":
+			return str(f.get("v9_stake_label", "your stake"))
+		# rw20: {hw_sale} = the next Hartwell's sale (flags.hw_first_sale), as the hub says it
+		"hw_sale":
+			var hd := int(f.get("hw_first_sale", 0))
+			return "%s, day %d" % [Palette.weekday(hd), hd] if hd > 0 else "a Thursday"
+		# rw21: {cg_price} = what Vivian pays for Agnes Thorne's charger (flags.cg_price: RB.cg_price)
+		"cg_price":
+			return Palette.money_str(int(f.get("cg_price", 0)))
+		# rw22: {fs_prize} = the Harvest Social's raffle prize from the Nest, lower case after "the"
+		"fs_prize":
+			var pz := str(f.get("fs_prize_name", "piece"))
+			return pz.trim_prefix("The ").trim_prefix("A ") if pz != "" else "piece"
+		# rw10: {dot_cut:<tier>} = Dot's cut (whole percent) at that Mall Standing tier, with any favour rate
+		"dot_cut":
+			return str(load("res://autoload/mall_standing.gd").dot_pct_at(int(arg)))
+		# rw17: {dot_fav:<level>} = Dot's cut (whole percent) with her favour at that level, at today's Mall
+		# Standing ({dot_fav:0}: without it): her favour scenes never hard-code a number
+		"dot_fav":
+			return str(load("res://autoload/favours.gd").dot_pct(int(arg)))
+	return raw
 
 static var _re_emph := RegEx.create_from_string("\\*([^*]+)\\*")
 
@@ -679,22 +676,24 @@ func _hide_box() -> void:
 	var tw := create_tween().set_parallel(true)
 	tw.tween_property(_box, "modulate:a", 0.0, 0.18)
 
+## Puts a line in the box and in the history (narration is soft italics).
+func _put_line(who: String, text: String) -> void:
+	var meta := _speaker_meta(who)
+	var bb := _to_bb(text)
+	_show_box()
+	_focus(who)
+	_box.show_line(meta.name, meta.color, "[color=#5a4536][i]" + bb + "[/i][/color]" if who == "" else bb)
+	history.append({"who": who, "name": meta.name, "color": meta.color, "text": bb})
+
 func _say_line(who: String, text: String, expr: String) -> void:
 	if who != "" and expr != "" and _chars.has(who):
 		_chars[who].set_expr(expr)
-	var meta := _speaker_meta(who)
-	var bb := _to_bb(text)
-	if who == "":
-		bb = "[color=#5a4536][i]" + bb + "[/i][/color]"
-	_show_box()
-	_focus(who)
 	_box.blip_pitch = 0.0 if skip_mode else _blip_pitch(who)
-	_box.show_line(meta.name, meta.color, bb)
+	_put_line(who, text)
 	_state = 1 if _box.typing else 2
 	if _state == 2:
 		_box.show_continue = true
 	_wait_t = 0.0
-	history.append({"who": who, "name": meta.name, "color": meta.color, "text": _to_bb(text)})
 	if history.size() > 400:
 		history.pop_front()
 	line_shown.emit(who, _interp(text))
@@ -715,15 +714,8 @@ func _ask_internal(prompt: String, options: Array[String], speaker: String) -> i
 	if skip_mode:
 		set_skip(false)
 	if prompt != "":
-		var meta := _speaker_meta(speaker)
-		_show_box()
-		_focus(speaker)
-		var bb := _to_bb(prompt)
-		if speaker == "":
-			bb = "[color=#5a4536][i]" + bb + "[/i][/color]"
-		_box.show_line(meta.name, meta.color, bb)
+		_put_line(speaker, prompt)
 		_box.finish()
-		history.append({"who": speaker, "name": meta.name, "color": meta.color, "text": _to_bb(prompt)})
 		line_shown.emit(speaker, _interp(prompt))
 	_box.show_continue = false
 	# with people on stage the cards dock on the right and the busts slide to the left half,

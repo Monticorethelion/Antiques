@@ -203,6 +203,14 @@ static func match_of(h: Dictionary, inst: Dictionary) -> String:
 static func is_exact(m: String) -> bool:
 	return m in EXACT
 
+## The first of these likes or dislikes that names the piece (exact), or that only covers its field; else {}.
+static func _first(list: Array, inst: Dictionary, exact: bool) -> Dictionary:
+	for h in list:
+		var m := match_of(h, inst)
+		if is_exact(m) if exact else m == "cats":
+			return h
+	return {}
+
 ## A common piece worth little (catalogue value under JUNK_BASE): a trinket, not a present, unless it's
 ## the very thing they like.
 static func is_trinket(inst: Dictionary) -> bool:
@@ -239,41 +247,23 @@ static func react(npc: String, inst: Dictionary) -> Dictionary:
 			out.like = str(sp.get("like", ""))
 			done = true
 			break
-	# a dislike that names the piece (a mug for Dot): before any like
-	if not done:
-		for dl in g.get("dislikes", []):
-			if is_exact(match_of(dl, inst)):
-				_dislike(out, dl)
-				done = true
-				break
+	# what names the piece comes before a broad field, and a dislike (a mug for Dot, toys for June) before a
+	# like. A like that names it is loved, heard or not; its field alone is liked, and they say what they do like
 	var likes := _likes(npc)
-	# a like that names the piece (by item, maker, set, kind or name): loved, heard or not
-	if not done:
-		for h in likes:
-			if is_exact(match_of(h, inst)):
-				out.r = "loved"
-				out.exact = true
-				out.like = str(h.id)
-				out.line = str(h.get("gift", ""))
-				done = true
-				break
-	# a dislike by field (toys for June)
-	if not done:
-		for dl in g.get("dislikes", []):
-			if match_of(dl, inst) == "cats":
-				_dislike(out, dl)
-				done = true
-				break
-	# a like's field but not the thing: liked, and they say what they do like
-	if not done:
-		for h in likes:
-			if match_of(h, inst) == "cats":
-				out.r = "liked"
-				out.near = true
-				out.like = str(h.id)
-				out.line = str(h.get("near", ""))
-				done = true
-				break
+	for exact: bool in [true, false]:
+		if done:
+			break
+		var dl := _first(g.get("dislikes", []), inst, exact)
+		var h := _first(likes, inst, exact)
+		done = not (dl.is_empty() and h.is_empty())
+		if not dl.is_empty():
+			_dislike(out, dl)
+		elif done:
+			out.r = "loved" if exact else "liked"
+			out.exact = exact
+			out.near = not exact
+			out.like = str(h.id)
+			out.line = str(h.get("gift" if exact else "near", ""))
 	if not done and (g.get("fond", []) as Array).has(str(def.get("category", ""))):
 		out.r = "liked"
 		out.fond = str(def.get("category", ""))
@@ -567,33 +557,21 @@ static func forecast(npc: String, inst: Dictionary) -> Dictionary:
 	var known_dl := (g.get("dislikes", []) as Array).filter(func(dl): return dk.has(str(dl.get("id", ""))))
 	var heard := _likes(npc).filter(func(h): return FR.is_known(npc, h))
 	var said := false
-	for dl in known_dl:
-		if is_exact(match_of(dl, inst)):
-			_fc_dislike(out, npc, dl)
-			said = true
+	for exact: bool in [true, false]:
+		if said:
 			break
-	if not said:
-		for h in heard:
-			if is_exact(match_of(h, inst)):
-				out.sure = true
-				out.short = _short(h)
-				out.text = "you know: " + out.short
-				said = true
-				break
-	if not said:
-		for dl in known_dl:
-			if match_of(dl, inst) == "cats":
-				_fc_dislike(out, npc, dl)
-				said = true
-				break
-	if not said:
-		for h in heard:
-			if match_of(h, inst) == "cats":
-				out.near = true
-				out.short = _short(h)
-				out.text = "near what %s likes (%s), not quite it" % [pronoun(npc), out.short]
-				said = true
-				break
+		var dl := _first(known_dl, inst, exact)
+		var h := _first(heard, inst, exact)
+		said = not (dl.is_empty() and h.is_empty())
+		if not dl.is_empty():
+			out.dislike = true
+			out.short = _short(dl)
+			out.text = "not for %s: %s" % [_obj(npc), out.short]
+		elif said:
+			out.sure = exact
+			out.near = not exact
+			out.short = _short(h)
+			out.text = "you know: " + out.short if exact else "near what %s likes (%s), not quite it" % [pronoun(npc), out.short]
 	if not said and (FR._e_or_empty(npc).get("fond_known", []) as Array).has(str(ItemDB.get_def(str(inst.get("id", ""))).get("category", ""))):
 		out.fond = true
 		out.text = "%s seemed pleased with %s before" % [pronoun(npc), cat_label(str(ItemDB.get_def(str(inst.get("id", ""))).get("category", ""))).to_lower()]
@@ -613,11 +591,6 @@ static func forecast(npc: String, inst: Dictionary) -> Dictionary:
 	elif bool(out.sure) and EYE.has(npc) and float(ItemDB.get_def(str(inst.get("id", ""))).get("repro_chance", 0.0)) > 0.0 and not bool(inst.get("appraised", false)):
 		out.text += " (if it's not a copy: %s'd spot one)" % pronoun(npc)
 	return out
-
-static func _fc_dislike(out: Dictionary, npc: String, dl: Dictionary) -> void:
-	out.dislike = true
-	out.short = _short(dl)
-	out.text = "not for %s: %s" % [_obj(npc), out.short]
 
 static func _obj(npc: String) -> String:
 	return {"she": "her", "he": "him"}.get(pronoun(npc), "them")

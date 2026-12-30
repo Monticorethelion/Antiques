@@ -4,12 +4,10 @@ extends PModal
 
 static func present() -> void:
 	var m = load("res://scenes/office/ledger_board.gd").new()
-	PModal.root_add(m)
-	await m.closed
+	await PModal.result_of(m)
 
 func _build() -> void:
 	panel_size = Vector2(1160, 0)
-	panel.custom_minimum_size = panel_size
 	panel.padding = 26
 	body.add_theme_constant_override("separation", 8)
 	var head := HBoxContainer.new()
@@ -36,11 +34,7 @@ func _build() -> void:
 	var row := Make.row(20, body)
 	# --- stats grid -----------------------------------------------------------------------
 	var st := GameState.stats
-	var grid := GridContainer.new()
-	grid.columns = 2
-	grid.add_theme_constant_override("h_separation", 10)
-	grid.add_theme_constant_override("v_separation", 10)
-	row.add_child(grid)
+	var grid := Make.grid(2, 10, 10, row)
 	var cells := [
 		["Cash on hand", Palette.money_str(GameState.money), Palette.MONEY],
 		["Total sales", Palette.money_str(int(st.get("sold_total", 0))), Palette.MONEY],

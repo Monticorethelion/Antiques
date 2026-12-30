@@ -17,8 +17,7 @@ var _t := 0.0
 static func present(start_tab: String = "skills") -> void:
 	var m = load("res://scenes/office/perk_tree.gd").new()
 	m.tab = start_tab
-	PModal.root_add(m)
-	await m.closed
+	await PModal.result_of(m)
 
 class _Node extends FaceButton:
 	var pid := ""
@@ -90,7 +89,6 @@ class _Node extends FaceButton:
 
 func _build() -> void:
 	panel_size = Vector2(1200, 0)
-	panel.custom_minimum_size = panel_size
 	panel.padding = 26
 	body.add_theme_constant_override("separation", 8)
 	var head := Make.row(18, body)
@@ -116,11 +114,7 @@ func _build() -> void:
 	_board.draw.connect(_draw_board)
 	row.add_child(_board)
 	var det := PanelContainer.new()
-	var sb := Palette.sb_flat(Color(Palette.PAPER_DARK, 0.6), Color(Palette.INK, 0.3), 2, 14)
-	sb.content_margin_left = 20
-	sb.content_margin_right = 20
-	sb.content_margin_top = 16
-	sb.content_margin_bottom = 16
+	var sb: StyleBoxFlat = Palette._sb_margin(Palette.sb_flat(Color(Palette.PAPER_DARK, 0.6), Color(Palette.INK, 0.3), 2, 14), 20, 16)
 	det.add_theme_stylebox_override("panel", sb)
 	det.custom_minimum_size = Vector2(370, BOARD.y)
 	row.add_child(det)
@@ -337,8 +331,7 @@ func _refresh() -> void:
 	_detail.add_child(sp)
 	var cost := int(p.get("cost", 1))
 	if GameState.has_perk(sel):
-		var l := Palette.label("Learned", Palette.font_hand, 30, Palette.ink(Palette.MONEY))
-		_detail.add_child(l)
+		_detail.add_child(Palette.label("Learned", Palette.font_hand, 30, Palette.ink(Palette.MONEY)))
 	else:
 		var why := GameState.perk_block_reason(sel)
 		var b := BrassButton.make("Learn  ·  %d pt%s" % [cost, "" if cost == 1 else "s"], "teal", 330, 70)

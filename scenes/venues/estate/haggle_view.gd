@@ -42,9 +42,7 @@ var _minus: IconButton
 var _plus: IconButton
 var _pat: Control
 var _log: RichTextLabel
-var _bundle_l: Label
 var _tags_l: Label
-var _shake := 0.0
 ## Marisol and the checkout card on a 1280x720 board that stays in the middle of any screen.
 var desk: Control
 
@@ -61,11 +59,7 @@ func _ready() -> void:
 	var bg := Make.backdrop(load("res://art/backgrounds/estate_house.svg"))
 	bg.modulate = Color(0.72, 0.66, 0.62)
 	add_child(bg)
-	var wash := ColorRect.new()
-	wash.color = Color(Palette.NIGHT, 0.35)
-	wash.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	wash.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(wash)
+	Make.wash(Color(Palette.NIGHT, 0.35), self)
 	desk = Make.still(Vector2.ZERO, self)
 	ScreenFit.centre(desk, true)
 	_portrait = VNPortrait.new()
@@ -83,7 +77,7 @@ func _ready() -> void:
 	desk.add_child(_bubble)
 	_recalc(true)
 	_say(EData.line(rng, "open"), "smile")
-	if _has_attached():
+	if not _first_attached().is_empty():
 		await get_tree().create_timer(2.6).timeout
 		if state == "open" and offers_made == 0:
 			_say(_attached_line(), "thinking")
@@ -105,18 +99,10 @@ func _attached_line() -> String:
 	var ln := EData.line(rng, "attached")
 	return ln.replace("{piece}", _piece_name(e)).replace("{story}", "%s loved it." % str(e.get("who", "The family")))
 
-func _has_attached() -> bool:
-	for e in entries:
-		if bool(e.attached):
-			return true
-	return false
-
 func _recalc(reset_ask: bool) -> void:
 	tags_total = 0
-	var fl := 0
 	for e in entries:
 		tags_total += int(e.price)
-		fl += EData.item_floor(e)
 	floor_total = EData.basket_floor(entries)
 	if reset_ask:
 		ask = _nice(EData.basket_ask(entries))
@@ -142,14 +128,7 @@ func _clamp_offer(v: int) -> int:
 
 # ------------------------------------------------------------------------------------------- build
 func _build_card() -> void:
-	var card := PaperPanel.new()
-	card.look = "card"
-	card.padding = 18
-	card.seed = 64
-	card.position = Vector2(520, 92)
-	card.custom_minimum_size = Vector2(744, 620)
-	card.size = card.custom_minimum_size
-	desk.add_child(card)
+	var card := Make.card("card", 18, 64, Rect2(520, 92, 744, 620), desk)
 	var v := Make.col(4, card)
 	v.add_child(Palette.label("CHECKOUT · MARISOL'S TABLE", Palette.font_ui_black, 16, Palette.ink(Palette.ROSE)))
 	_items_row = Make.row(8, v)
@@ -160,7 +139,6 @@ func _build_card() -> void:
 	_tags_l = Palette.label("", Palette.font_ui_bold, 17, Palette.INK_SOFT)
 	_tags_l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	tl.add_child(_tags_l)
-	_bundle_l = Palette.label("", Palette.font_ui_black, 16, Palette.SAGE.darkened(0.35))
 	_ladder = Make.still(Vector2(372, 34), tl)
 	_ladder.draw.connect(_draw_ladder)
 	v.add_child(_rule())
@@ -184,9 +162,7 @@ func _build_card() -> void:
 	_minus.pressed.connect(func(): _nudge(-1))
 	orow.add_child(_minus)
 	var ov := Make.col(-6, orow)
-	var yo := Palette.label("YOUR OFFER", Palette.font_ui_black, 16, Palette.ink(Palette.TEAL))
-	yo.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	ov.add_child(yo)
+	Make.centred("YOUR OFFER", Palette.font_ui_black, 16, Palette.ink(Palette.TEAL), ov)
 	_offer_l = Palette.label("", Palette.font_title_bold, 50, Palette.TEAL.darkened(0.1))
 	_offer_l.custom_minimum_size = Vector2(220, 0)
 	_offer_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -232,8 +208,7 @@ func _fill_items() -> void:
 	var cw := clampf((696.0 - (130.0 if show_hint else 0.0)) / maxf(1.0, n) - 8.0, 60.0, 104.0)
 	var ai := minf(cw - 16.0, 80.0)
 	for e in entries:
-		var cell := Control.new()
-		cell.custom_minimum_size = Vector2(cw, 112)
+		var cell := Make.block(Vector2(cw, 112))
 		cell.mouse_filter = Control.MOUSE_FILTER_STOP
 		var ee: Dictionary = e
 		cell.gui_input.connect(func(ev):
@@ -307,9 +282,8 @@ func _on_offer() -> void:
 	if o < int(floor_total * 0.75):
 		insulted = true
 		patience -= 2
-		_shake = 1.0
 		var ln := EData.line(rng, "insult")
-		if _has_attached() and rng.randf() < 0.6:
+		if not _first_attached().is_empty() and rng.randf() < 0.6:
 			ln = _attached_line()
 		_say(ln, "annoyed")
 		_portrait.shake(0.6)
@@ -353,7 +327,7 @@ func _non_attached() -> Array:
 
 ## With a family piece in the basket, Marisol offers a way out: leave that one, take the rest cheaper.
 func _maybe_offer_leave() -> void:
-	if _leave_offered or not _has_attached() or state == "done":
+	if _leave_offered or _first_attached().is_empty() or state == "done":
 		return
 	var rest := _non_attached()
 	if rest.is_empty():
@@ -368,11 +342,7 @@ func _maybe_offer_leave() -> void:
 	_build_leave_panel(fe, rest)
 
 func _build_leave_panel(fe: Dictionary, rest: Array) -> void:
-	var pn := Make.paper("card", 14, 71)
-	pn.position = Vector2(22, 506)
-	pn.custom_minimum_size = Vector2(480, 196)
-	pn.size = pn.custom_minimum_size
-	desk.add_child(pn)
+	var pn := Make.card("card", 14, 71, Rect2(22, 506, 480, 196), desk)
 	_leave_panel = pn
 	var v := Make.col(6, pn)
 	v.add_child(Palette.label("MARISOL'S COUNTER", Palette.font_ui_black, 16, Palette.ink(Palette.ROSE)))
@@ -392,12 +362,9 @@ func _build_leave_panel(fe: Dictionary, rest: Array) -> void:
 	var t := Make.wrapped("Leave the %s with the family.\nTake the other %d for %s (tags %s)." % [_piece_name(fe), rest.size(), Palette.money_str(_leave_amt), Palette.money_str(_sum_tags(rest))], Palette.font_body, 18, Palette.INK)
 	t.custom_minimum_size = Vector2(360, 0)
 	h.add_child(t)
-	var b := BrassButton.make("Deal: leave it · %s" % Palette.money_str(_leave_amt), "money", 440, 66, "coin")
-	b.pressed.connect(func(): take_leave_deal())
-	v.add_child(b)
+	Make.button(BrassButton.make("Deal: leave it · %s" % Palette.money_str(_leave_amt), "money", 440, 66, "coin"), func(): take_leave_deal(), v)
 	pn.modulate.a = 0.0
-	var tw := create_tween()
-	tw.tween_property(pn, "modulate:a", 1.0, 0.3)
+	create_tween().tween_property(pn, "modulate:a", 1.0, 0.3)
 
 func _sum_tags(list: Array) -> int:
 	var t := 0
@@ -467,7 +434,7 @@ func _say(t: String, e := "") -> void:
 	_bubble.say(t, Vector2(286, 262), 99.0, "down_left", Palette.cast_color("marisol"))
 
 # ------------------------------------------------------------------------------------------- refresh
-func _refresh(move_slider := true) -> void:
+func _refresh() -> void:
 	if _ask_l == null:
 		return
 	_tags_l.text = "%d piece%s · tags add up to %s" % [entries.size(), "" if entries.size() == 1 else "s", Palette.money_str(tags_total)]
@@ -495,9 +462,6 @@ func _refresh(move_slider := true) -> void:
 		log_t += ("" if i == start else "  ·  ") + str(history[i])
 	_log.text = log_t
 	_pat.queue_redraw()
-
-func _process(delta: float) -> void:
-	_shake = maxf(0.0, _shake - delta * 2.0)
 
 func _draw_patience() -> void:
 	var c := _pat

@@ -17,10 +17,7 @@ func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	GameState.time_changed.connect(_on_time)
 	# tap the chart for a word on how the crowd works (touch: nothing hides behind hover)
-	chart_btn = Make.tap_area()
-	var empty := StyleBoxEmpty.new()
-	for st in ["normal", "hover", "pressed", "hover_pressed", "disabled", "focus"]:
-		chart_btn.add_theme_stylebox_override(st, empty)
+	chart_btn = Make.bare_area()
 	chart_btn.position = Vector2(8, 80)
 	chart_btn.size = Vector2(216, CHART_H + 2)
 	chart_btn.pressed.connect(explain_traffic)
@@ -109,12 +106,11 @@ func rebuild() -> void:
 		notes.append({"text": "%d job%s on the workbench" % [jobs, "" if jobs == 1 else "s"], "col": Palette.WOOD_DARK, "icon": "clock"})
 	# open requests and half-finished sets: the reasons to go out hunting today
 	if notes.size() < 4:
-		var BLg = load("res://scenes/booth/booth_logic.gd")
-		var reqs: Array = BLg.active_requests() if BLg else []
+		var reqs: Array = BL.active_requests()
 		if not reqs.is_empty():
 			var r0: Dictionary = reqs[0]
 			var nm := str(ItemDB.get_def(str(r0.req.get("id", ""))).get("name", "something"))
-			notes.append({"text": "%s wants: %s (%s)" % [BLg.cname(str(r0.cid)), nm, BLg.deadline_text(r0.req)], "col": Palette.ROSE.darkened(0.2), "icon": "note"})
+			notes.append({"text": "%s wants: %s (%s)" % [BL.cname(str(r0.cid)), nm, BL.deadline_text(r0.req)], "col": Palette.ROSE.darkened(0.2), "icon": "note"})
 	if notes.size() < 4:
 		for sid in ItemDB.sets():
 			if str(sid) == "larkspur":

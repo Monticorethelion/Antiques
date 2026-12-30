@@ -989,28 +989,17 @@ func _load_defs() -> void:
 	_perk_cache = {}
 	_perk_list = []
 	_branch_list = []
-	var pd = _read_json("res://data/perks.json")
-	if typeof(pd) == TYPE_DICTIONARY:
-		_branch_list = pd.get("branches", [])
-		_contacts = pd.get("contacts", {})
-		for p in pd.get("perks", []):
-			_perk_cache[str(p.id)] = p
-			_perk_list.append(p)
+	var pd := Stored.json("res://data/perks.json")
+	_branch_list = pd.get("branches", [])
+	_contacts = pd.get("contacts", {})
+	for p in pd.get("perks", []):
+		_perk_cache[str(p.id)] = p
+		_perk_list.append(p)
 	_decor_cache = {}
 	_decor_list = []
-	var dd = _read_json("res://data/decor.json")
-	if typeof(dd) == TYPE_DICTIONARY:
-		for d in dd.get("decor", []):
-			_decor_cache[str(d.id)] = d
-			_decor_list.append(d)
-
-static func _read_json(path: String) -> Variant:
-	if not FileAccess.file_exists(path):
-		return null
-	var f := FileAccess.open(path, FileAccess.READ)
-	if f == null:
-		return null
-	return JSON.parse_string(f.get_as_text())
+	for d in Stored.json("res://data/decor.json").get("decor", []):
+		_decor_cache[str(d.id)] = d
+		_decor_list.append(d)
 
 func perk_defs() -> Array:
 	return _perk_list
@@ -1134,6 +1123,19 @@ func specialist_for(x: Variant) -> String:
 func specialist_stamp(perk: String) -> String:
 	return str(perk_def(perk).get("name", perk)).to_upper()
 
+## What gives a copy away, by category.
+const SPEC_COPY := {"art": "Printed under a coat of varnish. Not {maker}'s hand: a reproduction.",
+	"furniture": "Machine dovetails, a stained-up top: a later copy.",
+	"jewelry": "Acid test fizzes green: plated base metal and paste.",
+	"trinkets": "Too light, too bright: a modern copy.",
+	"clothing": "Serged seams, printed label: a modern copy.",
+	"toys": "Wrong tabs, fresh tin: a reproduction.",
+	"glass_ceramics": "Printed mark and a cold, heavy body: reproduction.",
+	"kitchenware": "Printed mark and a cold, heavy body: reproduction.",
+	"books_paper": "Modern paper, laser dots: a facsimile.",
+	"tools_signs": "Single-fired enamel and painted rust: a repro.",
+	"clocks_tech": "Modern movement in an old case: re-cased."}
+
 ## One line of what the specialist sees in this piece (truthful: it reads the real authenticity).
 func specialist_note(inst: Dictionary) -> String:
 	var def := ItemDB.get_def(str(inst.get("id", "")))
@@ -1145,34 +1147,22 @@ func specialist_note(inst: Dictionary) -> String:
 	var sub := str(def.get("subcategory", "piece"))
 	var real := bool(inst.get("authentic", true))
 	var cond := int(inst.get("condition", 80))
+	if not real and SPEC_COPY.has(cat):
+		return str(SPEC_COPY[cat]).replace("{maker}", maker)
 	match cat:
 		"art":
-			if not real:
-				return "Printed under a coat of varnish. Not %s's hand: a reproduction." % maker
 			return "%s %s. The brushwork is right: %s, genuine." % [era, sub, maker]
 		"furniture":
-			if not real:
-				return "Machine dovetails, a stained-up top: a later copy."
 			return "Hand-cut dovetails and old saw marks: %s, original finish." % era
 		"jewelry":
-			if not real:
-				return "Acid test fizzes green: plated base metal and paste."
 			return "Acid test holds: %s, true metal. %s." % [era, maker]
 		"trinkets":
-			if not real:
-				return "Too light, too bright: a modern copy."
 			return "Right weight, right wear: %s, %s." % [maker, era]
 		"clothing":
-			if not real:
-				return "Serged seams, printed label: a modern copy."
 			return "Metal zip and hand-finished seams date it to the %s." % era
 		"toys":
-			if not real:
-				return "Wrong tabs, fresh tin: a reproduction."
 			return "Original paint and tabs: %s, %s." % [maker, era]
 		"glass_ceramics", "kitchenware":
-			if not real:
-				return "Printed mark and a cold, heavy body: reproduction."
 			var hair := "no hairlines" if cond >= 85 else ("a hairline at the rim" if cond >= 55 else "two chips and a crack")
 			var line := "%s, %s. Raking light: %s." % [maker, era, hair]
 			var sid := str(def.get("set_id", ""))
@@ -1181,16 +1171,10 @@ func specialist_note(inst: Dictionary) -> String:
 				line += " %s: you hold %d of %d." % [str(ItemDB.get_set(sid).get("name", sid)), int(pr.get("count", 0)), int(pr.get("total", 0))]
 			return line
 		"books_paper":
-			if not real:
-				return "Modern paper, laser dots: a facsimile."
 			return "Rag paper and letterpress bite: %s, %s." % [maker, era]
 		"tools_signs":
-			if not real:
-				return "Single-fired enamel and painted rust: a repro."
 			return "Maker's stamp is crisp: %s, %s." % [maker, era]
 		"clocks_tech":
-			if not real:
-				return "Modern movement in an old case: re-cased."
 			return "%s, %s. Movement %s." % [maker, era, "runs sweet" if cond >= 60 else "needs a service, but it's all there"]
 	return "%s, %s." % [maker, era]
 

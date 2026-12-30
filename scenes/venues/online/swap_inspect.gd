@@ -48,7 +48,6 @@ var _rings: Array = []
 var _loupe: Control
 var _loupe_tex: TextureRect
 var _loupe_spot: Dictionary = {}
-var _loupe_k := 0.0
 var _side: Control
 var _real: TextureRect
 var _photo: Control
@@ -56,7 +55,6 @@ var _rows: VBoxContainer
 var _actions: HBoxContainer
 var _hint: Control
 var _busy := false
-var _t := 0.0
 var _flip := 1.0
 
 func setup(l: Dictionary, s: Array, p: int, dep := 0) -> void:
@@ -84,8 +82,7 @@ func _ready() -> void:
 		var r := _Ring.new()
 		r.spot = s
 		r.ins = self
-		r.position = spot_pos(s) - Vector2(38, 38)
-		add_child(r)
+		Make.put(r, spot_pos(s) - Vector2(38, 38), self)
 		_rings.append(r)
 	_build_loupe()
 	_build_side()
@@ -104,8 +101,7 @@ func _ready() -> void:
 	_actions.visible = false
 	add_child(_actions)
 
-func _process(delta: float) -> void:
-	_t += delta
+func _process(_delta: float) -> void:
 	queue_redraw()
 	_marks.queue_redraw()
 	if _loupe:
@@ -175,7 +171,6 @@ func check(s: Dictionary) -> void:
 	_refresh_actions()
 
 func _set_loupe(v: float) -> void:
-	_loupe_k = v
 	_loupe.scale = Vector2.ONE * (0.3 + 0.7 * clampf(v, 0.0, 1.2))
 	_loupe.modulate.a = clampf(v, 0.0, 1.0)
 
@@ -360,9 +355,7 @@ func _build_side() -> void:
 	_photo.position = Vector2(16, 46)
 	_photo.size = Vector2(156, 150)
 	_side.add_child(_photo)
-	var frame := Make.still()
-	frame.position = Vector2(196, 46)
-	frame.size = Vector2(156, 150)
+	var frame := Make.spot(Rect2(Vector2(196, 46), Vector2(156, 150)))
 	frame.clip_contents = true
 	frame.draw.connect(func(): frame.draw_rect(Rect2(Vector2.ZERO, frame.size), Color("#e8dcc4")))
 	_side.add_child(frame)
@@ -388,9 +381,7 @@ func _build_side() -> void:
 		circ.draw_rect(Rect2(Vector2.ZERO, circ.size), Palette.INK, false, 3))
 	frame.add_child(circ)
 	_real.draw.connect(func(): circ.queue_redraw())
-	var pf := Make.still()
-	pf.position = _photo.position
-	pf.size = _photo.size
+	var pf := Make.spot(Rect2(_photo.position, _photo.size))
 	pf.draw.connect(func(): pf.draw_rect(Rect2(Vector2.ZERO, pf.size), Palette.INK, false, 3))
 	_side.add_child(pf)
 	_rows = Make.col(6)

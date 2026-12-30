@@ -16,8 +16,7 @@ static func present(list: Array, done := "Back inside") -> void:
 	m.entries = list
 	m.done_text = done
 	m.dismiss_result = ""
-	PModal.root_add(m)
-	await m.closed
+	await PModal.result_of(m)
 
 ## {text, color, kind: "win"|"loss"|"open"|"meh"}
 static func verdict(e: Dictionary) -> Dictionary:
@@ -59,13 +58,10 @@ static func verdict(e: Dictionary) -> Dictionary:
 
 func _build() -> void:
 	panel_size = Vector2(900, 0)
-	panel.custom_minimum_size = panel_size
 	panel.padding = 26
 	body.add_theme_constant_override("separation", 10)
 	body.add_child(heading("A Quick Look-up", 32))
-	var sub := Palette.label("Out in the lot, you thumb through the price guide on your phone.", Palette.font_body_italic, 19, Palette.INK_SOFT)
-	sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	body.add_child(sub)
+	Make.centred("Out in the lot, you thumb through the price guide on your phone.", Palette.font_body_italic, 19, Palette.INK_SOFT, body)
 	body.add_child(ornament())
 	var list := Make.col(8)
 	# every piece gets its row (tracker #12); the interesting verdicts float to the top and the
@@ -88,9 +84,7 @@ func _build() -> void:
 	list.minimum_size_changed.connect(refit)
 	refit.call()
 	if shown.size() > 4:
-		var hint := Palette.label("%d pieces. Scroll for the rest." % shown.size(), Palette.font_body_italic, 17, Palette.INK_SOFT)
-		hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		body.add_child(hint)
+		Make.centred("%d pieces. Scroll for the rest." % shown.size(), Palette.font_body_italic, 17, Palette.INK_SOFT, body)
 	var b := BrassButton.make(done_text, "teal", 240, 70)
 	b.pressed.connect(func(): close(""))
 	var cc := CenterContainer.new()
@@ -119,13 +113,7 @@ func _row(e: Dictionary, i: int) -> Control:
 	nm.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	top.add_child(nm)
 	top.add_child(Palette.label("paid %s" % Palette.money_str(int(e.inst.get("paid", 0))), Palette.font_ui_bold, 17, Palette.INK_SOFT))
-	var vl := Label.new()
-	vl.text = str(v.text)
-	vl.add_theme_font_override("font", Palette.font_hand)
-	vl.add_theme_font_size_override("font_size", 21)
-	vl.add_theme_color_override("font_color", v.color)
-	vl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	vl.custom_minimum_size.x = 700
+	var vl := Make.wrapped(str(v.text), Palette.font_hand, 21, v.color, 700)
 	col.add_child(vl)
 	# rows land one by one
 	p.modulate.a = 0.0

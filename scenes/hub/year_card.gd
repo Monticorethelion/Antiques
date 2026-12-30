@@ -18,8 +18,7 @@ static func present(k: String, s: Dictionary) -> void:
 	var m = load("res://scenes/hub/year_card.gd").new()
 	m.kind = k
 	m.st = s
-	PModal.root_add(m)
-	await m.closed
+	await PModal.result_of(m)
 
 func _init() -> void:
 	super()
@@ -30,9 +29,7 @@ func _build() -> void:
 	panel.padding = 22
 	body.add_theme_constant_override("separation", 8)
 	var end := kind == "end"
-	var kick := Palette.label(("YEAR %d AT THE MAGPIE'S NEST" % int(st.get("y", 2))) if end else "THE MAGPIE'S NEST  ·  A FREE-PLAY YEAR", Palette.font_ui_black, 16, Palette.ink(Palette.BRASS_DARK))
-	kick.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	body.add_child(kick)
+	Make.centred(("YEAR %d AT THE MAGPIE'S NEST" % int(st.get("y", 2))) if end else "THE MAGPIE'S NEST  ·  A FREE-PLAY YEAR", Palette.font_ui_black, 16, Palette.ink(Palette.BRASS_DARK), body)
 	body.add_child(heading("The year in the ledger" if end else "Dot's list", 30))
 	var cols := Make.mid_row(22, body)
 	if end:
@@ -60,12 +57,9 @@ func _build() -> void:
 	_till = Palette.label("", Palette.font_ui_bold, 17, Palette.INK_SOFT)
 	_till.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	right.add_child(_till)
-	var btns := HBoxContainer.new()
-	btns.alignment = BoxContainer.ALIGNMENT_CENTER
-	body.add_child(btns)
 	var go := BrassButton.make("Back to the Nest", "teal", 300)
 	go.pressed.connect(func(): close(true))
-	btns.add_child(go)
+	middle(go)
 	_refresh()
 
 func _refresh() -> void:
@@ -107,16 +101,13 @@ func _row_h(w: int) -> float:
 
 func _project_row(id: String, w: int) -> Control:
 	var p: Dictionary = YE.PROJECTS[id]
-	var c := Control.new()
-	c.custom_minimum_size = Vector2(w, _row_h(w))
+	var c := Make.block(Vector2(w, _row_h(w)))
 	c.draw.connect(func():
 		var done := YE.funded(id)
 		var r := Rect2(Vector2(0, 2), c.size - Vector2(0, 4))
 		Palette.draw_round_rect(c, r, 10, Palette.PAPER_LIGHT if not done else Color(Palette.PAPER_DARK, 0.5), Color(Palette.INK, 0.2), 2)
 		# the name shrinks to fit its column rather than being cut ("...the 1952 photograp")
-		var nfs := 17
-		while nfs > 12 and Palette.font_ui_black.get_string_size(str(p.name), HORIZONTAL_ALIGNMENT_LEFT, -1, nfs).x > w - 220:
-			nfs -= 1
+		var nfs := ScreenFit.text_size(Palette.font_ui_black, str(p.name), w - 220, 17, 12)
 		c.draw_string(Palette.font_ui_black, Vector2(16, 28), str(p.name), HORIZONTAL_ALIGNMENT_LEFT, w - 220, nfs, Palette.INK)
 		c.draw_multiline_string(Palette.font_body, Vector2(16, 50), str(p.blurb), HORIZONTAL_ALIGNMENT_LEFT, w - 220, 16, 3, Palette.INK_SOFT)
 		c.draw_string(Palette.font_ui_bold, Vector2(16, c.size.y - 10), "%s  ·  the Nest's name +%d" % [str(p.effect), int(p.pts)], HORIZONTAL_ALIGNMENT_LEFT, w - 220, ScreenFit.text_size(Palette.font_ui_bold, "%s  ·  the Nest's name +%d" % [str(p.effect), int(p.pts)], w - 220, 16), Palette.TEAL.darkened(0.2))

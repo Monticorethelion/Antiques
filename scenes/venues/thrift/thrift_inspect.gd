@@ -27,13 +27,11 @@ static func present(entry: Dictionary, d: Dictionary) -> String:
 	m.e = entry
 	m.deal = d
 	m.dismiss_result = ""
-	PModal.root_add(m)
-	var r = await m.closed
+	var r = await PModal.result_of(m)
 	return str(r) if r != null else ""
 
 func _build() -> void:
 	panel_size = Vector2(1010, 0)
-	panel.custom_minimum_size = panel_size
 	panel.padding = 26
 	var inst: Dictionary = e.inst
 	var cl: Dictionary = e.clues
@@ -86,36 +84,20 @@ func _build() -> void:
 	if GameState.has_perk("keen_eye") and str(cl.hint) != "":
 		var kp := PanelContainer.new()
 		kp.add_theme_stylebox_override("panel", Palette.sb_flat(Color(Palette.BRASS_LIGHT, 0.35), Palette.BRASS, 2, 10))
-		var kl := Label.new()
-		kl.text = "Your eye catches: %s." % str(cl.hint)
-		kl.add_theme_font_override("font", Palette.font_hand)
-		kl.add_theme_font_size_override("font_size", 23)
-		kl.add_theme_color_override("font_color", Palette.INK)
-		kl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		kl.custom_minimum_size.x = 530
+		var kl := Make.wrapped("Your eye catches: %s." % str(cl.hint), Palette.font_hand, 23, Palette.INK, 530)
 		kp.add_child(kl)
 		col.add_child(kp)
 	var nb := _notebook_line()
 	if nb != "":
-		var nl := Label.new()
-		nl.text = nb
-		nl.add_theme_font_override("font", Palette.font_body_italic)
-		nl.add_theme_font_size_override("font_size", 18)
-		nl.add_theme_color_override("font_color", Palette.TEAL.darkened(0.2))
-		nl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		nl.custom_minimum_size.x = 540
+		var nl := Make.wrapped(nb, Palette.font_body_italic, 18, Palette.TEAL.darkened(0.2), 540)
 		col.add_child(nl)
 	var sp := Control.new()
 	sp.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	sp.custom_minimum_size.y = 4
 	col.add_child(sp)
 	var ar := Make.row(16, col)
-	var b1 := BrassButton.make("Into basket", "teal", 210, 72, "bag")
-	b1.pressed.connect(func(): close("Into basket"))
-	ar.add_child(b1)
-	var b2 := BrassButton.make("Put back", "paper", 170, 72)
-	b2.pressed.connect(func(): close(""))
-	ar.add_child(b2)
+	Make.button(BrassButton.make("Into basket", "teal", 210, 72, "bag"), func(): close("Into basket"), ar)
+	Make.button(BrassButton.make("Put back", "paper", 170, 72), func(): close(""), ar)
 	if bool(e.get("flipped", false)):
 		_show_back(true, true)
 
@@ -125,15 +107,13 @@ func Kit_lbl(t: String, f: Font, s: int, c: Color) -> Label:
 	return l
 
 func _rule() -> Control:
-	var r := Control.new()
-	r.custom_minimum_size = Vector2(540, 8)
+	var r := Make.block(Vector2(540, 8))
 	r.draw.connect(func(): r.draw_line(Vector2(0, 4), Vector2(540, 4), Color(Palette.INK, 0.18), 2))
 	return r
 
 func _clue(col: VBoxContainer, icon: String, cap: String, txt: String) -> Label:
 	var h := Make.row(10, col)
-	var ic := Control.new()
-	ic.custom_minimum_size = Vector2(30, 30)
+	var ic := Make.block(Vector2(30, 30))
 	ic.draw.connect(func(): PIcons.draw(ic, icon, Vector2(15, 15), 24, Palette.TEAL))
 	h.add_child(ic)
 	var c := Palette.label(cap, Palette.font_ui_black, 16, Palette.INK_SOFT)
@@ -159,8 +139,7 @@ func _refresh_price() -> void:
 		_price_row.add_child(Kit_lbl("No sticker on this side. %s to find it." % str(e.clues.place[1]), Palette.font_body_italic, 19, Palette.INK_SOFT))
 		return
 	var price := TData.effective_price(e, deal)
-	var dot := Control.new()
-	dot.custom_minimum_size = Vector2(36, 36)
+	var dot := Make.block(Vector2(36, 36))
 	var c: Color = TData.TAG_COLORS[e.color]
 	dot.draw.connect(func(): Sticker.draw_dot(dot, Vector2(18, 18), 15, c, str(e.color), false))
 	_price_row.add_child(dot)
@@ -252,8 +231,7 @@ void fragment() {
 	ds.material = mat
 	add_child(ds)
 	move_child(ds, dimmer.get_index() + 1)
-	var dt := create_tween()
-	dt.tween_method(func(v): mat.set_shader_parameter("amt", v), 0.0, 1.0, 0.5)
+	create_tween().tween_method(func(v): mat.set_shader_parameter("amt", v), 0.0, 1.0, 0.5)
 	# heartbeat on the piece in your hands
 	var fr: Control = _face_holder.get_parent()
 	fr.pivot_offset = fr.size * 0.5

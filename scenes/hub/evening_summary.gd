@@ -18,13 +18,11 @@ static func present() -> String:
 	var m = load("res://scenes/hub/evening_summary.gd").new()
 	m.can_cancel = GameState.minutes_left_today() > 0
 	m.dismissable = m.can_cancel
-	PModal.root_add(m)
-	var r = await m.closed
+	var r = await PModal.result_of(m)
 	return str(r) if r != null else ""
 
 func _build() -> void:
 	panel_size = Vector2(1000, 0)
-	panel.custom_minimum_size = panel_size
 	panel.padding = 30
 	var s := GameState.day_summary()
 	var early := GameState.minute < 1020
@@ -188,19 +186,12 @@ func _build() -> void:
 	# buttons
 	var btns := Make.mid_row(22, body)
 	if can_cancel:
-		var no := BrassButton.make("Not yet", "paper", 200)
-		no.pressed.connect(func(): close(null))
-		btns.add_child(no)
-	var go := BrassButton.make("Lock up & sleep", "night", 300, 68, "play")
-	go.pressed.connect(func(): close("sleep"))
-	btns.add_child(go)
+		Make.button(BrassButton.make("Not yet", "paper", 200), func(): close(null), btns)
+	Make.button(BrassButton.make("Lock up & sleep", "night", 300, 68, "play"), func(): close("sleep"), btns)
 
 ## A tonight's-visit button: their cameo, the visit ("Pie at the diner with Dot") and "ends the day".
 func _visit_btn(o: Dictionary, n: int) -> Control:
-	var b := Make.tap_area()
-	var empty := StyleBoxEmpty.new()
-	for st in ["normal", "hover", "pressed", "hover_pressed", "disabled", "focus"]:
-		b.add_theme_stylebox_override(st, empty)
+	var b := Make.bare_area()
 	var w := 380.0 if n <= 2 else 270.0
 	b.custom_minimum_size = Vector2(w, 82)
 	b.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND

@@ -17,9 +17,7 @@ static func left(nb, root: Control) -> void:
 		nb._empty_note(root, "The Gazette's market column starts on the Monday of week 2. Dot says the whole county reads it, dealers first.", 130)
 		return
 	var w := MT.words(t)
-	var clip := Make.still()
-	clip.position = Vector2(34, 100)
-	clip.size = Vector2(450, _clip_height(w, 450.0))
+	var clip := Make.spot(Rect2(Vector2(34, 100), Vector2(450, _clip_height(w, 450.0))))
 	clip.rotation = -0.012
 	clip.draw.connect(_draw_clip.bind(clip, t, w))
 	root.add_child(clip)
@@ -35,14 +33,11 @@ static func left(nb, root: Control) -> void:
 	var y := 100.0 + clip.size.y + 16.0
 	for ln in lines:
 		var l: Label = nb._wrap_hand("· " + ln, 440, 22, nb.PENCIL)
-		l.position = Vector2(40, y)
-		root.add_child(l)
+		Make.put(l, Vector2(40, y), root)
 		y += l.get_minimum_size().y + 6
 	var note := MT.perk_note(t)
 	if note != "" and y < 590:
-		var pl: Label = nb._wrap_hand(note, 440, 22, Palette.PLUM)
-		pl.position = Vector2(40, y + 2)
-		root.add_child(pl)
+		Make.put(nb._wrap_hand(note, 440, 22, Palette.PLUM), Vector2(40, y + 2), root)
 
 static func _clip_height(w: Dictionary, width: float) -> float:
 	var h := 54.0
@@ -95,27 +90,21 @@ static func right(nb, root: Control) -> void:
 	# rw4 round 2: from Thursday, the word about next week, pencilled in above the old columns
 	var rum := MT.rumour()
 	if not rum.is_empty():
-		var ic0 := Make.still()
-		ic0.position = Vector2(44, y + 4)
-		ic0.size = Vector2(28, 28)
+		var ic0 := Make.spot(Rect2(Vector2(44, y + 4), Vector2(28, 28)))
 		ic0.draw.connect(func(): TrendCard.draw_arrow(ic0, Vector2(13, 14), 10.0, true, Color("#2b4a7a")))
 		root.add_child(ic0)
 		var who := "Gus" if str(rum.who) == "gus" else "Benny"
 		var rl: Label = nb._wrap_hand("Next week, %s says: %s will be wanted. Buy before Monday's paper!" % [who, MT.cat_name(str(rum.up)).to_lower()], 400, 23, Color("#2b4a7a"))
-		rl.position = Vector2(76, y)
-		root.add_child(rl)
+		Make.put(rl, Vector2(76, y), root)
 		y += rl.get_minimum_size().y + 14
 	var hist := MT.history(6 if rum.is_empty() else 5)
 	if hist.is_empty():
 		var l: Label = nb._wrap_hand("Nothing older yet. Each week's column will be noted here, so you can see what comes round again.", 430, 24, nb.PENCIL)
-		l.position = Vector2(44, y)
-		root.add_child(l)
+		Make.put(l, Vector2(44, y), root)
 		y += l.get_minimum_size().y + 20
 	else:
 		for t in hist:
-			var row := Make.still()
-			row.position = Vector2(30, y)
-			row.size = Vector2(450, 58)
+			var row := Make.spot(Rect2(Vector2(30, y), Vector2(450, 58)))
 			row.draw.connect(_draw_hist_row.bind(row, t))
 			root.add_child(row)
 			y += 60
@@ -124,9 +113,7 @@ static func right(nb, root: Control) -> void:
 	if cur.is_empty() or y > 520:
 		return
 	y += 8
-	var head: Label = nb._hand("In my stock this week", 28, nb.RED_PEN)
-	head.position = Vector2(40, y)
-	root.add_child(head)
+	Make.put(nb._hand("In my stock this week", 28, nb.RED_PEN), Vector2(40, y), root)
 	y += 40
 	for side in ["up", "down"]:
 		var cat := str(cur[side])
@@ -149,11 +136,8 @@ static func right(nb, root: Control) -> void:
 			elif side == "down" and shown > 0:
 				txt += " Maybe rest them a week."
 		var l2: Label = nb._wrap_hand(txt, 400, 23, TrendCard.UP_COL if side == "up" else TrendCard.DOWN_COL)
-		l2.position = Vector2(76, y)
-		root.add_child(l2)
-		var ic := Make.still()
-		ic.position = Vector2(44, y + 4)
-		ic.size = Vector2(28, 28)
+		Make.put(l2, Vector2(76, y), root)
+		var ic := Make.spot(Rect2(Vector2(44, y + 4), Vector2(28, 28)))
 		var upb: bool = side == "up"
 		ic.draw.connect(func(): TrendCard.draw_arrow(ic, Vector2(13, 14), 10.0, upb, TrendCard.UP_COL if upb else TrendCard.DOWN_COL))
 		root.add_child(ic)

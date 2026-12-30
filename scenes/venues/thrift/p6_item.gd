@@ -14,7 +14,6 @@ var tilt := 0.0
 var art: TextureRect
 var bounds := Rect2(0.12, 0.12, 0.76, 0.76)
 var _t := 0.0
-var _pop := 0.0
 var _fx: Control
 var _under: Control
 var _rim: TextureRect

@@ -60,8 +60,7 @@ static var _data: Dictionary = {}
 # ============================================================================================
 static func defs() -> Dictionary:
 	if _data.is_empty():
-		var d = JSON.parse_string(FileAccess.get_file_as_string(DATA_PATH)) if FileAccess.file_exists(DATA_PATH) else null
-		_data = d if typeof(d) == TYPE_DICTIONARY else {"friends": {}}
+		_data = Stored.json(DATA_PATH, {"friends": {}})
 	return _data
 
 ## Friends with an arc, in the People order.
@@ -83,10 +82,9 @@ static func pron(npc: String) -> String:
 
 ## A chapter by id ({} if none), and whose it is.
 static func find(id: String) -> Dictionary:
-	for npc in defs().get("friends", {}).keys():
-		for c in chapters(str(npc)):
-			if str(c.get("id", "")) == id:
-				return c
+	for c in chapters(npc_of(id)):
+		if str(c.get("id", "")) == id:
+			return c
 	return {}
 
 static func npc_of(id: String) -> String:
