@@ -82,6 +82,8 @@ static func _strip(raw: String) -> String:
 	var s := raw.strip_edges()
 	if s.begins_with("#") or s.begins_with("//"):
 		return ""
+	if not "#" in s:
+		return s
 	var word := s.get_slice(" ", 0)
 	var is_cmd := word in COMMANDS
 	var re := _re_comment if is_cmd else _re_comment_say

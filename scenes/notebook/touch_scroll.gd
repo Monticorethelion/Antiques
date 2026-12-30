@@ -29,14 +29,10 @@ var _fade: Control
 func _init() -> void:
 	clip_contents = true
 	mouse_filter = Control.MOUSE_FILTER_STOP
-	content = VBoxContainer.new()
-	content.add_theme_constant_override("separation", 4)
+	content = Make.col(4, self)
 	content.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(content)
-	_fade = Control.new()
-	_fade.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_fade = Make.still(Vector2.ZERO, self)
 	_fade.draw.connect(_draw_fade)
-	add_child(_fade)
 	resized.connect(_layout)
 
 func _layout() -> void:
@@ -94,10 +90,7 @@ func add_row(c: Control, cb: Callable = Callable()) -> void:
 	_layout.call_deferred()
 
 func add_spacer(h: float) -> void:
-	var s := Control.new()
-	s.custom_minimum_size = Vector2(1, h)
-	s.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	content.add_child(s)
+	Make.still(Vector2(1, h), content)
 
 func clear() -> void:
 	for c in content.get_children():

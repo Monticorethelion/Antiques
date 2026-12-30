@@ -29,8 +29,6 @@ const TRAITS := {
 	"nostalgic": {"name": "Nostalgic", "icon": "history", "desc": "Buys things that remind them of someone. Let them tell the story."},
 }
 
-const WEEKDAYS := ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"]
-
 static var _defs: Dictionary = {}
 
 # =============================================================================================
@@ -94,8 +92,7 @@ static func walkin_def(cid: String) -> Dictionary:
 		_walkin_cache.clear()
 		_walkin_state.clear()
 	var slot: Dictionary = WALKIN_SLOTS.get(cid, WALKIN_SLOTS.walkin_a)
-	var r := RandomNumberGenerator.new()
-	r.seed = hash(key)
+	var r := Make.rng(hash(key))
 	var nm: Array = slot.names[r.randi() % slot.names.size()]
 	var cats: Array = ItemDB.categories()
 	var favs: Array = []
@@ -196,10 +193,11 @@ static func fill(t: String, subs: Dictionary = {}) -> String:
 		t = t.replace("{%s}" % k, str(subs[k]))
 	return emph(t)
 
+static var _re_emph := RegEx.create_from_string("\\*([^*\n]+)\\*")
+
 ## *word* -> [i]word[/i] (the VN box renders BBCode); stray asterisks are dropped.
 static func emph(t: String) -> String:
-	var re := RegEx.create_from_string("\\*([^*\n]+)\\*")
-	t = re.sub(t, "[i]$1[/i]", true)
+	t = _re_emph.sub(t, "[i]$1[/i]", true)
 	return t.replace("*", "")
 
 ## How a customer *says* an item's name, ready for any sentence position:
@@ -1140,13 +1138,6 @@ static func record_minding(d: int, start: int, end: int) -> void:
 		t["shifts"] = 0
 	GameState.foot_traffic = t
 
-## True if Dot minded the booth during part of hour `h` today.
-static func minded_hour(h: int, d: int = -1) -> bool:
-	for w in traffic_today(d).get("dot", []):
-		if int(w[0]) < (h + 1) * 60 and int(w[1]) > h * 60:
-			return true
-	return false
-
 ## True if the booth was open during part of hour `h` today.
 static func worked_hour(h: int, d: int = -1) -> bool:
 	for w in traffic_today(d).get("worked", []):
@@ -1229,10 +1220,11 @@ static func best_shift_visitors(appeal_score: int, d: int = -1) -> Array:
 	if d < 0:
 		d = GameState.day
 	var best := [0.0, 0]
+	var ordinary := POOL_HOURS * (1.0 - exp(-2.0 / POOL_HOURS))
+	var p := pool_size(d)
+	var crowd := base_visitors(appeal_score) * mall_factor(d) * p
 	for h in range(GameState.DAY_START / 60, GameState.DAY_END / 60 - 1):
-		var ordinary := POOL_HOURS * (1.0 - exp(-2.0 / POOL_HOURS))
-		var p := pool_size(d)
-		var v := base_visitors(appeal_score) * mall_factor(d) * p * (1.0 - exp(-window_hours(d, h * 60, h * 60 + SHIFT_MINUTES) / p)) / ordinary
+		var v := crowd * (1.0 - exp(-window_hours(d, h * 60, h * 60 + SHIFT_MINUTES) / p)) / ordinary
 		if v > float(best[0]):
 			best = [minf(v, float(MAX_VISITORS)), h * 60]
 	return best
@@ -1299,13 +1291,12 @@ static func draw_visitors(rng: RandomNumberGenerator, n: int, d: int) -> Array:
 	# a shelf of toys in passing catches a toy lover's eye; being known for toys brings them in (known_for.gd)
 	var cats := {}
 	for u in booth_uids():
-		cats[str(ItemDB.get_def(str(GameState.get_item(u).id)).get("category", ""))] = int(cats.get(str(ItemDB.get_def(str(GameState.get_item(u).id)).get("category", "")), 0)) + 1
-	for k in n:
-		var tot := 0.0
-		var ws: Array = []
+		var cat := str(ItemDB.get_def(str(GameState.get_item(u).id)).get("category", ""))
+		cats[cat] = int(cats.get(cat, 0)) + 1
+	# how likely each one is to come in: the same for every draw
+	var weights: Array = []
+	if n > 0:
 		for cid in pool:
-			if out.has(cid):
-				continue
 			var st := cstate(str(cid))
 			var w := 1.0
 			if is_walkin(str(cid)):
@@ -1326,8 +1317,12 @@ static func draw_visitors(rng: RandomNumberGenerator, n: int, d: int) -> Array:
 			for sid in whole:
 				if (cdef(str(cid)).get("collects", []) as Array).has(sid):
 					w *= 6.0
-			ws.append([cid, w])
-			tot += w
+			weights.append([cid, w])
+	for k in n:
+		var tot := 0.0
+		var ws: Array = weights.filter(func(e): return not out.has(e[0]))
+		for e in ws:
+			tot += float(e[1])
 		if ws.is_empty():
 			break
 		var r := rng.randf() * tot
@@ -1509,14 +1504,6 @@ const WALK_TELLS := [
 	"{name}'s smile has gone thin. They're close to walking.",
 ]
 
-## Conversation moves. Returns {ok:bool, line:String (player), reply_key, expr, delta:int}
-const TACTICS := {
-	"story": {"label": "Tell its story", "short": "Its story", "icon": "note"},
-	"condition": {"label": "Point out the condition", "short": "Condition", "icon": "search"},
-	"rival": {"label": "\"Someone else asked\"", "short": "Rival", "icon": "speech"},
-	"read": {"label": "Read them", "short": "Read", "icon": "eye"},
-}
-
 static func tactic_available(neg: Dictionary, t: String, inst: Dictionary) -> String:
 	if (neg.tactics as Array).has(t):
 		return "used"
@@ -1526,13 +1513,13 @@ static func tactic_available(neg: Dictionary, t: String, inst: Dictionary) -> St
 				return "no story"
 	return ""
 
+## Conversation moves. Returns {ok:bool, line:String (player), reply_key, expr, delta:int}
 static func neg_tactic(neg: Dictionary, t: String, inst: Dictionary, rng: RandomNumberGenerator) -> Dictionary:
 	var cid := str(neg.cid)
 	var traits: Array = cdef(cid).get("traits", [])
 	(neg.tactics as Array).append(t)
 	var mx := int(neg.max)
 	var res := {"ok": true, "expr": "neutral", "reply": "", "player": "", "moved": false, "first": ""}
-	var def: Dictionary = ItemDB.get_def(str(inst.get("id", "")))
 	var subs := words_of(inst)
 	match t:
 		"story":
@@ -2073,12 +2060,8 @@ static func _sum_market(uids: Array) -> int:
 
 ## Item art (with its condition look) at an exact display size. (ItemDB.make_art pins a minimum size.)
 static func art(inst: Dictionary, sz: float, px: int = 128) -> TextureRect:
-	var tr := TextureRect.new()
-	tr.texture = ItemDB.thumb(str(inst.get("id", "")), px)
-	tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	tr.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	var tr := Make.picture(ItemDB.thumb(str(inst.get("id", "")), px))
 	tr.size = Vector2(sz, sz)
-	tr.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	ItemDB.apply_look(tr, inst)
 	return tr
 
@@ -2092,7 +2075,7 @@ static func note(msg: String, k: String = "info", icon_name: String = "", secs: 
 		layer.name = "BoothNotes"
 		layer.layer = 85
 		layer.process_mode = Node.PROCESS_MODE_ALWAYS
-		var box := VBoxContainer.new()
+		var box := Make.col(8)
 		box.name = "Stack"
 		box.set_anchors_preset(Control.PRESET_CENTER_TOP)
 		box.offset_top = 92
@@ -2100,7 +2083,6 @@ static func note(msg: String, k: String = "info", icon_name: String = "", secs: 
 		box.offset_right = -10
 		box.grow_horizontal = Control.GROW_DIRECTION_BOTH
 		box.alignment = BoxContainer.ALIGNMENT_BEGIN
-		box.add_theme_constant_override("separation", 8)
 		box.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		layer.add_child(box)
 		tree.root.add_child(layer)

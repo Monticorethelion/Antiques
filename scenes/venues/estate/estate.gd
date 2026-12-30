@@ -62,17 +62,8 @@ func _ready() -> void:
 	bg.color = Palette.NIGHT
 	bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	add_child(bg)
-	var front := TextureRect.new()
-	front.texture = load("res://art/backgrounds/estate_house.svg")
-	front.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	front.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	front.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
-	front.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(front)
-	_stage = Control.new()
-	_stage.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	_stage.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(_stage)
+	add_child(Make.backdrop(load("res://art/backgrounds/estate_house.svg")))
+	_stage = Make.layer(self)
 	_top = TopBar.new()
 	_top.title = ""
 	_top.show_back = true
@@ -210,10 +201,7 @@ func go_room(rid: String, free := false) -> void:
 	_check_time()
 
 func _build_hud() -> void:
-	_hud = Control.new()
-	_hud.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	_hud.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(_hud)
+	_hud = Make.layer(self)
 	move_child(_hud, _top.get_index())
 	# family card, top-left: a paper "in memory of" notice
 	_fam_card = Control.new()
@@ -226,9 +214,8 @@ func _build_hud() -> void:
 	_hud.add_child(_fam_card)
 	ScreenFit.to_left(_fam_card)
 	# room tabs, bottom-left
-	var tabs := HBoxContainer.new()
+	var tabs := Make.row(10)
 	tabs.position = Vector2(16, 638)
-	tabs.add_theme_constant_override("separation", 10)
 	_hud.add_child(tabs)
 	ScreenFit.to_bottom(tabs)
 	ScreenFit.to_left(tabs)
@@ -249,23 +236,16 @@ func _build_hud() -> void:
 	_hud.add_child(card)
 	ScreenFit.to_bottom(card)
 	ScreenFit.to_right(card)
-	var h := HBoxContainer.new()
-	h.add_theme_constant_override("separation", 10)
-	card.add_child(h)
-	var v := VBoxContainer.new()
-	v.add_theme_constant_override("separation", -2)
+	var h := Make.row(10, card)
+	var v := Make.col(-2, h)
 	v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	h.add_child(v)
 	_basket_l = Palette.label("", Palette.font_ui_black, 16, Palette.INK)
 	v.add_child(_basket_l)
-	_thumbs = HBoxContainer.new()
-	_thumbs.add_theme_constant_override("separation", 2)
+	_thumbs = Make.row(2, v)
 	_thumbs.custom_minimum_size = Vector2(0, 44)
-	v.add_child(_thumbs)
 	_basket_sub = Palette.label("", Palette.font_hand, 18, Palette.INK_SOFT)
 	v.add_child(_basket_sub)
-	_checkout_btn = BrassButton.make("Checkout", "money", 172, 72)
-	_checkout_btn.icon_name = "coin"
+	_checkout_btn = BrassButton.make("Checkout", "money", 172, 72, "coin")
 	_checkout_btn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	_checkout_btn.pressed.connect(checkout)
 	h.add_child(_checkout_btn)
@@ -346,9 +326,7 @@ func _refresh_basket() -> void:
 		c.queue_free()
 	for i in mini(basket.size(), 7):
 		var art := ItemDB.make_art(basket[i].inst, 64)
-		var holder := Control.new()
-		holder.custom_minimum_size = Vector2(42, 42)
-		holder.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		var holder := Make.still(Vector2(42, 42))
 		holder.add_child(art)
 		art.custom_minimum_size = Vector2.ZERO
 		art.size = Vector2(42, 42)

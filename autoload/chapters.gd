@@ -172,7 +172,8 @@ static func mins(ch: Dictionary) -> int:
 ## What npc's chapter `ch` still waits on (empty = nothing): "order" (an earlier chapter's untold), "met",
 ## "tier", "day", "seen", "flags", "after", "item", "bench", and rw16 round 2 "story" (today belongs to the
 ## story: story_day()). Where you are isn't part of it (see ready()).
-static func unmet(npc: String, ch: Dictionary) -> Array:
+## With `quick` the list can come back short (never empty when it shouldn't be): story_day() walks every beat.
+static func unmet(npc: String, ch: Dictionary, quick := false) -> Array:
 	var out: Array = []
 	if ch.is_empty():
 		return ["none"]
@@ -214,7 +215,7 @@ static func unmet(npc: String, ch: Dictionary) -> Array:
 			out.append("item")
 		elif GameState.is_on_bench(str(it.get("uid", ""))):
 			out.append("bench")
-	if story_day() != "":
+	if not (quick and not out.is_empty()) and story_day() != "":
 		out.append("story")
 	return out
 
@@ -293,7 +294,7 @@ static func status(npc: String) -> String:
 ## that spot (`at`: day and evening spot keys) and able to start this way (`how`: "visit" by default).
 static func ready_at(npc: String, spot_k: String, way := "visit") -> Dictionary:
 	var ch := current(npc)
-	if ch.is_empty() or not ways(ch).has(way) or not unmet(npc, ch).is_empty():
+	if ch.is_empty() or not ways(ch).has(way) or not unmet(npc, ch, true).is_empty():
 		return {}
 	var at: Array = ch.get("at", [])
 	if not at.is_empty() and not at.has(spot_k):

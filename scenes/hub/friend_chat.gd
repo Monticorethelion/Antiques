@@ -297,9 +297,8 @@ func _make_prompt(npc: String) -> Control:
 		if e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT:
 			b.accept_event()
 			open_chat(npc))
-	var tag := Control.new()
+	var tag := Make.still()
 	tag.name = "Tag"
-	tag.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	tag.position = Vector2(PROMPT_SIZE.x - 6, 12)
 	tag.size = Vector2(136, 50)
 	var nm := FR.name_of(npc)

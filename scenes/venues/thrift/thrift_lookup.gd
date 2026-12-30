@@ -67,8 +67,7 @@ func _build() -> void:
 	sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	body.add_child(sub)
 	body.add_child(ornament())
-	var list := VBoxContainer.new()
-	list.add_theme_constant_override("separation", 8)
+	var list := Make.col(8)
 	# every piece gets its row (tracker #12); the interesting verdicts float to the top and the
 	# list scrolls when the haul is bigger than the screen
 	var order := {"win": 0, "loss": 1, "open": 2, "meh": 3}
@@ -107,16 +106,12 @@ func _row(e: Dictionary, i: int) -> Control:
 	elif v.kind == "loss":
 		bg = Color("#f6e0d8")
 	p.add_theme_stylebox_override("panel", Palette.sb_flat(bg, Color(v.color, 0.6), 2, 10))
-	var h := HBoxContainer.new()
-	h.add_theme_constant_override("separation", 14)
-	p.add_child(h)
+	var h := Make.row(14, p)
 	var a := ItemDB.make_art(e.inst, 128)
 	a.custom_minimum_size = Vector2(84, 84)
 	h.add_child(a)
-	var col := VBoxContainer.new()
-	col.add_theme_constant_override("separation", 0)
+	var col := Make.col(0, h)
 	col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	h.add_child(col)
 	var def := ItemDB.get_def(str(e.inst.id))
 	var top := HBoxContainer.new()
 	col.add_child(top)

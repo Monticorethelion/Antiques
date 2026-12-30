@@ -32,11 +32,7 @@ static func spotlight(k: String) -> void:
 
 func _ready() -> void:
 	layer = 51
-	_c = Control.new()
-	_c.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	_c.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_c.draw.connect(_draw_spot)
-	add_child(_c)
+	_c = Make.layer(self, _draw_spot)
 	if VN.has_signal("finished"):
 		VN.finished.connect(func(_id): if is_instance_valid(self): queue_free(), CONNECT_ONE_SHOT)
 

@@ -41,19 +41,11 @@ func _ready() -> void:
 			_t = maxf(_t, DUR - 0.3))
 	add_child(_c)
 	if not inst.is_empty():
-		_art = TextureRect.new()
-		_art.texture = ItemDB.thumb(str(inst.id), 256)
-		_art.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-		_art.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-		_art.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_art = Make.picture(ItemDB.thumb(str(inst.id), 256))
 		ItemDB.apply_look(_art, inst)
 		add_child(_art)
 		_guide = ItemDB.guide_range(str(inst.id))
-	_o = Control.new()
-	_o.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	_o.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_o.draw.connect(_draw_over)
-	add_child(_o)
+	_o = Make.layer(self, _draw_over)
 	for i in 30:
 		var a := randf() * TAU
 		_sparks.append({"a": a, "v": randf_range(240, 560), "r": randf_range(6, 15)})

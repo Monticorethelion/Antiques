@@ -28,10 +28,8 @@ static func face_texture(cid: String) -> Texture2D:
 
 func _build() -> void:
 	BL.register_cast()
-	var head := HBoxContainer.new()
-	head.add_theme_constant_override("separation", 16)
-	var h := Palette.label("Requests", Palette.font_title_bold, 36, Palette.INK)
-	head.add_child(h)
+	var head := Make.row(16)
+	head.add_child(Palette.label("Requests", Palette.font_title_bold, 36, Palette.INK))
 	var regs := 0
 	for cid in BL.defs():
 		if bool(BL.cstate(str(cid)).regular):
@@ -57,8 +55,7 @@ func _build() -> void:
 	cork.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	cork.draw.connect(func(): _draw_cork(cork, Vector2(view.x, cork.custom_minimum_size.y)))
 	scroll.add_child(cork)
-	var edge := Control.new()
-	edge.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var edge := Make.still()
 	edge.draw.connect(func(): edge.draw_rect(Rect2(scroll.position, view), Color(Palette.INK, 0.6), false, 2))
 	preload("res://ui/touch_scroll.gd").on(scroll)
 	board.add_child(edge)
@@ -86,8 +83,7 @@ func _build() -> void:
 		var more := Palette.label("drag the board up to see all %d requests" % reqs.size(), Palette.font_hand, 19, Palette.INK_SOFT)
 		more.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		body.add_child(more)
-	var ok := BrassButton.make("Close", "teal", 200, 66)
-	ok.icon_name = "check"
+	var ok := BrassButton.make("Close", "teal", 200, 66, "check")
 	ok.pressed.connect(func(): close(null))
 	var c := CenterContainer.new()
 	c.add_child(ok)
@@ -95,8 +91,7 @@ func _build() -> void:
 
 func _draw_cork(b: Control, sz: Vector2) -> void:
 	b.draw_rect(Rect2(Vector2.ZERO, sz), Color("#b98a5a"))
-	var rr := RandomNumberGenerator.new()
-	rr.seed = 99
+	var rr := Make.rng(99)
 	for k in int(700.0 * sz.y / (BOARD.y - FRAME * 2.0)):
 		var p := Vector2(rr.randf() * sz.x, rr.randf() * sz.y)
 		b.draw_circle(p, rr.randf_range(1.0, 2.6), Color("#8e6238") if k % 3 else Color("#d4a878"))
@@ -111,13 +106,9 @@ func _card(cid: String, req: Dictionary, idx: int) -> Control:
 	var dl := BL.days_left(req)
 	var urgent := dl <= 1
 	var col := BL.ccolor(cid)
-	var face := TextureRect.new()
-	face.texture = face_texture(cid)
-	face.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	face.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	var face := Make.picture(face_texture(cid), null, TextureRect.STRETCH_KEEP_ASPECT_COVERED)
 	face.position = Vector2(10, 16)
 	face.size = Vector2(62, 62)
-	face.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	c.add_child(face)
 	var art := BL.art({"id": str(req.id), "uid": "req", "condition": 100, "dirt": 0}, 78)
 	art.position = Vector2(124, 30)

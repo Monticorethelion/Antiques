@@ -43,8 +43,7 @@ static func topup_today(day: int) -> bool:
 ## {vitrine:[entry], wall:[...], case:[...], floor:[...], back:[...]}; entry = {key, display, inst, price}
 static func stock(day: int) -> Dictionary:
 	var cyc := cycle(day)
-	var rng := RandomNumberGenerator.new()
-	rng.seed = cyc * 4421 + 7
+	var rng := Make.rng(cyc * 4421 + 7)
 	var out := {}
 	var used: Array = []
 	var find_id := june_find(cyc) if cycle(GameState.day) == cyc else ""
@@ -115,8 +114,7 @@ static func _june_holds(out: Dictionary) -> void:
 	for i in range(back.size() - 1, -1, -1):
 		if LK.is_piece(str(back[i].inst.id)):
 			back.remove_at(i)
-	var r := RandomNumberGenerator.new()
-	r.seed = hash(held) + int(LK.entry(held).get("since", 0)) * 13
+	var r := Make.rng(hash(held) + int(LK.entry(held).get("since", 0)) * 13)
 	var inst := ItemDB.make_instance(held, "antique", r, 0.25)
 	if inst.is_empty():
 		return
@@ -137,8 +135,7 @@ static func _june_holds(out: Dictionary) -> void:
 ## pieces that stood there have sold), and the back room's last place gets another look (Larkspur odds
 ## as on Monday). Top-up keys carry a "t" after the cycle; the last number is still the display slot.
 static func _topup(cyc: int, out: Dictionary, used: Array) -> void:
-	var rng := RandomNumberGenerator.new()
-	rng.seed = cyc * 6007 + 41
+	var rng := Make.rng(cyc * 6007 + 41)
 	for d in TOPUP:
 		var n: int = PLAN[d][0]
 		var spots: Array = []

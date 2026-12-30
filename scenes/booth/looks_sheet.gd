@@ -56,26 +56,19 @@ func _build() -> void:
 	note.paper_color = Color("#fbf3dc")
 	note.padding = 16
 	note.tape = true
-	var t := Palette.label(idea, Palette.font_hand, 26, Color("#2b4a7a"))
-	t.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	t.custom_minimum_size.x = 750
+	var t := Make.wrapped(idea, Palette.font_hand, 26, Color("#2b4a7a"), 750)
 	note.add_child(t)
 	body.add_child(note)
-	var c := HBoxContainer.new()
-	c.alignment = BoxContainer.ALIGNMENT_CENTER
-	c.add_theme_constant_override("separation", 16)
+	var c := Make.mid_row(16)
 	if str(l.idea_uid) != "":
-		var sb := BrassButton.make("Show me", "paper", 200, 66)
-		sb.icon_name = "search"
+		var sb := BrassButton.make("Show me", "paper", 200, 66, "search")
 		sb.pressed.connect(func(): close(str(l.idea_uid)))
 		c.add_child(sb)
 	else:
-		var db := BrassButton.make("Dress it up", "plum", 220, 66)
-		db.icon_name = "home"
+		var db := BrassButton.make("Dress it up", "plum", 220, 66, "home")
 		db.pressed.connect(func(): close("dress"))
 		c.add_child(db)
-	var ok := BrassButton.make("Done", "teal", 180, 66)
-	ok.icon_name = "check"
+	var ok := BrassButton.make("Done", "teal", 180, 66, "check")
 	ok.pressed.connect(func(): close(""))
 	c.add_child(ok)
 	body.add_child(c)

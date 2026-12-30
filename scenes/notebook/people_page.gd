@@ -48,10 +48,9 @@ static func _row(nb, npc: String) -> Control:
 	var met := FR.met(npc)
 	var t := FR.tier(npc)
 	var prog := FR.progress(npc)
-	var cam := Control.new()
+	var cam := Make.still()
 	cam.position = Vector2(8, 6)
 	cam.size = Vector2(76, 84)
-	cam.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	cam.draw.connect(func(): PA.draw_cameo(cam, Vector2(38, 42), 28, 34, npc, "smile", not met))
 	r.add_child(cam)
 	var nm: Label = nb._hand(FR.name_of(npc), 29, Palette.INK if met else nb.PENCIL)
@@ -62,17 +61,15 @@ static func _row(nb, npc: String) -> Control:
 	sl.position = Vector2(98, 48)
 	r.add_child(sl)
 	if not met:
-		var seal := Control.new()
+		var seal := Make.still()
 		seal.position = Vector2(300, 22)
 		seal.size = Vector2(60, 56)
-		seal.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		seal.draw.connect(func(): _seal(seal, Vector2(28, 28)))
 		r.add_child(seal)
 	if met:
-		var marks := Control.new()
+		var marks := Make.still()
 		marks.position = Vector2(270, 30)
 		marks.size = Vector2(176, 40)
-		marks.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		marks.draw.connect(func(): PA.draw_buttons(marks, Vector2(16, 18), t, prog, 10.0, 36.0))
 		r.add_child(marks)
 	if met and CH.status(npc) == "ready":
@@ -211,9 +208,7 @@ static func _favours(nb, sc, npc: String) -> void:
 	for ln in _favour_state(npc):
 		sc.add_row(_bullet(nb, str(ln), Color("#34527a"), nb.BLUE_PEN))
 	if npc == "june" and FV.june_free() > 0:
-		var b := BrassButton.make("Ask June to find something", "plum", 440, 64)
-		b.icon_name = "search"
-		b.font_size = 19
+		var b := BrassButton.make("Ask June to find something", "plum", 440, 64, "search", 19)
 		sc.add_row(b, func():
 			if await load("res://scenes/hub/favour_ui.gd").june_request():
 				nb.select_person(npc))
@@ -278,8 +273,7 @@ static func _story(nb, sc, npc: String) -> void:
 
 static func _story_row(nb, r: Dictionary) -> Control:
 	var st := str(r.state)
-	var hb := HBoxContainer.new()
-	hb.add_theme_constant_override("separation", 4)
+	var hb := Make.row(4)
 	var ic := Control.new()
 	ic.custom_minimum_size = Vector2(30, 36)
 	ic.draw.connect(func():
@@ -293,8 +287,7 @@ static func _story_row(nb, r: Dictionary) -> Control:
 		else:
 			ic.draw_string(Palette.font_hand, Vector2(8, 26), "?", HORIZONTAL_ALIGNMENT_LEFT, -1, 26, nb.PENCIL))
 	hb.add_child(ic)
-	var col := VBoxContainer.new()
-	col.add_theme_constant_override("separation", 0)
+	var col := Make.col(0)
 	if str(r.title) != "":
 		var tcol: Color = Palette.PLUM.darkened(0.2) if st == "done" else (nb.RED_PEN if st == "ready" else nb.PENCIL)
 		col.add_child(nb._wrap_hand(("%d · %s" % [int(r.n), str(r.title)]), 428, 26, tcol))
@@ -375,9 +368,8 @@ static func _top(nb, npc: String, met: bool, t: int) -> Control:
 			top.draw_set_transform(Vector2.ZERO, 0, Vector2.ONE)
 		if met:
 			PA.draw_buttons(top, Vector2(232, 206 + float(drop.y)), t, prog, 13.0, 40.0))
-	var col := VBoxContainer.new()
+	var col := Make.col(0)
 	col.position = Vector2(214, 2)
-	col.add_theme_constant_override("separation", 0)
 	var cd := FR.cast_def(npc)
 	col.add_child(nb._wrap_hand(FR.name_of(npc), 250, 38, Palette.INK))
 	col.add_child(nb._wrap_hand(str(cd.get("full_name", "")).replace("\"", "'"), 250, 22, nb.PENCIL))
@@ -410,8 +402,7 @@ static func _top(nb, npc: String, met: bool, t: int) -> Control:
 
 ## A bullet line in handwriting.
 static func _bullet(nb, txt: String, col: Color, dot: Color) -> Control:
-	var hb := HBoxContainer.new()
-	hb.add_theme_constant_override("separation", 4)
+	var hb := Make.row(4)
 	var ic := Control.new()
 	ic.custom_minimum_size = Vector2(26, 32)
 	ic.draw.connect(func(): ic.draw_circle(Vector2(13, 17), 3.2, dot))
@@ -423,8 +414,7 @@ static func _bullet(nb, txt: String, col: Color, dot: Color) -> Control:
 ## tier it comes at while not.
 static func _hint_row(nb, npc: String, h: Dictionary) -> Control:
 	if h.known:
-		var hb := HBoxContainer.new()
-		hb.add_theme_constant_override("separation", 4)
+		var hb := Make.row(4)
 		var ic := Control.new()
 		ic.custom_minimum_size = Vector2(30, 34)
 		ic.draw.connect(func(): _sprig(ic, Vector2(15, 18)))

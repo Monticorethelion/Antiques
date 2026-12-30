@@ -41,11 +41,10 @@ func setup(id: String, paddle_no: int) -> void:
 	custom_minimum_size = Vector2(W, 350)
 	size = custom_minimum_size
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_clip = Control.new()
+	_clip = Make.still()
 	_clip.clip_contents = true
 	_clip.position = Vector2(0, 0)
 	_clip.size = Vector2(W, PORTRAIT_H)
-	_clip.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_clip)
 	_tex = TextureRect.new()
 	_tex.expand_mode = TextureRect.EXPAND_IGNORE_SIZE

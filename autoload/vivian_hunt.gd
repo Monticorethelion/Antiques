@@ -200,10 +200,6 @@ static func dipped(id: String) -> bool:
 		return false
 	return not (str(f().get("v9_spent_id", "")) == id and int(LK.entry(id).get("since", -1)) == spent_day())
 
-## Kept for old callers: "a quiet month" is now her real spending (short_of_cash).
-static func bad_month(_w := -1) -> bool:
-	return short_of_cash()
-
 ## Never under 1.2x what you sold it for, nor under what she paid (plus a little).
 static func floor_price(id: String) -> int:
 	var e := LK.entry(id)
@@ -523,8 +519,7 @@ static func partner(id: String) -> Dictionary:
 static func wager_lot(w := -1) -> Dictionary:
 	if w < 0:
 		w = week()
-	var r := RandomNumberGenerator.new()
-	r.seed = absi(("wager|%s|%d" % [str(GameState.stats.get("run_id", "")), w]).hash())
+	var r := Make.rng(absi(("wager|%s|%d" % [str(GameState.stats.get("run_id", "")), w]).hash()))
 	var inst: Dictionary = {}
 	for i in 6:
 		inst = ItemDB.roll_item("auction", r, {"min_rarity": 2, "max_rarity": 4, "no_story": true, "min_value": 150, "quality_bias": 0.2})
@@ -575,12 +570,9 @@ static func wager_read(lot: Dictionary, perf: Dictionary, w := -1) -> Dictionary
 	var tl: Dictionary = load("res://scenes/workshop/ws_common.gd").tools()
 	var skill := clampf(GameState.appraisal_skill() + 0.12 * int(perf.get("n_found", 0)) + 0.04 * int(tl.get("loupe", 0)) + (0.08 if bool(perf.get("used_uv", false)) else 0.0), 0.0, 0.95)
 	var tools_n := mini(3, 1 + (1 if bool(perf.get("used_uv", false)) else 0) + (1 if bool(perf.get("used_books", false)) else 0))
-	var ry := RandomNumberGenerator.new()
-	ry.seed = absi(("you|" + seed_s).hash())
-	var rv := RandomNumberGenerator.new()
-	rv.seed = absi(("her|" + seed_s).hash())
-	var rg := RandomNumberGenerator.new()
-	rg.seed = absi(("gus|" + seed_s).hash())
+	var ry := Make.rng(absi(("you|" + seed_s).hash()))
+	var rv := Make.rng(absi(("her|" + seed_s).hash()))
+	var rg := Make.rng(absi(("gus|" + seed_s).hash()))
 	var you_caught := fake and bool(perf.get("caught_fake", false))
 	var her_caught := fake and rv.randf() < 0.25 + 0.5 * V_SKILL + 0.08 * V_TOOLS
 	# your notes
@@ -844,11 +836,6 @@ static func estate_find(_host = null) -> void:
 # =============================================================================================
 # Vivian's table (Pellerin's, once a week): buy, trade, wager, prove, partner
 # =============================================================================================
-static func any_cashless() -> bool:
-	for id in LK.PIECES:
-		if not cashless(id).is_empty():
-			return true
-	return false
 
 static func table_due() -> bool:
 	return int(f().get("lk_vtable_week", 0)) != week() and (not LC().vivian_pieces(true).is_empty() or any_way_open())
@@ -880,12 +867,6 @@ static func table_options() -> Array:
 			out.append(["Partners: the case needs a piece", "partner"])
 	out.append(["That's all, thank you", "done"])
 	return out
-
-static func _names(ids: Array) -> String:
-	var n: Array = []
-	for id in ids:
-		n.append(str(LK.SHORT[str(id)]).to_lower())
-	return " and ".join(n) if n.size() <= 2 else ", ".join(n.slice(0, n.size() - 1)) + " and " + str(n[-1])
 
 ## Asks which of her pieces (only one: no question). Returns "" if you change your mind.
 static func pick_piece(prompt: String, ids: Array, wager := false) -> String:

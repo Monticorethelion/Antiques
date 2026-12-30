@@ -39,9 +39,7 @@ func _build() -> void:
 	mv.printed = true
 	mv.custom_minimum_size = Vector2(948, 170)
 	body.add_child(mv)
-	var cols := HBoxContainer.new()
-	cols.add_theme_constant_override("separation", 0)
-	body.add_child(cols)
+	var cols := Make.row(0, body)
 	var held := MS.pieces_held()
 	var nd: Array = MS.dealers()
 	var names: Array = []
@@ -53,17 +51,12 @@ func _build() -> void:
 	cols.add_child(_col_text(a))
 	cols.add_child(_vrule())
 	cols.add_child(_col_text(b))
-	var foot := HBoxContainer.new()
-	foot.add_theme_constant_override("separation", 16)
-	body.add_child(foot)
-	var info := Palette.label("Dot pinned the clipping up by the till. More browsers come through the Nest, for everyone.", Palette.font_ui_semibold, 16, Palette.INK_SOFT)
-	info.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	var foot := Make.row(16, body)
+	var info := Make.wrapped("Dot pinned the clipping up by the till. More browsers come through the Nest, for everyone.", Palette.font_ui_semibold, 16, Palette.INK_SOFT, 660)
 	info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	info.custom_minimum_size.x = 660
 	info.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	foot.add_child(info)
-	var ok := BrassButton.make("Got it", "wood", 220, 66)
-	ok.icon_name = "check"
+	var ok := BrassButton.make("Got it", "wood", 220, 66, "check")
 	ok.pressed.connect(func(): close("ok"))
 	foot.add_child(ok)
 
@@ -82,25 +75,19 @@ static func _join(a: Array) -> String:
 	return ", ".join(a.slice(0, a.size() - 1)) + " and " + str(a[-1])
 
 func _col_text(t: String) -> Control:
-	var l := Palette.label(t, Palette.font_body, 18, Color("#3f3328"))
-	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	var l := Make.wrapped(t, Palette.font_body, 18, Color("#3f3328"), 460)
 	l.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
-	l.custom_minimum_size.x = 460
 	return l
 
 func _vrule() -> Control:
-	var c := Control.new()
-	c.custom_minimum_size = Vector2(28, 0)
-	c.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var c := Make.still(Vector2(28, 0))
 	c.draw.connect(func():
 		c.draw_line(Vector2(14, 6), Vector2(14, c.size.y - 6), Color(Palette.INK, 0.6), 1.5))
 	return c
 
 ## THE LARKSPUR FALLS GAZETTE, as on Monday's market column, with the feature's kicker.
 func _masthead() -> Control:
-	var c := Control.new()
-	c.custom_minimum_size = Vector2(948, 96)
-	c.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var c := Make.still(Vector2(948, 96))
 	c.draw.connect(func():
 		var W := c.size.x
 		var ink := Palette.INK

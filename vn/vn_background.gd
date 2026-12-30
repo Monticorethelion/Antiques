@@ -88,8 +88,7 @@ class _Fallback extends Control:
 		var w := size.x
 		var h := size.y
 		var outdoor := bg_id.contains("exterior") or bg_id.contains("street") or bg_id.contains("town")
-		var rng := RandomNumberGenerator.new()
-		rng.seed = hash(bg_id)
+		var rng := Make.rng(hash(bg_id))
 		var top := Color("#d9b48a") if not outdoor else Color("#f2b880")
 		var mid := Color("#c99a6e") if not outdoor else Color("#e8a070")
 		var floor_c := Color("#8a5a3b")

@@ -37,13 +37,9 @@ func _build() -> void:
 	panel.padding = 26
 	var inst: Dictionary = e.inst
 	var cl: Dictionary = e.clues
-	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 26)
-	body.add_child(row)
+	var row := Make.row(26, body)
 	# ---- left: the piece in your hands, front or back ---------------------------------------------
-	var left := VBoxContainer.new()
-	left.add_theme_constant_override("separation", 12)
-	row.add_child(left)
+	var left := Make.col(12, row)
 	var frame := PaperPanel.new()
 	frame.paper_color = Palette.PAPER_LIGHT
 	frame.custom_minimum_size = Vector2(360, 360)
@@ -51,14 +47,8 @@ func _build() -> void:
 	frame.tape = true
 	frame.rotation = -0.02
 	left.add_child(frame)
-	_face_holder = Control.new()
-	_face_holder.custom_minimum_size = Vector2(332, 332)
-	_face_holder.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	frame.add_child(_face_holder)
-	_front = Control.new()
-	_front.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	_front.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_face_holder.add_child(_front)
+	_face_holder = Make.still(Vector2(332, 332), frame)
+	_front = Make.layer(_face_holder)
 	var art := ItemDB.make_art(inst, 256)
 	art.custom_minimum_size = Vector2.ZERO
 	art.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -66,33 +56,25 @@ func _build() -> void:
 	_front.add_child(art)
 	if not bool(e.get("hidden_tag", false)):
 		_front.add_child(_sticker(Vector2(250, 250)))
-	_back = Control.new()
-	_back.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	_back.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_back = Make.layer()
 	_back.visible = false
 	_back.draw.connect(func():
 		Clues.draw_mark_face(_back, Rect2(Vector2(8, 8), Vector2(316, 316)), inst, cl.mark, str(cl.place[0])))
 	_face_holder.add_child(_back)
 	if bool(e.get("hidden_tag", false)):
 		_back.add_child(_sticker(Vector2(236, 30)))
-	_flip_b = BrassButton.make(str(cl.place[1]), "wood", 360, 70)
-	_flip_b.icon_name = "search"
-	_flip_b.font_size = 21
+	_flip_b = BrassButton.make(str(cl.place[1]), "wood", 360, 70, "search", 21)
 	_flip_b.pressed.connect(_flip)
 	left.add_child(_flip_b)
 
 	# ---- right: what you can tell ------------------------------------------------------------------
-	var col := VBoxContainer.new()
-	col.add_theme_constant_override("separation", 8)
+	var col := Make.col(8, row)
 	col.custom_minimum_size = Vector2(560, 0)
-	row.add_child(col)
 	col.add_child(Kit_lbl("IKE'S MASKING-TAPE LABEL", Palette.font_ui_black, 16, Palette.INK_SOFT))
 	var tape := TapeLabel.new()
 	tape.text = str(cl.label)
 	col.add_child(tape)
-	_price_row = HBoxContainer.new()
-	_price_row.add_theme_constant_override("separation", 10)
-	col.add_child(_price_row)
+	_price_row = Make.row(10, col)
 	_refresh_price()
 	col.add_child(_rule())
 	_clue(col, "clock", "Age", str(cl.era))
@@ -127,11 +109,8 @@ func _build() -> void:
 	sp.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	sp.custom_minimum_size.y = 4
 	col.add_child(sp)
-	var ar := HBoxContainer.new()
-	ar.add_theme_constant_override("separation", 16)
-	col.add_child(ar)
-	var b1 := BrassButton.make("Into basket", "teal", 210, 72)
-	b1.icon_name = "bag"
+	var ar := Make.row(16, col)
+	var b1 := BrassButton.make("Into basket", "teal", 210, 72, "bag")
 	b1.pressed.connect(func(): close("Into basket"))
 	ar.add_child(b1)
 	var b2 := BrassButton.make("Put back", "paper", 170, 72)
@@ -152,9 +131,7 @@ func _rule() -> Control:
 	return r
 
 func _clue(col: VBoxContainer, icon: String, cap: String, txt: String) -> Label:
-	var h := HBoxContainer.new()
-	h.add_theme_constant_override("separation", 10)
-	col.add_child(h)
+	var h := Make.row(10, col)
 	var ic := Control.new()
 	ic.custom_minimum_size = Vector2(30, 30)
 	ic.draw.connect(func(): PIcons.draw(ic, icon, Vector2(15, 15), 24, Palette.TEAL))
@@ -162,9 +139,7 @@ func _clue(col: VBoxContainer, icon: String, cap: String, txt: String) -> Label:
 	var c := Palette.label(cap, Palette.font_ui_black, 16, Palette.INK_SOFT)
 	c.custom_minimum_size = Vector2(108, 0)
 	h.add_child(c)
-	var v := Palette.label(txt, Palette.font_body_medium, 19, Palette.INK)
-	v.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	v.custom_minimum_size.x = 400
+	var v := Make.wrapped(txt, Palette.font_body_medium, 19, Palette.INK, 400)
 	h.add_child(v)
 	return v
 

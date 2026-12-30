@@ -113,11 +113,7 @@ func _ready() -> void:
 
 # ------------------------------------------------------------------------------------------ build
 func _build_desk() -> void:
-	desk = Control.new()
-	desk.set_anchors_preset(Control.PRESET_FULL_RECT)
-	desk.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	desk.draw.connect(_draw_desk)
-	add_child(desk)
+	desk = Make.layer(self, _draw_desk)
 
 ## Tracker #9: the map desk is laid out on a 1280-wide stage. On wider phones (Pixel 6, Galaxy S24:
 ## about 1560-1600 px at this height) and taller ones (an open foldable) centre the stage and let the
@@ -154,8 +150,7 @@ func _draw_desk() -> void:
 	var dx := -off.x - 4.0
 	var dw := vs.x + 8.0
 	desk.draw_rect(Rect2(dx, -off.y, dw, vs.y), Color("#5a3a26"))
-	var rng := RandomNumberGenerator.new()
-	rng.seed = 9
+	var rng := Make.rng(9)
 	var above := ceili(off.y / 84.0)
 	for n in 9 + above * 2:
 		# the nine planks of the 720 desk first, then the extra ones above and below them
@@ -186,11 +181,10 @@ func _draw_desk() -> void:
 	desk.draw_set_transform(Vector2.ZERO, 0, Vector2.ONE)
 
 func _build_map() -> void:
-	map_root = Control.new()
+	map_root = Make.still()
 	map_root.position = HV.MAP_ORIGIN
 	map_root.size = MAP_SIZE
 	map_root.clip_contents = true
-	map_root.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(map_root)
 	map_tex = TextureRect.new()
 	if ResourceLoader.exists("res://art/backgrounds/town_map.svg"):
@@ -201,13 +195,11 @@ func _build_map() -> void:
 	map_tex.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	map_root.add_child(map_tex)
 	# drifting cloud shadows
-	var rng := RandomNumberGenerator.new()
-	rng.seed = GameState.day
+	var rng := Make.rng(GameState.day)
 	for i in 4:
 		_clouds.append({"x": rng.randf_range(-200, 1000), "y": rng.randf_range(40, 520), "s": rng.randf_range(0.7, 1.3), "v": rng.randf_range(6, 12)})
-	light = Control.new()
+	light = Make.still()
 	light.size = MAP_SIZE
-	light.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	light.draw.connect(_draw_light)
 	map_root.add_child(light)
 	tint = ColorRect.new()
@@ -218,8 +210,7 @@ func _build_map() -> void:
 	tint.material = mat
 	map_root.add_child(tint)
 	# the van (where you are)
-	van = Control.new()
-	van.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	van = Make.still()
 	van.size = Vector2(60, 40)
 	van.pivot_offset = Vector2(30, 34)
 	van.draw.connect(_draw_van)
@@ -327,22 +318,18 @@ func _build_side() -> void:
 		b.pressed.connect(func(): _go_place(key))
 		grid.add_child(b)
 		dock[key] = b
-	end_btn = BrassButton.make("End day", "night", 232, 72)
-	end_btn.icon_name = ""
+	end_btn = BrassButton.make("End day", "night", 232, 72, "")
 	end_btn.position = Vector2(1036, 628)
 	end_btn.pressed.connect(_on_end_day)
 	add_child(end_btn)
-	var moon := Control.new()
-	moon.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var moon := Make.still()
 	moon.position = Vector2(26, 18)
 	moon.size = Vector2(40, 36)
 	moon.draw.connect(func(): HubGlyphs.draw(moon, "moon", Vector2(16, 17), 26, Palette.PAPER))
 	end_btn.add_child(moon)
 
 func _build_phone() -> void:
-	phone = Button.new()
-	phone.flat = true
-	phone.focus_mode = Control.FOCUS_NONE
+	phone = Make.tap_area()
 	var empty := StyleBoxEmpty.new()
 	for s in ["normal", "hover", "pressed", "hover_pressed", "disabled", "focus"]:
 		phone.add_theme_stylebox_override(s, empty)

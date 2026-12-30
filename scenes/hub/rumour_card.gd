@@ -41,35 +41,20 @@ func _build() -> void:
 	panel.padding = 28
 	body.add_theme_constant_override("separation", 12)
 	var who := str(r.who)
-	var top := HBoxContainer.new()
-	top.add_theme_constant_override("separation", 22)
-	body.add_child(top)
+	var top := Make.row(22, body)
 	top.add_child(WS.portrait_bust(who, "thinking" if who == "gus" else "smile", 150))
-	var v := VBoxContainer.new()
+	var v := Make.col(6, top)
 	v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	v.add_theme_constant_override("separation", 6)
-	top.add_child(v)
-	var kick := Palette.label("WORD FOR NEXT WEEK", Palette.font_ui_black, 16, Palette.INK_SOFT)
-	v.add_child(kick)
-	var head := HBoxContainer.new()
-	head.add_theme_constant_override("separation", 10)
-	v.add_child(head)
-	var ar := Control.new()
-	ar.custom_minimum_size = Vector2(34, 44)
-	ar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	v.add_child(Palette.label("WORD FOR NEXT WEEK", Palette.font_ui_black, 16, Palette.INK_SOFT))
+	var head := Make.row(10, v)
+	var ar := Make.still(Vector2(34, 44))
 	ar.draw.connect(func(): TrendCard.draw_arrow(ar, Vector2(16, 24), 14.0, true, TrendCard.UP_COL))
 	head.add_child(ar)
-	var nm := Palette.label(MT.cat_name(str(r.up)) + "?", Palette.font_title_bold, 34, Palette.INK)
-	head.add_child(nm)
-	var said := Palette.label("“%s”" % str(r.line), Palette.font_hand, 25, Color("#2b4a7a"))
-	said.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	said.custom_minimum_size.x = 600
+	head.add_child(Palette.label(MT.cat_name(str(r.up)) + "?", Palette.font_title_bold, 34, Palette.INK))
+	var said := Make.wrapped("“%s”" % str(r.line), Palette.font_hand, 25, Color("#2b4a7a"), 600)
 	v.add_child(said)
 	v.add_child(Palette.label("— %s" % str(NAMES.get(who, who.capitalize())), Palette.font_ui_bold, 17, Palette.INK_SOFT))
-	var tip := Palette.label(str(r.tip) + " Monday's paper will say for sure.", Palette.font_ui_semibold, 18, Palette.INK)
-	tip.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	tip.custom_minimum_size.x = 800
-	body.add_child(tip)
+	body.add_child(Make.wrapped(str(r.tip) + " Monday's paper will say for sure.", Palette.font_ui_semibold, 18, Palette.INK, 800))
 	var foot := HBoxContainer.new()
 	foot.alignment = BoxContainer.ALIGNMENT_END
 	body.add_child(foot)
@@ -77,7 +62,6 @@ func _build() -> void:
 	where.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	where.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	foot.add_child(where)
-	var ok := BrassButton.make("Good to know", "wood", 240, 66)
-	ok.icon_name = "check"
+	var ok := BrassButton.make("Good to know", "wood", 240, 66, "check")
 	ok.pressed.connect(func(): close("ok"))
 	foot.add_child(ok)

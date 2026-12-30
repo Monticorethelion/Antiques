@@ -224,8 +224,7 @@ static func june_request() -> bool:
 		return false
 	var entries: Array = []
 	for o in opts.slice(0, 18):
-		var r := RandomNumberGenerator.new()
-		r.seed = hash(str(o.id))
+		var r := Make.rng(hash(str(o.id)))
 		var inst := ItemDB.make_instance(str(o.id), "antique", r, 0.2)
 		if inst.is_empty():
 			continue

@@ -128,5 +128,3 @@ static func play(b: Dictionary) -> void:
 
 static func chapter() -> int:
 	return maxi(1, int(GameState.flag("chapter") if GameState.flag("chapter") != null else 1))
-
-const CHAPTERS := {1: "The Bequest", 2: "Scattered Pieces", 3: "The Keystone"}

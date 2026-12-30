@@ -159,9 +159,6 @@ static func find_texture(char_id: String, e: String) -> Texture2D:
 				return t
 	return null
 
-func has_art() -> bool:
-	return _cur is TextureRect
-
 func _make_layer(e: String) -> Control:
 	var tex := find_texture(id, e)
 	var n: Control

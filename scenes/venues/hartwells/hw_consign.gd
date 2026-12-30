@@ -30,9 +30,7 @@ func _build() -> void:
 	panel.padding = 26
 	body.add_theme_constant_override("separation", 10)
 	body.add_child(Palette.label("HARTWELL & SONS  ·  THE CONSIGNMENT DESK", Palette.font_ui_black, 16, Palette.ink(Palette.BRASS_DARK)))
-	_list = VBoxContainer.new()
-	_list.add_theme_constant_override("separation", 10)
-	body.add_child(_list)
+	_list = Make.col(10, body)
 	_list.add_child(heading("What goes in the next sale?", 30))
 	var nx := HW.consign_sale()
 	var sub := Palette.label("For %s's sale (day %d). The specialists look first: a copy goes home with you and their fee (%d%% of its low estimate as the real thing, %s at least). The real thing sells to the best bid at or over your reserve; the house keeps %d%%." % [
@@ -55,8 +53,7 @@ func _build() -> void:
 		(ok if HW.consign_reason(it) == "" else no).append(it)
 	var shown := (ok + no).slice(0, 8)
 	if shown.is_empty():
-		var none := Palette.label("Nothing in your stock the city would bid on. Big pieces, good pieces: the better furniture, art, a whole set.", Palette.font_body_italic, 18, Palette.INK_SOFT)
-		none.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		var none := Make.wrapped("Nothing in your stock the city would bid on. Big pieces, good pieces: the better furniture, art, a whole set.", Palette.font_body_italic, 18, Palette.INK_SOFT)
 		none.custom_minimum_size = Vector2(860, 60)
 		_grid.add_child(none)
 	for it in shown:
@@ -67,8 +64,7 @@ func _build() -> void:
 	cancel.pressed.connect(func(): close({}))
 	foot.add_child(cancel)
 	_list.add_child(foot)
-	_res = VBoxContainer.new()
-	_res.add_theme_constant_override("separation", 12)
+	_res = Make.col(12)
 	_res.visible = false
 	body.add_child(_res)
 
@@ -124,16 +120,11 @@ func _reserve(uid: String) -> void:
 	for c in _res.get_children():
 		c.queue_free()
 	_res.add_child(heading("The %s: a reserve?" % nm, 28))
-	var t := Palette.label("The specialists set the estimate when they've looked at it. Your reserve is a share of their low figure, never above it. Under the reserve the lot's passed: it comes home with you, less a bought-in fee of %d%% of the reserve (%s at least)." % [int(HW.BOUGHT_IN * 100), Palette.money_str(HW.BOUGHT_IN_MIN)], Palette.font_body, 18, Palette.INK_SOFT)
-	t.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	t.custom_minimum_size.x = 860
+	var t := Make.wrapped("The specialists set the estimate when they've looked at it. Your reserve is a share of their low figure, never above it. Under the reserve the lot's passed: it comes home with you, less a bought-in fee of %d%% of the reserve (%s at least)." % [int(HW.BOUGHT_IN * 100), Palette.money_str(HW.BOUGHT_IN_MIN)], Palette.font_body, 18, Palette.INK_SOFT, 860)
 	_res.add_child(t)
-	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 12)
-	_res.add_child(row)
+	var row := Make.row(12, _res)
 	for opt in [[0.0, "No reserve", "It sells, whatever it makes."], [0.8, "80% of the low", "A floor under it."], [1.0, "The low estimate", "It sells well or comes home."]]:
-		var col := VBoxContainer.new()
-		col.add_theme_constant_override("separation", 6)
+		var col := Make.col(6)
 		var b := BrassButton.make(str(opt[1]), "teal" if float(opt[0]) == 0.8 else "wood", 270, 72)
 		var k := float(opt[0])
 		b.pressed.connect(func(): close({"uid": _uid, "k": k}))

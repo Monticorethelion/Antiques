@@ -85,9 +85,7 @@ func _build() -> void:
 	dot_tip("\"Go slow. Every piece tells you something if you let it. Undersides, rims, joins: the quiet places.\"", "thinking")
 	# note
 	set_note("Drag the loupe across the piece. Hold it still where something glints.")
-	list_box = VBoxContainer.new()
-	list_box.add_theme_constant_override("separation", 4)
-	note_extra.add_child(list_box)
+	list_box = Make.col(4, note_extra)
 	scan_meter = add_meter("UV sweep", Color("#8a5ad0"))
 	scan_meter.visible = false
 	btn_primary.text = "Write it up"
@@ -261,8 +259,7 @@ func _refresh_list() -> void:
 	for s in spots:
 		if s.found and not s.need_uv:
 			found_tells += 1
-	var hdr := Palette.label(("Findings  (%d)" % found_tells) if found_tells > 0 else "Findings: nothing yet", Palette.font_ui_black, 16, Palette.INK_SOFT)
-	list_box.add_child(hdr)
+	list_box.add_child(Palette.label(("Findings  (%d)" % found_tells) if found_tells > 0 else "Findings: nothing yet", Palette.font_ui_black, 16, Palette.INK_SOFT))
 	var i := 0
 	for s in _found_order:
 		i += 1
@@ -457,8 +454,7 @@ func _draw_top() -> void:
 
 ## The moment a fake gives itself away: a red rubber stamp slams down across the piece.
 func _slam(txt: String) -> void:
-	var st := Control.new()
-	st.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var st := Make.still()
 	st.add_to_group("ws_float")
 	var f: Font = Palette.font_ui_black
 	var fs := 46
@@ -475,8 +471,7 @@ func _slam(txt: String) -> void:
 		Palette.draw_round_rect(st, r.grow(-7), 5, Color(0, 0, 0, 0), Color(red, 0.8), 2)
 		st.draw_string(f, Vector2(30, st.size.y * 0.5 + fs * 0.36), txt, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, red)
 		# ink speckle where the stamp didn't take
-		var rng := RandomNumberGenerator.new()
-		rng.seed = 77
+		var rng := Make.rng(77)
 		for k in 26:
 			st.draw_circle(Vector2(rng.randf_range(14, st.size.x - 14), rng.randf_range(14, st.size.y - 14)), rng.randf_range(1.0, 3.0), Color(1, 0.97, 0.92, 0.55)))
 	add_child(st)

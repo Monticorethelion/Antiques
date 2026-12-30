@@ -24,23 +24,16 @@ func _init() -> void:
 func _build() -> void:
 	var a := BL.appeal()
 	var parts: Dictionary = a.parts
-	var top := HBoxContainer.new()
-	top.add_theme_constant_override("separation", 28)
-	body.add_child(top)
+	var top := Make.row(28, body)
 	var gauge := AppealCard.new()
-	gauge.compact = true
 	gauge.custom_minimum_size = Vector2(190, 196)
 	gauge.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var left := VBoxContainer.new()
-	left.add_theme_constant_override("separation", 10)
+	var left := Make.col(10)
 	left.add_child(gauge)
 	top.add_child(left)
-	var col := VBoxContainer.new()
-	col.add_theme_constant_override("separation", 6)
+	var col := Make.col(6, top)
 	col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	top.add_child(col)
-	var h := Palette.label("Booth appeal", Palette.font_title_bold, 34, Palette.INK)
-	col.add_child(h)
+	col.add_child(Palette.label("Booth appeal", Palette.font_title_bold, 34, Palette.INK))
 	col.add_child(para("A good-looking booth brings [b]more visitors[/b] each shift, makes browsers more likely to [b]pick something up[/b], and loosens a [b]Decorator's[/b] purse strings.", 19, 700))
 	for k in ["stocked", "clean", "condition", "variety", "sets", "fairness"]:
 		var v := float(parts.get(k, 0.0))
@@ -81,29 +74,20 @@ func _build() -> void:
 	note.paper_color = Color("#fbf3dc")
 	note.padding = 18
 	note.tape = true
-	var nv := VBoxContainer.new()
-	nv.add_theme_constant_override("separation", 2)
-	note.add_child(nv)
+	var nv := Make.col(2, note)
 	nv.add_child(Palette.label("Dot's two cents", Palette.font_hand, 26, Palette.ink(Palette.ROSE)))
 	if tips.is_empty():
 		tips = ["Honestly? I wouldn't change a thing. Rosalind would be jealous."]
 	for t in tips:
-		var l := Palette.label("•  " + str(t), Palette.font_hand, 24, Color("#2b4a7a"))
-		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		l.custom_minimum_size.x = 880
+		var l := Make.wrapped("•  " + str(t), Palette.font_hand, 24, Color("#2b4a7a"), 880)
 		nv.add_child(l)
 	body.add_child(note)
-	var ok := BrassButton.make("Got it", "teal", 200, 66)
-	ok.icon_name = "check"
+	var ok := BrassButton.make("Got it", "teal", 200, 66, "check")
 	ok.pressed.connect(func(): close(null))
-	var c := HBoxContainer.new()
-	c.alignment = BoxContainer.ALIGNMENT_CENTER
-	c.add_theme_constant_override("separation", 16)
+	var c := Make.mid_row(16)
 	if int(fr.get("stale", 0)) > 0 and allow_rotate:
 		# rw3: take the stale pieces down to rest (booth.gd rotate_stale)
-		var rb := BrassButton.make("Rest %d stale in the stockroom" % int(fr.stale) if int(fr.stale) > 1 else "Rest it in the stockroom", "paper", 360, 66)
-		rb.icon_name = "stow"
-		rb.font_size = 19
+		var rb := BrassButton.make("Rest %d stale in the stockroom" % int(fr.stale) if int(fr.stale) > 1 else "Rest it in the stockroom", "paper", 360, 66, "stow", 19)
 		rb.pressed.connect(func(): close("rotate"))
 		c.add_child(rb)
 	c.add_child(ok)

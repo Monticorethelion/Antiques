@@ -44,66 +44,47 @@ func _ready() -> void:
 	v2.add_child(Palette.label("Printed inner rule for formal cards:\ndeeds, receipts, item cards.", Palette.font_ui_semibold, 18, Palette.INK_SOFT))
 	add_child(p2)
 
-	var p3 := PaperPanel.new()
-	p3.look = "note"
+	var p3 := Make.paper("note", 30, 21)
 	p3.pin = true
 	p3.paper_color = Color("#f8f0d8")
 	p3.position = Vector2(46, 488)
 	p3.size = Vector2(360, 200)
-	p3.seed = 21
 	p3.rotation = 0.015
-	p3.padding = 30
-	var v3 := VBoxContainer.new()
-	v3.add_theme_constant_override("separation", 0)
-	p3.add_child(v3)
+	var v3 := Make.col(0, p3)
 	var hand := Palette.label("look = \"note\", pin\nHollis Bluebird teacup — saw\none at June's for $38. Chip\non the rim = half that.", Palette.font_hand, 25, Palette.INK)
 	hand.add_theme_constant_override("line_spacing", 1)
 	v3.add_child(hand)
 	add_child(p3)
 
 	# --- column 2: brass buttons ------------------------------------------
-	var col2 := VBoxContainer.new()
+	var col2 := Make.col(12)
 	col2.position = Vector2(452, 112)
-	col2.add_theme_constant_override("separation", 12)
 	add_child(col2)
 	col2.add_child(_cap("BrassButton"))
 	var variants := [["Buy it", "teal", "bag"], ["Haggle", "wood", "speech"], ["Sell", "money", "coin"], ["Walk away", "rose", ""], ["Appraise", "plum", "search"], ["Paper", "paper", ""]]
 	for v in variants:
-		var b := BrassButton.make(v[0], v[1], 250, 64)
-		b.icon_name = v[2]
-		col2.add_child(b)
+		col2.add_child(BrassButton.make(v[0], v[1], 250, 64, v[2]))
 	var dis := BrassButton.make("Disabled", "wood", 250, 64)
 	dis.disabled = true
 	col2.add_child(dis)
 
 	# --- column 3: icons, tags, meters, inputs ------------------------------
-	var sheet := PaperPanel.new()
-	sheet.look = "card"
+	var sheet := Make.paper("card", 22, 31)
 	sheet.position = Vector2(730, 104)
 	sheet.size = Vector2(524, 596)
-	sheet.padding = 22
-	sheet.seed = 31
 	add_child(sheet)
-	var col3 := VBoxContainer.new()
-	col3.add_theme_constant_override("separation", 6)
-	sheet.add_child(col3)
+	var col3 := Make.col(6, sheet)
 	col3.add_child(_cap("IconButton", true))
-	var icons := HBoxContainer.new()
-	icons.add_theme_constant_override("separation", 4)
-	col3.add_child(icons)
+	var icons := Make.row(4, col3)
 	for pair in [["history", "Log"], ["auto", "Auto"], ["skip", "Skip"], ["gear", "Options"], ["search", "Inspect"], ["home", "Hub"]]:
-		var ib := IconButton.make(pair[0], pair[1], 54)
-		icons.add_child(ib)
+		icons.add_child(IconButton.make(pair[0], pair[1], 54))
 	var tg := icons.get_child(1) as IconButton
 	tg.toggle_mode = true
 	tg.button_pressed = true
 	col3.add_child(_cap("PriceTag", true))
-	var tags := HBoxContainer.new()
-	tags.add_theme_constant_override("separation", 8)
+	var tags := Make.row(8, col3)
 	tags.custom_minimum_size = Vector2(0, 132)
-	col3.add_child(tags)
-	var pt1 := PriceTag.make(45)
-	tags.add_child(pt1)
+	tags.add_child(PriceTag.make(45))
 	var pt2 := PriceTag.make(120)
 	pt2.old_price = 160
 	tags.add_child(pt2)
@@ -111,12 +92,9 @@ func _ready() -> void:
 	pt3.tag_color = Color("#f3c9b8")
 	pt3.ink = Palette.DANGER
 	tags.add_child(pt3)
-	var pt4 := PriceTag.make(1250)
-	tags.add_child(pt4)
+	tags.add_child(PriceTag.make(1250))
 	col3.add_child(_cap("StatBar · HSlider · LineEdit", true))
-	var bars := HBoxContainer.new()
-	bars.add_theme_constant_override("separation", 20)
-	col3.add_child(bars)
+	var bars := Make.row(20, col3)
 	var sb1 := StatBar.make("Condition", 72, Palette.SAGE)
 	sb1.custom_minimum_size = Vector2(225, 46)
 	bars.add_child(sb1)
@@ -139,8 +117,7 @@ func _cap(t: String, on_paper := false) -> Label:
 class _Desk extends Control:
 	func _draw() -> void:
 		draw_rect(Rect2(Vector2.ZERO, size), Palette.WOOD)
-		var rng := RandomNumberGenerator.new()
-		rng.seed = 5
+		var rng := Make.rng(5)
 		for i in 60:
 			var y := rng.randf_range(0, size.y)
 			var pts := PackedVector2Array()

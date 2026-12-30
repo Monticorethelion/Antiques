@@ -24,40 +24,27 @@ func _build() -> void:
 	panel.look = "card"
 	body.add_child(heading("Valuation", 34))
 	body.add_child(ornament())
-	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 24)
-	body.add_child(row)
+	var row := Make.row(24, body)
 	var left := Control.new()
 	left.custom_minimum_size = Vector2(220, 240)
 	row.add_child(left)
 	var tr := preload("res://scenes/workshop/ws_common.gd").art_rect(inst, 210, 256)
 	tr.position = Vector2(5, 10)
 	left.add_child(tr)
-	_stamp = Control.new()
-	_stamp.custom_minimum_size = Vector2(220, 240)
+	_stamp = Make.still(Vector2(220, 240))
 	_stamp.size = Vector2(220, 240)
-	_stamp.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_stamp.draw.connect(_draw_stamp)
 	_stamp.modulate.a = 0.0
 	left.add_child(_stamp)
-	var right := VBoxContainer.new()
-	right.add_theme_constant_override("separation", 6)
+	var right := Make.col(6, row)
 	right.custom_minimum_size = Vector2(470, 0)
-	row.add_child(right)
-	var nm := Palette.label(ItemDB.display_name(inst), Palette.font_title_bold, 26, Palette.INK)
-	nm.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	nm.custom_minimum_size.x = 470
-	right.add_child(nm)
+	right.add_child(Make.wrapped(ItemDB.display_name(inst), Palette.font_title_bold, 26, Palette.INK, 470))
 	var def := ItemDB.get_def(str(inst.id))
 	var rar := ItemDB.rarity_label(int(def.get("rarity", 1)))
 	if res.get("repro_detected", false):
 		rar = "a copy of a %s piece" % rar.to_lower()
-	var meta := Palette.label("%s · %s · %s" % [str(def.get("maker", "")), str(def.get("era", "")), rar], Palette.font_ui_semibold, 16, Palette.INK_SOFT)
-	meta.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	meta.custom_minimum_size.x = 470
-	right.add_child(meta)
-	var cap := Palette.label("ESTIMATED VALUE", Palette.font_ui_black, 16, Palette.INK_SOFT)
-	right.add_child(cap)
+	right.add_child(Make.wrapped("%s · %s · %s" % [str(def.get("maker", "")), str(def.get("era", "")), rar], Palette.font_ui_semibold, 16, Palette.INK_SOFT, 470))
+	right.add_child(Palette.label("ESTIMATED VALUE", Palette.font_ui_black, 16, Palette.INK_SOFT))
 	_est = Palette.label("$0–$0", Palette.font_title_black, 46, Palette.ink(Palette.MONEY))
 	right.add_child(_est)
 	var lo := int(res.get("low", 0))
@@ -65,20 +52,10 @@ func _build() -> void:
 	var mid := maxf(1.0, (lo + hi) * 0.5)
 	_spread = (hi - lo) * 0.5 / mid
 	var conf := "Tight estimate" if _spread < 0.2 else ("Fair estimate" if _spread < 0.38 else "Rough guess")
-	var sub := Palette.label("%s (±%d%%)  ·  as it stands: %s, %s" % [conf, int(round(_spread * 100)), WS.cond_word(float(inst.condition)).to_lower(), WS.dirt_word(float(inst.dirt)).to_lower()], Palette.font_ui_semibold, 16, Palette.INK_SOFT)
-	sub.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	sub.custom_minimum_size.x = 470
+	var sub := Make.wrapped("%s (±%d%%)  ·  as it stands: %s, %s" % [conf, int(round(_spread * 100)), WS.cond_word(float(inst.condition)).to_lower(), WS.dirt_word(float(inst.dirt)).to_lower()], Palette.font_ui_semibold, 16, Palette.INK_SOFT, 470)
 	right.add_child(sub)
-	var fl := RichTextLabel.new()
-	fl.bbcode_enabled = true
-	fl.fit_content = true
-	fl.scroll_active = false
-	fl.custom_minimum_size = Vector2(470, 0)
-	fl.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	fl.add_theme_font_override("normal_font", Palette.font_hand)
-	fl.add_theme_font_size_override("normal_font_size", 20)
+	var fl := Make.rich(Palette.font_hand, 20, Color("#3d3a5c"), 470)
 	fl.add_theme_constant_override("line_separation", -2)
-	fl.add_theme_color_override("default_color", Color("#3d3a5c"))
 	var found: Array = game.get("found", [])
 	var lines := PackedStringArray()
 	for i in mini(found.size(), 4):
@@ -90,20 +67,15 @@ func _build() -> void:
 	fl.text = "\n".join(lines)
 	right.add_child(fl)
 	if res.get("repro_detected", false):
-		var hb := HBoxContainer.new()
-		hb.add_theme_constant_override("separation", 10)
+		var hb := Make.row(10)
 		var bust := preload("res://scenes/workshop/ws_common.gd").portrait_bust("dot", "surprised", 74)
 		hb.add_child(bust)
-		var t := Palette.label("Dot: \"A copy, love. A good one, but a copy. Better we learn it here than a customer learns it at the till.\"", Palette.font_body_italic, 17, Palette.INK)
-		t.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		t.custom_minimum_size.x = 380
-		hb.add_child(t)
+		hb.add_child(Make.wrapped("Dot: \"A copy, love. A good one, but a copy. Better we learn it here than a customer learns it at the till.\"", Palette.font_body_italic, 17, Palette.INK, 380))
 		right.add_child(hb)
 	var br := HBoxContainer.new()
 	br.alignment = BoxContainer.ALIGNMENT_CENTER
 	body.add_child(br)
-	var b := BrassButton.make("Note it down", "plum", 280)
-	b.icon_name = "note"
+	var b := BrassButton.make("Note it down", "plum", 280, 68, "note")
 	b.pressed.connect(func(): close(true))
 	br.add_child(b)
 	_animate(lo, hi)

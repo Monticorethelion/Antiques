@@ -133,9 +133,7 @@ func _ready() -> void:
 	row.add_theme_constant_override("separation", 6)
 	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(row)
-	_back = BrassButton.make("Back", "wood", 116, 64)
-	_back.icon_name = "back"
-	_back.font_size = 20
+	_back = BrassButton.make("Back", "wood", 116, 64, "back", 20)
 	_back.visible = show_back
 	_back.pressed.connect(func(): back_pressed.emit())
 	row.add_child(_back)
@@ -160,9 +158,8 @@ func _ready() -> void:
 	_fit_title()
 	# the spacer only pushes the chips right when there's no title; with a title, the title label
 	# takes all the free room (two EXPAND_FILL siblings would split it and cut the title short)
-	_spacer = Control.new()
+	_spacer = Make.still()
 	_spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_spacer.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_spacer.visible = title == ""
 	row.add_child(_spacer)
 	_money_chip = _mk_chip("coin", Palette.MONEY, 11)
@@ -295,8 +292,7 @@ func _draw() -> void:
 	var plank := Rect2(0, 0, w, H - 12)
 	draw_rect(plank, Palette.WOOD_DARK)
 	draw_rect(Rect2(0, 0, w, 6), Color(Palette.WOOD_DARK.darkened(0.25)))
-	var rng := RandomNumberGenerator.new()
-	rng.seed = 77
+	var rng := Make.rng(77)
 	for i in 14:
 		var y := rng.randf_range(8, H - 18)
 		var pts := PackedVector2Array()

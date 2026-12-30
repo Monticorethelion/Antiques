@@ -81,16 +81,13 @@ func _slot_of(e: Dictionary) -> Vector2i:
 func _ready() -> void:
 	ScreenFit.centre(self)
 	mouse_filter = Control.MOUSE_FILTER_STOP
-	_strip = Control.new()
-	_strip.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(_strip)
+	_strip = Make.still(Vector2.ZERO, self)
 	# a fixed shuffle of the filler catalogue for the day, dealt 3/3/2 to the bays (stable when stock sells)
 	var used_ids: Array = []
 	for e in entries:
 		used_ids.append(str(e.inst.id))
 	var fill_pool: Array = FILLER_IDS.keys()
-	var prng := RandomNumberGenerator.new()
-	prng.seed = _seed * 13 + 5
+	var prng := Make.rng(_seed * 13 + 5)
 	_shuffle(fill_pool, prng)
 	var per_bay: Array = [[], [], []]
 	for e in entries:
@@ -109,12 +106,8 @@ func _ready() -> void:
 			if not used_ids.has(fid) and not ItemDB.get_def(fid).is_empty():
 				fills.append(fid)
 		_build_bay(by, per_bay[b], fills)
-	_qo = Control.new()
-	_qo.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	_qo.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_qo = Make.layer(self, _draw_quip)
 	_qo.z_index = 5
-	_qo.draw.connect(_draw_quip)
-	add_child(_qo)
 	for side in [-1, 1]:
 		var a := BayArrow.new()
 		a.dir = side
@@ -148,8 +141,7 @@ func _shuffle(a: Array, rng: RandomNumberGenerator) -> void:
 		a[j] = t
 
 func _build_bay(by: Control, stock: Array, fills: Array) -> void:
-	var rng := RandomNumberGenerator.new()
-	rng.seed = _seed * 101 + by.idx * 977
+	var rng := Make.rng(_seed * 101 + by.idx * 977)
 	# 12 positions (2 shelves x 6 slots), a fixed shuffle per bay: stock rank r always takes perm[r]
 	var perm: Array = []
 	for i in SLOTS * 2:
@@ -207,8 +199,7 @@ func _build_bay(by: Control, stock: Array, fills: Array) -> void:
 			"cents": JUNK_PRICES[rng.randi() % JUNK_PRICES.size()], "wob": -1.0})
 	# real stock
 	for sp in stock_pos:
-		var irng := RandomNumberGenerator.new()
-		irng.seed = _seed + _h(str(sp[1].key))
+		var irng := Make.rng(_seed + _h(str(sp[1].key)))
 		_add_item(by, sp[1], Vector2(xs[sp[0]], SURF[sp[0] / SLOTS]), irng)
 	# front clutter parked in front of some of the stock (kinds not used at the back of this bay)
 	var n_front := 0

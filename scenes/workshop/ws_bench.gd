@@ -114,7 +114,7 @@ func _draw_job(rr: Rect2, j: Dictionary) -> void:
 	var w := rr.size.x - 88
 	var inst := GameState.get_item(str(j.uid))
 	var nm := ItemDB.display_name(inst) if not inst.is_empty() else str(j.get("name", "Item"))
-	draw_string(Palette.font_ui_black, Vector2(x, rr.position.y + 26), WS.fit(nm, Palette.font_ui_black, 16, w - 4), HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Palette.INK)
+	draw_string(Palette.font_ui_black, Vector2(x, rr.position.y + 26), ScreenFit.shorten(Palette.font_ui_black, nm, 16, w - 4), HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Palette.INK)
 	draw_string(Palette.font_ui_bold, Vector2(x, rr.position.y + 46), WS.kind_label(str(j.get("kind", ""))).to_upper(), HORIZONTAL_ALIGNMENT_LEFT, w, ScreenFit.text_size(Palette.font_ui_bold, WS.kind_label(str(j.get("kind", ""))).to_upper(), w, 16), col.darkened(0.1))
 	var tl := ItemDB.duration_label(rem) + " left" if not ready else "Ready!"
 	draw_string(Palette.font_ui_black, Vector2(x, rr.position.y + 70), tl, HORIZONTAL_ALIGNMENT_LEFT, w, 18, Palette.TEAL.darkened(0.2) if not ready else Palette.ink(Palette.MONEY))

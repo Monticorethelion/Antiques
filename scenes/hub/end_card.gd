@@ -74,10 +74,7 @@ func _build() -> void:
 	]
 	for c in cells:
 		grid.add_child(_cell(c[0], c[1], c[2]))
-	var btns := HBoxContainer.new()
-	btns.alignment = BoxContainer.ALIGNMENT_CENTER
-	btns.add_theme_constant_override("separation", 20)
-	body.add_child(btns)
+	var btns := Make.mid_row(20, body)
 	if over:
 		# rw22 (missing rent ends the game): kind and clear. What happened, then the ways back in: the morning of the
 		# rent day (the best retry: a whole day to sell), the last morning, or a new season from day one.
@@ -141,9 +138,7 @@ func _build() -> void:
 		btns.add_child(k)
 
 func _cell(cap: String, val: String, col: Color) -> Control:
-	var c := Control.new()
-	c.custom_minimum_size = Vector2(222, 76)
-	c.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var c := Make.still(Vector2(222, 76))
 	c.draw.connect(func():
 		Palette.draw_round_rect(c, Rect2(Vector2.ZERO, c.size), 10, Color(col, 0.08), Color(col, 0.4), 2)
 		c.draw_string(Palette.font_ui_bold, Vector2(14, 24), cap.to_upper(), HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Palette.INK_SOFT)

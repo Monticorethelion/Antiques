@@ -34,28 +34,20 @@ func _build() -> void:
 	kick.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	body.add_child(kick)
 	body.add_child(heading("The year in the ledger" if end else "Dot's list", 30))
-	var cols := HBoxContainer.new()
-	cols.add_theme_constant_override("separation", 22)
-	cols.alignment = BoxContainer.ALIGNMENT_CENTER
-	body.add_child(cols)
+	var cols := Make.mid_row(22, body)
 	if end:
 		cols.add_child(_ledger())
-	var right := VBoxContainer.new()
-	right.add_theme_constant_override("separation", 8)
-	cols.add_child(right)
+	var right := Make.col(8, cols)
 	var lw := 680 if end else 980
 	var y := YE.year_of()
-	var lh := Palette.label("DOT'S LIST FOR YEAR %d  ·  things the Nest could use (every stall feels them)" % y, Palette.font_ui_black, 16, Palette.INK_SOFT)
-	right.add_child(lh)
+	right.add_child(Palette.label("DOT'S LIST FOR YEAR %d  ·  things the Nest could use (every stall feels them)" % y, Palette.font_ui_black, 16, Palette.INK_SOFT))
 	# a scrolling column when last year's leftovers make it long (it never pushes the buttons off the card)
 	var ids: Array = YE.list()
 	var sc := ScrollContainer.new()
 	sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	sc.custom_minimum_size = Vector2(lw, mini(ids.size(), 3) * (_row_h(lw) + 6.0))
 	right.add_child(sc)
-	var col := VBoxContainer.new()
-	col.add_theme_constant_override("separation", 6)
-	sc.add_child(col)
+	var col := Make.col(6, sc)
 	preload("res://ui/scroll_fade.gd").on(sc)
 	for id in ids:
 		var r := _project_row(str(id), lw - (Palette.SCROLL_W + 4 if ids.size() > 3 else 0))
@@ -87,9 +79,8 @@ func _refresh() -> void:
 
 ## The year's figures, a column on paper.
 func _ledger() -> Control:
-	var v := VBoxContainer.new()
+	var v := Make.col(6)
 	v.custom_minimum_size = Vector2(300, 0)
-	v.add_theme_constant_override("separation", 6)
 	var rows := [
 		["Sold over the counter", "%s  ·  %d pieces" % [Palette.money_str(int(st.get("sold", 0))), int(st.get("n", 0))]],
 		["The best sale yet", ("%s, %s" % [str(st.get("best_name", "")), Palette.money_str(int(st.get("best", 0)))]) if int(st.get("best", 0)) > 0 else "Still to come"],
@@ -101,11 +92,9 @@ func _ledger() -> Control:
 		["Regulars become friends", str(int(st.get("regulars", 0)))],
 	]
 	for r in rows:
-		var h := VBoxContainer.new()
-		h.add_theme_constant_override("separation", 0)
+		var h := Make.col(0)
 		var a := Palette.label(str(r[0]).to_upper(), Palette.font_ui_black, 16, Palette.INK_SOFT)
-		var b := Palette.label(str(r[1]), Palette.font_body_bold, 19, Palette.INK)
-		b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		var b := Make.wrapped(str(r[1]), Palette.font_body_bold, 19, Palette.INK)
 		b.custom_minimum_size = Vector2(300, 0)
 		h.add_child(a)
 		h.add_child(b)

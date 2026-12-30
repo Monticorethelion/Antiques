@@ -18,10 +18,6 @@ static func full_rect(c: Control) -> Control:
 	c.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	return c
 
-## Display size (px) of an item's 512 canvas at "shop" scale.
-static func item_px(id: String, base := 1.0) -> float:
-	var s := str(ItemDB.get_def(id).get("size", "m"))
-	return {"s": 132.0, "m": 168.0, "l": 220.0}.get(s, 150.0) * base
 
 static var _bounds := {}
 
@@ -129,28 +125,12 @@ static func star_points(c: Vector2, r_out: float, r_in: float, rot := -PI / 2.0,
 		pts.append(c + Vector2(cos(a), sin(a)) * r)
 	return pts
 
-## A four-point twinkle (used for glints).
-static func draw_twinkle(ci: CanvasItem, c: Vector2, r: float, col: Color) -> void:
-	if r <= 0.5:
-		return
-	var w := r * 0.18
-	ci.draw_colored_polygon(PackedVector2Array([c + Vector2(0, -r), c + Vector2(w, -w), c + Vector2(r, 0), c + Vector2(w, w),
-		c + Vector2(0, r), c + Vector2(-w, w), c + Vector2(-r, 0), c + Vector2(-w, -w)]), col)
-	ci.draw_circle(c, w * 1.4, Color(1, 1, 1, col.a))
 
 ## Simple word wrap for _draw() text.
 static func wrap(font: Font, text: String, size: int, width: float) -> PackedStringArray:
 	var out := PackedStringArray()
 	for para in text.split("\n"):
-		var line := ""
-		for w in para.split(" "):
-			var t := w if line == "" else line + " " + w
-			if font.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x > width and line != "":
-				out.append(line)
-				line = w
-			else:
-				line = t
-		out.append(line)
+		out.append_array(ScreenFit.wrap(font, para, size, width, true))
 	return out
 
 static func pick(rng: RandomNumberGenerator, arr: Array):

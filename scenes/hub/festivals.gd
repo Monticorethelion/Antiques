@@ -280,8 +280,7 @@ const PORCH_FOLK := ["The Hendersons", "Mrs. Pruitt", "The Ostrowski boys", "A h
 	"A porch with a parrot", "The Kowalski twins", "The yellow house", "Mr. Oyelaran", "The Brandt sisters"]
 
 static func _rng(k: String, y: int) -> RandomNumberGenerator:
-	var r := RandomNumberGenerator.new()
-	r.seed = absi(hash("%s|fest|%s|%d" % [str(GameState.stats.get("run_id", "")), k, y]))
+	var r := Make.rng(absi(hash("%s|fest|%s|%d" % [str(GameState.stats.get("run_id", "")), k, y])))
 	return r
 
 ## This year's tables: [{i, who, inst, price, theme, good}] (seeded by the save and the year; the same if you look

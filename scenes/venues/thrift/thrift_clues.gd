@@ -249,10 +249,6 @@ static func _glyph_word(g: String) -> String:
 		"moon": "a crescent moon", "anchor": "an anchor", "crown": "a crown", "star": "a star", "shield": "a shield",
 		"wheel": "a wheel", "flower": "a flower"}.get(g, "a mark")
 
-## Did the player's reading of the mark (having turned it over) catch a reproduction?
-static func mark_gives_away(m: Dictionary) -> bool:
-	return str(m.get("style", "")) in ["crisp", "misspelt", "foil"]
-
 # ------------------------------------------------------------------------------------------ drawing
 ## Draw the underside/label/page with its mark into rect r. `place_kind` from MARK_PLACE.
 static func draw_mark_face(ci: CanvasItem, r: Rect2, inst: Dictionary, m: Dictionary, place_kind: String) -> void:

@@ -67,9 +67,7 @@ func _ready() -> void:
 	Kit.full_rect(wash)
 	wash.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(wash)
-	desk = Control.new()
-	desk.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(desk)
+	desk = Make.still(Vector2.ZERO, self)
 	ScreenFit.centre(desk, true)
 	_portrait = VNPortrait.new()
 	_portrait.setup("june", "neutral")
@@ -106,14 +104,10 @@ func _build_card() -> void:
 	card.custom_minimum_size = Vector2(744, 620)
 	card.size = card.custom_minimum_size
 	desk.add_child(card)
-	var v := VBoxContainer.new()
-	v.add_theme_constant_override("separation", 5)
-	card.add_child(v)
+	var v := Make.col(5, card)
 	v.add_child(Kit.lbl("THE COUNTER · HAGGLING WITH JUNE", Palette.font_ui_black, 16, Palette.PLUM))
 	# item row
-	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 14)
-	v.add_child(row)
+	var row := Make.row(14, v)
 	var fr := Panel.new()
 	fr.custom_minimum_size = Vector2(84, 84)
 	fr.add_theme_stylebox_override("panel", Palette.sb_flat(Palette.PAPER_LIGHT, Palette.PAPER_SHADE, 2, 10))
@@ -126,10 +120,8 @@ func _build_card() -> void:
 	a.offset_right = -4
 	a.offset_bottom = -4
 	fr.add_child(a)
-	var info := VBoxContainer.new()
-	info.add_theme_constant_override("separation", 2)
+	var info := Make.col(2, row)
 	info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	row.add_child(info)
 	var def := ItemDB.get_def(str(entry.inst.id))
 	var nm := Kit.lbl(ItemDB.display_name(entry.inst), Palette.font_title_bold, 26, Palette.INK)
 	nm.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -141,22 +133,16 @@ func _build_card() -> void:
 	# price + patience
 	var pr := HBoxContainer.new()
 	v.add_child(pr)
-	var pv := VBoxContainer.new()
-	pv.add_theme_constant_override("separation", 0)
+	var pv := Make.col(0, pr)
 	pv.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	pr.add_child(pv)
 	pv.add_child(Kit.lbl("JUNE'S PRICE", Palette.font_ui_black, 16, Palette.INK_SOFT))
-	var ph := HBoxContainer.new()
-	ph.add_theme_constant_override("separation", 12)
-	pv.add_child(ph)
+	var ph := Make.row(12, pv)
 	_ask_l = Kit.lbl("", Palette.font_title_bold, 42, Palette.INK)
 	ph.add_child(_ask_l)
 	_ask_old = Kit.lbl("", Palette.font_hand, 26, Palette.INK_SOFT)
 	_ask_old.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	ph.add_child(_ask_old)
-	var patv := VBoxContainer.new()
-	patv.add_theme_constant_override("separation", 2)
-	pr.add_child(patv)
+	var patv := Make.col(2, pr)
 	patv.add_child(Kit.lbl("HER PATIENCE", Palette.font_ui_black, 16, Palette.INK_SOFT))
 	_pat = Control.new()
 	_pat.custom_minimum_size = Vector2(250, 40)
@@ -167,21 +153,14 @@ func _build_card() -> void:
 	v.add_child(_rule())
 	# talking points
 	v.add_child(Kit.lbl("SAY SOMETHING", Palette.font_ui_black, 16, Palette.TEAL))
-	var tp := HBoxContainer.new()
-	tp.add_theme_constant_override("separation", 8)
-	v.add_child(tp)
+	var tp := Make.row(8, v)
 	for p in [["admire", "Admire it", "star"], ["flaw", "Point out a flaw", "search"], ["rosalind", "Mention Rosalind", "note"]]:
-		var b := BrassButton.make(p[1], "paper", 226, 62)
-		b.font_size = 18
-		b.icon_name = p[2]
+		var b := BrassButton.make(p[1], "paper", 226, 62, p[2], 18)
 		b.pressed.connect(_talk.bind(p[0]))
 		tp.add_child(b)
 		_points[p[0]] = b
 	# offer
-	var oh := HBoxContainer.new()
-	oh.add_theme_constant_override("separation", 18)
-	oh.alignment = BoxContainer.ALIGNMENT_CENTER
-	v.add_child(oh)
+	var oh := Make.mid_row(18, v)
 	var ol := Kit.lbl("YOUR OFFER", Palette.font_ui_black, 16, Palette.TEAL)
 	ol.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	oh.add_child(ol)
@@ -203,18 +182,14 @@ func _build_card() -> void:
 	_log = Kit.rich("", 17, 690, Palette.INK_SOFT)
 	_log.custom_minimum_size.y = 24
 	v.add_child(_log)
-	var br := HBoxContainer.new()
-	br.add_theme_constant_override("separation", 12)
-	v.add_child(br)
+	var br := Make.row(12, v)
 	_walk_b = BrassButton.make("Walk away", "rose", 210, 70)
 	_walk_b.pressed.connect(_walk)
 	br.add_child(_walk_b)
-	_pay_b = BrassButton.make("", "money", 236, 70)
-	_pay_b.icon_name = "coin"
+	_pay_b = BrassButton.make("", "money", 236, 70, "coin")
 	_pay_b.pressed.connect(_pay)
 	br.add_child(_pay_b)
-	_offer_b = BrassButton.make("", "teal", 236, 70)
-	_offer_b.icon_name = "speech"
+	_offer_b = BrassButton.make("", "teal", 236, 70, "speech")
 	_offer_b.pressed.connect(make_offer)
 	br.add_child(_offer_b)
 

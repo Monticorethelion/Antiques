@@ -45,10 +45,9 @@ static func _row(nb, cid: String) -> Control:
 	var r: Control = nb._row(88, key(cid))
 	var s := RG.stage(cid)
 	var look := _look(cid)
-	var cam := Control.new()
+	var cam := Make.still()
 	cam.position = Vector2(12, 6)
 	cam.size = Vector2(72, 76)
-	cam.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	cam.draw.connect(func():
 		cam.draw_rect(Rect2(3, 4, 68, 72), Color(Palette.INK, 0.18))
 		cam.draw_rect(Rect2(0, 0, 68, 72), Color("#fdfaf2"))
@@ -61,10 +60,9 @@ static func _row(nb, cid: String) -> Control:
 	var sl: Label = nb._hand(RG.stage_name(cid), 22, nb.RED_PEN)
 	sl.position = Vector2(98, 44)
 	r.add_child(sl)
-	var marks := Control.new()
+	var marks := Make.still()
 	marks.position = Vector2(330, 46)
 	marks.size = Vector2(110, 30)
-	marks.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	marks.draw.connect(func(): _marks(marks, Vector2(14, 14), s, 30.0))
 	r.add_child(marks)
 	return r
@@ -138,9 +136,8 @@ static func _top(nb, cid: String, cd: Dictionary, s: int) -> Control:
 		top.draw_set_transform(Vector2(102, 8), -0.05, Vector2.ONE)
 		top.draw_rect(Rect2(-34, -10, 68, 22), Color(0.96, 0.92, 0.76, 0.85))
 		top.draw_set_transform(Vector2.ZERO, 0, Vector2.ONE))
-	var col := VBoxContainer.new()
+	var col := Make.col(0)
 	col.position = Vector2(214, 2)
-	col.add_theme_constant_override("separation", 0)
 	col.add_child(nb._wrap_hand(BL.cname(cid), 250, 38, Palette.INK))
 	col.add_child(nb._wrap_hand(str(cd.get("full_name", "")).replace("\"", "'"), 250, 22, nb.PENCIL))
 	col.add_child(nb._wrap_hand(str(cd.get("who", "")), 250, 22, Color("#5e4a3c")))
@@ -153,8 +150,7 @@ static func _top(nb, cid: String, cd: Dictionary, s: int) -> Control:
 	return top
 
 static func _bullet(nb, txt: String, col: Color, dot: Color) -> Control:
-	var hb := HBoxContainer.new()
-	hb.add_theme_constant_override("separation", 4)
+	var hb := Make.row(4)
 	var ic := Control.new()
 	ic.custom_minimum_size = Vector2(26, 32)
 	ic.draw.connect(func(): ic.draw_circle(Vector2(13, 17), 3.2, dot))

@@ -103,8 +103,7 @@ func _ready() -> void:
 	_bg.modulate = room.get("tint", Color.WHITE)
 	add_child(_bg)
 	# everything in the room is placed on the 1280x720 picture and moves and scales with it
-	_world = Control.new()
-	_world.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_world = Make.still()
 	_world.size = ScreenFit.BASE
 	add_child(_world)
 	_place_world()
@@ -124,9 +123,8 @@ func _place_world() -> void:
 	_world.scale = Vector2.ONE * (r.size.x / ScreenFit.BASE.x)
 
 func _layer(cb: Callable) -> Control:
-	var c := Control.new()
+	var c := Make.still()
 	c.size = ScreenFit.BASE
-	c.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	if cb.is_valid():
 		c.draw.connect(cb)
 	_world.add_child(c)
@@ -557,9 +555,7 @@ func _draw_crowd() -> void:
 func _sync_shopper_nodes() -> void:
 	for s in shoppers:
 		if s.node == null:
-			var n := Control.new()
-			n.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-			n.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			var n := Make.layer()
 			var sd: Dictionary = s
 			n.draw.connect(func(): _draw_shopper(n, sd))
 			_shop_layer.add_child(n)

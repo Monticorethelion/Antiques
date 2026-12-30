@@ -49,15 +49,10 @@ func _build() -> void:
 		"[center]The whole town walks Main Street today, and most of it comes through the Nest. Your Larkspur pieces go in the case. Pick up to %d for the showcase beside it.[/center]") % FD.SHOWCASE_MAX, 17, 900)
 	body.add_child(sub)
 	body.add_child(_case_row())
-	var sh := Palette.label("THE SHOWCASE  ·  tap to choose (up to %d)  ·  a ribboned piece tells a story: it counts for more" % FD.SHOWCASE_MAX, Palette.font_ui_black, 16, Palette.INK_SOFT)
-	body.add_child(sh)
-	var row := HBoxContainer.new()
-	row.alignment = BoxContainer.ALIGNMENT_CENTER
-	row.add_theme_constant_override("separation", 12)
-	body.add_child(row)
+	body.add_child(Palette.label("THE SHOWCASE  ·  tap to choose (up to %d)  ·  a ribboned piece tells a story: it counts for more" % FD.SHOWCASE_MAX, Palette.font_ui_black, 16, Palette.INK_SOFT))
+	var row := Make.mid_row(12, body)
 	if cands.is_empty():
-		var none := Palette.label("Nothing fine in the stockroom today. The case will do the talking.", Palette.font_body_italic, 18, Palette.INK_SOFT)
-		row.add_child(none)
+		row.add_child(Palette.label("Nothing fine in the stockroom today. The case will do the talking.", Palette.font_body_italic, 18, Palette.INK_SOFT))
 	for i in cands.size():
 		var t := _tile(i)
 		_tiles.append(t)
@@ -100,9 +95,7 @@ func _refresh() -> void:
 
 ## The glass case: five places on velvet, the pieces you hold standing in them.
 func _case_row() -> Control:
-	var c := Control.new()
-	c.custom_minimum_size = Vector2(900, 156)
-	c.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var c := Make.still(Vector2(900, 156))
 	c.draw.connect(func():
 		var r := Rect2(Vector2(40, 4), Vector2(c.size.x - 80, c.size.y - 8))
 		# wood frame, velvet back, glass sheen
@@ -138,10 +131,7 @@ func _case_row() -> Control:
 
 func _tile(i: int) -> Control:
 	var cd: Dictionary = cands[i]
-	var b := Button.new()
-	b.flat = true
-	b.focus_mode = Control.FOCUS_NONE
-	b.custom_minimum_size = Vector2(164, 170)
+	var b := Make.tap_area(Vector2(164, 170))
 	b.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	b.pressed.connect(func():
 		if chosen.has(i):

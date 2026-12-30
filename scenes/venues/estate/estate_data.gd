@@ -125,13 +125,11 @@ static func thing_word(inst: Dictionary) -> String:
 
 ## Stock the house. Returns {rooms: {room_id: [ {inst, spot, attached, price} ]}, all:[...] }.
 static func stock(day: int, fam: Dictionary) -> Dictionary:
-	var rng := RandomNumberGenerator.new()
-	rng.seed = 4242 + day * 1931
+	var rng := Make.rng(4242 + day * 1931)
 	var rooms := {}
 	var all: Array = []
 	var stories: Array = fam.stories.duplicate()
-	var srng := RandomNumberGenerator.new()
-	srng.seed = day * 31 + 7
+	var srng := Make.rng(day * 31 + 7)
 	for i in range(stories.size() - 1, 0, -1):
 		var j := srng.randi() % (i + 1)
 		var tmp = stories[i]
@@ -179,8 +177,7 @@ static func stock(day: int, fam: Dictionary) -> Dictionary:
 		rooms[rid] = list
 	# the jackpot curve (GameState.begin_trip): the family priced one real treasure as a knick-knack
 	if GameState.jackpot_at("estate", day):
-		var jr := RandomNumberGenerator.new()
-		jr.seed = day * 5303 + 9
+		var jr := Make.rng(day * 5303 + 9)
 		var cands: Array = []
 		for e in all:
 			if not bool(e.attached):

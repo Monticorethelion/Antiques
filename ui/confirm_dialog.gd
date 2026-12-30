@@ -34,10 +34,7 @@ func _build() -> void:
 	var sp := Control.new()
 	sp.custom_minimum_size = Vector2(0, 6)
 	body.add_child(sp)
-	var row := HBoxContainer.new()
-	row.alignment = BoxContainer.ALIGNMENT_CENTER
-	row.add_theme_constant_override("separation", 22)
-	body.add_child(row)
+	var row := Make.mid_row(22, body)
 	if no_text != "":
 		var nb := BrassButton.make(no_text, "paper", 200)
 		nb.pressed.connect(func(): close(false))

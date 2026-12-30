@@ -79,74 +79,45 @@ func _ready() -> void:
 
 # ------------------------------------------------------------------------------------------- build
 func _build() -> void:
-	_bg = TextureRect.new()
-	_bg.texture = load("res://art/backgrounds/%s.svg" % HW.BG)
-	_bg.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	_bg.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
-	_bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	_bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_bg = Make.backdrop(load("res://art/backgrounds/%s.svg" % HW.BG))
 	add_child(_bg)
 	var dim := ColorRect.new()
 	dim.color = Color(Palette.NIGHT, 0.45)
 	dim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	dim.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(dim)
-	_pip = TextureRect.new()
-	_pip.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	_pip.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT
+	_pip = Make.picture(null, null, TextureRect.STRETCH_KEEP_ASPECT)
 	_pip.flip_h = true
-	_pip.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_pip)
 	_set_pip("smile")
 	# everything drawn: the rostrum, the board, the patter, the bidders, the tell strip, the line over the buttons
-	_room = Control.new()
-	_room.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	_room.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_room.draw.connect(_draw_room)
-	add_child(_room)
+	_room = Make.layer(self, _draw_room)
 	_build_card()
-	_strip = PaperPanel.new()
-	_strip.look = "plain"
-	_strip.padding = 12
-	_strip.seed = 20
+	_strip = Make.paper("plain", 12, 20)
 	add_child(_strip)
-	var row := HBoxContainer.new()
-	row.alignment = BoxContainer.ALIGNMENT_CENTER
-	row.add_theme_constant_override("separation", 12)
-	_strip.add_child(row)
+	var row := Make.mid_row(12, _strip)
 	_drop_btn = BrassButton.make("Drop out", "rose", 150, 76)
 	_drop_btn.pressed.connect(_on_drop)
 	row.add_child(_drop_btn)
-	_jump_btn = BrassButton.make("Jump", "wood", 170, 76)
-	_jump_btn.font_size = 20
+	_jump_btn = BrassButton.make("Jump", "wood", 170, 76, "", 20)
 	_jump_btn.pressed.connect(_on_jump)
 	row.add_child(_jump_btn)
-	_bid_btn = BrassButton.make("Bid", "teal", 230, 76)
-	_bid_btn.icon_name = "coin"
-	_bid_btn.font_size = 22
+	_bid_btn = BrassButton.make("Bid", "teal", 230, 76, "coin", 22)
 	_bid_btn.pressed.connect(_on_bid)
 	row.add_child(_bid_btn)
 	_refresh_buttons()
 
 func _build_card() -> void:
-	_card = PaperPanel.new()
-	_card.look = "card"
+	_card = Make.paper("card", 18, int(lot.get("n", 3)) * 7)
 	_card.tape = true
-	_card.padding = 18
-	_card.seed = int(lot.get("n", 3)) * 7
 	_card.rotation = -0.01
 	add_child(_card)
-	_card_box = VBoxContainer.new()
-	_card_box.add_theme_constant_override("separation", 6)
-	_card.add_child(_card_box)
+	_card_box = Make.col(6, _card)
 	var v := _card_box
 	var kind := str(lot.get("kind", ""))
 	var kick: String = {"star": "LOT %d  ·  A STAR LOT", "set": "LOT %d  ·  A WHOLE SET", "lark": "LOT %d  ·  LARKSPUR", "yours": "LOT %d  ·  YOURS", "wreck": "LOT %d  ·  A RESTORER'S LOT"}.get(kind, "LOT %d") % int(lot.get("n", 0))
 	v.add_child(Palette.label(kick, Palette.font_ui_black, 16, Palette.ink(Palette.ROSE)))
-	var nm := Palette.label(str(lot.get("name", "")), Palette.font_title_bold, 24, Palette.INK)
-	nm.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	nm.custom_minimum_size.x = LEFT_W - 40
-	v.add_child(nm)
+	v.add_child(Make.wrapped(str(lot.get("name", "")), Palette.font_title_bold, 24, Palette.INK, LEFT_W - 40))
 	var art := TextureRect.new()
 	art.texture = ItemDB.art(_art_id())
 	art.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
@@ -164,19 +135,12 @@ func _build_card() -> void:
 		var t2 := "%s – %s" % [Palette.money_str(int(rd.lo)), Palette.money_str(int(rd.hi))]
 		if kind == "lark":
 			t2 = "Rosalind's. Worth whatever it takes."
-		var rl := Palette.label(t2, Palette.font_hand, 24 if kind != "lark" else 20, Palette.ink(Palette.MONEY))
-		rl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		rl.custom_minimum_size.x = LEFT_W - 40
-		v.add_child(rl)
+		v.add_child(Make.wrapped(t2, Palette.font_hand, 24 if kind != "lark" else 20, Palette.ink(Palette.MONEY), LEFT_W - 40))
 	else:
 		v.add_child(Palette.label("You didn't view it. The estimate's all you have.", Palette.font_hand, 19, Palette.INK_SOFT))
-	var cond := Palette.label(HW.condition_line(lot) if HW.viewed(lot) else "", Palette.font_hand, 18, Color("#34527a"))
-	cond.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	cond.custom_minimum_size.x = LEFT_W - 40
+	var cond := Make.wrapped(HW.condition_line(lot) if HW.viewed(lot) else "", Palette.font_hand, 18, Color("#34527a"), LEFT_W - 40)
 	v.add_child(cond)
-	var prem := Palette.label("Buyer's premium %d%%: you pay the hammer and %d%% on top." % [int(HW.PREMIUM * 100), int(HW.PREMIUM * 100)], Palette.font_ui_bold, 16, Palette.INK_SOFT)
-	prem.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	prem.custom_minimum_size.x = LEFT_W - 40
+	var prem := Make.wrapped("Buyer's premium %d%%: you pay the hammer and %d%% on top." % [int(HW.PREMIUM * 100), int(HW.PREMIUM * 100)], Palette.font_ui_bold, 16, Palette.INK_SOFT, LEFT_W - 40)
 	v.add_child(prem)
 	_cash_l = Palette.label("", Palette.font_ui_black, 16, Palette.INK)
 	v.add_child(_cash_l)

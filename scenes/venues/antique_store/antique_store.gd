@@ -167,18 +167,14 @@ func _build_room() -> void:
 	_place_spots()
 	resized.connect(_place_spots)
 	# June's shop card on the wall
-	var card := PaperPanel.new()
-	card.look = "note"
-	card.padding = 14
+	var card := Make.paper("note", 14)
 	card.position = Vector2(20, 100)
 	card.custom_minimum_size = Vector2(300, 0)
 	card.rotation = -0.02
 	card.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_room.add_child(card)
 	ScreenFit.to_left(card)
-	var v := VBoxContainer.new()
-	v.add_theme_constant_override("separation", 0)
-	card.add_child(v)
+	var v := Make.col(0, card)
 	v.add_child(Kit.lbl("ALBRIGHT'S ANTIQUES", Palette.font_ui_black, 16, Palette.PLUM))
 	v.add_child(Kit.lbl("Fine & curious things", Palette.font_title_italic, 22, Palette.INK))
 	# rw5: June turns the shop over on Mondays and tops up the case and the floor on Thursdays
@@ -270,17 +266,13 @@ func open_display(id: String) -> void:
 	_check_time()
 
 func _add_plaque(title: String, n: int) -> void:
-	var p := PaperPanel.new()
-	p.look = "card"
-	p.padding = 10
+	var p := Make.paper("card", 10)
 	p.position = Vector2(16, 98)
 	p.custom_minimum_size = Vector2(240, 0)
 	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	view.add_child(p)
 	p.position.x += maxf(0.0, ScreenFit.safe_sides().x - ScreenFit.margin(get_viewport_rect().size).x)   # clear of a camera
-	var v := VBoxContainer.new()
-	v.add_theme_constant_override("separation", 0)
-	p.add_child(v)
+	var v := Make.col(0, p)
 	v.add_child(Kit.lbl(title, Palette.font_title_bold, 22, Palette.INK))
 	v.add_child(Kit.lbl("%d piece%s · tap a ticket" % [n, "" if n == 1 else "s"] if n > 0 else "Nothing left here this week", Palette.font_body_italic, 16, Palette.INK_SOFT))
 
@@ -290,15 +282,13 @@ func _build_hud() -> void:
 	Kit.full_rect(hud)
 	hud.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(hud)
-	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 6)
+	var row := Make.row(6)
 	row.position = Vector2(12, 640)
 	hud.add_child(row)
 	ScreenFit.to_bottom(row)
 	ScreenFit.to_left(row)
 	for s in [["shop", "Shop", "home"], ["vitrine", "Vitrine", ""], ["wall", "Wall", ""], ["case", "Jewelry", ""], ["floor", "Parlour", ""], ["back", "Back room", ""]]:
-		var b := BrassButton.make(s[1], "plum" if s[0] == "shop" else "paper", (130 if s[0] != "back" else 150) - ScreenFit.squeeze(6, 10), 68)
-		b.font_size = 19
+		var b := BrassButton.make(s[1], "plum" if s[0] == "shop" else "paper", (130 if s[0] != "back" else 150) - ScreenFit.squeeze(6, 10), 68, "", 19)
 		if s[2] != "":
 			b.icon_name = s[2]
 		b.pressed.connect(func():
@@ -310,10 +300,7 @@ func _build_hud() -> void:
 				open_display(s[0]))
 		row.add_child(b)
 		_nav[s[0]] = b
-	_ledger = PaperPanel.new()
-	_ledger.look = "card"
-	_ledger.padding = 12
-	_ledger.seed = 9
+	_ledger = Make.paper("card", 12, 9)
 	_ledger.position = Vector2(860, 620)
 	_ledger.custom_minimum_size = Vector2(408, 92)
 	_ledger.size = _ledger.custom_minimum_size

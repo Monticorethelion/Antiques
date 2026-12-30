@@ -365,8 +365,7 @@ static func brings_due(cid: String) -> bool:
 	return GameState.day - int(r.get("brought", GameState.day)) >= BRING_EVERY and int(r.get("last", -1)) != GameState.day
 
 static func _rng(cid: String, salt: String) -> RandomNumberGenerator:
-	var rng := RandomNumberGenerator.new()
-	rng.seed = hash("%s|%s|%d|%s" % [str(GameState.stats.get("run_id", "")), cid, GameState.day, salt])
+	var rng := Make.rng(hash("%s|%s|%d|%s" % [str(GameState.stats.get("run_id", "")), cid, GameState.day, salt]))
 	return rng
 
 ## The piece they've brought: {inst, price} (genuine, rarity 3 at most, worth BRING_MIN-BRING_MAX by the

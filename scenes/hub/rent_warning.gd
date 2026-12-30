@@ -61,9 +61,7 @@ func _build() -> void:
 	btns.add_child(ok)
 
 func _strip() -> Control:
-	var c := Control.new()
-	c.custom_minimum_size = Vector2(700, 92)
-	c.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var c := Make.still(Vector2(700, 92))
 	var cells := [["RENT DUE", Palette.money_str(rent), Palette.INK], ["IN THE TILL", Palette.money_str(GameState.money), Palette.MONEY.darkened(0.1)],
 		["SHORT BY", Palette.money_str(maxi(0, rent - GameState.money)), Palette.DANGER]]
 	c.draw.connect(func():

@@ -128,7 +128,7 @@ static func _host(low := false) -> VBoxContainer:
 		layer.name = "PatinaToasts"
 		layer.layer = 85
 		layer.process_mode = Node.PROCESS_MODE_ALWAYS
-		var box := VBoxContainer.new()
+		var box := Make.col(10)
 		box.name = "Stack"
 		box.set_anchors_preset(Control.PRESET_TOP_RIGHT)
 		box.offset_top = 100
@@ -136,7 +136,6 @@ static func _host(low := false) -> VBoxContainer:
 		box.offset_left = -24
 		box.grow_horizontal = Control.GROW_DIRECTION_BEGIN
 		box.alignment = BoxContainer.ALIGNMENT_BEGIN
-		box.add_theme_constant_override("separation", 10)
 		box.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		layer.add_child(box)
 		tree.root.add_child(layer)
@@ -149,10 +148,9 @@ static func _low_host(tree: SceneTree) -> VBoxContainer:
 		layer.name = "PatinaToastsLow"
 		layer.layer = 85
 		layer.process_mode = Node.PROCESS_MODE_ALWAYS
-		var box := VBoxContainer.new()
+		var box := Make.col(8)
 		box.name = "Stack"
 		box.grow_horizontal = Control.GROW_DIRECTION_BOTH
-		box.add_theme_constant_override("separation", 8)
 		box.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		layer.add_child(box)
 		tree.root.add_child(layer)

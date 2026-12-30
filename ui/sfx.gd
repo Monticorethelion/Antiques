@@ -166,8 +166,7 @@ static func _tone(b: PackedFloat32Array, t0: float, freq: float, dur: float, amp
 			env *= k
 
 static func _noise(b: PackedFloat32Array, t0: float, dur: float, amp: float, decay: float, lp: float, seed: int = 1) -> void:
-	var rng := RandomNumberGenerator.new()
-	rng.seed = seed
+	var rng := Make.rng(seed)
 	var s0 := int(t0 * RATE)
 	var n := mini(int(dur * RATE), b.size() - s0)
 	var y := 0.0
@@ -191,8 +190,7 @@ static func _synth(id: String) -> PackedFloat32Array:
 		"page":
 			# paper rustle: filtered noise swelling then falling
 			b = _buf(0.24)
-			var rng := RandomNumberGenerator.new()
-			rng.seed = 11
+			var rng := Make.rng(11)
 			var y := 0.0
 			for i in b.size():
 				var t := float(i) / b.size()
@@ -228,8 +226,7 @@ static func _synth(id: String) -> PackedFloat32Array:
 			_tone(b, 0.13, 185.0, 0.17, 0.3, [[1.0, 1.0], [2.0, 0.4], [3.0, 0.2]], 16.0)
 		"whoosh":
 			b = _buf(0.45)
-			var rng2 := RandomNumberGenerator.new()
-			rng2.seed = 23
+			var rng2 := Make.rng(23)
 			var y2 := 0.0
 			for i in b.size():
 				var t := float(i) / b.size()

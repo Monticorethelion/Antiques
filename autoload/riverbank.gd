@@ -72,7 +72,6 @@ const LK := preload("res://autoload/larkspur.gd")
 const MS := preload("res://autoload/mall_standing.gd")
 const CH := preload("res://autoload/chapters.gd")
 
-const KEY := "riverbank"
 const SCRIPT := "rw21_riverbank"
 const BG := "riverbank"
 ## Two days after Vivian's truce (w9_vivian_truce, day 58) and the morning after Hartwell's catalogue can come:
@@ -148,7 +147,6 @@ const SIGN_ODDS := {
 const FIND_COND := [36, 68]
 const FIND_COND_DEEP := [52, 86]
 const FIND_DIRT := [70, 92]
-const FINDS := ["lpw_test_tile", "lpw_jug", "lpw_bowl", "lpw_inkwell", "lpw_shard_tray", "flood_bottle", "flood_tin_boat"]
 
 ## Masterworks: what each is, where it's from, its starting state.
 const MW := {
@@ -203,7 +201,6 @@ const FRAGS_PER_SITTING := 3
 const WINDOW_COLS := [2, 3]
 ## The charger in the Nest's case: the Nest's name (a partner row, MS.PARTNERS "charger").
 const CASE_PTS := 6
-const STAGE_NAMES := ["Not begun", "The rim shard", "The kiln book", "The third window", "Gathering the pieces", "Restoring", "Restored", "Home"]
 
 # =============================================================================================
 # State
@@ -297,8 +294,7 @@ static func hook(args: Array) -> void:
 # The river and the hours
 # =============================================================================================
 static func _rng(salt: String) -> RandomNumberGenerator:
-	var r := RandomNumberGenerator.new()
-	r.seed = hash("%s|rb|%s" % [str(GameState.stats.get("run_id", "")), salt])
+	var r := Make.rng(hash("%s|rb|%s" % [str(GameState.stats.get("run_id", "")), salt]))
 	return r
 
 ## "low" | "rising" | "high" on day d (the same every replay of a save). The day the card comes is always low,
@@ -328,10 +324,6 @@ static func rise_at(d := -1) -> int:
 		return LIGHT_END
 	var r := _rng("rise|%d" % d)
 	return int(round(r.randf_range(float(RISE_FROM), float(RISE_TO)) / 5.0)) * 5
-
-## The bank's day ends: the light, or the water on a rising day.
-static func day_end(d := -1) -> int:
-	return mini(LIGHT_END, rise_at(d))
 
 ## r2: no oracle. On a rising day the line says "after noon" in the morning and "any time" after it; the minute
 ## itself is never shown (on the bank you watch the water creep up the bottom row: creep()).
@@ -1135,10 +1127,7 @@ static func cg_price() -> int:
 static func present_payoff() -> void:
 	_prep_flags()
 	GameState.flags["cg_price"] = cg_price()
-	await VN.play(SCRIPT, "charger_home")
-	if cg_stage() == 5:
-		# (closed without a choice: it waits for the next morning)
-		return
+	await VN.play(SCRIPT, "charger_home")   # (closed without a choice, it waits for the next morning)
 
 ## The flags the scenes branch on.
 static func _prep_flags() -> void:

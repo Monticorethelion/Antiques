@@ -86,10 +86,7 @@ func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	_bg = RoomArt.make("res://art/backgrounds/storage_unit.svg", 500.0)   # 500: the foot of the back wall
 	add_child(_bg)
-	var pile := Control.new()
-	pile.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	pile.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(pile)
+	var pile := Make.layer(self)
 	var objs: Array = []
 	for ob in unit.get("objects", []):
 		if int(ob.get("wave", 0)) == 0:
@@ -113,23 +110,10 @@ func _ready() -> void:
 	_mat.shader = sh
 	dark.material = _mat
 	add_child(dark)
-	_fx = Control.new()
-	_fx.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	_fx.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_fx.draw.connect(_draw_fx)
-	add_child(_fx)
-	_door = Control.new()
-	_door.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	_door.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_door.draw.connect(_draw_door)
-	add_child(_door)
-	_hud = Control.new()
-	_hud.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	_hud.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_hud.draw.connect(_draw_hud)
-	add_child(_hud)
-	var rng := RandomNumberGenerator.new()
-	rng.seed = int(unit.get("seed", 1))
+	_fx = Make.layer(self, _draw_fx)
+	_door = Make.layer(self, _draw_door)
+	_hud = Make.layer(self, _draw_hud)
+	var rng := Make.rng(int(unit.get("seed", 1)))
 	for i in 110:
 		_motes.append([Vector2(rng.randf_range(0, 1280), rng.randf_range(120, 720)), rng.randf_range(0.6, 2.4), rng.randf() * TAU])
 	_mat.set_shader_parameter("strength", 1.0)

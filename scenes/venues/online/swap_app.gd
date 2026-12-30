@@ -10,7 +10,6 @@ signal sell_pressed()
 signal changed()
 
 const SData := preload("res://scenes/venues/online/swap_data.gd")
-const StockDrawer := preload("res://scenes/booth/stock_drawer.gd")
 const Photo := preload("res://scenes/venues/online/swap_photo.gd")
 const Scroll := preload("res://scenes/venues/online/swap_scroll.gd")
 const Kit := preload("res://scenes/venues/thrift/p6_kit.gd")
@@ -18,7 +17,6 @@ const Kit := preload("res://scenes/venues/thrift/p6_kit.gd")
 const W := 592.0
 const H := 616.0
 const CORAL := Color("#e8735a")
-const CORAL_D := Color("#c95a43")
 const DEEP := Color("#1f5f63")
 const CREAM := Color("#fbf6ee")
 const TXT := Color("#2a221c")
@@ -54,9 +52,8 @@ func _ready() -> void:
 	size = Vector2(W, H)
 	clip_contents = true
 	mouse_filter = Control.MOUSE_FILTER_STOP
-	_root = Control.new()
+	_root = Make.still()
 	_root.size = size
-	_root.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_root)
 	open_feed()
 
@@ -114,9 +111,8 @@ func _btn(t: String, col: Color, r: Rect2, cb: Callable, font_size := 18, text_c
 	return b
 
 func _status_bar(dark := false) -> void:
-	var c := Control.new()
+	var c := Make.still()
 	c.size = Vector2(W, STATUS_TOP)
-	c.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var col := Color.WHITE if dark else TXT
 	c.draw.connect(func():
 		if dark:
@@ -136,10 +132,9 @@ func _status_bar(dark := false) -> void:
 	_root.add_child(c)
 
 func _app_bar(title: String, back: bool, extra := "") -> void:
-	var c := Control.new()
+	var c := Make.still()
 	c.position = Vector2(0, STATUS_TOP)
 	c.size = Vector2(W, BAR_H)
-	c.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	c.draw.connect(func():
 		c.draw_rect(Rect2(0, 0, W, BAR_H), DEEP)
 		if not back:
@@ -154,9 +149,7 @@ func _app_bar(title: String, back: bool, extra := "") -> void:
 				c.draw_string(Palette.font_ui_bold, Vector2(W - 24 - Palette.font_ui_bold.get_string_size(extra, HORIZONTAL_ALIGNMENT_LEFT, -1, 19).x, 42), extra, HORIZONTAL_ALIGNMENT_LEFT, -1, 19, Color(1, 1, 1, 0.8)))
 	_root.add_child(c)
 	if back:
-		var b := Button.new()
-		b.flat = true
-		b.focus_mode = Control.FOCUS_NONE
+		var b := Make.tap_area()
 		b.position = Vector2(0, STATUS_TOP - 6)
 		b.size = Vector2(96, 76)
 		var e := StyleBoxEmpty.new()
@@ -189,10 +182,8 @@ static var _av_shader: Shader
 
 ## Seller avatar: a round crop of their portrait's face (initials if there's no portrait).
 func _avatar(seller: Dictionary, d: float) -> Control:
-	var c := Control.new()
-	c.custom_minimum_size = Vector2(d, d)
+	var c := Make.still(Vector2(d, d))
 	c.size = Vector2(d, d)
-	c.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var path := SData.SELLER_ART % [SData.art_dir(seller), "neutral"]
 	if seller.has("persona") and ResourceLoader.exists(path):
 		if _av_shader == null:
@@ -208,9 +199,8 @@ func _avatar(seller: Dictionary, d: float) -> Control:
 		m.set_shader_parameter("bg", Color(str(seller.color)).lightened(0.35))
 		t.material = m
 		c.add_child(t)
-		var ring := Control.new()
+		var ring := Make.still()
 		ring.size = Vector2(d, d)
-		ring.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		ring.draw.connect(func(): ring.draw_arc(Vector2(d, d) * 0.5, d * 0.5 - 1, 0, TAU, 40, Color(str(seller.color)), 3.0, true))
 		c.add_child(ring)
 		return c
@@ -223,10 +213,9 @@ func _avatar(seller: Dictionary, d: float) -> Control:
 	return c
 
 func _bottom_nav(active: String) -> void:
-	var c := Control.new()
+	var c := Make.still()
 	c.position = Vector2(0, H - NAV_H)
 	c.size = Vector2(W, NAV_H)
-	c.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var unread := 0
 	for id in chats:
 		if str(chats[id].status) in ["open", "agreed", "deposit"]:
@@ -251,9 +240,7 @@ func _bottom_nav(active: String) -> void:
 	_root.add_child(c)
 	for i in 3:
 		var key: String = ["feed", "inbox", "sell"][i]
-		var b := Button.new()
-		b.flat = true
-		b.focus_mode = Control.FOCUS_NONE
+		var b := Make.tap_area()
 		b.position = Vector2(W / 3.0 * i, H - NAV_H)
 		b.size = Vector2(W / 3.0, NAV_H)
 		var e := StyleBoxEmpty.new()
@@ -292,10 +279,9 @@ func open_feed() -> void:
 	_status_bar(true)
 	_app_bar("", false)
 	# search pill + caption
-	var pill := Control.new()
+	var pill := Make.still()
 	pill.position = Vector2(0, STATUS_TOP + BAR_H)
 	pill.size = Vector2(W, PILL_H)
-	pill.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var n_new := 0
 	for l in listings:
 		if bool(l.is_new):
@@ -328,9 +314,8 @@ func open_feed() -> void:
 
 ## One listing row: the seller's photo on the left, price / title / distance on the right.
 func _feed_card(l: Dictionary, cw: float, ch: float) -> Control:
-	var card := Control.new()
+	var card := Make.still()
 	card.size = Vector2(cw, ch)
-	card.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var pw := 222.0
 	var ph = Photo.new()
 	ph.setup(l, 0)
@@ -341,10 +326,9 @@ func _feed_card(l: Dictionary, cw: float, ch: float) -> Control:
 		Palette.draw_round_rect(card, Rect2(Vector2(1, 4), card.size), 16, Color(0, 0, 0, 0.1))
 		Palette.draw_round_rect(card, Rect2(Vector2.ZERO, card.size), 16, Color.WHITE))
 	card.add_child(ph)
-	var info := Control.new()
+	var info := Make.still()
 	info.position = Vector2(pw + 18, 0)
 	info.size = Vector2(cw - pw - 30, ch)
-	info.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var tw_ := cw - pw - 30
 	info.draw.connect(func():
 		info.draw_string(Palette.font_ui_black, Vector2(0, 40), "$%d" % int(l.price), HORIZONTAL_ALIGNMENT_LEFT, -1, 32, TXT)
@@ -373,18 +357,16 @@ func _feed_card(l: Dictionary, cw: float, ch: float) -> Control:
 			if bool(l.is_new):
 				badge = "NEW"
 	if badge != "":
-		var b := Control.new()
+		var b := Make.still()
 		b.position = Vector2(10, 10)
-		b.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		b.draw.connect(func():
 			var w := Palette.font_ui_black.get_string_size(badge, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x + 20
 			Palette.draw_round_rect(b, Rect2(0, 0, w, 28), 14, bcol)
 			b.draw_string(Palette.font_ui_black, Vector2(10, 21), badge, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Color.WHITE))
 		card.add_child(b)
 	if saved.has(l.id):
-		var hrt := Control.new()
+		var hrt := Make.still()
 		hrt.position = Vector2(pw - 42, 10)
-		hrt.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		hrt.draw.connect(func():
 			hrt.draw_circle(Vector2(16, 16), 16, Color(1, 1, 1, 0.92))
 			_heart(hrt, Vector2(16, 17), 9, CORAL))
@@ -426,10 +408,9 @@ func open_listing(l: Dictionary) -> void:
 		ph2.size = Vector2(W, PH)
 		ph2.visible = false
 		sc.content.add_child(ph2)
-	var dots := Control.new()
+	var dots := Make.still()
 	dots.position = Vector2(0, PH - 44)
 	dots.size = Vector2(W, 36)
-	dots.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var n_ph := 2 if extra else 1
 	dots.draw.connect(func():
 		Palette.draw_round_rect(dots, Rect2(W - 92, 0, 76, 32), 16, Color(0, 0, 0, 0.5))
@@ -447,10 +428,9 @@ func open_listing(l: Dictionary) -> void:
 	var price := _lbl("$%d" % int(l.price), Palette.font_ui_black, 40, TXT)
 	price.position = Vector2(24, y)
 	sc.content.add_child(price)
-	var heart := Control.new()
+	var heart := Make.still()
 	heart.position = Vector2(W - 92, y)
 	heart.size = Vector2(68, 64)
-	heart.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	heart.draw.connect(func():
 		heart.draw_circle(Vector2(34, 32), 30, Color.WHITE)
 		heart.draw_arc(Vector2(34, 32), 30, 0, TAU, 32, LINE, 2.5)
@@ -494,10 +474,9 @@ func open_listing(l: Dictionary) -> void:
 	var sn := _lbl(str(sel.name), Palette.font_ui_black, 24, TXT)
 	sn.position = Vector2(112, y + 2)
 	sc.content.add_child(sn)
-	var stars := Control.new()
+	var stars := Make.still()
 	stars.position = Vector2(112, y + 40)
 	stars.size = Vector2(360, 28)
-	stars.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	stars.draw.connect(func():
 		var r := float(sel.rating)
 		for k in 5:
@@ -549,10 +528,9 @@ func open_inbox() -> void:
 	_status_bar(true)
 	_app_bar("", false)
 	# "your deals" summary card: what's agreed, what's pending, time left today
-	var head := Control.new()
+	var head := Make.still()
 	head.position = Vector2(0, STATUS_TOP + BAR_H)
 	head.size = Vector2(W, 112)
-	head.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var n_agreed := 0
 	var n_open := 0
 	var n_done := 0
@@ -596,10 +574,9 @@ func open_inbox() -> void:
 	rows.sort_custom(func(a, b): return int(order.get(str(chats[a.id].status), 3)) < int(order.get(str(chats[b.id].status), 3)))
 	for l in rows:
 		var c: Dictionary = chats[l.id]
-		var row := Control.new()
+		var row := Make.still()
 		row.position = Vector2(0, y)
 		row.size = Vector2(W, RH)
-		row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		var msgs: Array = c.msgs
 		var last := "" if msgs.is_empty() else str(msgs[-1].get("text", "Photo"))
 		var st := str(c.status)
@@ -608,8 +585,8 @@ func open_inbox() -> void:
 				row.draw_rect(Rect2(0, 0, W, RH), Color("#fff4dc"))
 			row.draw_line(Vector2(108, RH - 1), Vector2(W, RH - 1), LINE, 2)
 			row.draw_string(Palette.font_ui_black, Vector2(108, 36), str(l.seller.name), HORIZONTAL_ALIGNMENT_LEFT, W - 290, 22, TXT)
-			row.draw_string(Palette.font_ui_bold, Vector2(108, 64), StockDrawer.fit(Palette.font_ui_bold, str(l.title), 18, W - 130), HORIZONTAL_ALIGNMENT_LEFT, -1, 18, MUTED)
-			row.draw_string(Palette.font_ui_semibold, Vector2(108, 94), StockDrawer.fit(Palette.font_ui_semibold, last, 19, W - 130), HORIZONTAL_ALIGNMENT_LEFT, -1, 19, TXT)
+			row.draw_string(Palette.font_ui_bold, Vector2(108, 64), ScreenFit.shorten(Palette.font_ui_bold, str(l.title), 18, W - 130), HORIZONTAL_ALIGNMENT_LEFT, -1, 18, MUTED)
+			row.draw_string(Palette.font_ui_semibold, Vector2(108, 94), ScreenFit.shorten(Palette.font_ui_semibold, last, 19, W - 130), HORIZONTAL_ALIGNMENT_LEFT, -1, 19, TXT)
 			var tag: String = {"agreed": "Deal: $%d" % int(c.agreed), "deposit": "Wants deposit", "blocked": "Blocked", "ghosted": "No reply", "done": "Bought $%d" % int(c.agreed),
 				"noshow": "No-show", "walked": "Passed", "closed": "Closed", "open": "Chatting"}.get(st, "")
 			if tag != "":
@@ -636,10 +613,9 @@ func open_sell() -> void:
 	_clear()
 	_status_bar(true)
 	_app_bar("", false)
-	var c := Control.new()
+	var c := Make.still()
 	c.position = Vector2(0, STATUS_TOP + BAR_H)
 	c.size = Vector2(W, H - NAV_H - STATUS_TOP - BAR_H)
-	c.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	c.draw.connect(func():
 		var ctr := Vector2(W * 0.5, 84)
 		c.draw_circle(ctr, 70, Color("#ffe4da"))
@@ -684,10 +660,9 @@ func open_chat(l: Dictionary) -> void:
 	_clear()
 	_status_bar(true)
 	# header with avatar
-	var hdr := Control.new()
+	var hdr := Make.still()
 	hdr.position = Vector2(0, STATUS_TOP)
 	hdr.size = Vector2(W, BAR_H)
-	hdr.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var online_txt: String = {"clueless": "Active 20 min ago", "savvy": "Active now", "flaky": "Active yesterday", "scammer": "Active now", "sentimental": "Active 2 hrs ago"}[l.persona]
 	hdr.draw.connect(func():
 		hdr.draw_rect(Rect2(0, 0, W, BAR_H), DEEP)
@@ -698,9 +673,7 @@ func open_chat(l: Dictionary) -> void:
 	var av := _avatar(l.seller, 52)
 	av.position = Vector2(56, STATUS_TOP + 7)
 	_root.add_child(av)
-	var bk := Button.new()
-	bk.flat = true
-	bk.focus_mode = Control.FOCUS_NONE
+	var bk := Make.tap_area()
 	bk.position = Vector2(0, STATUS_TOP - 6)
 	bk.size = Vector2(112, 76)
 	var em := StyleBoxEmpty.new()
@@ -709,14 +682,13 @@ func open_chat(l: Dictionary) -> void:
 	bk.pressed.connect(_on_back)
 	_root.add_child(bk)
 	# item strip
-	var strip := Control.new()
+	var strip := Make.still()
 	strip.position = Vector2(0, STATUS_TOP + BAR_H)
 	strip.size = Vector2(W, STRIP_H)
-	strip.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	strip.draw.connect(func():
 		strip.draw_rect(Rect2(0, 0, W, STRIP_H), Color.WHITE)
 		strip.draw_line(Vector2(0, STRIP_H - 1), Vector2(W, STRIP_H - 1), LINE, 2)
-		strip.draw_string(Palette.font_ui_bold, Vector2(96, 34), StockDrawer.fit(Palette.font_ui_bold, str(l.title), 20, W - 112), HORIZONTAL_ALIGNMENT_LEFT, -1, 20, TXT)
+		strip.draw_string(Palette.font_ui_bold, Vector2(96, 34), ScreenFit.shorten(Palette.font_ui_bold, str(l.title), 20, W - 112), HORIZONTAL_ALIGNMENT_LEFT, -1, 20, TXT)
 		var st := str(chat.status)
 		var t := "Asking $%d" % int(chat.ask)
 		var col := MUTED
@@ -782,10 +754,9 @@ func _render_messages() -> void:
 		sc.content.add_child(b)
 		y += b.size.y + 10
 	if _typing:
-		var t := Control.new()
+		var t := Make.still()
 		t.position = Vector2(16, y)
 		t.size = Vector2(92, 46)
-		t.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		t.draw.connect(func():
 			Palette.draw_round_rect(t, Rect2(0, 0, 92, 46), 23, Color("#efe7da"))
 			var ph := PatinaSettings.loop_time(Time.get_ticks_msec() / 160.0)
@@ -804,8 +775,7 @@ func _render_messages() -> void:
 
 func _bubble(m: Dictionary) -> Control:
 	var from := str(m.from)
-	var c := Control.new()
-	c.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var c := Make.still()
 	if m.has("photo"):
 		var ph = Photo.new()
 		ph.setup(current, int(m.photo))

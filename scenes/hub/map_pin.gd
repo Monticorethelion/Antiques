@@ -79,9 +79,7 @@ class _Tag extends FaceButton:
 
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_hit = Button.new()
-	_hit.flat = true
-	_hit.focus_mode = Control.FOCUS_NONE
+	_hit = Make.tap_area()
 	var empty := StyleBoxEmpty.new()
 	for s in ["normal", "hover", "pressed", "hover_pressed", "disabled", "focus"]:
 		_hit.add_theme_stylebox_override(s, empty)

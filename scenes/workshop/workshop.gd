@@ -65,29 +65,17 @@ func _ready() -> void:
 	bg = RoomArt.make("res://art/backgrounds/workshop.svg")
 	bg.off_top = 0.5
 	add_child(bg)
-	spot = Control.new()
-	spot.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	spot = Make.still()
 	spot.size = ScreenFit.BASE
 	add_child(spot)
 	_place_spot()
 	resized.connect(_place_spot)
-	stage = Control.new()
-	stage.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	stage.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	stage.draw.connect(_draw_stage)
-	spot.add_child(stage)
-	art = TextureRect.new()
-	art.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	art.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	stage = Make.layer(spot, _draw_stage)
+	art = Make.picture()
 	art.size = Vector2(STAGE_PX, STAGE_PX)
 	art.pivot_offset = Vector2(STAGE_PX * 0.5, STAGE_PX)
-	art.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	spot.add_child(art)
-	stage_fx = Control.new()
-	stage_fx.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	stage_fx.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	stage_fx.draw.connect(_draw_stage_fx)
-	spot.add_child(stage_fx)
+	stage_fx = Make.layer(spot, _draw_stage_fx)
 	_build_actions()
 	_build_bench()
 	_build_info()
@@ -96,10 +84,7 @@ func _ready() -> void:
 	tray.offset_top = -114
 	tray.picked.connect(_on_pick)
 	add_child(tray)
-	overlay_host = Control.new()
-	overlay_host.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	overlay_host.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(overlay_host)
+	overlay_host = Make.layer(self)
 	top_bar = TopBar.new()
 	top_bar.title = ""
 	top_bar.show_back = true
@@ -139,27 +124,22 @@ func _place_spot() -> void:
 # Layout
 # =============================================================================================
 func _build_actions() -> void:
-	var row := HBoxContainer.new()
+	var row := Make.mid_row(14)
 	row.position = Vector2(290, 514)
 	row.size = Vector2(640, 72)
-	row.add_theme_constant_override("separation", 14)
-	row.alignment = BoxContainer.ALIGNMENT_CENTER
 	add_child(row)
 	ScreenFit.to_bottom(row)
 	ScreenFit.to_middle(row)
 	# midway between the bench and the info card, which a camera cutout pushes inward
 	ScreenFit.to_between(row)
 	var bw := 202.0 - ScreenFit.squeeze(3, 40)
-	btn_appraise = BrassButton.make("Appraise", "plum", bw, 68)
-	btn_appraise.icon_name = "search"
+	btn_appraise = BrassButton.make("Appraise", "plum", bw, 68, "search")
 	btn_appraise.pressed.connect(func(): open_game("appraise"))
 	row.add_child(btn_appraise)
-	btn_clean = BrassButton.make("Clean", "teal", bw, 68)
-	btn_clean.icon_name = "sparkle"
+	btn_clean = BrassButton.make("Clean", "teal", bw, 68, "sparkle")
 	btn_clean.pressed.connect(func(): open_game("clean"))
 	row.add_child(btn_clean)
-	btn_repair = BrassButton.make("Repair", "rose", bw, 68)
-	btn_repair.icon_name = "plus"
+	btn_repair = BrassButton.make("Repair", "rose", bw, 68, "plus")
 	btn_repair.pressed.connect(func(): open_game("repair"))
 	row.add_child(btn_repair)
 
@@ -173,9 +153,7 @@ func _build_bench() -> void:
 	add_child(bench)
 	ScreenFit.to_bottom(bench)
 	ScreenFit.to_left(bench)
-	btn_tools = BrassButton.make("Tools & Upgrades", "wood", 252, 66)
-	btn_tools.icon_name = "gear"
-	btn_tools.font_size = 19
+	btn_tools = BrassButton.make("Tools & Upgrades", "wood", 252, 66, "gear", 19)
 	btn_tools.position = Vector2(12, 528)
 	btn_tools.pressed.connect(open_shop)
 	add_child(btn_tools)
@@ -183,10 +161,7 @@ func _build_bench() -> void:
 	ScreenFit.to_left(btn_tools)
 
 func _build_info() -> void:
-	info = PaperPanel.new()
-	info.look = "card"
-	info.padding = 18
-	info.seed = 3
+	info = Make.paper("card", 18, 3)
 	info.position = Vector2(958, 98)
 	info.custom_minimum_size = Vector2(310, 496)
 	info.size = Vector2(310, 496)
@@ -194,9 +169,7 @@ func _build_info() -> void:
 	add_child(info)
 	ScreenFit.to_bottom(info)
 	ScreenFit.to_right(info)
-	var col := VBoxContainer.new()
-	col.add_theme_constant_override("separation", 4)
-	info.add_child(col)
+	var col := Make.col(4, info)
 	# a piece with a lot to say scrolls inside the card (it never runs down behind the drawer), and what to
 	# do next stays put at its foot
 	info_scroll = ScrollContainer.new()
@@ -204,9 +177,7 @@ func _build_info() -> void:
 	info_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_NEVER   # (a bar would squeeze the words; the fade says there's more)
 	info_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	col.add_child(info_scroll)
-	info_box = VBoxContainer.new()
-	info_box.add_theme_constant_override("separation", 4)
-	info_scroll.add_child(info_box)
+	info_box = Make.col(4, info_scroll)
 	preload("res://ui/scroll_fade.gd").on(info_scroll)
 	info_foot = VBoxContainer.new()
 	col.add_child(info_foot)
@@ -219,21 +190,14 @@ func _refresh_info() -> void:
 		info_scroll.scroll_vertical = 0
 	var inst := GameState.get_item(sel_uid)
 	if inst.is_empty():
-		var l := Palette.label("Nothing on the bench", Palette.font_title_bold, 24, Palette.INK)
-		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		l.custom_minimum_size.x = INFO_W
-		info_box.add_child(l)
-		var t := _hand("Pick something from the drawer below to work on.", 21)
-		info_box.add_child(t)
+		info_box.add_child(Make.wrapped("Nothing on the bench", Palette.font_title_bold, 24, Palette.INK, INFO_W))
+		info_box.add_child(_hand("Pick something from the drawer below to work on.", 21))
 		return
 	var def := ItemDB.get_def(str(inst.id))
-	var nm := Palette.label(ItemDB.display_name(inst), Palette.font_title_bold, 23, Palette.INK)
-	nm.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	nm.custom_minimum_size.x = INFO_W
+	var nm := Make.wrapped(ItemDB.display_name(inst), Palette.font_title_bold, 23, Palette.INK, INFO_W)
 	nm.max_lines_visible = 2
 	info_box.add_child(nm)
-	var meta := Palette.label("%s · %s" % [ItemDB.category_label(str(def.get("category", ""))), str(def.get("era", ""))], Palette.font_ui_bold, 16, Palette.INK_SOFT)
-	info_box.add_child(meta)
+	info_box.add_child(Palette.label("%s · %s" % [ItemDB.category_label(str(def.get("category", ""))), str(def.get("era", ""))], Palette.font_ui_bold, 16, Palette.INK_SOFT))
 	if ItemDB.styles_text(str(inst.id)) != "":
 		var sty := Palette.label("Style: " + ItemDB.styles_text(str(inst.id)), Palette.font_ui_semibold, 16, Palette.TEAL.darkened(0.15))
 		sty.clip_text = true
@@ -243,8 +207,7 @@ func _refresh_info() -> void:
 	mk.clip_text = true
 	mk.custom_minimum_size.x = INFO_W
 	info_box.add_child(mk)
-	var mat := Palette.label("Material: %s%s" % [WS.material_name(inst), " · gilt" if WS.is_gilt(inst) else ""], Palette.font_ui_semibold, 16, Palette.TEAL.darkened(0.15))
-	info_box.add_child(mat)
+	info_box.add_child(Palette.label("Material: %s%s" % [WS.material_name(inst), " · gilt" if WS.is_gilt(inst) else ""], Palette.font_ui_semibold, 16, Palette.TEAL.darkened(0.15)))
 	var sp := Control.new()
 	sp.custom_minimum_size = Vector2(0, 4)
 	info_box.add_child(sp)
@@ -255,18 +218,12 @@ func _refresh_info() -> void:
 	gb.custom_minimum_size = Vector2(INFO_W, 46)
 	info_box.add_child(gb)
 	# estimate box
-	var eb := PaperPanel.new()
-	eb.look = "plain"
-	eb.padding = 12
-	eb.seed = 11
+	var eb := Make.paper("plain", 12, 11)
 	eb.paper_color = Palette.MANILA
-	var ev := VBoxContainer.new()
-	ev.add_theme_constant_override("separation", 0)
-	eb.add_child(ev)
+	var ev := Make.col(0, eb)
 	ev.add_child(Palette.label("ESTIMATE", Palette.font_ui_black, 16, Palette.INK_SOFT))
 	if bool(inst.get("appraised", false)):
-		var e := Palette.label(WS.shown_value(inst), Palette.font_title_black, 28, Palette.ink(Palette.MONEY))
-		ev.add_child(e)
+		ev.add_child(Palette.label(WS.shown_value(inst), Palette.font_title_black, 28, Palette.ink(Palette.MONEY)))
 		if bool(inst.get("repro_known", false)):
 			ev.add_child(Palette.label("Reproduction: priced as one", Palette.font_ui_black, 16, Palette.ink(Palette.DANGER)))
 	else:
@@ -285,18 +242,12 @@ func _refresh_info() -> void:
 	elif load("res://scenes/booth/booth_logic.gd").is_listed(sel_uid):
 		bits.append("Listed on Swapline (comes off while it's on the bench)")
 	if not bits.is_empty():
-		var bl := Palette.label("  ·  ".join(bits), Palette.font_ui_bold, 16, Palette.INK_SOFT)
-		bl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		bl.custom_minimum_size.x = INFO_W
-		info_box.add_child(bl)
+		info_box.add_child(Make.wrapped("  ·  ".join(bits), Palette.font_ui_bold, 16, Palette.INK_SOFT, INFO_W))
 	# (rw21 r2: a masterwork's time is its stages', on the Restore card: no clean / repair estimate)
 	if WS.job_for(sel_uid).is_empty() and not RB.is_mw(inst):
 		var th := WS.time_hint(inst)
 		if th != "":
-			var tl0 := Palette.label(th, Palette.font_ui_bold, 16, Palette.TEAL.darkened(0.15))
-			tl0.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-			tl0.custom_minimum_size.x = INFO_W
-			info_box.add_child(tl0)
+			info_box.add_child(Make.wrapped(th, Palette.font_ui_bold, 16, Palette.TEAL.darkened(0.15), INFO_W))
 	var tf: Array = inst.get("tells_found", [])
 	if not tf.is_empty():
 		var lines := PackedStringArray()
@@ -307,10 +258,7 @@ func _refresh_info() -> void:
 		info_box.add_child(tl)
 	# rw21: a masterwork's progress (and what it is once it's done)
 	if RB.is_mw(inst) and RB.mw_done(inst):
-		var ml := Palette.label(RB.mw_line(inst), Palette.font_ui_bold, 16, Palette.ink(Palette.ROSE))
-		ml.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		ml.custom_minimum_size.x = INFO_W
-		info_box.add_child(ml)
+		info_box.add_child(Make.wrapped(RB.mw_line(inst), Palette.font_ui_bold, 16, Palette.ink(Palette.ROSE), INFO_W))
 	info_foot.add_child(_hand(_status_line(inst), 20))
 
 func _status_line(inst: Dictionary) -> String:
@@ -343,15 +291,7 @@ func _status_line(inst: Dictionary) -> String:
 	return "Could use: " + ", ".join(todo) + "."
 
 func _hand(txt: String, size: int) -> RichTextLabel:
-	var r := RichTextLabel.new()
-	r.bbcode_enabled = true
-	r.fit_content = true
-	r.scroll_active = false
-	r.custom_minimum_size.x = INFO_W
-	r.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	r.add_theme_font_override("normal_font", Palette.font_hand)
-	r.add_theme_font_size_override("normal_font_size", size)
-	r.add_theme_color_override("default_color", Color("#3d3a5c"))
+	var r := Make.rich(Palette.font_hand, size, Color("#3d3a5c"), INFO_W)
 	r.add_theme_constant_override("line_separation", -2)
 	r.text = txt
 	return r
@@ -678,10 +618,7 @@ func _finish_appraise(inst: Dictionary, r: Dictionary) -> void:
 	if WS.job_for(sel_uid).is_empty() and not RB.is_mw(inst):
 		var th := WS.time_hint(inst)
 		if th != "":
-			var tl0 := Palette.label(th, Palette.font_ui_bold, 16, Palette.TEAL.darkened(0.15))
-			tl0.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-			tl0.custom_minimum_size.x = INFO_W
-			info_box.add_child(tl0)
+			info_box.add_child(Make.wrapped(th, Palette.font_ui_bold, 16, Palette.TEAL.darkened(0.15), INFO_W))
 	var tf: Array = inst.get("tells_found", [])
 	for s in r.get("found", []):
 		if not tf.has(s):

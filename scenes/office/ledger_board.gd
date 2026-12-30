@@ -33,9 +33,7 @@ func _build() -> void:
 	close_b.custom_minimum_size = Vector2(72, 66)
 	close_b.pressed.connect(func(): close(null))
 	head.add_child(close_b)
-	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 20)
-	body.add_child(row)
+	var row := Make.row(20, body)
 	# --- stats grid -----------------------------------------------------------------------
 	var st := GameState.stats
 	var grid := GridContainer.new()
@@ -56,20 +54,14 @@ func _build() -> void:
 	for c in cells:
 		grid.add_child(_cell(c[0], c[1], c[2], str(st.get("best_sale_name", "")) if c[0] == "Best sale" else ""))
 	# --- right column ----------------------------------------------------------------------
-	var right := VBoxContainer.new()
-	right.add_theme_constant_override("separation", 10)
-	row.add_child(right)
+	var right := Make.col(10, row)
 	right.add_child(_chart())
-	var lower := HBoxContainer.new()
-	lower.add_theme_constant_override("separation", 14)
-	right.add_child(lower)
+	var lower := Make.row(14, right)
 	lower.add_child(_rent_card())
 	lower.add_child(_larkspur_card())
 
 func _cell(cap: String, val: String, col: Color, note: String = "") -> Control:
-	var c := Control.new()
-	c.custom_minimum_size = Vector2(206, 104)
-	c.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var c := Make.still(Vector2(206, 104))
 	c.draw.connect(func():
 		Palette.draw_round_rect(c, Rect2(Vector2.ZERO, c.size), 10, Color(col, 0.08), Color(col, 0.4), 2)
 		c.draw_string(Palette.font_ui_bold, Vector2(14, 26), cap.to_upper(), HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Palette.INK_SOFT)
@@ -80,9 +72,7 @@ func _cell(cap: String, val: String, col: Color, note: String = "") -> Control:
 
 func _chart() -> Control:
 	var days: Array = GameState.recent_days(7)
-	var c := Control.new()
-	c.custom_minimum_size = Vector2(650, 236)
-	c.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var c := Make.still(Vector2(650, 236))
 	c.draw.connect(func():
 		var r := Rect2(Vector2.ZERO, c.size)
 		Palette.draw_round_rect(c, r, 12, Color("#f7efdc"), Color(Palette.INK, 0.25), 2)
@@ -126,9 +116,7 @@ func _chart() -> Control:
 	return c
 
 func _rent_card() -> Control:
-	var c := Control.new()
-	c.custom_minimum_size = Vector2(320, 214)
-	c.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var c := Make.still(Vector2(320, 214))
 	c.draw.connect(func():
 		var r := Rect2(Vector2.ZERO, c.size)
 		Palette.draw_round_rect(c, r, 12, Color("#f7efdc"), Color(Palette.INK, 0.25), 2)
@@ -169,9 +157,7 @@ func _larkspur_card() -> Control:
 			owned[p] = true
 		elif m == "real?":
 			check[p] = true
-	var c := Control.new()
-	c.custom_minimum_size = Vector2(316, 214)
-	c.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var c := Make.still(Vector2(316, 214))
 	var texs := {}
 	for p in pieces:
 		texs[p] = ItemDB.thumb(p, 128)

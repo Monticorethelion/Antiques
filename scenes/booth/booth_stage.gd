@@ -27,10 +27,8 @@ var zones: Array = []
 ## The mall's pieces that the one being placed could take the place of: their ids.
 var swaps: Array = []
 var ghost := Rect2()
-var ghost_ok := true
 var highlight := -1             # a slot to ring (Find a piece, or the one selected)
 var highlight_fix := ""
-var focus_fade := false
 
 var world: Node2D
 var _room: Node2D
@@ -61,11 +59,7 @@ func _ready() -> void:
 	_lamps = Node2D.new()
 	_lamps.draw.connect(func(): STY.draw_lamps(_lamps, LY.width(), _t))
 	world.add_child(_lamps)
-	_tags = Control.new()
-	_tags.set_anchors_preset(Control.PRESET_FULL_RECT)
-	_tags.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_tags.draw.connect(_draw_tags)
-	add_child(_tags)
+	_tags = Make.layer(self, _draw_tags)
 
 func _process(delta: float) -> void:
 	_t = PatinaSettings.loop_time(_t + delta)
@@ -488,7 +482,7 @@ func _draw_tags() -> void:
 			Palette.draw_round_rect(c, sr, 10, Color("#8fd08a", 0.2 + 0.08 * sin(_t * 4.0)), Color(Palette.PAPER_LIGHT, 0.75), 2.5)
 	if ghost.size.x > 0.0:
 		var g := rect_on_screen(ghost).grow(3)
-		var gc := Palette.MONEY.lightened(0.25) if ghost_ok else Palette.DANGER
+		var gc := Palette.MONEY.lightened(0.25)
 		Palette.draw_round_rect(c, g, 8, Color(gc, 0.3), gc, 4.0)
 	if highlight_fix != "":
 		var fr := _fixture_rect(highlight_fix)

@@ -126,8 +126,6 @@ const DEALERS := [
 	{"name": "the Lindqvist sisters", "short": "Lindqvist", "what": "enamel & kitchenware", "col": "#4f6f9a"},
 	{"name": "Ezra Bloom", "short": "Bloom", "what": "maps & old paper", "col": "#6b4a6e"},
 ]
-## Dot's help from Destination on.
-const HELPER := "Pearl Ashby"
 
 # =============================================================================================
 # State
@@ -491,12 +489,6 @@ static func founders_next(d := -1) -> int:
 	if d <= FOUNDERS_FIRST:
 		return FOUNDERS_FIRST
 	return FOUNDERS_FIRST + ((d - FOUNDERS_FIRST - 1) / FOUNDERS_EVERY + 1) * FOUNDERS_EVERY
-
-static func founders_when() -> String:
-	var fd := founders_next()
-	if fd == GameState.day:
-		return "today"
-	return "%s, day %d" % [Palette.weekday(fd), fd]
 
 ## The next Window Walk (step 11 round 2) on or after day d.
 static func window_next(d := -1) -> int:

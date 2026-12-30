@@ -111,8 +111,7 @@ func _ready() -> void:
 		add_child(tag)
 		tags[e.key] = tag
 	if kind == "vitrine" or kind == "case":
-		var glass := Control.new()
-		glass.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		var glass := Make.still()
 		Kit.full_rect(glass)
 		glass.draw.connect(_draw_glass.bind(glass))
 		add_child(glass)

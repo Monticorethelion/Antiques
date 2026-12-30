@@ -431,8 +431,7 @@ static func bounds(img: Image) -> Rect2:
 	return Rect2(mn, mx - mn)
 
 static func rng_for(inst: Dictionary, salt: String) -> RandomNumberGenerator:
-	var r := RandomNumberGenerator.new()
-	r.seed = hash(str(inst.get("uid", "")) + salt)
+	var r := Make.rng(hash(str(inst.get("uid", "")) + salt))
 	return r
 
 # --------------------------------------------------------------------------------------------
@@ -457,24 +456,11 @@ static func repro_tell(inst: Dictionary) -> String:
 
 ## Item art at a fixed on-screen size with its condition look (ItemDB.make_art keeps a 128 min size).
 static func art_rect(inst: Dictionary, px: float, tex_px: int = 128) -> TextureRect:
-	var tr := TextureRect.new()
-	tr.texture = ItemDB.thumb(str(inst.get("id", "")), tex_px) if tex_px <= 256 else ItemDB.art(str(inst.get("id", "")))
-	tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	tr.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	var tr := Make.picture(ItemDB.thumb(str(inst.get("id", "")), tex_px) if tex_px <= 256 else ItemDB.art(str(inst.get("id", ""))))
 	tr.custom_minimum_size = Vector2(px, px)
 	tr.size = Vector2(px, px)
-	tr.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	ItemDB.apply_look(tr, inst)
 	return tr
-
-## Shorten text to fit a width, with an ellipsis.
-static func fit(txt: String, font: Font, fs: int, w: float) -> String:
-	if font.get_string_size(txt, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x <= w:
-		return txt
-	var t := txt
-	while t.length() > 1 and font.get_string_size(t + "…", HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x > w:
-		t = t.substr(0, t.length() - 1)
-	return t.strip_edges() + "…"
 
 # --------------------------------------------------------------------------------------------
 # Toasts: one at a time from the workshop (a new one replaces older workshop toasts, so they never
@@ -526,12 +512,11 @@ static func _ws_toast_host() -> VBoxContainer:
 		layer.name = "WSToasts"
 		layer.layer = 85
 		layer.process_mode = Node.PROCESS_MODE_ALWAYS
-		var box := VBoxContainer.new()
+		var box := Make.col(8)
 		box.name = "Stack"
 		box.position = Vector2(272, 92)
 		box.size = Vector2(690, 10)
 		box.alignment = BoxContainer.ALIGNMENT_BEGIN
-		box.add_theme_constant_override("separation", 8)
 		box.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		layer.add_child(box)
 		tree.root.add_child(layer)

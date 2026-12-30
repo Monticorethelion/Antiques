@@ -117,8 +117,7 @@ static func draw_bin(ci: CanvasItem, kind: String, col: Color, seed := 0) -> voi
 	var lo := col.darkened(0.25)
 	match kind:
 		"cable":
-			var r := RandomNumberGenerator.new()
-			r.seed = seed
+			var r := Make.rng(seed)
 			var pts := PackedVector2Array()
 			for i in 26:
 				pts.append(Vector2(r.randf_range(-hx + 10, hx - 10), r.randf_range(-hy + 10, hy - 10)))

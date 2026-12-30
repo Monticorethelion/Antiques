@@ -76,19 +76,14 @@ func _ready() -> void:
 	app.sell_pressed.connect(_on_sell)
 	app.changed.connect(_on_app_changed)
 	# Benny's sticky note (collapsible), to the right of the phone (on the same centred 1280x720 board)
-	var side := Control.new()
-	side.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(side)
+	var side := Make.still(Vector2.ZERO, self)
 	ScreenFit.centre(side, true)
-	_note = Control.new()
+	_note = Make.still()
 	_note.position = Vector2(972, 108)
 	_note.size = Vector2(290, 470)
-	_note.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_note.draw.connect(_draw_note)
 	side.add_child(_note)
-	_note_btn = Button.new()
-	_note_btn.flat = true
-	_note_btn.focus_mode = Control.FOCUS_NONE
+	_note_btn = Make.tap_area()
 	var e := StyleBoxEmpty.new()
 	for k in ["normal", "hover", "pressed", "hover_pressed", "focus"]:
 		_note_btn.add_theme_stylebox_override(k, e)

@@ -270,15 +270,13 @@ func _build_hud() -> void:
 	Kit.full_rect(_hud)
 	_hud.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_hud)
-	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 8)
+	var row := Make.row(8)
 	row.position = Vector2(14, 638)
 	_hud.add_child(row)
 	ScreenFit.to_bottom(row)
 	ScreenFit.to_left(row)
 	for s in [["floor", "Floor", "home"], ["shelves", "Shelves", ""], ["rack", "Rack", ""], ["bin", "Dig bin", ""]]:
-		var b := BrassButton.make(s[1], "teal" if s[0] == "floor" else "paper", (138 if s[0] != "floor" else 150) - ScreenFit.squeeze(4, 30), 70)
-		b.font_size = 20
+		var b := BrassButton.make(s[1], "teal" if s[0] == "floor" else "paper", (138 if s[0] != "floor" else 150) - ScreenFit.squeeze(4, 30), 70, "", 20)
 		if s[2] != "":
 			b.icon_name = s[2]
 		b.pressed.connect(func():
@@ -286,23 +284,16 @@ func _build_hud() -> void:
 				open_station(s[0]))
 		row.add_child(b)
 		_nav[s[0]] = b
-	_tray = PaperPanel.new()
-	_tray.look = "card"
-	_tray.padding = 12
-	_tray.seed = 23
+	_tray = Make.paper("card", 12, 23)
 	_tray.position = Vector2(642, 604)
 	_tray.custom_minimum_size = Vector2(626, 110)
 	_tray.size = _tray.custom_minimum_size
 	_hud.add_child(_tray)
 	ScreenFit.to_bottom(_tray)
 	ScreenFit.to_right(_tray)
-	var h := HBoxContainer.new()
-	h.add_theme_constant_override("separation", 10)
-	_tray.add_child(h)
-	var left := VBoxContainer.new()
-	left.add_theme_constant_override("separation", 2)
+	var h := Make.row(10, _tray)
+	var left := Make.col(2, h)
 	left.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	h.add_child(left)
 	var hdr := HBoxContainer.new()
 	left.add_child(hdr)
 	_tray_total = Palette.label("", Palette.font_ui_black, 16, Palette.INK)
@@ -311,14 +302,11 @@ func _build_hud() -> void:
 	_tray_deal.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_tray_deal.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	hdr.add_child(_tray_deal)
-	_tray_thumbs = HBoxContainer.new()
-	_tray_thumbs.add_theme_constant_override("separation", 4)
+	_tray_thumbs = Make.row(4, left)
 	_tray_thumbs.custom_minimum_size = Vector2(0, 58)
-	left.add_child(_tray_thumbs)
 	_tray_sub = Palette.label("", Palette.font_body_italic, 16, Palette.INK_SOFT)
 	_tray_thumbs.add_child(_tray_sub)
-	_checkout_b = BrassButton.make("Pay Ike", "money", 176, 76)
-	_checkout_b.icon_name = "coin"
+	_checkout_b = BrassButton.make("Pay Ike", "money", 176, 76, "coin")
 	_checkout_b.pressed.connect(func():
 		if not busy:
 			checkout())
@@ -403,8 +391,7 @@ func _refresh_tray(bump := false) -> void:
 			f.create_tween().tween_property(f, "scale", Vector2.ONE, 0.3).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	if basket.size() > 6:
 		var rest := basket.size() - per
-		var more := BrassButton.make("+%d" % rest, "paper", 58, 58)
-		more.font_size = 18
+		var more := BrassButton.make("+%d" % rest, "paper", 58, 58, "", 18)
 		more.pressed.connect(func():
 			if not busy:
 				_tray_off = (_tray_off + per) % basket.size()
@@ -427,8 +414,7 @@ func _talk_ike() -> void:
 				await VN.say("ike", str(TData.TIPS[rng.randi() % TData.TIPS.size()]), "thinking")
 			else:
 				_st["tip_day"] = GameState.day
-				var r := RandomNumberGenerator.new()
-				r.seed = GameState.day * 7 + 1
+				var r := Make.rng(GameState.day * 7 + 1)
 				await VN.say("ike", "Hm.", "thinking")
 				await VN.say("ike", TData.stock_tip(stock, r), "neutral")
 				GameState.advance_time(5)

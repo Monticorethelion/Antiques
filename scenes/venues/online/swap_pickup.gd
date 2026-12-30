@@ -73,8 +73,7 @@ func _ready() -> void:
 	_bust.modulate.a = 0.0
 	add_child(_bust)
 	_build_box()
-	_choices = VBoxContainer.new()
-	_choices.add_theme_constant_override("separation", 10)
+	_choices = Make.col(10)
 	_choices.alignment = BoxContainer.ALIGNMENT_END
 	_choices.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_choices.position = Vector2(404, 120)

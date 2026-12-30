@@ -55,9 +55,8 @@ var _radio_on := false
 func _ready() -> void:
 	set_anchors_preset(Control.PRESET_FULL_RECT)
 	clip_contents = true
-	_room = Control.new()
+	_room = Make.still()
 	_room.size = ROOM
-	_room.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_room)
 	_bg = TextureRect.new()
 	if ResourceLoader.exists("res://art/backgrounds/office.svg"):
@@ -173,9 +172,7 @@ func _intro() -> void:
 func _build_hotspots() -> void:
 	# bookcase -> perks, corkboard -> ledger. Real buttons (also in the bottom bar).
 	for h in [[Rect2(160, 40, 140, 520), "perks"], [Rect2(556, 86, 228, 178), "ledger"]]:
-		var b := Button.new()
-		b.flat = true
-		b.focus_mode = Control.FOCUS_NONE
+		var b := Make.tap_area()
 		var empty := StyleBoxEmpty.new()
 		for s in ["normal", "hover", "pressed", "hover_pressed", "disabled", "focus"]:
 			b.add_theme_stylebox_override(s, empty)
@@ -194,9 +191,7 @@ func _build_hotspots() -> void:
 
 func _build_slots() -> void:
 	for s in SLOTS:
-		var b := Button.new()
-		b.flat = true
-		b.focus_mode = Control.FOCUS_NONE
+		var b := Make.tap_area()
 		var empty := StyleBoxEmpty.new()
 		for st in ["normal", "hover", "pressed", "hover_pressed", "disabled", "focus"]:
 			b.add_theme_stylebox_override(st, empty)
@@ -210,9 +205,8 @@ func _build_slots() -> void:
 		_slot_btns[s] = b
 
 func _build_bar() -> void:
-	var bar := HBoxContainer.new()
+	var bar := Make.row(6)
 	bar.position = Vector2(330, 586)
-	bar.add_theme_constant_override("separation", 6)
 	bar.size = Vector2(614, 96)
 	add_child(bar)
 	ScreenFit.to_bottom(bar)
@@ -235,8 +229,7 @@ func _build_bar() -> void:
 			b.toggle_mode = true
 			_edit_btn = b
 	# caption plate behind the bar for legibility
-	var plate := Control.new()
-	plate.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var plate := Make.still()
 	plate.position = Vector2(318, 578)
 	plate.size = Vector2(642, 116)
 	plate.show_behind_parent = false

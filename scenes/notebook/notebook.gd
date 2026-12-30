@@ -88,25 +88,16 @@ func _ready() -> void:
 	Toast.clear_key("visit", true)
 	Toast.clear_key("chapter", true)
 	# The whole notebook sits on a slightly scaled "stage" so some desk (and its props) shows around it.
-	stage = Control.new()
-	stage.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	stage = Make.still()
 	stage.size = Vector2(1280, 720)
 	stage.pivot_offset = Vector2(640, 372)
 	stage.scale = Vector2(STAGE_SCALE, STAGE_SCALE)
 	add_child(stage)
-	book = Control.new()
-	book.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	book.set_anchors_preset(Control.PRESET_FULL_RECT)
-	book.draw.connect(_draw_book)
-	stage.add_child(book)
+	book = Make.layer(stage, _draw_book)
 	_build_tabs()
 	left_root = _page_root(LEFT)
 	right_root = _page_root(RIGHT)
-	turner = Control.new()
-	turner.set_anchors_preset(Control.PRESET_FULL_RECT)
-	turner.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	turner.draw.connect(_draw_turner)
-	stage.add_child(turner)
+	turner = Make.layer(stage, _draw_turner)
 	_build_back()
 	_layout()
 	get_viewport().size_changed.connect(_layout)
@@ -196,10 +187,6 @@ func turn_spread(d: int) -> void:
 		return
 	spread = ns
 	_turn(d)
-
-func scroll_left(v: float) -> void:
-	if _left_scroll:
-		_left_scroll.set_scroll(v)
 
 func scroll_right(v: float) -> void:
 	if _right_scroll:
@@ -296,8 +283,7 @@ func _header(root: Control, title: String, sub: String = "") -> void:
 		var s := _hand(sub, 24, PENCIL)
 		s.position = Vector2(38, 60)
 		root.add_child(s)
-	var u := Control.new()
-	u.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var u := Make.still()
 	u.position = Vector2(30, 0)
 	u.size = Vector2(440, 70)
 	var w := minf(420.0, Palette.font_hand.get_string_size(title, HORIZONTAL_ALIGNMENT_LEFT, -1, 44).x + 16)
@@ -317,13 +303,9 @@ func _scroller(root: Control, rect: Rect2):
 	return s
 
 func _thumb(id: String, px: int, sz: float) -> TextureRect:
-	var tr := TextureRect.new()
-	tr.texture = ItemDB.thumb(id, px)
-	tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	tr.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	var tr := Make.picture(ItemDB.thumb(id, px))
 	tr.custom_minimum_size = Vector2(sz, sz)
 	tr.size = Vector2(sz, sz)
-	tr.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	return tr
 
 ## A list row: a Control that draws a pencil highlight when selected.
@@ -446,9 +428,8 @@ func _right_prices(root: Control) -> void:
 	_right_scroll = null
 	if sel_item == "" or ItemDB.get_def(sel_item).is_empty():
 		_empty_note(root, "Rosalind's rule: \"Write down every price. Memory is a liar with good manners.\"", 90)
-		var sk := Control.new()
+		var sk := Make.still()
 		sk.size = root.size
-		sk.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		sk.draw.connect(Diary.draw_sketch.bind(sk, "cup", 200.0))
 		root.add_child(sk)
 		return
@@ -487,10 +468,9 @@ func _right_prices(root: Control) -> void:
 	if not mine.is_empty():
 		ItemDB.apply_look(big, mine)
 	photo.add_child(big)
-	var info := VBoxContainer.new()
+	var info := Make.col(0)
 	info.position = Vector2(254, 4)
 	info.custom_minimum_size = Vector2(214, 260)
-	info.add_theme_constant_override("separation", 0)
 	top.add_child(info)
 	var nm := str(def.name)
 	info.add_child(_wrap_hand(nm, 214, 31 if nm.length() < 15 else 28, Palette.INK))
@@ -609,8 +589,7 @@ func _section(t: String) -> Control:
 
 func _tell_row(t: String, known: bool) -> Control:
 	if known:
-		var hb := HBoxContainer.new()
-		hb.add_theme_constant_override("separation", 6)
+		var hb := Make.row(6)
 		var ic := Control.new()
 		ic.custom_minimum_size = Vector2(36, 34)
 		ic.draw.connect(func(): ic.draw_polyline(PackedVector2Array([Vector2(10, 18), Vector2(17, 25), Vector2(29, 9)]), Palette.MONEY, 3.0, true))
@@ -712,12 +691,13 @@ func _set_prog(sid: String) -> Dictionary:
 
 func _set_ids() -> Array:
 	var ids: Array = ItemDB.sets().keys()
+	var count := {}
+	for id in ids:
+		count[id] = ItemDB.set_progress(id).count
 	ids.sort_custom(func(a, b):
 		if a == "larkspur": return true
 		if b == "larkspur": return false
-		var pa: Dictionary = ItemDB.set_progress(a)
-		var pb: Dictionary = ItemDB.set_progress(b)
-		if pa.count != pb.count: return pa.count > pb.count
+		if count[a] != count[b]: return count[a] > count[b]
 		return str(a) < str(b))
 	return ids
 
@@ -768,8 +748,7 @@ func _right_sets(root: Control) -> void:
 	var prog := ItemDB.set_progress(sel_set)
 	var sc = _scroller(root, Rect2(26, 8, 484, 620))
 	_right_scroll = sc
-	var head := VBoxContainer.new()
-	head.add_theme_constant_override("separation", 0)
+	var head := Make.col(0)
 	head.add_child(_wrap_hand(str(sd.name), 470, 38, Palette.PLUM if sel_set == "larkspur" else Palette.INK))
 	head.add_child(_wrap_hand("%s  ·  %d pieces" % [sd.maker, sd.pieces.size()], 470, 24, PENCIL))
 	sc.add_row(head)
@@ -782,8 +761,7 @@ func _right_sets(root: Control) -> void:
 	var tally := _set_prog(sel_set)
 	for i in pieces.size():
 		if i % 3 == 0:
-			row = HBoxContainer.new()
-			row.add_theme_constant_override("separation", 8)
+			row = Make.row(8)
 			sc.add_row(row)
 		if sel_set == "larkspur":
 			var v: Dictionary = GameState.lark().player_view(str(pieces[i]))
@@ -851,13 +829,10 @@ func _lark_row(id: String) -> Control:
 	var stamp_col: Color = {"No trace": Color(PENCIL, 0.7), "Rumoured": Palette.BRASS.darkened(0.15), "Found it": Palette.TEAL,
 		"Mine": Palette.MONEY, "Real?": Palette.BRASS.darkened(0.3), "Elsewhere": RED_PEN}.get(sl, PENCIL)
 	var stamp: String = sl.to_upper()
-	var c := VBoxContainer.new()
-	c.add_theme_constant_override("separation", 0)
+	var c := Make.col(0)
 	c.custom_minimum_size = Vector2(470, 0)
 	c.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var head := Control.new()
-	head.custom_minimum_size = Vector2(470, 36)
-	head.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var head := Make.still(Vector2(470, 36))
 	var name_l := _hand(str(LK.SHORT[id]), 27, Palette.INK)
 	name_l.position = Vector2(10, 0)
 	head.add_child(name_l)
@@ -874,8 +849,7 @@ func _lark_row(id: String) -> Control:
 	if str(chain[0]) == "" and str(chain[1]) == "" and asks.is_empty():
 		mc.add_child(_wrap_hand(line, 430, 23, col))
 	else:
-		var vb := VBoxContainer.new()
-		vb.add_theme_constant_override("separation", 2)
+		var vb := Make.col(2)
 		vb.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		vb.add_child(_wrap_hand(line, 430, 23, col))
 		if str(chain[0]) != "":
@@ -1226,9 +1200,8 @@ func _right_customers(root: Control) -> void:
 	var photo := _portrait_photo(c, 160 if not ph else 176, -0.04 if not ph else 0.0, not ph)
 	photo.position = Vector2(12, 14) if not ph else Vector2(14, 10)
 	top.add_child(photo)
-	var col := VBoxContainer.new()
+	var col := Make.col(0)
 	col.position = Vector2(206, 8)
-	col.add_theme_constant_override("separation", 0)
 	col.add_child(_wrap_hand(str(c.name), 262, 34 if str(c.name).length() < 16 else 29, PENCIL if ph else Palette.INK))
 	if str(c.get("who", "")) != "":
 		col.add_child(_wrap_hand(str(c.who), 262, 24, PENCIL))
@@ -1436,9 +1409,8 @@ func _chip(t: String) -> Control:
 # ============================================================================================
 func _diary_page(root: Control, side: int) -> void:
 	var page: Dictionary = Diary.SPREADS[spread][side]
-	var holder := Control.new()
+	var holder := Make.still()
 	holder.size = root.size
-	holder.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	root.add_child(holder)
 	var y := 22.0
 	if page.has("title"):
@@ -1458,10 +1430,9 @@ func _diary_page(root: Control, side: int) -> void:
 		holder.add_child(body)
 		y += body.get_minimum_size().y + 18
 	if page.has("sketch"):
-		var sk := Control.new()
+		var sk := Make.still()
 		sk.position = Vector2(0, 0)
 		sk.size = root.size
-		sk.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		sk.draw.connect(Diary.draw_sketch.bind(sk, str(page.sketch), maxf(y, 330.0)))
 		holder.add_child(sk)
 	# page number
@@ -1564,8 +1535,7 @@ func _draw() -> void:
 	var vp := get_viewport_rect().size
 	var r := Rect2(Vector2(-200, 0), Vector2(vp.x + 400, vp.y))
 	draw_rect(r, Color("#5a3622"))
-	var rng := RandomNumberGenerator.new()
-	rng.seed = 77
+	var rng := Make.rng(77)
 	var plank := 0
 	var y := -20.0
 	while y < vp.y:
@@ -1752,8 +1722,7 @@ func _rules(ci: CanvasItem, r: Rect2, left: bool) -> void:
 	var mx := r.position.x + 30.0 if left else r.position.x + 30.0
 	ci.draw_line(Vector2(mx, r.position.y + 8), Vector2(mx, r.end.y - 8), Color(0.75, 0.35, 0.3, 0.28), 1.5)
 	# paper specks
-	var rng := RandomNumberGenerator.new()
-	rng.seed = 5 if left else 9
+	var rng := Make.rng(5 if left else 9)
 	for i in 70:
 		var p := Vector2(rng.randf_range(r.position.x + 10, r.end.x - 10), rng.randf_range(r.position.y + 10, r.end.y - 10))
 		ci.draw_rect(Rect2(p, Vector2(1.6, 1.6)), Color(0.45, 0.32, 0.2, 0.12))
@@ -1872,8 +1841,7 @@ static func _make_flip_sound() -> AudioStreamWAV:
 	var n := int(rate * 0.55)
 	var data := PackedByteArray()
 	data.resize(n * 2)
-	var rng := RandomNumberGenerator.new()
-	rng.seed = 4711
+	var rng := Make.rng(4711)
 	var lp := 0.0
 	var lp2 := 0.0
 	for i in n:

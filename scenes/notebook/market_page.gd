@@ -17,11 +17,10 @@ static func left(nb, root: Control) -> void:
 		nb._empty_note(root, "The Gazette's market column starts on the Monday of week 2. Dot says the whole county reads it, dealers first.", 130)
 		return
 	var w := MT.words(t)
-	var clip := Control.new()
+	var clip := Make.still()
 	clip.position = Vector2(34, 100)
 	clip.size = Vector2(450, _clip_height(w, 450.0))
 	clip.rotation = -0.012
-	clip.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	clip.draw.connect(_draw_clip.bind(clip, t, w))
 	root.add_child(clip)
 	# what it means, in pencil
@@ -48,8 +47,8 @@ static func left(nb, root: Control) -> void:
 static func _clip_height(w: Dictionary, width: float) -> float:
 	var h := 54.0
 	for side in ["up", "down"]:
-		h += 40.0 + 22.0 * _wrap(str(w.get(side + "_head", "")), Palette.font_body_bold, 18, width - 36).size()
-		h += 20.0 * mini(3, _wrap(str(w.get(side + "_text", "")), Palette.font_body, 16, width - 36).size()) + 10.0
+		h += 40.0 + 22.0 * ScreenFit.wrap(Palette.font_body_bold, str(w.get(side + "_head", "")), 18, width - 36).size()
+		h += 20.0 * mini(3, ScreenFit.wrap(Palette.font_body, str(w.get(side + "_text", "")), 16, width - 36).size()) + 10.0
 	return h + 6.0
 
 ## The pasted-in clipping: newsprint, tape, "MARKET WATCH · WEEK N", then the UP and DOWN halves.
@@ -80,10 +79,10 @@ static func _draw_clip(c: Control, t: Dictionary, w: Dictionary) -> void:
 		c.draw_string(f, Vector2(44, y + 26), stxt, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Palette.PAPER_LIGHT)
 		c.draw_string(Palette.font_title_bold, Vector2(28 + sw, y + 29), MT.cat_name(str(t[side])), HORIZONTAL_ALIGNMENT_LEFT, r.size.x - sw - 44, 24, ink)
 		y += 40
-		for ln in _wrap(str(w.get(side + "_head", "")), Palette.font_body_bold, 18, r.size.x - 36):
+		for ln in ScreenFit.wrap(Palette.font_body_bold, str(w.get(side + "_head", "")), 18, r.size.x - 36):
 			c.draw_string(Palette.font_body_bold, Vector2(18, y + 16), ln, HORIZONTAL_ALIGNMENT_LEFT, -1, 18, ink)
 			y += 22
-		for ln in _wrap(str(w.get(side + "_text", "")), Palette.font_body, 16, r.size.x - 36).slice(0, 3):
+		for ln in ScreenFit.wrap(Palette.font_body, str(w.get(side + "_text", "")), 16, r.size.x - 36).slice(0, 3):
 			c.draw_string(Palette.font_body, Vector2(18, y + 16), ln, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Color("#3f3328"))
 			y += 20
 		y += 10
@@ -96,10 +95,9 @@ static func right(nb, root: Control) -> void:
 	# rw4 round 2: from Thursday, the word about next week, pencilled in above the old columns
 	var rum := MT.rumour()
 	if not rum.is_empty():
-		var ic0 := Control.new()
+		var ic0 := Make.still()
 		ic0.position = Vector2(44, y + 4)
 		ic0.size = Vector2(28, 28)
-		ic0.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		ic0.draw.connect(func(): TrendCard.draw_arrow(ic0, Vector2(13, 14), 10.0, true, Color("#2b4a7a")))
 		root.add_child(ic0)
 		var who := "Gus" if str(rum.who) == "gus" else "Benny"
@@ -115,10 +113,9 @@ static func right(nb, root: Control) -> void:
 		y += l.get_minimum_size().y + 20
 	else:
 		for t in hist:
-			var row := Control.new()
+			var row := Make.still()
 			row.position = Vector2(30, y)
 			row.size = Vector2(450, 58)
-			row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 			row.draw.connect(_draw_hist_row.bind(row, t))
 			root.add_child(row)
 			y += 60
@@ -154,10 +151,9 @@ static func right(nb, root: Control) -> void:
 		var l2: Label = nb._wrap_hand(txt, 400, 23, TrendCard.UP_COL if side == "up" else TrendCard.DOWN_COL)
 		l2.position = Vector2(76, y)
 		root.add_child(l2)
-		var ic := Control.new()
+		var ic := Make.still()
 		ic.position = Vector2(44, y + 4)
 		ic.size = Vector2(28, 28)
-		ic.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		var upb: bool = side == "up"
 		ic.draw.connect(func(): TrendCard.draw_arrow(ic, Vector2(13, 14), 10.0, upb, TrendCard.UP_COL if upb else TrendCard.DOWN_COL))
 		root.add_child(ic)
@@ -176,17 +172,3 @@ static func _draw_hist_row(c: Control, t: Dictionary) -> void:
 		c.draw_string(Palette.font_hand, Vector2(x + 24, y), txt, HORIZONTAL_ALIGNMENT_LEFT, c.size.x - x - 24, 23, col.darkened(0.15))
 		y += 26
 	c.draw_line(Vector2(8, c.size.y - 1), Vector2(c.size.x - 8, c.size.y - 1), Color(Palette.INK, 0.12), 1.5)
-
-static func _wrap(text: String, fnt: Font, fs: int, width: float) -> Array:
-	var out: Array = []
-	var cur := ""
-	for wd in text.split(" "):
-		var tt := wd if cur == "" else cur + " " + wd
-		if fnt.get_string_size(tt, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x > width and cur != "":
-			out.append(cur)
-			cur = wd
-		else:
-			cur = tt
-	if cur != "":
-		out.append(cur)
-	return out

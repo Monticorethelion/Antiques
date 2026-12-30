@@ -57,12 +57,7 @@ var left := false
 
 func _ready() -> void:
 	set_anchors_preset(Control.PRESET_FULL_RECT)
-	_bg = TextureRect.new()
-	_bg.texture = load("res://art/backgrounds/%s.svg" % RB.bg_name())
-	_bg.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	_bg.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
-	_bg.set_anchors_preset(Control.PRESET_FULL_RECT)
-	_bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_bg = Make.backdrop(load("res://art/backgrounds/%s.svg" % RB.bg_name()))
 	add_child(_bg)
 	_build_panel()
 	_build_dig()
@@ -107,9 +102,7 @@ func chat_quiet() -> bool:
 	return _dig != null and _dig.visible
 
 func _build_panel() -> void:
-	_panel = PaperPanel.new()
-	_panel.look = "card"
-	_panel.padding = 20
+	_panel = Make.paper("card", 20)
 	_panel.anchor_left = 1.0
 	_panel.anchor_right = 1.0
 	_panel.offset_left = -24 - 604
@@ -117,9 +110,7 @@ func _build_panel() -> void:
 	_panel.offset_top = 96
 	_panel.mouse_filter = Control.MOUSE_FILTER_STOP
 	add_child(_panel)
-	var v := VBoxContainer.new()
-	v.add_theme_constant_override("separation", 8)
-	_panel.add_child(v)
+	var v := Make.col(8, _panel)
 	v.add_child(Palette.label("THE RIVERBANK  ·  BELOW THE FALLS, WHERE THE WORKS STOOD", Palette.font_ui_black, 16, Palette.ink(Palette.BRASS_DARK)))
 	var hrow := HBoxContainer.new()
 	var h := Palette.label("Where to dig", Palette.font_title_bold, 30, Palette.INK)
@@ -129,23 +120,14 @@ func _build_panel() -> void:
 	_clock_l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	hrow.add_child(_clock_l)
 	v.add_child(hrow)
-	_river_l = Palette.label("", Palette.font_hand, 20, GREEN)
+	_river_l = Make.wrapped("", Palette.font_hand, 20, GREEN)
 	_river_l.custom_minimum_size = Vector2(CARD.x, 0)
-	_river_l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	v.add_child(_river_l)
 	for pid in RB.PLOT_ORDER:
 		var c := _card(str(pid))
 		_cards[pid] = c
 		v.add_child(c)
-	_foot_l = RichTextLabel.new()
-	_foot_l.bbcode_enabled = true
-	_foot_l.fit_content = true
-	_foot_l.scroll_active = false
-	_foot_l.custom_minimum_size = Vector2(CARD.x, 0)
-	_foot_l.add_theme_font_override("normal_font", Palette.font_hand)
-	_foot_l.add_theme_font_size_override("normal_font_size", 19)
-	_foot_l.add_theme_color_override("default_color", Color("#34527a"))
-	_foot_l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_foot_l = Make.rich(Palette.font_hand, 19, Color("#34527a"), CARD.x)
 	v.add_child(_foot_l)
 
 ## A stretch of bank: {title, chip, line, ok, mark (the story's)}.
@@ -194,7 +176,7 @@ func _card(pid: String) -> Control:
 		Palette.draw_round_rect(c, cr, 13, Color("#2f6f73") if ok else Color("#8a7d6c"))
 		c.draw_string(Palette.font_ui_black, cr.position + Vector2(12, 19), chip, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Palette.PAPER_LIGHT)
 		var y := 56.0
-		for ln in _wrap(str(inf.get("line", "")), CARD.x - x - 16, 19):
+		for ln in ScreenFit.wrap(Palette.font_hand, str(inf.get("line", "")), 19, CARD.x - x - 16).slice(0, 2):
 			c.draw_string(Palette.font_hand, Vector2(x, y), str(ln), HORIZONTAL_ALIGNMENT_LEFT, -1, 19, Color("#34527a") if ok else Palette.INK_SOFT)
 			y += 21.0)
 	c.gui_input.connect(func(e: InputEvent):
@@ -232,20 +214,6 @@ func _draw_plot_icon(c: CanvasItem, pid: String, p: Vector2) -> void:
 				var y := -8.0 + k * 8
 				c.draw_polyline(PackedVector2Array([p + Vector2(-15, y), p + Vector2(-7, y - 4), p + Vector2(1, y), p + Vector2(9, y - 4), p + Vector2(15, y)]), pc, 2.5, true)
 
-static func _wrap(t: String, w: float, fs: int, n := 2) -> Array:
-	var out: Array = []
-	var cur := ""
-	for word in t.split(" "):
-		var tryl := word if cur == "" else cur + " " + word
-		if Palette.font_hand.get_string_size(tryl, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x > w and cur != "":
-			out.append(cur)
-			cur = word
-		else:
-			cur = tryl
-	if cur != "":
-		out.append(cur)
-	return out.slice(0, n)
-
 static func _dur(m: int) -> String:
 	if m < 60:
 		return "%d min" % m
@@ -255,9 +223,7 @@ static func _dur(m: int) -> String:
 
 # ---------------------------------------------------------------------------------------- the sitting
 func _build_dig() -> void:
-	_dig = PaperPanel.new()
-	_dig.look = "card"
-	_dig.padding = 18
+	_dig = Make.paper("card", 18)
 	_dig.anchor_left = 0.5
 	_dig.anchor_right = 0.5
 	_dig.offset_left = -410
@@ -266,9 +232,7 @@ func _build_dig() -> void:
 	_dig.mouse_filter = Control.MOUSE_FILTER_STOP
 	_dig.visible = false
 	add_child(_dig)
-	var v := VBoxContainer.new()
-	v.add_theme_constant_override("separation", 8)
-	_dig.add_child(v)
+	var v := Make.col(8, _dig)
 	var hrow := HBoxContainer.new()
 	_dig_title = Palette.label("", Palette.font_title_bold, 28, Palette.INK)
 	_dig_title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -283,22 +247,12 @@ func _build_dig() -> void:
 	_grid.draw.connect(_draw_grid)
 	_grid.gui_input.connect(_grid_input)
 	v.add_child(_grid)
-	_say_l = RichTextLabel.new()
-	_say_l.bbcode_enabled = true
-	_say_l.fit_content = true
-	_say_l.scroll_active = false
+	_say_l = Make.rich(Palette.font_hand, 21, Color("#34527a"))
 	_say_l.custom_minimum_size = Vector2(_grid.custom_minimum_size.x, 52)
-	_say_l.add_theme_font_override("normal_font", Palette.font_hand)
-	_say_l.add_theme_font_size_override("normal_font_size", 21)
-	_say_l.add_theme_color_override("default_color", Color("#34527a"))
-	_say_l.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	v.add_child(_say_l)
-	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 12)
-	v.add_child(row)
+	var row := Make.row(12, v)
 	for t in ["trowel", "brush", "probe"]:
-		var b := BrassButton.make("", "paper", TOOL_W, 68)
-		b.font_size = 18
+		var b := BrassButton.make("", "paper", TOOL_W, 68, "", 18)
 		b.pressed.connect(func():
 			if busy or VN.active:
 				return
@@ -396,7 +350,7 @@ func _draw_grid() -> void:
 			var fs := 16
 			while fs > 13 and Palette.font_hand.get_string_size(lab, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x > SQ.x - 10:
 				fs -= 1
-			var ls := _wrap(lab, SQ.x - 10, fs)
+			var ls := ScreenFit.wrap(Palette.font_hand, lab, fs, SQ.x - 10).slice(0, 2)
 			var ly := r.end.y - 10 - (ls.size() - 1) * (fs + 1)
 			for ln in ls:
 				c.draw_string(Palette.font_hand, Vector2(r.position.x + 4, ly), str(ln), HORIZONTAL_ALIGNMENT_CENTER, SQ.x - 8, fs, Color("#f4ead7"))

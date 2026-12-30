@@ -57,8 +57,7 @@ func _build() -> void:
 	panel.padding = 24
 	body.add_theme_constant_override("separation", 8)
 	var head := HBoxContainer.new()
-	var title := Palette.label("Who's where this week", Palette.font_title_bold, 30, Palette.INK)
-	head.add_child(title)
+	head.add_child(Palette.label("Who's where this week", Palette.font_title_bold, 30, Palette.INK))
 	var sp := Control.new()
 	sp.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	head.add_child(sp)
@@ -67,16 +66,11 @@ func _build() -> void:
 	head.add_child(sub)
 	body.add_child(head)
 	var ppl := people()
-	var grid := Control.new()
-	grid.custom_minimum_size = Vector2(NAME_W + col_w * 7, HEAD_H + ROW_H * maxi(ppl.size(), 1))
-	grid.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var grid := Make.still(Vector2(NAME_W + col_w * 7, HEAD_H + ROW_H * maxi(ppl.size(), 1)))
 	grid.draw.connect(_draw_grid.bind(grid, ppl))
 	body.add_child(grid)
-	var foot := HBoxContainer.new()
-	foot.add_theme_constant_override("separation", 16)
-	var legend := Control.new()
-	legend.custom_minimum_size = Vector2(NAME_W + col_w * 7 - 220, 64 if FV.level("marisol") <= 0 else 92)
-	legend.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var foot := Make.row(16)
+	var legend := Make.still(Vector2(NAME_W + col_w * 7 - 220, 64 if FV.level("marisol") <= 0 else 92))
 	legend.draw.connect(_draw_legend.bind(legend))
 	foot.add_child(legend)
 	var ok := BrassButton.make("Got it", "wood", 200, 64)

@@ -55,11 +55,7 @@ func _init() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 
 func _ready() -> void:
-	_moving = Control.new()
-	_moving.set_anchors_preset(Control.PRESET_FULL_RECT)
-	_moving.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_moving.draw.connect(_draw_moving)
-	add_child(_moving)
+	_moving = Make.layer(self, _draw_moving)
 	text_label = RichTextLabel.new()
 	text_label.visible_characters_behavior = TextServer.VC_CHARS_AFTER_SHAPING   # no word-jumping while typing
 	text_label.bbcode_enabled = true
@@ -79,8 +75,7 @@ func _ready() -> void:
 	text_label.offset_top = PAPER_TOP + 25
 	text_label.offset_bottom = -4
 	add_child(text_label)
-	quick_bar = HBoxContainer.new()
-	quick_bar.add_theme_constant_override("separation", 0)
+	quick_bar = Make.row(0)
 	quick_bar.set_anchors_preset(Control.PRESET_TOP_RIGHT)
 	quick_bar.grow_horizontal = Control.GROW_DIRECTION_BEGIN
 	quick_bar.offset_right = -22

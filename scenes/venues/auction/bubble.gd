@@ -14,7 +14,6 @@ var tail := "down_left"    # down_left | down_right | right | left
 var tip := Vector2.ZERO
 var accent := Palette.INK
 var hold := 2.5
-var bold_first := false
 var _life := 0.0
 var _a := 0.0
 var _rect := Rect2()
@@ -46,7 +45,7 @@ func clear() -> void:
 	queue_redraw()
 
 func _layout() -> void:
-	_lines = _wrap(text, max_w - 32)
+	_lines = ScreenFit.wrap(_font, text, font_size, max_w - 32)
 	var w := 0.0
 	for l in _lines:
 		w = maxf(w, _font.get_string_size(l, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x)
@@ -65,20 +64,6 @@ func _layout() -> void:
 	pos.x = clampf(pos.x, min_x, 1272 - w)
 	pos.y = clampf(pos.y, min_y, 712 - h)
 	_rect = Rect2(pos, Vector2(w, h))
-
-func _wrap(t: String, width: float) -> PackedStringArray:
-	var out := PackedStringArray()
-	var cur := ""
-	for word in t.split(" "):
-		var trial := word if cur == "" else cur + " " + word
-		if _font.get_string_size(trial, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x > width and cur != "":
-			out.append(cur)
-			cur = word
-		else:
-			cur = trial
-	if cur != "":
-		out.append(cur)
-	return out
 
 func _process(delta: float) -> void:
 	_life += delta

@@ -43,24 +43,15 @@ func _build() -> void:
 	body.add_theme_constant_override("separation", 10)
 	var npc := str(o.get("npc", ""))
 	# --- head: their cameo, the caption, their words ------------------------------------------------
-	var head := HBoxContainer.new()
-	head.add_theme_constant_override("separation", 14)
-	body.add_child(head)
-	var cam := Control.new()
-	cam.custom_minimum_size = Vector2(92, 96)
-	cam.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var head := Make.row(14, body)
+	var cam := Make.still(Vector2(92, 96))
 	cam.draw.connect(func(): PA.draw_cameo(cam, Vector2(46, 48), 38, 44, npc, "smile", false, Color("#e9dcc4"), 1.15))
 	head.add_child(cam)
-	var hc := VBoxContainer.new()
-	hc.add_theme_constant_override("separation", 2)
+	var hc := Make.col(2, head)
 	hc.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	head.add_child(hc)
 	var col := Color(str(Palette.cast_info(npc).get("color", "#6b4a6e")))
 	hc.add_child(Palette.label(str(o.get("cap", "")).to_upper(), Palette.font_ui_black, 16, col.darkened(0.2)))
-	var tl := Palette.label(str(o.get("title", "")), Palette.font_title_bold, 28, Palette.INK)
-	tl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	tl.custom_minimum_size.x = panel_size.x - 170
-	hc.add_child(tl)
+	hc.add_child(Make.wrapped(str(o.get("title", "")), Palette.font_title_bold, 28, Palette.INK, panel_size.x - 170))
 	var ln := para("[i]“%s”[/i]" % str(o.get("line", "")), 19, panel_size.x - 170)
 	hc.add_child(ln)
 	# --- the pieces ----------------------------------------------------------------------------------
@@ -84,10 +75,7 @@ func _build() -> void:
 		more.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		body.add_child(more)
 	# --- foot ----------------------------------------------------------------------------------------
-	var foot := HBoxContainer.new()
-	foot.add_theme_constant_override("separation", 16)
-	foot.alignment = BoxContainer.ALIGNMENT_CENTER
-	body.add_child(foot)
+	var foot := Make.mid_row(16, body)
 	_sum = Palette.label("", Palette.font_ui_bold, 18, Palette.INK_SOFT)
 	var small := entries.size() <= 2
 	_sum.custom_minimum_size.x = 130 if small else 300
@@ -96,8 +84,7 @@ func _build() -> void:
 	var no := BrassButton.make(str(o.get("no", "Not now")), "paper", 200 if small else 220, 66)
 	no.pressed.connect(func(): close([]))
 	foot.add_child(no)
-	_ok = BrassButton.make(str(o.get("ok", "Hold these")), "plum", 260 if small else 280, 66)
-	_ok.icon_name = "check"
+	_ok = BrassButton.make(str(o.get("ok", "Hold these")), "plum", 260 if small else 280, 66, "check")
 	_ok.pressed.connect(func():
 		var out: Array = []
 		for i in picked:

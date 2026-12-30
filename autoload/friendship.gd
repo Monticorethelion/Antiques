@@ -1142,8 +1142,7 @@ const BUYER_CLOSE := [1.15, 1.25]
 const BUYER_KINDRED := [1.25, 1.4]
 
 static func _buyer_rng(salt: String) -> RandomNumberGenerator:
-	var r := RandomNumberGenerator.new()
-	r.seed = hash("%s|%d|frbuyer|%s" % [str(GameState.stats.get("run_id", "")), GameState.day, salt])
+	var r := Make.rng(hash("%s|%d|frbuyer|%s" % [str(GameState.stats.get("run_id", "")), GameState.day, salt]))
 	return r
 
 ## Can a sent buyer ask for this piece? "" = yes, else why not.

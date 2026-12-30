@@ -10,8 +10,7 @@ func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 
 func _draw() -> void:
-	var rng := RandomNumberGenerator.new()
-	rng.seed = int(unit.get("seed", 7)) + 31
+	var rng := Make.rng(int(unit.get("seed", 7)) + 31)
 	var big := str(unit.get("size", "5x5")) in ["10x10", "10x15"]
 	var props := ["mattress", "rug", "chairs", "lamp", "boards"]
 	for i in range(props.size() - 1, 0, -1):

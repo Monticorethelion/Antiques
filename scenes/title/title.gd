@@ -35,11 +35,7 @@ func _ready() -> void:
 		_sky = _tex_rect(load("res://scenes/title/title_sky.svg"))
 		add_child(_sky)
 		_cloud_tex = load("res://scenes/title/title_clouds.svg")
-		_clouds = Control.new()
-		_clouds.set_anchors_preset(Control.PRESET_FULL_RECT)
-		_clouds.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		_clouds.draw.connect(_draw_clouds)
-		add_child(_clouds)
+		_clouds = Make.layer(self, _draw_clouds)
 		_fg = _tex_rect(load("res://scenes/title/title_fg.svg"))
 		add_child(_fg)
 		var sign := _SignText.new()
@@ -60,11 +56,7 @@ func _ready() -> void:
 		sign2.spacing_px = 3.5
 		sign2.plate = Rect2(314, 320, 380, 46)
 		_fg.add_child(sign2)
-	_fx = Control.new()
-	_fx.set_anchors_preset(Control.PRESET_FULL_RECT)
-	_fx.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_fx.draw.connect(_draw_fx)
-	add_child(_fx)
+	_fx = Make.layer(self, _draw_fx)
 	for i in 5:
 		_birds.append({"x": _rng.randf_range(480, 1200), "y": _rng.randf_range(90, 230) if _own_art else _rng.randf_range(20, 70), "s": _rng.randf_range(0.7, 1.15), "v": _rng.randf_range(22, 38), "ph": _rng.randf() * TAU})
 	for i in 46:
@@ -87,12 +79,7 @@ func _ready() -> void:
 		open_name_entry.call_deferred()
 
 func _tex_rect(t: Texture2D) -> TextureRect:
-	var tr := TextureRect.new()
-	tr.texture = t
-	tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	tr.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
-	tr.set_anchors_preset(Control.PRESET_FULL_RECT)
-	tr.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var tr := Make.backdrop(t)
 	return tr
 
 # --- cast key art ---------------------------------------------------------------
@@ -150,8 +137,7 @@ func _intro_cast() -> void:
 # --- logo & menu -------------------------------------------------------------
 ## The logo and the menu, one block in the middle of the sheet's height (all of it at 1280x720).
 func _build_left() -> void:
-	_left = Control.new()
-	_left.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_left = Make.still()
 	_left.set_anchors_preset(Control.PRESET_CENTER_LEFT)
 	_left.offset_right = 640
 	_left.offset_top = -360
@@ -166,25 +152,20 @@ func _build_logo() -> void:
 	_left.add_child(_logo)
 
 func _build_menu() -> void:
-	_menu = VBoxContainer.new()
+	_menu = Make.col(14)
 	_menu.position = Vector2(92, 300)
-	_menu.add_theme_constant_override("separation", 14)
 	_left.add_child(_menu)
-	var ng := BrassButton.make("New Game", "teal", 320, 70)
-	ng.icon_name = "play"
+	var ng := BrassButton.make("New Game", "teal", 320, 70, "play")
 	ng.pressed.connect(_on_new_game)
 	_menu.add_child(ng)
-	_continue_b = BrassButton.make("Continue", "wood", 320, 70)
-	_continue_b.icon_name = "play"
+	_continue_b = BrassButton.make("Continue", "wood", 320, 70, "play")
 	_continue_b.disabled = not GameState.has_save()
 	_continue_b.pressed.connect(_on_continue)
 	_menu.add_child(_continue_b)
-	var st := BrassButton.make("Settings", "wood", 320, 70)
-	st.icon_name = "gear"
+	var st := BrassButton.make("Settings", "wood", 320, 70, "gear")
 	st.pressed.connect(func(): SettingsPanel.open())
 	_menu.add_child(st)
-	var cr := BrassButton.make("Credits", "wood", 320, 70)
-	cr.icon_name = "note"
+	var cr := BrassButton.make("Credits", "wood", 320, 70, "note")
 	cr.pressed.connect(func(): PModal.root_add(Credits.new()))
 	_menu.add_child(cr)
 	if _continue_b.disabled and _own_art:

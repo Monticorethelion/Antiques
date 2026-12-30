@@ -63,14 +63,10 @@ func _after_art() -> void:
 	mvals.resize(MASK_PX * MASK_PX)
 	mvals.fill(0.0)
 	mask_tex = ImageTexture.create_from_image(mask)
-	reveal = TextureRect.new()
-	reveal.texture = sv.get_texture()
-	reveal.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	reveal.stretch_mode = TextureRect.STRETCH_SCALE
+	reveal = Make.picture(sv.get_texture(), null, TextureRect.STRETCH_SCALE)
 	reveal.position = item_rect.position
 	reveal.size = item_rect.size
 	reveal.pivot_offset = item_rect.size * 0.5
-	reveal.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var m := ShaderMaterial.new()
 	m.shader = REVEAL
 	m.set_shader_parameter("mask_tex", mask_tex)

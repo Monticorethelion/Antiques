@@ -82,13 +82,9 @@ func _ready() -> void:
 	dim.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_root.add_child(dim)
 	# the customer, what they say and the card: a 1280x720 board, in the middle of any screen
-	_desk = Control.new()
-	_desk.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_root.add_child(_desk)
+	_desk = Make.still(Vector2.ZERO, _root)
 	ScreenFit.centre(_desk, true)
-	var vign := Control.new()
-	vign.set_anchors_preset(Control.PRESET_FULL_RECT)
-	vign.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var vign := Make.layer()
 	vign.draw.connect(func():
 		# warm pool behind the customer
 		Palette.draw_glow(vign, Vector2(250, 470), 360, Color(Palette.GLOW, 0.22))
@@ -130,19 +126,14 @@ func _ready() -> void:
 # card
 # ---------------------------------------------------------------------------------------------
 func _build_card() -> void:
-	_card = PaperPanel.new()
-	_card.look = "card"
-	_card.padding = 20
+	_card = Make.paper("card", 20)
 	_card.position = Vector2(794, 94)
 	_card.size = Vector2(474, 622)
 	_card.custom_minimum_size = Vector2(474, 622)
 	_desk.add_child(_card)
-	var v := VBoxContainer.new()
-	v.add_theme_constant_override("separation", 8)
-	_card.add_child(v)
+	var v := Make.col(8, _card)
 	# header: who + traits
-	var hrow := HBoxContainer.new()
-	hrow.add_theme_constant_override("separation", 8)
+	var hrow := Make.row(8)
 	var ht := Palette.label("HAGGLING WITH %s" % BL.cname(cid).to_upper(), Palette.font_ui_black, 16, BL.ccolor(cid).darkened(0.1))
 	ht.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	hrow.add_child(ht)
@@ -161,19 +152,14 @@ func _build_card() -> void:
 		chips.add_child(_chip("First visit — traits unknown", "info"))
 	v.add_child(chips)
 	# item row
-	var irow := HBoxContainer.new()
-	irow.add_theme_constant_override("separation", 12)
+	var irow := Make.row(12)
 	# (a stack sold only as a set: the whole of it is on the table)
 	var lot := BL.bundle(inst)
 	var art: Control = BL.art(inst, 92) if lot.is_empty() else StackArt.fit(lot, 92)
 	art.custom_minimum_size = Vector2(92, 92)
 	irow.add_child(art)
-	var ic := VBoxContainer.new()
-	ic.add_theme_constant_override("separation", 0)
-	var nm := Palette.label(ItemDB.display_name(inst) if lot.is_empty() else BL.ST.title(lot.map(func(i): return str(i.uid))), Palette.font_title_bold, 22, Palette.INK)
-	nm.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	nm.custom_minimum_size.x = 330
-	ic.add_child(nm)
+	var ic := Make.col(0)
+	ic.add_child(Make.wrapped(ItemDB.display_name(inst) if lot.is_empty() else BL.ST.title(lot.map(func(i): return str(i.uid))), Palette.font_title_bold, 22, Palette.INK, 330))
 	var kv: Dictionary = BL.known_value(inst) if lot.is_empty() else BL.bundle_known(lot)
 	ic.add_child(Palette.label("Your tag %s   ·   %s ≈ %s" % [Palette.money_str(int(neg.ask)), "Appraised" if str(kv.src) == "appraised" else "Guide", Palette.money_str(int(kv.value))], Palette.font_ui_semibold, 16, Palette.INK_SOFT))
 	var paid := BL.paid_of(inst)
@@ -193,17 +179,14 @@ func _build_card() -> void:
 	_track.gui_input.connect(_track_input)
 	v.add_child(_track)
 	# counter stepper
-	var crow := HBoxContainer.new()
-	crow.alignment = BoxContainer.ALIGNMENT_CENTER
-	crow.add_theme_constant_override("separation", 18)
+	var crow := Make.mid_row(18)
 	_minus = IconButton.make("minus", "", 58)
 	_minus.show_caption = false
 	_minus.pressed.connect(func(): _set_counter(counter - BL.step_for(counter)))
 	_plus = IconButton.make("plus", "", 58)
 	_plus.show_caption = false
 	_plus.pressed.connect(func(): _set_counter(counter + BL.step_for(counter)))
-	var cv := VBoxContainer.new()
-	cv.add_theme_constant_override("separation", -6)
+	var cv := Make.col(-6)
 	var cap := Palette.label("YOUR PRICE", Palette.font_ui_black, 16, Palette.ink(Palette.TEAL))
 	cap.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	cv.add_child(cap)
@@ -217,8 +200,7 @@ func _build_card() -> void:
 	v.add_child(crow)
 	_crow = crow
 	# patience + mood
-	var prow := HBoxContainer.new()
-	prow.add_theme_constant_override("separation", 10)
+	var prow := Make.row(10)
 	prow.add_child(Palette.label("PATIENCE", Palette.font_ui_black, 16, Palette.INK_SOFT))
 	_pips = Control.new()
 	_pips.custom_minimum_size = Vector2(170, 26)
@@ -228,14 +210,12 @@ func _build_card() -> void:
 	prow.add_child(_mood_l)
 	v.add_child(prow)
 	# tactics
-	var trow := HBoxContainer.new()
-	trow.add_theme_constant_override("separation", 4)
+	var trow := Make.row(4)
 	# text-only moves with fitted widths (sum 422 + gaps = the card's inner 434), never clipped
 	var tw_map := {"story": 98, "condition": 124, "rival": 84, "read": 116}
 	var tl_map := {"story": "Its story", "condition": "Condition", "rival": "Rival", "read": "Read them"}
 	for t in ["story", "condition", "rival", "read"]:
-		var b := BrassButton.make(str(tl_map[t]), "paper", tw_map[t], 64)
-		b.font_size = 16
+		var b := BrassButton.make(str(tl_map[t]), "paper", tw_map[t], 64, "", 16)
 		b.custom_minimum_size = Vector2(tw_map[t], 64)
 		b.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 		b.pressed.connect(_on_tactic.bind(t))
@@ -243,26 +223,21 @@ func _build_card() -> void:
 		_tactic_btns[t] = b
 	v.add_child(trow)
 	# actions
-	var arow := HBoxContainer.new()
-	arow.add_theme_constant_override("separation", 6)
+	var arow := Make.row(6)
 	# fixed widths that add up to the card's inner width (434): the labels change ("Ask $1,250")
 	# but the row never grows past the parchment
-	_btn_walk = BrassButton.make("No deal", "danger", 108, 66)
-	_btn_walk.font_size = 17
+	_btn_walk = BrassButton.make("No deal", "danger", 108, 66, "", 17)
 	_btn_walk.pressed.connect(_on_walk)
-	_btn_counter = BrassButton.make("Counter", "teal", 154, 66)
-	_btn_counter.font_size = 17
+	_btn_counter = BrassButton.make("Counter", "teal", 154, 66, "", 17)
 	_btn_counter.pressed.connect(_on_counter)
-	_btn_accept = BrassButton.make("Accept", "money", 160, 66)
-	_btn_accept.font_size = 17
+	_btn_accept = BrassButton.make("Accept", "money", 160, 66, "", 17)
 	_btn_accept.pressed.connect(_on_accept)
 	for b in [_btn_walk, _btn_counter, _btn_accept]:
 		b.clip_text = true
 		b.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 		arow.add_child(b)
 	v.add_child(arow)
-	_cont = BrassButton.make("Continue", "teal", 300, 68)
-	_cont.icon_name = "play"
+	_cont = BrassButton.make("Continue", "teal", 300, 68, "play")
 	_cont.visible = false
 	_cont.pressed.connect(func(): _finish())
 	v.add_child(_cont)

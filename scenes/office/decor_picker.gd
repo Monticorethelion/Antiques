@@ -31,9 +31,7 @@ func _build() -> void:
 	sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	body.add_child(sub)
 	body.add_child(ornament())
-	_list = VBoxContainer.new()
-	_list.add_theme_constant_override("separation", 10)
-	body.add_child(_list)
+	_list = Make.col(10, body)
 	_fill()
 	var row := HBoxContainer.new()
 	row.alignment = BoxContainer.ALIGNMENT_CENTER
@@ -61,9 +59,7 @@ func _row(d: Dictionary) -> Control:
 	sb.content_margin_top = 8
 	sb.content_margin_bottom = 8
 	pc.add_theme_stylebox_override("panel", sb)
-	var h := HBoxContainer.new()
-	h.add_theme_constant_override("separation", 16)
-	pc.add_child(h)
+	var h := Make.row(16, pc)
 	var tex := TextureRect.new()
 	var ap := "res://scenes/office/art/%s.svg" % id
 	if ResourceLoader.exists(ap):
@@ -72,10 +68,8 @@ func _row(d: Dictionary) -> Control:
 	tex.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	tex.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	h.add_child(tex)
-	var v := VBoxContainer.new()
+	var v := Make.col(2, h)
 	v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	v.add_theme_constant_override("separation", 2)
-	h.add_child(v)
 	v.add_child(Palette.label(str(d.name), Palette.font_ui_black, 20, Palette.INK))
 	var desc := para(str(d.desc), 16, 440)
 	v.add_child(desc)

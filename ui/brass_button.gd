@@ -2,6 +2,7 @@ class_name BrassButton
 extends FaceButton
 ## Brass-rimmed button with a coloured enamel face and a squash on press.
 ##   var b := BrassButton.make("Buy", "teal", 220); b.pressed.connect(...)
+## or with a glyph and a text size: BrassButton.make("Undo", "paper", 170, 66, "back", 20)
 ## variant: "wood" (default) | "teal" | "rose" | "sage" | "plum" | "money" | "danger" | "paper"
 
 ## The faces cream text sits on stay dark enough to read it by (tests/button_contrast_test.gd), so rose, sage,
@@ -24,11 +25,14 @@ const GLOSS := 0.12   # white over the top third of the face
 		font_size = v
 		add_theme_font_size_override("font_size", v)
 
-static func make(txt: String, var_name: String = "wood", min_w: float = 220.0, h: float = 68.0) -> BrassButton:
+static func make(txt: String, var_name: String = "wood", min_w: float = 220.0, h: float = 68.0, icon: String = "", fs: int = 0) -> BrassButton:
 	var b := BrassButton.new()
 	b.text = txt
 	b.variant = var_name
 	b.custom_minimum_size = Vector2(min_w, h)
+	b.icon_name = icon
+	if fs > 0:
+		b.font_size = fs
 	return b
 
 func _init() -> void:

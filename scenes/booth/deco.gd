@@ -58,9 +58,6 @@ static func data() -> Dictionary:
 static func has(kind: String, id: String) -> bool:
 	return entry(kind, id).is_empty() or (data().have as Dictionary).has("%s:%s" % [kind, id])
 
-static func count() -> int:
-	return (data().have as Dictionary).size()
-
 static func grant(key: String, news := true) -> bool:
 	if by_key(key).is_empty() or (data().have as Dictionary).has(key):
 		return false
@@ -128,8 +125,7 @@ static func search(source: String) -> String:
 	if int(d.rolled) == GameState.day:
 		return ""
 	d["rolled"] = GameState.day
-	var r := RandomNumberGenerator.new()
-	r.seed = hash("deco%d:%d:%s" % [GameState.day, int(GameState.market.get("seed", 0)) if GameState.market is Dictionary else 0, source])
+	var r := Make.rng(hash("deco%d:%d:%s" % [GameState.day, int(GameState.market.get("seed", 0)) if GameState.market is Dictionary else 0, source]))
 	var left := all().filter(func(e): return str((e["get"] as Dictionary).get("find", "")) == source and not (d.have as Dictionary).has("%s:%s" % [e.kind, e.id]))
 	if left.is_empty() or r.randf() >= float(FIND[source]):
 		return ""

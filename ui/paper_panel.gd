@@ -60,8 +60,7 @@ func _draw_tape(c: Vector2, ang: float) -> void:
 	var h := 26.0
 	draw_set_transform(c, ang, Vector2.ONE)
 	var pts := PackedVector2Array()
-	var rng := RandomNumberGenerator.new()
-	rng.seed = seed + 5
+	var rng := Make.rng(seed + 5)
 	for i in 7:
 		pts.append(Vector2(-w / 2 + w * i / 6.0, -h / 2 + rng.randf_range(-1.5, 1.5)))
 	pts.append(Vector2(w / 2 + rng.randf_range(-2, 2), 0))

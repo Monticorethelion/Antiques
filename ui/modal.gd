@@ -40,18 +40,12 @@ func _ready() -> void:
 	cc.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	cc.grow_vertical = Control.GROW_DIRECTION_BOTH
 	add_child(cc)
-	_wrap = Control.new()
-	_wrap.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	cc.add_child(_wrap)
-	panel = PaperPanel.new()
-	panel.look = "card"
-	panel.padding = 34
+	_wrap = Make.still(Vector2.ZERO, cc)
+	panel = Make.paper("card", 34)
 	panel.custom_minimum_size = panel_size
 	panel.mouse_filter = Control.MOUSE_FILTER_STOP
 	_wrap.add_child(panel)
-	body = VBoxContainer.new()
-	body.add_theme_constant_override("separation", 14)
-	panel.add_child(body)
+	body = Make.col(14, panel)
 	_build()
 	panel.minimum_size_changed.connect(_fit)
 	_wrap.modulate.a = 0.0
@@ -110,9 +104,7 @@ func heading(txt: String, size: int = 34) -> Label:
 	return l
 
 func ornament() -> Control:
-	var o := Control.new()
-	o.custom_minimum_size = Vector2(0, 14)
-	o.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var o := Make.still(Vector2(0, 14))
 	o.draw.connect(func():
 		var c := Vector2(o.size.x * 0.5, 7)
 		o.draw_line(c - Vector2(120, 0), c - Vector2(12, 0), Palette.BRASS_DARK, 1.5, true)

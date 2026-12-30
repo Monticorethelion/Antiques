@@ -22,11 +22,7 @@ func _ready() -> void:
 	app = App.new()
 	app.position = SCREEN.position
 	add_child(app)
-	_over = Control.new()
-	_over.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	_over.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_over.draw.connect(_draw_over)
-	add_child(_over)
+	_over = Make.layer(self, _draw_over)
 
 func _process(delta: float) -> void:
 	_t += delta

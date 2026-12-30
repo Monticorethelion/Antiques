@@ -23,8 +23,6 @@ extends CanvasLayer
 signal line_shown(speaker: String, text: String)
 signal finished(script_id: String)
 signal hook(name: String, args: Array)
-signal sfx_requested(name: String)
-signal choice_made(index: int, text: String)
 signal _advance_req()
 
 ## Nominal stage positions. They set the left-to-right *order* of characters; the actual x is
@@ -89,24 +87,17 @@ func _ready() -> void:
 	add_child(_root)
 	_scrim = VNStageScrim.new()
 	_root.add_child(_scrim)
-	_cam = Control.new()
+	_cam = Make.layer(_root)
 	_cam.name = "Camera"
-	_cam.set_anchors_preset(Control.PRESET_FULL_RECT)
-	_cam.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_root.add_child(_cam)
 	_bg = VNBackground.new()
 	_cam.add_child(_bg)
 	_floor = VNStageFloor.new()
 	_floor.portraits = func(): return _stage_order()
 	_cam.add_child(_floor)
-	_chars_layer = Control.new()
-	_chars_layer.set_anchors_preset(Control.PRESET_FULL_RECT)
-	_chars_layer.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_cam.add_child(_chars_layer)
+	_chars_layer = Make.layer(_cam)
 	_choice = VNChoiceMenu.new()
 	_choice.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_root.add_child(_choice)
-	_choice.chosen.connect(func(i): _on_choice(i))
 
 	_box = VNDialogueBox.new()
 	_box.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
@@ -131,13 +122,12 @@ func _ready() -> void:
 	_root.add_child(_history_panel)
 	_history_panel.closed.connect(func(): _modal = false)
 
-	_hidden_hint = Control.new()
+	_hidden_hint = Make.still()
 	_hidden_hint.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
 	_hidden_hint.offset_left = -150
 	_hidden_hint.offset_right = 150
 	_hidden_hint.offset_top = -92
 	_hidden_hint.offset_bottom = -20
-	_hidden_hint.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_hidden_hint.visible = false
 	_hidden_hint.draw.connect(_draw_hidden_hint)
 	_root.add_child(_hidden_hint)
@@ -603,10 +593,6 @@ func _load_script(script_id: String) -> Dictionary:
 	_cache[script_id] = d
 	return d
 
-## Forget cached scripts (e.g. after editing .vn files at runtime).
-func clear_cache() -> void:
-	_cache.clear()
-
 func _interp(t: String) -> String:
 	t = t.replace("{name}", str(GameState.player_name)).replace("{player}", str(GameState.player_name))
 	t = t.replace("{money}", Palette.money_str(GameState.money))
@@ -649,10 +635,11 @@ func _interp(t: String) -> String:
 			t = t.replace(m.get_string(0), str(load("res://autoload/favours.gd").dot_pct(int(m.get_string(1)))))
 	return t
 
+static var _re_emph := RegEx.create_from_string("\\*([^*]+)\\*")
+
 func _to_bb(t: String) -> String:
 	# *emphasis* -> italics
-	var re := RegEx.create_from_string("\\*([^*]+)\\*")
-	return re.sub(_interp(t), "[i]$1[/i]", true)
+	return _re_emph.sub(_interp(t), "[i]$1[/i]", true)
 
 func _speaker_meta(who: String) -> Dictionary:
 	if who == "":
@@ -752,21 +739,14 @@ func _ask_internal(prompt: String, options: Array[String], speaker: String) -> i
 		if not _stage_order().is_empty():
 			_relayout()
 	history.append({"choice": true, "text": options[idx]})
-	choice_made.emit(idx, options[idx])
 	return idx
-
-func _on_choice(_i: int) -> void:
-	pass
 
 func _exec_effect(c: Dictionary) -> void:
 	match c.t:
 		"set":
 			GameState.set_flag(c.key, c.value)
 		"rel":
-			if GameState.has_method("add_rel"):
-				GameState.add_rel(c.id, c.delta, "story:" + current_script)
-			else:
-				GameState.relationships[c.id] = int(GameState.relationships.get(c.id, 0)) + c.delta
+			GameState.add_rel(c.id, c.delta, "story:" + current_script)
 		"money":
 			GameState.add_money(int(c.delta), "story")
 		"call":
@@ -774,7 +754,6 @@ func _exec_effect(c: Dictionary) -> void:
 		"sfx":
 			if not skip_mode:
 				PSfx.play(c.name)
-			sfx_requested.emit(c.name)
 
 func _wait(sec: float) -> void:
 	if sec <= 0.0:
@@ -803,9 +782,8 @@ func _process(delta: float) -> void:
 	_cam_t = PatinaSettings.loop_time(_cam_t + delta)
 	if _cam_shake > 0.0:
 		_cam_shake = maxf(0.0, _cam_shake - delta * 2.5)
-		var base := Vector2.ZERO if zoom_level <= 1.001 else _cam.position
 		if zoom_level <= 1.001:
-			_cam.position = base + Vector2(sin(_cam_t * 63.0) * 12.0, cos(_cam_t * 47.0) * 6.0) * _cam_shake
+			_cam.position = Vector2(sin(_cam_t * 63.0) * 12.0, cos(_cam_t * 47.0) * 6.0) * _cam_shake
 	if _hidden_hint.visible:
 		_hidden_hint.queue_redraw()
 	if _modal or _choice.visible:
@@ -913,11 +891,3 @@ func _relayout(fresh: VNPortrait = null) -> Dictionary:
 		tw.tween_property(p, "base_x", vs.x * f - p.size.x * 0.5, dur).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT)
 		tw.tween_property(p, "stage_scale", sc, dur).set_trans(Tween.TRANS_SINE)
 	return out
-
-## Portraits are drawn facing right; mirror the ones on the right half so they face the centre.
-func _facing_for(pos: String) -> float:
-	return -1.0 if float(POSITIONS.get(pos, 0.5)) > 0.5 else 1.0
-
-func _slot_x(pos: String, p: Control) -> float:
-	var vs := _stage_size()
-	return vs.x * float(POSITIONS.get(pos, 0.5)) - p.size.x * 0.5

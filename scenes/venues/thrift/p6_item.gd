@@ -38,16 +38,11 @@ func setup(i: Dictionary, size_px: float, with_glint := false) -> void:
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	if glint:
 		_build_rim()
-	art = TextureRect.new()
-	art.texture = ItemDB.thumb(str(inst.get("id", "")), 256 if px > 120 else 128)
-	art.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	art.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	art.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	art = Make.picture(ItemDB.thumb(str(inst.get("id", "")), 256 if px > 120 else 128))
 	art.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	ItemDB.apply_look(art, inst)
 	add_child(art)
-	_fx = Control.new()
-	_fx.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_fx = Make.still()
 	_fx.size = Vector2(px, px)
 	_fx.draw.connect(_draw_fx)
 	add_child(_fx)
@@ -63,9 +58,6 @@ func base_point() -> Vector2:
 ## Visible art rect in local coordinates.
 func visible_rect() -> Rect2:
 	return Rect2(bounds.position * px, bounds.size * px)
-
-func refresh_look() -> void:
-	ItemDB.apply_look(art, inst)
 
 func _has_point(p: Vector2) -> bool:
 	var r := visible_rect()
@@ -120,19 +112,14 @@ void fragment() {
 	}
 	COLOR = vec4(rim.rgb, clamp(a * 0.95 + b * 0.35, 0.0, 1.0) * rim.a * k);
 }"""
-	_under = Control.new()
-	_under.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_under = Make.still()
 	_under.size = Vector2(px, px)
 	_under.draw.connect(func():
 		var vr := visible_rect()
 		var br := 0.5 + 0.5 * sin(_t * 2.2)
 		Palette.draw_glow(_under, vr.get_center() + Vector2(0, vr.size.y * 0.08), maxf(vr.size.x, vr.size.y) * 0.62, Color(1.0, 0.86, 0.5, 0.3 + 0.12 * br)))
 	add_child(_under)
-	_rim = TextureRect.new()
-	_rim.texture = ItemDB.thumb(str(inst.get("id", "")), 256 if px > 120 else 128)
-	_rim.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	_rim.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	_rim.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_rim = Make.picture(ItemDB.thumb(str(inst.get("id", "")), 256 if px > 120 else 128))
 	_rim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	var m := ShaderMaterial.new()
 	m.shader = _rim_shader

@@ -166,18 +166,13 @@ func _build() -> void:
 	stage.set_anchors_preset(Control.PRESET_FULL_RECT)
 	stage.view_changed.connect(_on_view_changed)
 	add_child(stage)
-	fx_layer = Control.new()
-	fx_layer.set_anchors_preset(Control.PRESET_FULL_RECT)
-	fx_layer.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(fx_layer)
-	hint = Control.new()
-	hint.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	fx_layer = Make.layer(self)
+	hint = Make.still()
 	hint.size = Vector2(620, 48)
 	hint.draw.connect(_draw_hint)
 	add_child(hint)
 	# left: how the booth appeals, at a glance (tap: the full card and tips)
 	appeal_card = AppealCard.new()
-	appeal_card.compact = true
 	appeal_card.size = Vector2(148, 142)
 	appeal_card.position = Vector2(6, 98)
 	appeal_card.tapped.connect(_show_appeal_tips)
@@ -188,32 +183,20 @@ func _build() -> void:
 	looks_card.tapped.connect(_show_looks)
 	add_child(looks_card)
 	# right: what you can do here
-	column = VBoxContainer.new()
+	column = Make.col(8)
 	column.size = Vector2(COL_W, 0)
-	column.add_theme_constant_override("separation", 8)
 	add_child(column)
-	btn_open = BrassButton.make("Open up", "money", COL_W, 78)
-	btn_open.icon_name = "play"
-	btn_open.font_size = 25
+	btn_open = BrassButton.make("Open up", "money", COL_W, 78, "play", 25)
 	btn_open.pressed.connect(func(): open_up())
-	btn_stock = BrassButton.make("Stock", "teal", COL_W, 66)
-	btn_stock.icon_name = "bag"
+	btn_stock = BrassButton.make("Stock", "teal", COL_W, 66, "bag")
 	btn_stock.pressed.connect(func(): open_panel("stock"))
-	btn_find = BrassButton.make("Find a piece", "wood", COL_W, 64)
-	btn_find.icon_name = "search"
-	btn_find.font_size = 19
+	btn_find = BrassButton.make("Find a piece", "wood", COL_W, 64, "search", 19)
 	btn_find.pressed.connect(func(): open_panel("find"))
-	btn_dress = BrassButton.make("Dress it up", "plum", COL_W, 64)
-	btn_dress.icon_name = "home"
-	btn_dress.font_size = 19
+	btn_dress = BrassButton.make("Dress it up", "plum", COL_W, 64, "home", 19)
 	btn_dress.pressed.connect(func(): open_panel("dress"))
-	btn_requests = BrassButton.make("Requests", "wood", COL_W, 64)
-	btn_requests.icon_name = "note"
-	btn_requests.font_size = 20
+	btn_requests = BrassButton.make("Requests", "wood", COL_W, 64, "note", 20)
 	btn_requests.pressed.connect(open_requests)
-	btn_swapline = BrassButton.make("Swapline", "rose", COL_W, 64)
-	btn_swapline.icon_name = "tag"
-	btn_swapline.font_size = 20
+	btn_swapline = BrassButton.make("Swapline", "rose", COL_W, 64, "tag", 20)
 	btn_swapline.pressed.connect(func(): open_swapline())
 	for b in [btn_open, btn_stock, btn_find, btn_dress, btn_requests, btn_swapline]:
 		column.add_child(b)
@@ -221,15 +204,11 @@ func _build() -> void:
 	dot_toggle = DotToggle.new()
 	dot_toggle.toggled_dot.connect(_on_dot_toggled)
 	column.add_child(dot_toggle)
-	btn_sold = BrassButton.make("Sold", "money", 210, 66)
-	btn_sold.icon_name = "coin"
-	btn_sold.font_size = 20
+	btn_sold = BrassButton.make("Sold", "money", 210, 66, "coin", 20)
 	btn_sold.pressed.connect(open_sold)
 	add_child(btn_sold)
 	# leaned in: on to the next table, or back
-	nav = Control.new()
-	nav.set_anchors_preset(Control.PRESET_FULL_RECT)
-	nav.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	nav = Make.layer()
 	nav.visible = false
 	add_child(nav)
 	btn_prev = _nav_btn("◂", "paper", 84, func(): stage.next_view(-1))
@@ -238,9 +217,7 @@ func _build() -> void:
 	btn_lean_stock = _nav_btn("Stock", "wood", 150, func(): open_panel("stock"))
 	btn_remove = _nav_btn("Remove table", "rose", 276, func(): remove_mall(_leaned_mall()))
 	btn_remove.icon_name = "stow"
-	btn_undo = BrassButton.make("Undo", "paper", 170, 66)
-	btn_undo.icon_name = "back"
-	btn_undo.font_size = 20
+	btn_undo = BrassButton.make("Undo", "paper", 170, 66, "back", 20)
 	btn_undo.visible = false
 	btn_undo.pressed.connect(undo)
 	add_child(btn_undo)
@@ -284,19 +261,15 @@ func _build() -> void:
 	top_bar.show_back = true
 	top_bar.back_pressed.connect(_on_back)
 	add_child(top_bar)
-	_ghost = TextureRect.new()
-	_ghost.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	_ghost.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	_ghost = Make.picture()
 	_ghost.size = Vector2(120, 120)
 	_ghost.pivot_offset = Vector2(60, 60)
-	_ghost.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_ghost.visible = false
 	add_child(_ghost)
 	resized.connect(func(): _layout(true))
 
 func _nav_btn(txt: String, variant: String, w: float, what: Callable) -> BrassButton:
-	var b := BrassButton.make(txt, variant, w, 74)
-	b.font_size = 34 if w < 100.0 else 22
+	var b := BrassButton.make(txt, variant, w, 74, "", 34 if w < 100.0 else 22)
 	b.size = Vector2(w, 74)
 	b.pressed.connect(what)
 	nav.add_child(b)
@@ -544,24 +517,21 @@ func _moving_in() -> void:
 	await ConfirmDialog.ask("Everything at its real size", "Your booth now holds what a real one would. %d piece%s didn't fit and went to the stockroom, tags and all: %s." % [names.size(), "" if names.size() == 1 else "s", shown], "Got it", "")
 
 func _build_shift_bar() -> void:
-	shift_bar = Control.new()
+	shift_bar = Make.still()
 	shift_bar.size = Vector2(794, 78)
 	shift_bar.visible = false
-	shift_bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(shift_bar)
-	var card := Control.new()
+	var card := Make.still()
 	card.size = Vector2(560, 74)
-	card.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	card.draw.connect(func():
 		Palette.draw_paper(card, Rect2(Vector2.ZERO, card.size), 31, Palette.PAPER, {"amp": 2.0})
 		# OPEN sign
 		Palette.draw_round_rect(card, Rect2(14, 14, 92, 46), 8, Palette.MONEY.darkened(0.1), Palette.INK, 2.5)
 		card.draw_string(Palette.font_title_black, Vector2(14, 47), "OPEN", HORIZONTAL_ALIGNMENT_CENTER, 92, 24, Palette.PAPER_LIGHT))
 	shift_bar.add_child(card)
-	_shift_progress = Control.new()
+	_shift_progress = Make.still()
 	_shift_progress.position = Vector2(122, 12)
 	_shift_progress.size = Vector2(250, 50)
-	_shift_progress.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_shift_progress.draw.connect(_draw_shift_progress)
 	card.add_child(_shift_progress)
 	_takings_l = Palette.label("$0", Palette.font_title_black, 30, Palette.ink(Palette.MONEY))
@@ -570,8 +540,7 @@ func _build_shift_bar() -> void:
 	_visitors_l = Palette.label("", Palette.font_ui_semibold, 16, Palette.INK_SOFT)
 	_visitors_l.position = Vector2(390, 44)
 	card.add_child(_visitors_l)
-	var close_b := BrassButton.make("Close early", "wood", 210, 70)
-	close_b.icon_name = "close"
+	var close_b := BrassButton.make("Close early", "wood", 210, 70, "close")
 	close_b.position = Vector2(580, 2)
 	close_b.pressed.connect(close_early)
 	shift_bar.add_child(close_b)
@@ -805,9 +774,8 @@ func _update_badges() -> void:
 func _set_badge(b: Control, txt: String, col: Color) -> void:
 	var bd: Control = b.get_node_or_null("badge")
 	if bd == null:
-		bd = Control.new()
+		bd = Make.still()
 		bd.name = "badge"
-		bd.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		bd.draw.connect(func():
 			var t := str(bd.get_meta("t", ""))
 			if t == "":
@@ -815,7 +783,6 @@ func _set_badge(b: Control, txt: String, col: Color) -> void:
 			var c: Color = bd.get_meta("c", Palette.ROSE)
 			var w := maxf(28.0, Palette.font_ui_black.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x + 16.0)
 			var r := Rect2(bd.size.x - w, 0, w, 28)
-			bd.draw_rect(Rect2(r.position + Vector2(1, 3), r.size), Color(0, 0, 0, 0.0))
 			Palette.draw_round_rect(bd, r.grow(1), 14, Color(0, 0, 0, 0.25))
 			Palette.draw_round_rect(bd, r, 14, c, Palette.PAPER_LIGHT, 2)
 			bd.draw_string(Palette.font_ui_black, Vector2(r.position.x, 20), t, HORIZONTAL_ALIGNMENT_CENTER, w, 16, Palette.PAPER_LIGHT))
@@ -1749,11 +1716,10 @@ func _book_crowd() -> void:
 ## A wooden OPEN sign swings down on its chains over the booth (the booth stays in view), rings the
 ## bell, hangs for a beat and is hauled back up.
 func _open_sign(hours: String) -> void:
-	var sign := Control.new()
+	var sign := Make.still()
 	sign.size = Vector2(380, 170)
 	sign.pivot_offset = Vector2(190, -120)
 	sign.position = Vector2(stage.frame.get_center().x - 190, -330)
-	sign.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	sign.draw.connect(func():
 		var w := sign.size.x
 		for x in [70.0, w - 70.0]:
@@ -1862,10 +1828,9 @@ func _leave() -> void:
 func _make_cust_card(cid: String) -> Control:
 	var d := BL.cdef(cid)
 	var st := BL.cstate(cid)
-	var c := Control.new()
+	var c := Make.still()
 	c.position = Vector2(get_viewport_rect().size.x - ScreenFit.safe_sides().y - 262.0, 98)
 	c.size = Vector2(250, 150)
-	c.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var known := BL.traits_known(cid)
 	var favs: Array = d.get("favourites", [])
 	if known and not BL.styles_for(cid).is_empty():
@@ -1882,7 +1847,7 @@ func _make_cust_card(cid: String) -> Control:
 		var col := BL.ccolor(cid)
 		c.draw_rect(Rect2(0, 0, 6, c.size.y), col)
 		c.draw_string(Palette.font_title_bold, Vector2(16, 32), str(d.get("full_name", BL.cname(cid))), HORIZONTAL_ALIGNMENT_LEFT, c.size.x - 24, 21, Palette.INK)
-		c.draw_string(Palette.font_ui_semibold, Vector2(16, 52), StockDrawer.fit(Palette.font_ui_semibold, str(d.get("who", "")), 14, c.size.x - 26), HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Palette.INK_SOFT)
+		c.draw_string(Palette.font_ui_semibold, Vector2(16, 52), ScreenFit.shorten(Palette.font_ui_semibold, str(d.get("who", "")), 14, c.size.x - 26), HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Palette.INK_SOFT)
 		var y := 78.0
 		if known:
 			var x := 16.0
@@ -1899,11 +1864,11 @@ func _make_cust_card(cid: String) -> Control:
 			c.draw_string(Palette.font_hand, Vector2(16, y), "New face — who are they?", HORIZONTAL_ALIGNMENT_LEFT, -1, 19, Palette.INK_SOFT)
 		y += 28.0
 		var ft := "Likes: " + ", ".join(favs.map(func(f): return ItemDB.category_label(str(f))))
-		c.draw_string(Palette.font_hand, Vector2(16, y), StockDrawer.fit(Palette.font_hand, ft, 18, c.size.x - 26), HORIZONTAL_ALIGNMENT_LEFT, -1, 18, Palette.TEAL.darkened(0.2))
+		c.draw_string(Palette.font_hand, Vector2(16, y), ScreenFit.shorten(Palette.font_hand, ft, 18, c.size.x - 26), HORIZONTAL_ALIGNMENT_LEFT, -1, 18, Palette.TEAL.darkened(0.2))
 		var sty: Array = BL.styles_for(cid)
 		if known and not sty.is_empty():
 			var stt := "Taste: " + ", ".join(sty.map(func(f): return ItemDB.style_label(str(f))))
-			c.draw_string(Palette.font_hand, Vector2(16, minf(y + 22.0, c.size.y - 8.0)), StockDrawer.fit(Palette.font_hand, stt, 18, c.size.x - 26), HORIZONTAL_ALIGNMENT_LEFT, -1, 18, Palette.ink(Palette.ROSE))
+			c.draw_string(Palette.font_hand, Vector2(16, minf(y + 22.0, c.size.y - 8.0)), ScreenFit.shorten(Palette.font_hand, stt, 18, c.size.x - 26), HORIZONTAL_ALIGNMENT_LEFT, -1, 18, Palette.ink(Palette.ROSE))
 		if bool(st.regular):
 			c.draw_set_transform(Vector2(c.size.x - 52, 24), -0.18, Vector2.ONE)
 			Palette.draw_round_rect(c, Rect2(-44, -13, 88, 26), 4, Color(0, 0, 0, 0), Color(Palette.DANGER, 0.8), 2.5)
@@ -1996,21 +1961,16 @@ func _lookers_beat(cids: Array) -> void:
 	slip.queue_free()
 
 func _lookers_slip(cids: Array, head: String, sub: String, teller := "") -> Control:
-	var c := Control.new()
+	var c := Make.still()
 	c.name = "LookersSlip"
 	c.position = Vector2(get_viewport_rect().size.x - ScreenFit.safe_sides().y - 314.0, 250)
 	c.size = Vector2(300, 196 if teller == "" else 216)
-	c.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var faces: Array = []
 	for k in mini(cids.size(), LOOKERS_MAX):
-		var f := TextureRect.new()
-		f.texture = RequestsBoard.face_texture(str(cids[k]))
-		f.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-		f.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+		var f := Make.picture(RequestsBoard.face_texture(str(cids[k])), null, TextureRect.STRETCH_KEEP_ASPECT_COVERED)
 		f.size = Vector2(58, 58)
 		f.position = Vector2(18 + k * 66, 50)
 		f.modulate = Color(0.85, 0.82, 0.8) if str(cids[k]) != teller else Color.WHITE
-		f.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		c.add_child(f)
 		faces.append(f)
 	c.draw.connect(func():

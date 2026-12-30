@@ -22,11 +22,9 @@ func _build() -> void:
 		body.add_child(_line(str(s), Palette.font_hand, 26, Color("#2b4a7a"), 650, true))
 	for key in keys.slice(0, 3):
 		var e := DC.by_key(str(key))
-		var row := HBoxContainer.new()
-		row.add_theme_constant_override("separation", 20)
+		var row := Make.row(20)
 		row.add_child(Swatch.make(str(e.kind), str(e.id), Vector2(150, 92)))
-		var col := VBoxContainer.new()
-		col.add_theme_constant_override("separation", 0)
+		var col := Make.col(0)
 		col.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		col.add_child(Palette.label(str(e.name), Palette.font_title_bold, 25, Palette.INK))
 		col.add_child(Palette.label(str(DC.KIND_WORDS[str(e.kind)]).capitalize() if str(e.kind) != "prop" else "For the booth", Palette.font_ui_semibold, 16, Palette.INK_SOFT))
@@ -35,24 +33,18 @@ func _build() -> void:
 		body.add_child(row)
 	if keys.size() > 3:
 		body.add_child(_line("And %d more, in Dress it up." % (keys.size() - 3), Palette.font_ui_semibold, 18, Palette.INK_SOFT, 650, true))
-	var c := HBoxContainer.new()
-	c.alignment = BoxContainer.ALIGNMENT_CENTER
-	c.add_theme_constant_override("separation", 16)
+	var c := Make.mid_row(16)
 	if not keys.is_empty():
-		var db := BrassButton.make("Dress it up", "plum", 220, 66)
-		db.icon_name = "home"
+		var db := BrassButton.make("Dress it up", "plum", 220, 66, "home")
 		db.pressed.connect(func(): close("dress"))
 		c.add_child(db)
-	var ok := BrassButton.make("Lovely", "teal", 180, 66)
-	ok.icon_name = "check"
+	var ok := BrassButton.make("Lovely", "teal", 180, 66, "check")
 	ok.pressed.connect(func(): close(""))
 	c.add_child(ok)
 	body.add_child(c)
 
 func _line(t: String, f: Font, sz: int, col: Color, w: float, mid: bool) -> Label:
-	var l := Palette.label(t, f, sz, col)
-	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	l.custom_minimum_size.x = w
+	var l := Make.wrapped(t, f, sz, col, w)
 	if mid:
 		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	return l

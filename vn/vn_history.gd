@@ -23,19 +23,14 @@ func _ready() -> void:
 	dim.set_anchors_preset(Control.PRESET_FULL_RECT)
 	dim.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(dim)
-	_panel = PaperPanel.new()
-	_panel.look = "card"
-	_panel.padding = 34
+	_panel = Make.paper("card", 34, 77)
 	_panel.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_panel.offset_left = 150
 	_panel.offset_right = -150
 	_panel.offset_top = 36
 	_panel.offset_bottom = -36
-	_panel.seed = 77
 	add_child(_panel)
-	var v := VBoxContainer.new()
-	v.add_theme_constant_override("separation", 10)
-	_panel.add_child(v)
+	var v := Make.col(10, _panel)
 	var head := HBoxContainer.new()
 	v.add_child(head)
 	var t := Palette.label("The Story So Far", Palette.font_title_bold, 34, Palette.INK)
@@ -56,10 +51,8 @@ func _ready() -> void:
 	_scroll.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	wrap.add_child(_scroll)
-	_list = VBoxContainer.new()
+	_list = Make.col(14, _scroll)
 	_list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_list.add_theme_constant_override("separation", 14)
-	_scroll.add_child(_list)
 	preload("res://ui/touch_scroll.gd").on(_scroll)
 	# soft paper fade along the top edge, so older lines dissolve under the header instead of being cut
 	var fade := Control.new()
@@ -129,8 +122,7 @@ func _process(delta: float) -> void:
 	_fade.modulate.a = move_toward(_fade.modulate.a, target, delta * 6.0)
 
 func _entry(name: String, col: Color, bb: String, who: String = "") -> Control:
-	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 12)
+	var row := Make.row(12)
 	var av := _Avatar.new()
 	av.who = who
 	av.col = col
@@ -179,17 +171,14 @@ func _choice_entry(text: String) -> Control:
 	sb.content_margin_bottom = 6
 	slip.add_theme_stylebox_override("panel", sb)
 	m.add_child(slip)
-	var h := HBoxContainer.new()
-	h.add_theme_constant_override("separation", 10)
-	slip.add_child(h)
+	var h := Make.row(10, slip)
 	var ic := Control.new()
 	ic.custom_minimum_size = Vector2(28, 28)
 	ic.draw.connect(func():
 		ic.draw_circle(Vector2(14, 14), 13, Palette.TEAL)
 		PIcons.draw(ic, "check", Vector2(14, 14), 16, Palette.PAPER_LIGHT))
 	h.add_child(ic)
-	var l := Palette.label("YOU CHOSE", Palette.font_ui_black, 16, Palette.TEAL)
-	h.add_child(l)
+	h.add_child(Palette.label("YOU CHOSE", Palette.font_ui_black, 16, Palette.TEAL))
 	var r := RichTextLabel.new()
 	r.bbcode_enabled = true
 	r.fit_content = true
@@ -215,26 +204,18 @@ class _Avatar extends Control:
 			return
 		_has_tex = true
 		# circular mask: this control's own drawing (a disc) clips the face crop drawn by its child
-		var mask := Control.new()
-		mask.set_anchors_preset(Control.PRESET_FULL_RECT)
+		var mask := Make.layer()
 		mask.offset_left = 2
 		mask.offset_top = 2
 		mask.offset_right = -2
 		mask.offset_bottom = -2
 		mask.clip_children = CanvasItem.CLIP_CHILDREN_ONLY
-		mask.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		mask.draw.connect(func(): mask.draw_circle(mask.size * 0.5, mask.size.x * 0.5, Color.WHITE))
 		add_child(mask)
-		var tr := TextureRect.new()
-		tr.texture = PersonArt.face(who, tex)
-		tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-		tr.stretch_mode = TextureRect.STRETCH_SCALE
+		var tr := Make.picture(PersonArt.face(who, tex), null, TextureRect.STRETCH_SCALE)
 		tr.set_anchors_preset(Control.PRESET_FULL_RECT)
-		tr.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		mask.add_child(tr)
-		var ring := Control.new()
-		ring.set_anchors_preset(Control.PRESET_FULL_RECT)
-		ring.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		var ring := Make.layer()
 		ring.draw.connect(func(): ring.draw_arc(ring.size * 0.5, ring.size.x * 0.5 - 2.0, 0, TAU, 40, col.darkened(0.25), 2.5, true))
 		add_child(ring)
 	func _draw() -> void:

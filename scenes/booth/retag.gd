@@ -73,10 +73,6 @@ static func plan() -> Dictionary:
 	auto.sort_custom(func(a, b): return absi(int(a.to) - int(a.from)) > absi(int(b.to) - int(b.from)))
 	return {"auto": auto, "hand": hand}
 
-## How many tags the one-tap re-tag would move (the Gazette card's button).
-static func auto_count() -> int:
-	return (plan().auto as Array).size()
-
 ## Moves one piece to this week's tag; from then on it's a market tag (it follows next Monday too).
 static func apply(row: Dictionary) -> bool:
 	var it: Dictionary = GameState.get_item(str(row.get("uid", "")))

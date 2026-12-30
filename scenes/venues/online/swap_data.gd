@@ -66,8 +66,7 @@ static func wave_listings(w: int) -> Array:
 	var day: int = VR.wave_day(w)
 	var posted_at: int = day * 1440 + (VR.WAVE_EVENING if VR.wave_is_evening(w) else VR.WAVE_MORNING)
 	var old_wave: bool = GameState.day * 1440 + GameState.minute - posted_at > 300
-	var rng := RandomNumberGenerator.new()
-	rng.seed = w * 7919 + 3
+	var rng := Make.rng(w * 7919 + 3)
 	var bag := ["clueless", "clueless", "savvy", "savvy", "flaky", "scammer", "sentimental", PERSONAS[rng.randi() % PERSONAS.size()]]
 	for i in bag.size():
 		var j := rng.randi_range(i, bag.size() - 1)
@@ -94,8 +93,7 @@ static func wave_listings(w: int) -> Array:
 		# (a morning feed is last night's wave: a sleeper set for "today" by day lives in it too)
 		var jack := persona == "clueless" and jack_left and (GameState.jackpot_at("online", day, w) or GameState.jackpot_at("online", day + 1, w))
 		if jack:
-			var jr := RandomNumberGenerator.new()
-			jr.seed = w * 6151 + i
+			var jr := Make.rng(w * 6151 + i)
 			var ji := ItemDB.roll_jackpot("online", jr, {"exclude": used.duplicate()})
 			if not ji.is_empty():
 				inst = ji
@@ -130,8 +128,7 @@ static func wave_listings(w: int) -> Array:
 			"sentimental":
 				price = Kit.nice(mv * rng.randf_range(0.8, 1.0))
 		if jack:
-			var jr2 := RandomNumberGenerator.new()
-			jr2.seed = w * 6151 + i + 77
+			var jr2 := Make.rng(w * 6151 + i + 77)
 			price = ItemDB.jackpot_price(inst, jr2, 5, 90)
 		price = maxi(5, price)
 		var names: Array = FIRST[persona]

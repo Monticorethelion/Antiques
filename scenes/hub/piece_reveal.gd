@@ -115,11 +115,7 @@ func _ready() -> void:
 	_root.gui_input.connect(_on_input)
 	_root.modulate.a = 0.0
 	add_child(_root)
-	_fx = Control.new()
-	_fx.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	_fx.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_fx.draw.connect(_draw_fx)
-	_root.add_child(_fx)
+	_fx = Make.layer(_root, _draw_fx)
 	var ids: Array = d.items
 	var n := ids.size()
 	var centre_x := 520.0 if str(d.note) != "" else 640.0
@@ -132,9 +128,7 @@ func _ready() -> void:
 			_add_art(str(ids[i]), Vector2(xs[i], 360 - (sizes[i] - 170.0) * 0.4), sizes[i])
 	if kind == "ike_clock":
 		# the cracked glass over a stopped clock (drawn over its art)
-		var ov := Control.new()
-		ov.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		ov.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		var ov := Make.layer()
 		ov.draw.connect(func(): _draw_crack(ov, Vector2(centre_x + 34, 296)))
 		_root.add_child(ov)
 	var cap := Palette.label(str(d.cap), Palette.font_ui_black, 16, Palette.BRASS_LIGHT)
@@ -431,10 +425,6 @@ func _input(e: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 		if _can_close:
 			_close()
-
-func close_now() -> void:
-	_can_close = true
-	_close()
 
 func _close() -> void:
 	if not _can_close or closing:

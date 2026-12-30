@@ -6,7 +6,6 @@ const SUGGEST := ["Sam", "Robin", "Alex", "Jo", "Morgan", "Kit"]
 const MAX_LEN := 14
 
 var edit: LineEdit
-var _sig: Control
 var _x_mark: Label
 var _shift := 0.0          # how far the card is lifted to clear the on-screen keyboard (tracker #1)
 var _kb_seen := false
@@ -33,10 +32,7 @@ func _build() -> void:
 	letter.add_theme_constant_override("line_separation", -2)
 	letter.add_theme_color_override("default_color", Palette.INK)
 	body.add_child(letter)
-	var sig_row := HBoxContainer.new()
-	sig_row.add_theme_constant_override("separation", 12)
-	sig_row.alignment = BoxContainer.ALIGNMENT_CENTER
-	body.add_child(sig_row)
+	var sig_row := Make.mid_row(12, body)
 	edit = LineEdit.new()
 	edit.placeholder_text = "your name"
 	edit.max_length = MAX_LEN
@@ -68,29 +64,21 @@ func _build() -> void:
 		edit.text = SUGGEST[randi() % SUGGEST.size()]
 		dice.bump())
 	sig_row.add_child(dice)
-	var chips := HBoxContainer.new()
-	chips.add_theme_constant_override("separation", 14)
-	chips.alignment = BoxContainer.ALIGNMENT_CENTER
-	body.add_child(chips)
+	var chips := Make.mid_row(14, body)
 	for n in SUGGEST:
 		var cw := Palette.font_ui_black.get_string_size(n, HORIZONTAL_ALIGNMENT_LEFT, -1, 20).x + 52.0
-		var b := BrassButton.make(n, "paper", maxf(96.0, cw), 64)
-		b.font_size = 20
+		var b := BrassButton.make(n, "paper", maxf(96.0, cw), 64, "", 20)
 		b.pressed.connect(func(): edit.text = n)
 		chips.add_child(b)
 	var gap := Control.new()
 	gap.custom_minimum_size = Vector2(0, 8)
 	body.add_child(gap)
-	var row := HBoxContainer.new()
-	row.alignment = BoxContainer.ALIGNMENT_CENTER
-	row.add_theme_constant_override("separation", 28)
-	body.add_child(row)
+	var row := Make.mid_row(28, body)
 	var back := BrassButton.make("Back", "paper", 180)
 	back.icon_name = "back"
 	back.pressed.connect(func(): close(null))
 	row.add_child(back)
-	var go := BrassButton.make("Sign & Begin", "teal", 280)
-	go.icon_name = "check"
+	var go := BrassButton.make("Sign & Begin", "teal", 280, 68, "check")
 	go.pressed.connect(_begin)
 	row.add_child(go)
 

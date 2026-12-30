@@ -22,8 +22,6 @@ var gaze := 0.0
 var lifted := 0.0
 var sold := false
 var age_state := ""
-## 0..1 how far it has faded back (a front-row piece while something behind it is picked)
-var faded := 0.0
 var dim := false:
 	set(v):
 		dim = v

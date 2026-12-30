@@ -107,8 +107,7 @@ static func week_trend(w: int) -> Dictionary:
 	return t
 
 static func _roll(w: int, prev: Dictionary) -> Dictionary:
-	var r := RandomNumberGenerator.new()
-	r.seed = hash([seed_of(), w, "patina_trend"])
+	var r := Make.rng(hash([seed_of(), w, "patina_trend"]))
 	var forced := _forced(w)
 	var up := str(forced.get("up", ""))
 	if not CATS.has(up):

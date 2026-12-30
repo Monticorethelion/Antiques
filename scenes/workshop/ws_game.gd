@@ -63,9 +63,7 @@ func _ready() -> void:
 	item_bounds = WS.bounds(alpha_img)
 	_fit_item()
 	_pre_build()
-	var back := Control.new()
-	back.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	back.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var back := Make.layer()
 	back.draw.connect(_draw_backdrop.bind(back))
 	get_viewport().size_changed.connect(back.queue_redraw)
 	add_child(back)
@@ -85,11 +83,7 @@ func _ready() -> void:
 	art.material = look_mat
 	add_child(art)
 	_after_art()
-	fx = Control.new()
-	fx.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	fx.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	fx.draw.connect(_draw_fx)
-	add_child(fx)
+	fx = Make.layer(self, _draw_fx)
 	play = Control.new()
 	play.position = MAT.position
 	play.size = MAT.size
@@ -98,11 +92,7 @@ func _ready() -> void:
 	add_child(play)
 	_build_rail()
 	_build_note()
-	top_fx = Control.new()
-	top_fx.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	top_fx.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	top_fx.draw.connect(_draw_top)
-	add_child(top_fx)
+	top_fx = Make.layer(self, _draw_top)
 	_build()
 	# entrance
 	modulate.a = 0.0
@@ -209,53 +199,33 @@ func _build_note() -> void:
 	note.size = NOTE.size
 	note.mouse_filter = Control.MOUSE_FILTER_STOP
 	add_child(note)
-	note_box = VBoxContainer.new()
-	note_box.add_theme_constant_override("separation", 8)
-	note.add_child(note_box)
-	note_title = Palette.label(title_text, Palette.font_title_bold, 26, Palette.INK)
-	note_title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	note_title.custom_minimum_size.x = NOTE.size.x - 44 - 54
+	note_box = Make.col(8, note)
+	note_title = Make.wrapped(title_text, Palette.font_title_bold, 26, Palette.INK, NOTE.size.x - 44 - 54)
 	note_title.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	var head := HBoxContainer.new()
-	head.add_theme_constant_override("separation", 6)
-	note_box.add_child(head)
+	var head := Make.row(6, note_box)
 	head.add_child(note_title)
 	btn_help = BrassButton.make("?", "paper", 48, 48)
 	btn_help.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 	btn_help.pressed.connect(func(): if not _closing: howto_asked.emit())
 	head.add_child(btn_help)
-	note_text = RichTextLabel.new()
-	note_text.bbcode_enabled = true
-	note_text.fit_content = true
-	note_text.scroll_active = false
-	note_text.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	note_text.custom_minimum_size.x = NOTE.size.x - 44
-	note_text.add_theme_font_override("normal_font", Palette.font_hand)
+	note_text = Make.rich(Palette.font_hand, 21, Color("#3d3a5c"), NOTE.size.x - 44)
 	note_text.add_theme_font_override("bold_font", Palette.font_hand)
-	note_text.add_theme_font_size_override("normal_font_size", 21)
 	note_text.add_theme_font_size_override("bold_font_size", 21)
-	note_text.add_theme_color_override("default_color", Color("#3d3a5c"))
 	note_text.add_theme_constant_override("line_separation", 2)
 	note_box.add_child(note_text)
-	note_extra = VBoxContainer.new()
-	note_extra.add_theme_constant_override("separation", 6)
+	note_extra = Make.col(6, note_box)
 	note_extra.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	note_box.add_child(note_extra)
-	btn_primary = BrassButton.make("Done", "money", NOTE.size.x - 44, 64)
-	btn_primary.icon_name = "check"
+	btn_primary = BrassButton.make("Done", "money", NOTE.size.x - 44, 64, "check")
 	btn_primary.pressed.connect(_on_primary)
 	note_box.add_child(btn_primary)
-	btn_cancel = BrassButton.make("Put it down", "paper", NOTE.size.x - 44, 64)
-	btn_cancel.icon_name = "back"
-	btn_cancel.font_size = 19
+	btn_cancel = BrassButton.make("Put it down", "paper", NOTE.size.x - 44, 64, "back", 19)
 	btn_cancel.pressed.connect(cancel)
 	note_box.add_child(btn_cancel)
 
 func _build_rail() -> void:
-	rail = VBoxContainer.new()
+	rail = Make.col(10)
 	rail.position = RAIL.position
 	rail.size = RAIL.size
-	rail.add_theme_constant_override("separation", 10)
 	add_child(rail)
 
 func rail_header(txt: String) -> void:
@@ -341,24 +311,18 @@ func _snap() -> Texture2D:
 	var inner := Node2D.new()
 	inner.position = -(item_rect.position + uv0 * ITEM_PX)
 	root.add_child(inner)
-	var under := Control.new()
+	var under := Make.still()
 	under.size = Vector2(1280, 720)
-	under.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	under.draw.connect(func(): _snap_draw_under(under))
 	inner.add_child(under)
-	var a2 := TextureRect.new()
-	a2.texture = art.texture
-	a2.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	a2.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	var a2 := Make.picture(art.texture)
 	a2.position = item_rect.position
 	a2.size = item_rect.size
 	a2.material = look_mat
-	a2.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	inner.add_child(a2)
 	_snap_extra(inner)
-	var over := Control.new()
+	var over := Make.still()
 	over.size = Vector2(1280, 720)
-	over.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	over.draw.connect(func(): _snap_draw_fx(over))
 	inner.add_child(over)
 	capturing = true
@@ -430,8 +394,7 @@ func float_text(txt: String, at: Vector2, col: Color = Palette.PAPER, size := 26
 	var f: Font = Palette.font_ui_black
 	var w := f.get_string_size(txt, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x + 34
 	var h := size + 18.0
-	var pill := Control.new()
-	pill.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var pill := Make.still()
 	pill.size = Vector2(w, h)
 	pill.position = (at - pill.size * 0.5).clamp(MAT.position + Vector2(8, 8), MAT.end - pill.size - Vector2(8, 8))
 	pill.pivot_offset = pill.size * 0.5
@@ -468,27 +431,14 @@ func flash(col: Color) -> void:
 ## Dot at your elbow: a framed bust that changes expression with a handwritten line beside it.
 func dot_tip(txt: String, expr := "neutral") -> void:
 	if dot_panel == null:
-		dot_panel = PaperPanel.new()
-		dot_panel.look = "plain"
-		dot_panel.padding = 12
-		dot_panel.seed = 9
+		dot_panel = Make.paper("plain", 12, 9)
 		dot_panel.paper_color = Palette.MANILA
-		var hb := HBoxContainer.new()
-		hb.add_theme_constant_override("separation", 10)
-		dot_panel.add_child(hb)
+		var hb := Make.row(10, dot_panel)
 		dot_bust = WS.portrait_bust("dot", expr, 76)
 		dot_bust.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 		hb.add_child(dot_bust)
-		dot_text = RichTextLabel.new()
-		dot_text.bbcode_enabled = true
-		dot_text.fit_content = true
-		dot_text.scroll_active = false
-		dot_text.custom_minimum_size.x = 140
+		dot_text = Make.rich(Palette.font_hand, 19, Palette.INK, 140)
 		dot_text.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		dot_text.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		dot_text.add_theme_font_override("normal_font", Palette.font_hand)
-		dot_text.add_theme_font_size_override("normal_font_size", 19)
-		dot_text.add_theme_color_override("default_color", Palette.INK)
 		dot_text.add_theme_constant_override("line_separation", -3)
 		hb.add_child(dot_text)
 		rail.add_child(dot_panel)

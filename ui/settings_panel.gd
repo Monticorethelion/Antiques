@@ -61,22 +61,16 @@ func _build() -> void:
 	_left.add_child(pv)
 	_row("Auto-play pace", PatinaSettings.auto_delay, func(v): PatinaSettings.auto_delay = v, Palette.label("quick ↔ unhurried", Palette.font_ui_bold, 18, Palette.INK_SOFT))
 	# the two volume sliders share a row, which keeps the card's vertical rhythm relaxed
-	var vol := HBoxContainer.new()
-	vol.add_theme_constant_override("separation", 36)
-	_left.add_child(vol)
+	var vol := Make.row(36, _left)
 	_row("Music", PatinaSettings.music_volume, _on_music, null, vol)
 	_row("Sound effects", PatinaSettings.sfx_volume, _on_sfx, null, vol)
 	# the switches stand beside the sliders, so the card fits a 720-high screen at full size
-	var cols := HBoxContainer.new()
-	cols.add_theme_constant_override("separation", 36)
-	body.add_child(cols)
+	var cols := Make.row(36, body)
 	_left.custom_minimum_size.x = 624
 	_left.add_theme_constant_override("separation", 14)
 	cols.add_child(_left)
-	var comfort := VBoxContainer.new()
+	var comfort := Make.col(14, cols)
 	comfort.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	comfort.add_theme_constant_override("separation", 14)
-	cols.add_child(comfort)
 	comfort.add_child(ComfortSwitch.make("Larger story text", "Dialogue, choices and what friends say", PatinaSettings.large_text, _on_large))
 	comfort.add_child(ComfortSwitch.make("Less motion", "No shaking, zooming or pulsing", PatinaSettings.less_motion, func(on): PatinaSettings.less_motion = on))
 	comfort.add_child(ComfortSwitch.make("Relaxed timers", "More time at auctions, sales and the workbench", PatinaSettings.relaxed_timers, func(on): PatinaSettings.relaxed_timers = on))
@@ -84,16 +78,12 @@ func _build() -> void:
 	var gap := Control.new()
 	gap.custom_minimum_size = Vector2(0, 2)
 	body.add_child(gap)
-	var row := HBoxContainer.new()
-	row.alignment = BoxContainer.ALIGNMENT_CENTER
-	row.add_theme_constant_override("separation", 22)
-	body.add_child(row)
+	var row := Make.mid_row(22, body)
 	if can_leave:
 		var leave := BrassButton.make("Title screen", "paper", 220)
 		leave.pressed.connect(func(): close("title"))
 		row.add_child(leave)
-	var done := BrassButton.make("Done", "teal", 220)
-	done.icon_name = "check"
+	var done := BrassButton.make("Done", "teal", 220, 68, "check")
 	done.pressed.connect(func(): close(true))
 	row.add_child(done)
 
@@ -116,9 +106,8 @@ func _on_sfx(v: float) -> void:
 	PatinaSettings.apply()
 
 func _row(cap: String, v: float, on_change: Callable, extra: Control = null, parent: Control = null) -> void:
-	var box := VBoxContainer.new()
+	var box := Make.col(0)
 	box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	box.add_theme_constant_override("separation", 0)
 	var top := HBoxContainer.new()
 	var l := Palette.label(cap, Palette.font_ui_bold, 20, Palette.INK)
 	l.size_flags_horizontal = Control.SIZE_EXPAND_FILL

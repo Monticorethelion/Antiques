@@ -71,8 +71,7 @@ func setup(obj: Dictionary, insts: Array, is_interactive: bool) -> void:
 		art.set_deferred("size", Vector2(px, px))
 		if kind == "tarp":
 			art.modulate.a = 0.0
-	cover = Control.new()
-	cover.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	cover = Make.still()
 	cover.size = size
 	cover.draw.connect(_draw_cover)
 	add_child(cover)
@@ -237,11 +236,6 @@ func clear_away() -> void:
 	tw.tween_property(self, "position:y", position.y + 18.0, 0.35).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
 	tw.tween_property(self, "scale", Vector2(0.92, 0.92), 0.35)
 	await tw.finished
-	visible = false
-
-## Instantly gone (skipping).
-func set_cleared() -> void:
-	state = "cleared"
 	visible = false
 
 # ------------------------------------------------------------------------------------------ drawing
@@ -471,8 +465,7 @@ func _draw_tub() -> void:
 	var body := PackedVector2Array([Vector2(6, top), Vector2(w - 6, top), Vector2(w - 14, h - 2), Vector2(14, h - 2)])
 	# frosted plastic: you can make out vague coloured shapes inside, nothing more
 	cover.draw_colored_polygon(body, Color("#55636b"))
-	var rng := RandomNumberGenerator.new()
-	rng.seed = int(o.get("seed", 1))
+	var rng := Make.rng(int(o.get("seed", 1)))
 	for i in mini(items.size() * 2 + 1, 5):
 		var bc := Color.from_hsv(rng.randf(), 0.35, rng.randf_range(0.35, 0.6))
 		cover.draw_circle(Vector2(rng.randf_range(w * 0.25, w * 0.75), rng.randf_range(top + h * 0.25, h - 18)), rng.randf_range(w * 0.08, w * 0.17), bc)
@@ -559,8 +552,7 @@ func _draw_loose() -> void:
 	var a := 1.0 - _open
 	# dusty film + cobweb draped across a corner
 	var sd: int = int(o.get("seed", 3))
-	var rng := RandomNumberGenerator.new()
-	rng.seed = sd
+	var rng := Make.rng(sd)
 	for i in 26:
 		var p := Vector2(rng.randf_range(w * 0.15, w * 0.85), rng.randf_range(h * 0.15, h * 0.95))
 		cover.draw_circle(p, rng.randf_range(1.0, 2.6), Color(0.85, 0.8, 0.7, 0.35 * a))

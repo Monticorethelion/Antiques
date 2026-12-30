@@ -70,10 +70,8 @@ func _ready() -> void:
 	else:
 		ItemDB.apply_look(_art, listing.inst)
 	add_child(_art)
-	_fx = Control.new()
-	_fx.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_fx = Make.still(Vector2.ZERO, self)
 	_fx.draw.connect(_draw_fx)
-	add_child(_fx)
 	resized.connect(_layout)
 	_layout()
 
@@ -95,8 +93,7 @@ func _layout() -> void:
 func _draw() -> void:
 	var w := size.x
 	var h := size.y
-	var r := RandomNumberGenerator.new()
-	r.seed = int(ph.get("seed", 1)) + variant * 17
+	var r := Make.rng(int(ph.get("seed", 1)) + variant * 17)
 	if bool(ph.stock):
 		draw_rect(Rect2(0, 0, w, h), Color("#fbfbfa"))
 		draw_colored_polygon(PackedVector2Array([Vector2(w * 0.2, h * 0.86), Vector2(w * 0.8, h * 0.86), Vector2(w * 0.7, h * 0.92), Vector2(w * 0.3, h * 0.92)]), Color(0, 0, 0, 0.05))

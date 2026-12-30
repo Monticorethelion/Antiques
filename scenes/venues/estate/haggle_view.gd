@@ -58,22 +58,15 @@ func _ready() -> void:
 	add_to_group("chat_quiet")
 	max_patience = 4 + (1 if GameState.has_perk("silver_tongue") else 0) + (1 if int(GameState.relationships.get("marisol", 0)) >= 5 else 0) + int(GameState.bonus("haggle_patience"))
 	patience = max_patience
-	var bg := TextureRect.new()
-	bg.texture = load("res://art/backgrounds/estate_house.svg")
-	bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	bg.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	bg.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	var bg := Make.backdrop(load("res://art/backgrounds/estate_house.svg"))
 	bg.modulate = Color(0.72, 0.66, 0.62)
-	bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(bg)
 	var wash := ColorRect.new()
 	wash.color = Color(Palette.NIGHT, 0.35)
 	wash.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	wash.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(wash)
-	desk = Control.new()
-	desk.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(desk)
+	desk = Make.still(Vector2.ZERO, self)
 	ScreenFit.centre(desk, true)
 	_portrait = VNPortrait.new()
 	_portrait.setup("marisol", "smile")
@@ -157,14 +150,10 @@ func _build_card() -> void:
 	card.custom_minimum_size = Vector2(744, 620)
 	card.size = card.custom_minimum_size
 	desk.add_child(card)
-	var v := VBoxContainer.new()
-	v.add_theme_constant_override("separation", 4)
-	card.add_child(v)
+	var v := Make.col(4, card)
 	v.add_child(Palette.label("CHECKOUT · MARISOL'S TABLE", Palette.font_ui_black, 16, Palette.ink(Palette.ROSE)))
-	_items_row = HBoxContainer.new()
-	_items_row.add_theme_constant_override("separation", 8)
+	_items_row = Make.row(8, v)
 	_items_row.custom_minimum_size = Vector2(0, 112)
-	v.add_child(_items_row)
 	_fill_items()
 	var tl := HBoxContainer.new()
 	v.add_child(tl)
@@ -172,46 +161,29 @@ func _build_card() -> void:
 	_tags_l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	tl.add_child(_tags_l)
 	_bundle_l = Palette.label("", Palette.font_ui_black, 16, Palette.SAGE.darkened(0.35))
-	_ladder = Control.new()
-	_ladder.custom_minimum_size = Vector2(372, 34)
-	_ladder.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_ladder = Make.still(Vector2(372, 34), tl)
 	_ladder.draw.connect(_draw_ladder)
-	tl.add_child(_ladder)
 	v.add_child(_rule())
 	# her price + patience
-	var mid := HBoxContainer.new()
-	mid.add_theme_constant_override("separation", 20)
-	v.add_child(mid)
-	var pc := VBoxContainer.new()
-	pc.add_theme_constant_override("separation", -4)
+	var mid := Make.row(20, v)
+	var pc := Make.col(-4, mid)
 	pc.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	mid.add_child(pc)
 	pc.add_child(Palette.label("MARISOL'S PRICE", Palette.font_ui_black, 16, Palette.INK_SOFT))
-	var ph := HBoxContainer.new()
-	ph.add_theme_constant_override("separation", 12)
-	pc.add_child(ph)
+	var ph := Make.row(12, pc)
 	_ask_l = Palette.label("", Palette.font_title_bold, 44, Palette.INK)
 	ph.add_child(_ask_l)
 	_ask_old = Palette.label("", Palette.font_hand, 26, Palette.INK_SOFT)
 	_ask_old.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	ph.add_child(_ask_old)
-	_pat = Control.new()
-	_pat.custom_minimum_size = Vector2(270, 62)
-	_pat.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_pat = Make.still(Vector2(270, 62), mid)
 	_pat.draw.connect(_draw_patience)
-	mid.add_child(_pat)
 	v.add_child(_rule())
 	# your offer
-	var orow := HBoxContainer.new()
-	orow.alignment = BoxContainer.ALIGNMENT_CENTER
-	orow.add_theme_constant_override("separation", 18)
-	v.add_child(orow)
+	var orow := Make.mid_row(18, v)
 	_minus = IconButton.make("minus", "Less", 58)
 	_minus.pressed.connect(func(): _nudge(-1))
 	orow.add_child(_minus)
-	var ov := VBoxContainer.new()
-	ov.add_theme_constant_override("separation", -6)
-	orow.add_child(ov)
+	var ov := Make.col(-6, orow)
 	var yo := Palette.label("YOUR OFFER", Palette.font_ui_black, 16, Palette.ink(Palette.TEAL))
 	yo.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	ov.add_child(yo)
@@ -223,49 +195,32 @@ func _build_card() -> void:
 	_plus.pressed.connect(func(): _nudge(1))
 	orow.add_child(_plus)
 	# say it like a person: quick lines that set the number and make the offer in one tap
-	_chips = HBoxContainer.new()
-	_chips.alignment = BoxContainer.ALIGNMENT_CENTER
-	_chips.add_theme_constant_override("separation", 10)
-	v.add_child(_chips)
+	_chips = Make.mid_row(10, v)
 	for ch in [["\"Round it down?\"", 0.9], ["\"Bundle me?\"", 0.8], ["\"Cheeky offer\"", 0.58]]:
 		var b := BrassButton.make(str(ch[0]), "paper", 200, 64)
 		var f: float = ch[1]
 		var said: String = ch[0]
 		b.pressed.connect(func(): _say_offer(said, f))
 		_chips.add_child(b)
-	_log = RichTextLabel.new()
-	_log.bbcode_enabled = true
-	_log.fit_content = true
-	_log.scroll_active = false
-	_log.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_log.add_theme_font_override("normal_font", Palette.font_body_italic)
-	_log.add_theme_font_size_override("normal_font_size", 16)
-	_log.add_theme_color_override("default_color", Palette.INK_SOFT)
+	_log = Make.rich(Palette.font_body_italic, 16, Palette.INK_SOFT)
 	_log.custom_minimum_size = Vector2(690, 24)
 	v.add_child(_log)
 	var sp := Control.new()
 	sp.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	v.add_child(sp)
-	var brow := HBoxContainer.new()
-	brow.alignment = BoxContainer.ALIGNMENT_CENTER
-	brow.add_theme_constant_override("separation", 14)
-	v.add_child(brow)
+	var brow := Make.mid_row(14, v)
 	_walk_btn = BrassButton.make("Walk away", "rose", 190, 72)
 	_walk_btn.pressed.connect(_on_walk)
 	brow.add_child(_walk_btn)
-	_pay_btn = BrassButton.make("Pay", "money", 230, 72)
-	_pay_btn.icon_name = "coin"
+	_pay_btn = BrassButton.make("Pay", "money", 230, 72, "coin")
 	_pay_btn.pressed.connect(_on_pay)
 	brow.add_child(_pay_btn)
-	_offer_btn = BrassButton.make("Offer", "teal", 230, 72)
-	_offer_btn.icon_name = "speech"
+	_offer_btn = BrassButton.make("Offer", "teal", 230, 72, "speech")
 	_offer_btn.pressed.connect(_on_offer)
 	brow.add_child(_offer_btn)
 
 func _rule() -> Control:
-	var r := Control.new()
-	r.custom_minimum_size = Vector2(0, 8)
-	r.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var r := Make.still(Vector2(0, 8))
 	r.draw.connect(func(): r.draw_line(Vector2(0, 4), Vector2(r.size.x, 4), Color(Palette.BRASS_DARK, 0.5), 1.5))
 	return r
 
@@ -413,25 +368,16 @@ func _maybe_offer_leave() -> void:
 	_build_leave_panel(fe, rest)
 
 func _build_leave_panel(fe: Dictionary, rest: Array) -> void:
-	var pn := PaperPanel.new()
-	pn.look = "card"
-	pn.padding = 14
-	pn.seed = 71
+	var pn := Make.paper("card", 14, 71)
 	pn.position = Vector2(22, 506)
 	pn.custom_minimum_size = Vector2(480, 196)
 	pn.size = pn.custom_minimum_size
 	desk.add_child(pn)
 	_leave_panel = pn
-	var v := VBoxContainer.new()
-	v.add_theme_constant_override("separation", 6)
-	pn.add_child(v)
+	var v := Make.col(6, pn)
 	v.add_child(Palette.label("MARISOL'S COUNTER", Palette.font_ui_black, 16, Palette.ink(Palette.ROSE)))
-	var h := HBoxContainer.new()
-	h.add_theme_constant_override("separation", 12)
-	v.add_child(h)
-	var hold := Control.new()
-	hold.custom_minimum_size = Vector2(74, 74)
-	hold.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var h := Make.row(12, v)
+	var hold := Make.still(Vector2(74, 74))
 	var art := ItemDB.make_art(fe.inst, 128)
 	hold.add_child(art)
 	art.custom_minimum_size = Vector2.ZERO
@@ -443,12 +389,10 @@ func _build_leave_panel(fe: Dictionary, rest: Array) -> void:
 		hold.draw_circle(Vector2(62, 12), 11, Palette.ROSE)
 		hold.draw_string(Palette.font_ui_black, Vector2(56, 18), "♥", HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Palette.PAPER_LIGHT))
 	h.add_child(hold)
-	var t := Palette.label("Leave the %s with the family.\nTake the other %d for %s (tags %s)." % [_piece_name(fe), rest.size(), Palette.money_str(_leave_amt), Palette.money_str(_sum_tags(rest))], Palette.font_body, 18, Palette.INK)
-	t.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	var t := Make.wrapped("Leave the %s with the family.\nTake the other %d for %s (tags %s)." % [_piece_name(fe), rest.size(), Palette.money_str(_leave_amt), Palette.money_str(_sum_tags(rest))], Palette.font_body, 18, Palette.INK)
 	t.custom_minimum_size = Vector2(360, 0)
 	h.add_child(t)
-	var b := BrassButton.make("Deal: leave it · %s" % Palette.money_str(_leave_amt), "money", 440, 66)
-	b.icon_name = "coin"
+	var b := BrassButton.make("Deal: leave it · %s" % Palette.money_str(_leave_amt), "money", 440, 66, "coin")
 	b.pressed.connect(func(): take_leave_deal())
 	v.add_child(b)
 	pn.modulate.a = 0.0

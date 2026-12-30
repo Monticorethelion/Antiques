@@ -21,14 +21,11 @@ func _build() -> void:
 	edit.select_all_on_focus = true
 	edit.text_submitted.connect(func(_t): _done())
 	body.add_child(edit)
-	var c := HBoxContainer.new()
-	c.alignment = BoxContainer.ALIGNMENT_CENTER
-	c.add_theme_constant_override("separation", 16)
+	var c := Make.mid_row(16)
 	var b := BrassButton.make("Rosalind's", "paper", 200, 66)
 	b.pressed.connect(func(): close(""))
 	c.add_child(b)
-	var ok := BrassButton.make("Paint it", "teal", 200, 66)
-	ok.icon_name = "check"
+	var ok := BrassButton.make("Paint it", "teal", 200, 66, "check")
 	ok.pressed.connect(_done)
 	c.add_child(ok)
 	body.add_child(c)

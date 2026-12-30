@@ -36,20 +36,12 @@ func _build() -> void:
 	# (right after a tier's scene, that tier; a two-tier jump tells the next one tomorrow)
 	var t := risen if risen > 0 else MS.tier()
 	# heading: kicker, tier name, its line; points on the right
-	var head := HBoxContainer.new()
-	head.add_theme_constant_override("separation", 16)
-	body.add_child(head)
-	var hv := VBoxContainer.new()
-	hv.add_theme_constant_override("separation", 0)
+	var head := Make.row(16, body)
+	var hv := Make.col(0, head)
 	hv.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	head.add_child(hv)
-	var kick := Palette.label("THE MALL'S STANDING HAS RISEN" if risen > 0 else "MALL STANDING · THE MAGPIE'S NEST", Palette.font_ui_black, 17, TIER_COLS[t].darkened(0.2))
-	hv.add_child(kick)
-	var nm := Palette.label(MS.tier_name(t), Palette.font_title_bold, 38, Palette.INK)
-	hv.add_child(nm)
-	var line := Palette.label(MS.TIER_LINES[t], Palette.font_body, 19, Palette.INK_SOFT)
-	line.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	line.custom_minimum_size.x = 640
+	hv.add_child(Palette.label("THE MALL'S STANDING HAS RISEN" if risen > 0 else "MALL STANDING · THE MAGPIE'S NEST", Palette.font_ui_black, 17, TIER_COLS[t].darkened(0.2)))
+	hv.add_child(Palette.label(MS.tier_name(t), Palette.font_title_bold, 38, Palette.INK))
+	var line := Make.wrapped(MS.TIER_LINES[t], Palette.font_body, 19, Palette.INK_SOFT, 640)
 	hv.add_child(line)
 	var pts := VBoxContainer.new()
 	pts.alignment = BoxContainer.ALIGNMENT_CENTER
@@ -71,20 +63,14 @@ func _build() -> void:
 	mv.viv_fresh = viv_new
 	body.add_child(mv)
 	# two columns: what it brings | what's next + where the points come from
-	var cols := HBoxContainer.new()
-	cols.add_theme_constant_override("separation", 24)
-	body.add_child(cols)
-	var left := VBoxContainer.new()
-	left.add_theme_constant_override("separation", 2)
+	var cols := Make.row(24, body)
+	var left := Make.col(2, cols)
 	left.custom_minimum_size.x = 470
-	cols.add_child(left)
 	left.add_child(Palette.label("WHAT IT BRINGS EVERYONE AT THE MALL" if t > 0 else "RIGHT NOW", Palette.font_ui_black, 16, Palette.INK_SOFT))
 	for l in MS.effect_lines(t):
 		left.add_child(_bullet(str(l), 470))
-	var right := VBoxContainer.new()
-	right.add_theme_constant_override("separation", 2)
+	var right := Make.col(2, cols)
 	right.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	cols.add_child(right)
 	var ng := MS.next_goal()
 	if ng.is_empty():
 		right.add_child(Palette.label("THE TOP OF THE TREE", Palette.font_ui_black, 16, Palette.INK_SOFT))
@@ -108,17 +94,12 @@ func _build() -> void:
 		h.add_child(a)
 		h.add_child(Palette.label("+%d" % int(r[1]), Palette.font_ui_black, 16, Palette.ink(Palette.MONEY)))
 		right.add_child(h)
-	var foot := HBoxContainer.new()
-	foot.add_theme_constant_override("separation", 16)
-	body.add_child(foot)
-	var info := Palette.label(foot_text(risen), Palette.font_ui_semibold, 16, Palette.INK_SOFT)
-	info.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	var foot := Make.row(16, body)
+	var info := Make.wrapped(foot_text(risen), Palette.font_ui_semibold, 16, Palette.INK_SOFT, 660)
 	info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	info.custom_minimum_size.x = 660
 	info.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	foot.add_child(info)
-	var ok := BrassButton.make("Wonderful" if risen > 0 else "Good to know", "wood", 240, 66)
-	ok.icon_name = "check"
+	var ok := BrassButton.make("Wonderful" if risen > 0 else "Good to know", "wood", 240, 66, "check")
 	ok.pressed.connect(func(): close("ok"))
 	foot.add_child(ok)
 
@@ -149,24 +130,16 @@ static func gauge_frac(t: int) -> float:
 	return minf(frac, 0.5) if blocked else frac
 
 func _bullet(txt: String, w: float) -> Control:
-	var h := HBoxContainer.new()
-	h.add_theme_constant_override("separation", 8)
-	var dot := Control.new()
-	dot.custom_minimum_size = Vector2(14, 22)
-	dot.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var h := Make.row(8)
+	var dot := Make.still(Vector2(14, 22))
 	dot.draw.connect(func(): dot.draw_circle(Vector2(7, 13), 4.0, Palette.BRASS_DARK))
 	h.add_child(dot)
-	var l := Palette.label(txt, Palette.font_ui_semibold, 17, Palette.INK)
-	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	l.custom_minimum_size.x = w - 22
-	h.add_child(l)
+	h.add_child(Make.wrapped(txt, Palette.font_ui_semibold, 17, Palette.INK, w - 22))
 	return h
 
 ## Four segments, one per tier, filled to the current tier plus the way into the next.
 func _gauge(t: int) -> Control:
-	var c := Control.new()
-	c.custom_minimum_size = Vector2(948, 58)
-	c.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var c := Make.still(Vector2(948, 58))
 	var frac := gauge_frac(t)
 	c.draw.connect(func():
 		var W := c.size.x

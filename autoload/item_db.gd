@@ -128,7 +128,6 @@ const PROVENANCE := {
 
 var defs: Dictionary = {}
 var set_defs: Dictionary = {}
-var _by_set: Dictionary = {}
 var _thumbs: Dictionary = {}
 
 func _ready() -> void:
@@ -172,9 +171,6 @@ func _load() -> void:
 		var st = JSON.parse_string(FileAccess.get_file_as_string("res://data/styles.json"))
 		if typeof(st) == TYPE_DICTIONARY:
 			_styles = st
-	_by_set = {}
-	for sid in set_defs:
-		_by_set[sid] = set_defs[sid].get("pieces", [])
 
 # =============================================================================================
 # Catalogue
@@ -208,9 +204,6 @@ func category_label(cat: String) -> String:
 
 func rarity_label(r: int) -> String:
 	return RARITY_LABELS[clampi(r, 0, 5)]
-
-func size_label(s: String) -> String:
-	return {"s": "Small", "m": "Medium", "l": "Large"}.get(s, "Medium")
 
 func ids_in_category(cat: String) -> Array:
 	var out: Array = []
@@ -567,6 +560,12 @@ func trend_factor(inst_or_cat, kind: String = "sell") -> float:
 var _mt: GDScript = null
 var _hs: GDScript = null
 
+## `items` with the highest `worth` (a function of the piece) first, asking it once for each piece.
+func best_first(items: Array, worth: Callable) -> Array:
+	var keyed := items.map(func(it): return [worth.call(it), it])
+	keyed.sort_custom(func(a, b): return a[0] > b[0])
+	return keyed.map(func(e): return e[1])
+
 ## What buyers will pay for a piece this week: market value moved by the trend.
 func street_value(inst: Dictionary, with_set: bool = false) -> int:
 	var mv := market_value(inst, with_set)
@@ -657,14 +656,17 @@ func set_progress(set_id: String, inv = null) -> Dictionary:
 	if inv == null:
 		inv = GameState.inventory
 	var best := {}   # id -> instance (best value)
+	var worth := {}  # id -> what that one is worth
 	for inst0 in inv:
 		# callers may pass bare item ids (e.g. what a customer already owns) instead of instances
 		var inst: Dictionary = inst0 if inst0 is Dictionary else {"id": str(inst0), "uid": ""}
 		var id := str(inst.get("id", ""))
 		# Undetected fakes still look like set pieces to the player; known fakes don't count.
 		if pieces.has(id) and not bool(inst.get("repro_known", false)):
-			if not best.has(id) or market_value(inst) > market_value(best[id]):
+			var v := market_value(inst)
+			if not best.has(id) or v > int(worth[id]):
 				best[id] = inst
+				worth[id] = v
 	var owned: Array = []
 	var missing: Array = []
 	var uids := {}
@@ -673,7 +675,7 @@ func set_progress(set_id: String, inv = null) -> Dictionary:
 		if best.has(p):
 			owned.append(p)
 			uids[p] = best[p].uid
-			single += market_value(best[p])
+			single += int(worth[p])
 		else:
 			missing.append(p)
 	var mult := float(sd.get("multiplier", 1.5))

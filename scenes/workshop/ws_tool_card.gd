@@ -44,13 +44,13 @@ func _draw_face(f: Control, r: Rect2, state: String) -> void:
 	var x := rr.position.x + 80
 	var tcol := Palette.INK if not locked else Palette.INK_SOFT
 	var font: Font = Palette.font_ui_black
-	f.draw_string(font, Vector2(x, rr.position.y + 30), preload("res://scenes/workshop/ws_common.gd").fit(title, font, 19, rr.size.x - 92 - (26 if locked else 0)), HORIZONTAL_ALIGNMENT_LEFT, -1, 19, tcol)
+	f.draw_string(font, Vector2(x, rr.position.y + 30), ScreenFit.shorten(font, title, 19, rr.size.x - 92 - (26 if locked else 0)), HORIZONTAL_ALIGNMENT_LEFT, -1, 19, tcol)
 	if sub != "":
 		var sfs := 16
-		var lines := _wrap(sub, rr.size.x - 92, sfs)
+		var lines := ScreenFit.wrap(Palette.font_ui_semibold, sub, sfs, rr.size.x - 92)
 		while lines.size() > 2 and sfs > 13:   # never drop the end of a warning
 			sfs -= 1
-			lines = _wrap(sub, rr.size.x - 92, sfs)
+			lines = ScreenFit.wrap(Palette.font_ui_semibold, sub, sfs, rr.size.x - 92)
 		for i in mini(lines.size(), 2):
 			f.draw_string(Palette.font_ui_semibold, Vector2(x, rr.position.y + 50 + i * 17), lines[i], HORIZONTAL_ALIGNMENT_LEFT, -1, sfs, Palette.INK_SOFT)
 	if chip != "":
@@ -66,17 +66,3 @@ func _draw_face(f: Control, r: Rect2, state: String) -> void:
 		WSIcons.draw(f, "lock", Vector2(rr.end.x - 22, rr.position.y + 24), 30)
 	if state == "pressed":
 		Palette.draw_round_rect(f, rr, 8, Color(Palette.INK, 0.08))
-
-func _wrap(s: String, w: float, fs: int) -> PackedStringArray:
-	var out := PackedStringArray()
-	var cur := ""
-	for word in s.split(" "):
-		var tryl := word if cur == "" else cur + " " + word
-		if Palette.font_ui_semibold.get_string_size(tryl, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x > w and cur != "":
-			out.append(cur)
-			cur = word
-		else:
-			cur = tryl
-	if cur != "":
-		out.append(cur)
-	return out

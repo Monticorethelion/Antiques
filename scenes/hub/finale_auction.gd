@@ -16,8 +16,6 @@ extends Control
 ## Sets flags: finale_done, finale_result, finale_price, finale_winner, vase_shared, larkspur_complete.
 ##   await FinaleAuction.run(host_node, travel_minutes)
 
-const BidViewScript := preload("res://scenes/venues/auction/bid_view.gd")
-const RivalBustScript := preload("res://scenes/venues/auction/rival_bust.gd")
 const PeekView := preload("res://scenes/venues/auction/peek_view.gd")
 const AData := preload("res://scenes/venues/auction/auction_data.gd")
 const PieceReveal := preload("res://scenes/hub/piece_reveal.gd")
@@ -26,7 +24,6 @@ const PANAMA := {"name": "The man in the Panama hat", "short": "Panama", "budget
 	"likes": [], "bluff": 0.3, "jump": 0.4, "acc": 0.1,
 	"tell_near": "lowers his phone mid-sentence", "tell_bluff": "fans himself with the catalogue",
 	"icon": "hat", "color": Color("#b8913a")}
-const VIV_STAKE := 700
 const OPEN_ASK := 300
 
 ## Finale-only rope-line lines (the rivals know what this unit is).
@@ -75,17 +72,8 @@ static func run(host: Node, travel := 60, opts := {}) -> Dictionary:
 
 func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	var bg := TextureRect.new()
-	bg.texture = load("res://art/backgrounds/storage_facility.svg")
-	bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	bg.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	bg.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
-	bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(bg)
-	_stage = Control.new()
-	_stage.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	_stage.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(_stage)
+	add_child(Make.backdrop(load("res://art/backgrounds/storage_facility.svg")))
+	_stage = Make.layer(self)
 	_top = TopBar.new()
 	_top.title = ""
 	add_child(_top)
@@ -243,8 +231,7 @@ func _bring_home(paid: int) -> void:
 
 ## Unit 31C: a parlour-ish unit with Karl Kessler's stencilled crate somewhere in the pile.
 static func make_unit_31c() -> Dictionary:
-	var rng := RandomNumberGenerator.new()
-	rng.seed = 31031
+	var rng := Make.rng(31031)
 	var u: Dictionary = AData.make_unit(rng, "31C", "10x10", "parlour")
 	var vase: Dictionary = ItemDB.make_instance("larkspur_vase", "auction", rng, 0.35)
 	vase["authentic"] = true
@@ -361,14 +348,10 @@ class WarChest extends PModal:
 		var h := Palette.label("Your war chest", Palette.font_title_bold, 40, Palette.INK)
 		h.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		body.add_child(h)
-		var row := HBoxContainer.new()
-		row.add_theme_constant_override("separation", 26)
-		body.add_child(row)
+		var row := Make.row(26, body)
 		# left: the money, line by line
-		var left := VBoxContainer.new()
+		var left := Make.col(6, row)
 		left.custom_minimum_size = Vector2(380, 0)
-		left.add_theme_constant_override("separation", 6)
-		row.add_child(left)
 		left.add_child(_line("you", "Cash in your pocket", fa.start_cash, false))
 		for e in fa.chest:
 			left.add_child(_line(str(e.who), str(e.label), int(e.amount), true))
@@ -397,10 +380,8 @@ class WarChest extends PModal:
 			fl.add_theme_color_override("font_color", Palette.INK_SOFT)
 			left.add_child(fl)
 		# right: who's on the rope
-		var right := VBoxContainer.new()
+		var right := Make.col(8, row)
 		right.custom_minimum_size = Vector2(330, 0)
-		right.add_theme_constant_override("separation", 8)
-		row.add_child(right)
 		right.add_child(Palette.label("ON THE ROPE", Palette.font_ui_black, 16, Palette.INK_SOFT))
 		for id in fa.rivals:
 			right.add_child(_rival_row(str(id)))
@@ -408,16 +389,14 @@ class WarChest extends PModal:
 			right.add_child(_note("Auction Nerve: you'll read what their tells really mean."))
 		else:
 			right.add_child(_note("Rosalind's notebook: \"V. twists an earring when she's near her limit. Sometimes she fakes it.\""))
-		var go := BrassButton.make("Take your place on the rope", "teal", 420, 76)
-		go.icon_name = "eye"
+		var go := BrassButton.make("Take your place on the rope", "teal", 420, 76, "eye")
 		go.pressed.connect(func(): close("go"))
 		var c := CenterContainer.new()
 		c.add_child(go)
 		body.add_child(c)
 
 	func _line(who: String, text: String, amount: int, plus: bool) -> Control:
-		var h := HBoxContainer.new()
-		h.add_theme_constant_override("separation", 10)
+		var h := Make.row(10)
 		var face := Control.new()
 		face.custom_minimum_size = Vector2(48, 48)
 		if who != "you":
@@ -444,25 +423,18 @@ class WarChest extends PModal:
 		return h
 
 	static func FinaleAuction_cast_medallion(id: String, d: float) -> Control:
-		var m := Control.new()
-		m.custom_minimum_size = Vector2(d, d)
+		var m := Make.still(Vector2(d, d))
 		m.size = Vector2(d, d)
-		m.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		m.clip_children = CanvasItem.CLIP_CHILDREN_AND_DRAW
 		var col := Palette.cast_color(id)
 		m.draw.connect(func(): m.draw_circle(Vector2(d, d) * 0.5, d * 0.5, col.lightened(0.45)))
-		var tr := TextureRect.new()
-		tr.texture = PersonArt.face(id, load("res://art/characters/%s/smile.svg" % id))
-		tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-		tr.stretch_mode = TextureRect.STRETCH_SCALE
+		var tr := Make.picture(PersonArt.face(id, load("res://art/characters/%s/smile.svg" % id)), null, TextureRect.STRETCH_SCALE)
 		tr.size = Vector2(d, d)
-		tr.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		m.add_child(tr)
 		return m
 
 	func _rival_row(id: String) -> Control:
-		var h := HBoxContainer.new()
-		h.add_theme_constant_override("separation", 10)
+		var h := Make.row(10)
 		var face := Control.new()
 		face.custom_minimum_size = Vector2(56, 56)
 		if id == "panama":
@@ -475,17 +447,14 @@ class WarChest extends PModal:
 			tr.size = Vector2(56, 56)
 			face.add_child(tr)
 		else:
-			var m := AData.face_medallion(id, 56)
-			face.add_child(m)
+			face.add_child(AData.face_medallion(id, 56))
 		var ring := Control.new()
 		ring.size = Vector2(56, 56)
 		ring.draw.connect(func(): ring.draw_arc(Vector2(28, 28), 27, 0, TAU, 32, Palette.INK, 2.5, true))
 		h.add_child(face)
 		face.add_child(ring)
-		var col := VBoxContainer.new()
-		col.add_theme_constant_override("separation", -2)
+		var col := Make.col(-2, h)
 		col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		h.add_child(col)
 		var nm := ""
 		var sub := ""
 		match id:
@@ -499,8 +468,7 @@ class WarChest extends PModal:
 				nm = "Hank Dobrowski"
 				sub = "Here for the show, mostly."
 		col.add_child(Palette.label(nm, Palette.font_ui_black, 18, Palette.INK))
-		var s := Palette.label(sub, Palette.font_body_italic, 16, Palette.INK_SOFT)
-		s.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		var s := Make.wrapped(sub, Palette.font_body_italic, 16, Palette.INK_SOFT)
 		s.custom_minimum_size = Vector2(250, 0)
 		col.add_child(s)
 		return h
@@ -524,10 +492,9 @@ class PanamaBust extends "res://scenes/venues/auction/rival_bust.gd":
 		custom_minimum_size = Vector2(W, 350)
 		size = custom_minimum_size
 		mouse_filter = Control.MOUSE_FILTER_IGNORE
-		_clip = Control.new()
+		_clip = Make.still()
 		_clip.clip_contents = true
 		_clip.size = Vector2(W, PORTRAIT_H)
-		_clip.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		add_child(_clip)
 		_tex = TextureRect.new()
 		_tex.expand_mode = TextureRect.EXPAND_IGNORE_SIZE

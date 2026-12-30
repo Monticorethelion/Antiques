@@ -43,7 +43,7 @@ func skip() -> void:
 	shown = float(text.length())
 
 func _layout() -> void:
-	_lines = _wrap(text, max_w - 36)
+	_lines = ScreenFit.wrap(_font, text, font_size, max_w - 36, true)
 	var w := 0.0
 	for l in _lines:
 		w = maxf(w, _font.get_string_size(l, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x)
@@ -62,19 +62,6 @@ func _layout() -> void:
 	pos.x = clampf(pos.x, 8, 1272 - w)
 	pos.y = clampf(pos.y, 92, 712 - h)
 	_rect = Rect2(pos, Vector2(w, h))
-
-func _wrap(t: String, width: float) -> PackedStringArray:
-	var out := PackedStringArray()
-	var line := ""
-	for w in t.split(" "):
-		var cand := w if line == "" else line + " " + w
-		if _font.get_string_size(cand, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x > width and line != "":
-			out.append(line)
-			line = w
-		else:
-			line = cand
-	out.append(line)
-	return out
 
 func _process(delta: float) -> void:
 	if text == "":

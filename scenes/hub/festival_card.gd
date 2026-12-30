@@ -79,16 +79,12 @@ func _build() -> void:
 	body.add_child(kick)
 	body.add_child(heading(str(heads[k]), 30))
 	body.add_child(para(str(subs[k]), 17, 920))
-	var row := HBoxContainer.new()
-	row.alignment = BoxContainer.ALIGNMENT_CENTER
-	row.add_theme_constant_override("separation", 12)
-	body.add_child(row)
+	var row := Make.mid_row(12, body)
 	if cands.is_empty():
 		var none_t := {"porch": "The tables are bare this year. Somebody got here at six.",
 			"social": "Nothing in your stock that would do for a top prize today.",
 			"boats": "Nothing of the town's past in your stock this year. The riverbank gives things up, and so do the porches."}
-		var none := Palette.label(str(none_t[k]), Palette.font_body_italic, 18, Palette.INK_SOFT)
-		row.add_child(none)
+		row.add_child(Palette.label(str(none_t[k]), Palette.font_body_italic, 18, Palette.INK_SOFT))
 	for i in cands.size():
 		var t := _tile(i)
 		_tiles.append(t)
@@ -149,10 +145,7 @@ func _refresh() -> void:
 func _tile(i: int) -> Control:
 	var cd: Dictionary = cands[i]
 	var inst: Dictionary = cd.get("inst", GameState.get_item(str(cd.get("ref", ""))))
-	var b := Button.new()
-	b.flat = true
-	b.focus_mode = Control.FOCUS_NONE
-	b.custom_minimum_size = Vector2(172, 206 if k == "porch" else 180)
+	var b := Make.tap_area(Vector2(172, 206 if k == "porch" else 180))
 	b.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	b.pressed.connect(func():
 		if chosen.has(i):

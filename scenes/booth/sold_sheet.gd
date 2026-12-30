@@ -25,8 +25,7 @@ func _build() -> void:
 	preload("res://ui/scroll_fade.gd").on(sc)
 	for k in range(l.size() - 1, -1, -1):
 		var t: Dictionary = l[k]
-		var h := HBoxContainer.new()
-		h.add_theme_constant_override("separation", 14)
+		var h := Make.row(14)
 		h.mouse_filter = Control.MOUSE_FILTER_PASS
 		var a := TextureRect.new()
 		a.texture = ItemDB.thumb(str(t.id), 128)
@@ -43,16 +42,11 @@ func _build() -> void:
 		p.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		h.add_child(p)
 		v.add_child(h)
-	var row := HBoxContainer.new()
-	row.alignment = BoxContainer.ALIGNMENT_CENTER
-	row.add_theme_constant_override("separation", 14)
-	var ok := BrassButton.make("Clear the tickets", "paper", 240, 66)
-	ok.font_size = 20
+	var row := Make.mid_row(14)
+	var ok := BrassButton.make("Clear the tickets", "paper", 240, 66, "", 20)
 	ok.pressed.connect(func(): close("clear"))
 	row.add_child(ok)
-	var st := BrassButton.make("Fill the gaps", "teal", 240, 66)
-	st.icon_name = "bag"
-	st.font_size = 20
+	var st := BrassButton.make("Fill the gaps", "teal", 240, 66, "bag", 20)
 	st.pressed.connect(func(): close("stock"))
 	row.add_child(st)
 	body.add_child(row)

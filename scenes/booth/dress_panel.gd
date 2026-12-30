@@ -42,8 +42,7 @@ func _ready() -> void:
 	var hw := (size.x - 26.0) * 0.5
 	var i := 0
 	for t in [["room", "The room"], ["things", "Furniture"]]:
-		var tb := BrassButton.make(str(t[1]), "paper", hw, 58)
-		tb.font_size = 18
+		var tb := BrassButton.make(str(t[1]), "paper", hw, 58, "", 18)
 		tb.position = Vector2(10 + i * (hw + 6), 46)
 		tb.pressed.connect(func():
 			tab = str(t[0])
@@ -61,10 +60,8 @@ func _ready() -> void:
 	_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_NEVER
 	add_child(_scroll)
-	_list = VBoxContainer.new()
-	_list.add_theme_constant_override("separation", 8)
+	_list = Make.col(8, _scroll)
 	_list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_scroll.add_child(_list)
 	preload("res://ui/scroll_fade.gd").on(_scroll, Palette.WOOD_DARK)
 	_foot = Control.new()
 	_foot.size = Vector2(size.x - 20, FOOT_H)
@@ -72,19 +69,15 @@ func _ready() -> void:
 	_foot.visible = false
 	_foot.draw.connect(_draw_foot)
 	add_child(_foot)
-	_buy = BrassButton.make("Buy it", "money", size.x - 40, 60)
-	_buy.icon_name = "coin"
+	_buy = BrassButton.make("Buy it", "money", size.x - 40, 60, "coin")
 	_buy.position = Vector2(10, FOOT_H - 66)
 	_buy.pressed.connect(_buy_it)
 	_foot.add_child(_buy)
-	remove_btn = BrassButton.make("Remove", "rose", size.x - 20, 62)
-	remove_btn.icon_name = "stow"
-	remove_btn.font_size = 19
+	remove_btn = BrassButton.make("Remove", "rose", size.x - 20, 62, "stow", 19)
 	remove_btn.visible = false
 	remove_btn.pressed.connect(func(): remove.emit(selected))
 	add_child(remove_btn)
-	_done = BrassButton.make("Done", "money", size.x - 20, 64)
-	_done.icon_name = "check"
+	_done = BrassButton.make("Done", "money", size.x - 20, 64, "check")
 	_done.pressed.connect(func(): done.emit())
 	add_child(_done)
 	resized.connect(_place)
@@ -161,11 +154,8 @@ func _sections() -> void:
 		g.add_child(b)
 
 func _bare(sz: Vector2) -> Button:
-	var b := Button.new()
-	b.flat = true
-	b.focus_mode = Control.FOCUS_NONE
+	var b := Make.tap_area(sz)
 	b.mouse_filter = Control.MOUSE_FILTER_PASS
-	b.custom_minimum_size = sz
 	for st in ["normal", "hover", "pressed", "hover_pressed", "disabled", "focus"]:
 		b.add_theme_stylebox_override(st, StyleBoxEmpty.new())
 	return b
@@ -240,15 +230,10 @@ func _head(t: String) -> void:
 	_list.add_child(Palette.label(t, Palette.font_ui_black, 16, Palette.PAPER))
 
 func _say(t: String) -> void:
-	var l := Palette.label(t, Palette.font_ui_semibold, 16, Color(Palette.PAPER, 0.85))
-	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	l.custom_minimum_size.x = size.x - 26
-	_list.add_child(l)
+	_list.add_child(Make.wrapped(t, Palette.font_ui_semibold, 16, Color(Palette.PAPER, 0.85), size.x - 26))
 
 func _wide(t: String, variant: String, icon: String, what: Callable) -> BrassButton:
-	var b := BrassButton.make(t, variant, size.x - 26, 62)
-	b.font_size = 18
-	b.icon_name = icon
+	var b := BrassButton.make(t, variant, size.x - 26, 62, icon, 18)
 	b.mouse_filter = Control.MOUSE_FILTER_PASS
 	b.pressed.connect(what)
 	_list.add_child(b)
@@ -332,8 +317,7 @@ func _swatches(kind: String, cur: String, what: Callable, many: Array = []) -> v
 			var fs := ScreenFit.text_size(Palette.font_ui_bold, nm, w - 6, 16)
 			b.draw_string(Palette.font_ui_bold, Vector2(3, 67), nm, HORIZONTAL_ALIGNMENT_CENTER, w - 6, fs, Palette.INK if mine else Palette.INK_SOFT))
 		if not mine:
-			var tick := Control.new()
-			tick.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			var tick := Make.still()
 			var cost := int((own["get"] as Dictionary).get("buy", 0))
 			tick.draw.connect(func():
 				if cost > 0:

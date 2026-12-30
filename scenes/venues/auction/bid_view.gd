@@ -78,14 +78,9 @@ func _ready() -> void:
 
 # ------------------------------------------------------------------------------------------- build
 func _build() -> void:
-	var bg := TextureRect.new()
-	bg.texture = load("res://art/backgrounds/storage_facility.svg")
-	bg.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	bg.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
-	bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var bg := Make.picture(load("res://art/backgrounds/storage_facility.svg"), null, TextureRect.STRETCH_KEEP_ASPECT_COVERED)
 	add_child(bg)
-	var dim := Control.new()
-	dim.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var dim := Make.still()
 	# the yard and the dusk fill the screen behind the rope and Gus
 	var fill := func():
 		for c in [bg, dim]:
@@ -120,8 +115,7 @@ func _build() -> void:
 	_gus_tex.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	gclip.add_child(_gus_tex)
 	_set_gus("smile")
-	var podium := Control.new()
-	podium.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var podium := Make.still()
 	podium.position = Vector2(960, 560)
 	podium.size = Vector2(320, 160)
 	podium.draw.connect(func():
@@ -157,15 +151,10 @@ func _build() -> void:
 		add_child(b)
 		busts[rival_ids[i]] = b
 	# foreground: plates/tells/paddles, board
-	_fg = Control.new()
-	_fg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	_fg.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_fg.draw.connect(_draw_fg)
-	add_child(_fg)
-	_board = Control.new()
+	_fg = Make.layer(self, _draw_fg)
+	_board = Make.still()
 	_board.position = Vector2(336, 96)
 	_board.size = Vector2(564, 140)
-	_board.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_board.draw.connect(_draw_board)
 	add_child(_board)
 	_build_hint_card()
@@ -204,34 +193,15 @@ func _build_hint_card() -> void:
 	card.size = card.custom_minimum_size
 	card.rotation = -0.012
 	add_child(card)
-	var v := VBoxContainer.new()
-	v.add_theme_constant_override("separation", 5)
-	card.add_child(v)
-	var cap := Palette.label(str(unit.get("size_label", "")).to_upper(), Palette.font_ui_black, 16, Palette.ink(Palette.ROSE))
-	v.add_child(cap)
+	var v := Make.col(5, card)
+	v.add_child(Palette.label(str(unit.get("size_label", "")).to_upper(), Palette.font_ui_black, 16, Palette.ink(Palette.ROSE)))
 	v.add_child(Palette.label("Unit " + str(unit.get("label", "")), Palette.font_title_bold, 32, Palette.INK))
-	var facts := RichTextLabel.new()
-	facts.bbcode_enabled = true
-	facts.fit_content = true
-	facts.scroll_active = false
-	facts.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	facts.custom_minimum_size.x = 268
-	facts.add_theme_font_override("normal_font", Palette.font_ui_semibold)
+	var facts := Make.rich(Palette.font_ui_semibold, 16, Palette.INK_SOFT, 268)
 	facts.add_theme_font_override("bold_font", Palette.font_ui_black)
-	facts.add_theme_font_size_override("normal_font_size", 16)
 	facts.add_theme_font_size_override("bold_font_size", 16)
-	facts.add_theme_color_override("default_color", Palette.INK_SOFT)
 	facts.text = "Rent unpaid since [b]%s[/b] · [color=#b84a3a]%d mo.[/color]\nTenant since: [b]%d[/b]" % [unit.paid_month, unit.behind, unit.since]
 	v.add_child(facts)
-	var quote := RichTextLabel.new()
-	quote.bbcode_enabled = true
-	quote.fit_content = true
-	quote.scroll_active = false
-	quote.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	quote.custom_minimum_size.x = 268
-	quote.add_theme_font_override("normal_font", Palette.font_body_italic)
-	quote.add_theme_font_size_override("normal_font_size", 16)
-	quote.add_theme_color_override("default_color", Palette.INK)
+	var quote := Make.rich(Palette.font_body_italic, 16, Palette.INK, 268)
 	quote.add_theme_constant_override("line_separation", 1)
 	quote.text = "“%s” [font_size=16][color=#94622e]— Gus[/color][/font_size]" % str(unit.gus)
 	v.add_child(quote)
@@ -268,34 +238,24 @@ func _build_hint_card() -> void:
 	_update_status()
 
 func _rule() -> Control:
-	var r := Control.new()
-	r.custom_minimum_size = Vector2(0, 10)
-	r.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var r := Make.still(Vector2(0, 10))
 	r.draw.connect(func(): r.draw_line(Vector2(0, 5), Vector2(r.size.x, 5), Color(Palette.BRASS_DARK, 0.6), 1.5))
 	return r
 
 func _build_controls() -> void:
-	var strip := PaperPanel.new()
-	strip.look = "plain"
-	strip.padding = 12
-	strip.seed = 77
+	var strip := Make.paper("plain", 12, 77)
 	strip.position = Vector2(336, 600)
 	strip.custom_minimum_size = Vector2(608, 104)
 	strip.size = strip.custom_minimum_size
 	add_child(strip)
-	var row := HBoxContainer.new()
-	row.alignment = BoxContainer.ALIGNMENT_CENTER
-	row.add_theme_constant_override("separation", 12)
-	strip.add_child(row)
+	var row := Make.mid_row(12, strip)
 	_drop_btn = BrassButton.make("Drop out", "rose", 150, 76)
 	_drop_btn.pressed.connect(_on_drop)
 	row.add_child(_drop_btn)
 	_jump_btn = BrassButton.make("Jump", "wood", 180, 76)
 	_jump_btn.pressed.connect(_on_jump)
 	row.add_child(_jump_btn)
-	_bid_btn = BrassButton.make("Bid", "teal", 238, 76)
-	_bid_btn.icon_name = "coin"
-	_bid_btn.font_size = 24
+	_bid_btn = BrassButton.make("Bid", "teal", 238, 76, "coin", 24)
 	_bid_btn.pressed.connect(_on_bid)
 	row.add_child(_bid_btn)
 	_refresh_buttons()

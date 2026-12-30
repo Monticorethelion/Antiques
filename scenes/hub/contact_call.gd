@@ -34,19 +34,12 @@ func _build() -> void:
 	var inst: Dictionary = GameState.get_item(str(call_d.get("uid", ""))) if buyer else call_d.get("inst", {})
 	var def := ItemDB.get_def(str(inst.get("id", "")))
 	var price := int(call_d.get("price", 0))
-	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 26)
-	body.add_child(row)
+	var row := Make.row(26, body)
 	# --- left: the ringing phone and who's on the line -------------------------------------------
-	var left := VBoxContainer.new()
+	var left := Make.col(4, row)
 	left.custom_minimum_size = Vector2(300, 0)
-	left.add_theme_constant_override("separation", 4)
-	row.add_child(left)
-	_phone = Control.new()
-	_phone.custom_minimum_size = Vector2(300, 220)
-	_phone.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_phone = Make.still(Vector2(300, 220), left)
 	_phone.draw.connect(_draw_phone.bind(col))
-	left.add_child(_phone)
 	var cap := Palette.label("MORNING CALL", Palette.font_ui_black, 16, col.darkened(0.2))
 	cap.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	left.add_child(cap)
@@ -56,9 +49,7 @@ func _build() -> void:
 	var tr := Palette.label(str(cd.get("trade", "")), Palette.font_body_italic, 19, Palette.INK_SOFT)
 	tr.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	left.add_child(tr)
-	var stamp := Control.new()
-	stamp.custom_minimum_size = Vector2(300, 52)
-	stamp.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var stamp := Make.still(Vector2(300, 52))
 	var pk := _network_perk(br)
 	var st := GameState.specialist_stamp(pk) if pk != "" else "TRADE NETWORK"
 	stamp.draw.connect(func():
@@ -71,10 +62,8 @@ func _build() -> void:
 		stamp.draw_set_transform(Vector2.ZERO, 0, Vector2.ONE))
 	left.add_child(stamp)
 	# --- right: what they said, the piece, the money ---------------------------------------------
-	var right := VBoxContainer.new()
-	right.add_theme_constant_override("separation", 12)
+	var right := Make.col(12, row)
 	right.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	row.add_child(right)
 	var bubble := PanelContainer.new()
 	var sb := Palette.sb_flat(Color("#fffaf0"), Color(col, 0.6), 2, 18)
 	sb.content_margin_left = 22
@@ -91,9 +80,7 @@ func _build() -> void:
 	said.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	said.custom_minimum_size.x = 560
 	bubble.add_child(said)
-	var item_row := HBoxContainer.new()
-	item_row.add_theme_constant_override("separation", 18)
-	right.add_child(item_row)
+	var item_row := Make.row(18, right)
 	var frame := PanelContainer.new()
 	frame.add_theme_stylebox_override("panel", Palette.sb_flat(Color(Palette.PAPER_DARK, 0.7), Color(Palette.INK, 0.3), 2, 12))
 	frame.custom_minimum_size = Vector2(170, 170)
@@ -102,14 +89,9 @@ func _build() -> void:
 		var art := ItemDB.make_art(inst, 160)
 		art.custom_minimum_size = Vector2(160, 160)
 		frame.add_child(art)
-	var info := VBoxContainer.new()
-	info.add_theme_constant_override("separation", 6)
+	var info := Make.col(6, item_row)
 	info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	item_row.add_child(info)
-	var iname := Palette.label(str(def.get("name", "A piece")), Palette.font_title_bold, 25, Palette.INK)
-	iname.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	iname.custom_minimum_size.x = 380
-	info.add_child(iname)
+	info.add_child(Make.wrapped(str(def.get("name", "A piece")), Palette.font_title_bold, 25, Palette.INK, 380))
 	var note := ""
 	var rd = inst.get("spec_read", null)
 	if typeof(rd) == TYPE_DICTIONARY:
@@ -139,17 +121,14 @@ func _build() -> void:
 	else:
 		money_l.text = "[b][color=#b84a3a][font_size=28]Asking %s[/font_size][/color][/b]\nYour read: worth %s – %s. Ray drops it at the mall (15 min)." % [Palette.money_str(price), Palette.money_str(lo), Palette.money_str(hi)]
 	info.add_child(money_l)
-	var btns := HBoxContainer.new()
+	var btns := Make.row(18, right)
 	btns.alignment = BoxContainer.ALIGNMENT_END
-	btns.add_theme_constant_override("separation", 18)
-	right.add_child(btns)
 	var no := BrassButton.make("Keep it" if buyer else "Pass", "paper", 190, 70)
 	no.pressed.connect(func():
 		GameState.decline_call()
 		close(false))
 	btns.add_child(no)
-	var yes := BrassButton.make(("Sell · %s" if buyer else "Buy · %s") % Palette.money_str(price), "teal", 260, 70)
-	yes.icon_name = "coin"
+	var yes := BrassButton.make(("Sell · %s" if buyer else "Buy · %s") % Palette.money_str(price), "teal", 260, 70, "coin")
 	if not buyer and GameState.money < price:
 		yes.disabled = true
 		yes.text = "Short %s" % Palette.money_str(price - GameState.money)

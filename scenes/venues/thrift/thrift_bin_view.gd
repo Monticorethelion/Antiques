@@ -35,8 +35,7 @@ func setup(list: Array, d: Dictionary, day: int) -> void:
 func _ready() -> void:
 	ScreenFit.centre(self)
 	mouse_filter = Control.MOUSE_FILTER_PASS
-	var rng := RandomNumberGenerator.new()
-	rng.seed = _seed
+	var rng := Make.rng(_seed)
 	# items, spread over a jittered grid so they don't stack on each other
 	var cells: Array = []
 	for gy in 2:
@@ -102,9 +101,6 @@ func _ready() -> void:
 
 func in_rect() -> Rect2:
 	return IN
-
-func remaining_junk() -> int:
-	return junk.size()
 
 ## Coverage of an item by junk above it, 0..1 (approximate, axis-aligned).
 func _coverage(it: Dictionary) -> float:
@@ -195,8 +191,7 @@ func toss(j) -> void:
 	_refresh_cover()
 
 func _sparkle(p: Vector2) -> void:
-	var s := Control.new()
-	s.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var s := Make.still()
 	s.position = p
 	add_child(s)
 	var t := [0.0]

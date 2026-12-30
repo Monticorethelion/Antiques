@@ -39,9 +39,7 @@ func _build() -> void:
 	body.add_child(row)
 
 func _pips(st: int) -> Control:
-	var c := Control.new()
-	c.custom_minimum_size = Vector2(700, 40)
-	c.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var c := Make.still(Vector2(700, 40))
 	c.draw.connect(func():
 		var n := RB.STAGES.size()
 		var w := 700.0 / float(n)
@@ -59,10 +57,7 @@ func _pips(st: int) -> Control:
 func _opt_card(o: Dictionary) -> Control:
 	var why := RB.mw_reason(inst, str(o.k))
 	var ok := why == ""
-	var b := Button.new()
-	b.flat = true
-	b.focus_mode = Control.FOCUS_NONE
-	b.custom_minimum_size = Vector2(700, 104)
+	var b := Make.tap_area(Vector2(700, 104))
 	var empty := StyleBoxEmpty.new()
 	for s in ["normal", "hover", "pressed", "hover_pressed", "disabled", "focus"]:
 		b.add_theme_stylebox_override(s, empty)

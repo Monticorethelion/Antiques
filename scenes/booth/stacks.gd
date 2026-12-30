@@ -171,10 +171,6 @@ static func clear(slot: int) -> Array:
 		_moved(slot)
 	return out
 
-## True if a piece is the kind that goes on this stack, but there's no room (or the set has that one already).
-static func full_for(uids: Array, inst: Dictionary) -> bool:
-	return (groups().get(group_for(ids_of(uids)), {}).get("items", []) as Array).has(str(inst.get("id", "")))
-
 ## Puts back a copy of all() (booth.gd tries out "Put out new stock" and then undoes it).
 static func restore(l: Array) -> void:
 	if l.is_empty():

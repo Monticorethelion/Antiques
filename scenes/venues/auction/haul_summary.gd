@@ -56,10 +56,7 @@ func _build() -> void:
 			body.add_child(more)
 	# stats
 	var paid := int(info.get("paid", 0))
-	var row := HBoxContainer.new()
-	row.alignment = BoxContainer.ALIGNMENT_CENTER
-	row.add_theme_constant_override("separation", 14)
-	body.add_child(row)
+	var row := Make.mid_row(14, body)
 	row.add_child(_stat("PAID", Palette.money_str(paid), Palette.INK))
 	row.add_child(_stat("EST. VALUE", "~" + Palette.money_str(est), Palette.MONEY.darkened(0.12)))
 	var net := est - paid
@@ -79,8 +76,7 @@ func _build() -> void:
 	var foot := Palette.label("Values are gut feel until the workshop appraises them.", Palette.font_ui_semibold, 16, Palette.INK_SOFT)
 	foot.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	body.add_child(foot)
-	var b := BrassButton.make(str(info.get("button", "Back to town")), "teal", 300, 72)
-	b.icon_name = "home"
+	var b := BrassButton.make(str(info.get("button", "Back to town")), "teal", 300, 72, "home")
 	b.pressed.connect(func(): close("done"))
 	var bc := CenterContainer.new()
 	bc.add_child(b)
@@ -119,15 +115,11 @@ func _cell(it: Dictionary, v: int) -> Control:
 	return c
 
 func _stat(cap: String, val: String, col: Color) -> Control:
-	var p := PaperPanel.new()
-	p.look = "plain"
-	p.padding = 12
+	var p := Make.paper("plain", 12)
 	p.paper_color = Palette.PAPER_LIGHT
 	p.shadow = 0.5
 	p.custom_minimum_size = Vector2(200, 0)
-	var v := VBoxContainer.new()
-	v.add_theme_constant_override("separation", 0)
-	p.add_child(v)
+	var v := Make.col(0, p)
 	var c := Palette.label(cap, Palette.font_ui_black, 16, Palette.INK_SOFT)
 	c.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	v.add_child(c)

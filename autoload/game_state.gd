@@ -174,6 +174,7 @@ var hold_saves := false
 var _perk_cache: Dictionary = {}
 var _perk_list: Array = []
 var _branch_list: Array = []
+var _contacts: Dictionary = {}
 var _decor_cache: Dictionary = {}
 var _decor_list: Array = []
 var _last_rep: int = -1
@@ -466,10 +467,11 @@ func end_day() -> void:
 	day_started.emit(day)
 	time_changed.emit(day, minute)
 	if autosave_enabled and not bool(flags.get("game_over", false)):
-		save_game(0)
-		save_game(MORNING_SLOT)
+		var text := JSON.stringify(_to_dict())
+		save_game(0, text)
+		save_game(MORNING_SLOT, text)
 		if days_until_rent() == 0:
-			save_game(RENT_DAY_SLOT)
+			save_game(RENT_DAY_SLOT, text)
 
 ## Mid-day autosave (slot 0, what Continue loads): the app going to the background, Back-to-quit, and
 ## every venue checkout, so the OS killing the app never costs a day of buying and selling.
@@ -990,6 +992,7 @@ func _load_defs() -> void:
 	var pd = _read_json("res://data/perks.json")
 	if typeof(pd) == TYPE_DICTIONARY:
 		_branch_list = pd.get("branches", [])
+		_contacts = pd.get("contacts", {})
 		for p in pd.get("perks", []):
 			_perk_cache[str(p.id)] = p
 			_perk_list.append(p)
@@ -1226,8 +1229,7 @@ func _apply_read(inst: Dictionary) -> void:
 	if not bool(inst.get("authentic", true)):
 		inst["repro_known"] = true
 		stats["spec_fakes"] = int(stats.get("spec_fakes", 0)) + 1
-	var r := RandomNumberGenerator.new()
-	r.seed = hash(str(inst.get("uid", ""))) + 11
+	var r := Make.rng(hash(str(inst.get("uid", ""))) + 11)
 	ItemDB.appraise(inst, maxf(0.92, appraisal_skill()), 3, r)
 	inst["spec_read"] = {"perk": pk, "stamp": specialist_stamp(pk), "note": specialist_note(inst), "day": day}
 	stats["spec_reads"] = int(stats.get("spec_reads", 0)) + 1
@@ -1330,10 +1332,7 @@ func _sync_slot_bonuses() -> void:
 ## flags["call"] = {day, kind, branch, uid|inst, price, done}
 
 func contact_def(branch: String) -> Dictionary:
-	var pd = _read_json("res://data/perks.json")
-	if typeof(pd) == TYPE_DICTIONARY:
-		return pd.get("contacts", {}).get(branch, {})
-	return {}
+	return _contacts.get(branch, {})
 
 func networks() -> Array:
 	var out: Array = []
@@ -1388,8 +1387,7 @@ func todays_call() -> Dictionary:
 	var nets := networks()
 	var out := {}
 	if not nets.is_empty() and not bool(flags.get("game_over", false)):
-		var r := RandomNumberGenerator.new()
-		r.seed = day * 7919 + nets.size() * 31
+		var r := Make.rng(day * 7919 + nets.size() * 31)
 		var first := bool(flags.get("network_first", false))
 		flags.erase("network_first")
 		if first or r.randf() < minf(0.85, 0.5 + 0.12 * nets.size()):
@@ -1482,7 +1480,6 @@ func decline_call() -> void:
 	flags["call"] = c
 
 # --- decor ---------------------------------------------------------------
-const DECOR_SLOTS := ["wall_left", "shelf_top", "window_sill", "desk_left", "floor_right"]
 
 func decor_defs() -> Array:
 	return _decor_list
@@ -1710,8 +1707,7 @@ func _show_piece(kind: String) -> void:
 ## mode "honest": listed as reproductions at $18.
 func hustle_list(mode: String) -> void:
 	var SM = load("res://scenes/booth/swapline_market.gd")
-	var r := RandomNumberGenerator.new()
-	r.seed = 4242 + day
+	var r := Make.rng(4242 + day)
 	for i in 3:
 		var inst: Dictionary = ItemDB.make_instance("dairy_enamel_sign", "online", r, 0.0)
 		if inst.is_empty():
@@ -1740,8 +1736,7 @@ func _hustle_check() -> void:
 		var lid := str(l.get("lid", ""))
 		if done.has(lid):
 			continue
-		var r := RandomNumberGenerator.new()
-		r.seed = hash(lid)
+		var r := Make.rng(hash(lid))
 		var reported := r.randf() < 0.45
 		done[lid] = reported
 		if reported:
@@ -1764,8 +1759,7 @@ func give_starter_stock() -> Array:
 	if bool(flags.get("starter_stock", false)):
 		return []
 	flags["starter_stock"] = true
-	var r := RandomNumberGenerator.new()
-	r.seed = 4417
+	var r := Make.rng(4417)
 	var out: Array = []
 	for st in STARTER_STOCK:
 		var inst: Dictionary = ItemDB.make_instance(str(st[0]), "estate", r)
@@ -1783,8 +1777,7 @@ func give_starter_stock() -> Array:
 ## rw7: `from` vouches for a Larkspur piece (the registry holder it comes from; see LK.mark_from). Without
 ## it a genuine piece is accepted only while the registry hasn't placed it yet.
 func story_give(id: String, source: String = "estate", paid: int = 0, from: String = "") -> Dictionary:
-	var r := RandomNumberGenerator.new()
-	r.seed = hash(id) + day * 31
+	var r := Make.rng(hash(id) + day * 31)
 	var inst: Dictionary = ItemDB.make_instance(id, source, r, 0.3)
 	if inst.is_empty():
 		return {}
@@ -1805,9 +1798,6 @@ func story_give(id: String, source: String = "estate", paid: int = 0, from: Stri
 func add_standing(kind: String, n: int, key: String = "") -> void:
 	MS.add_standing(kind, n, key)
 
-func mall_tier() -> int:
-	return MS.tier()
-
 # --- save/load ---------------------------------------------------------
 func _to_dict() -> Dictionary:
 	return {
@@ -1821,7 +1811,8 @@ func _to_dict() -> Dictionary:
 		"saved_at": Time.get_datetime_string_from_system(),
 	}
 
-func save_game(slot: int = 0) -> void:
+## `text` is the state already written out, for a caller that saves to several slots at once.
+func save_game(slot: int = 0, text: String = "") -> void:
 	if hold_saves and slot == 0:
 		return
 	# written next to the old save and swapped in when it's whole: a phone that dies half way through
@@ -1830,7 +1821,7 @@ func save_game(slot: int = 0) -> void:
 	var f := FileAccess.open(path + ".new", FileAccess.WRITE)
 	if f == null:
 		return
-	f.store_string(JSON.stringify(_to_dict()))
+	f.store_string(text if text != "" else JSON.stringify(_to_dict()))
 	var whole := f.get_error() == OK
 	f.close()
 	if whole:
@@ -2014,8 +2005,7 @@ func load_preset(name: String) -> void:
 			# Give a spread of items if ItemDB has data. (Only the original catalogue, so the preset's
 			# stock stays the same as items are added: later items carry "added": 2.)
 			var ids: Array = ItemDB.all_ids().filter(func(x): return int(ItemDB.get_def(str(x)).get("added", 1)) == 1)
-			var r := RandomNumberGenerator.new()
-			r.seed = 42
+			var r := Make.rng(42)
 			var srcs := ["thrift", "antique", "estate", "online", "auction"]
 			var BL = load("res://scenes/booth/booth_logic.gd")
 			pad_booth()
@@ -2081,8 +2071,7 @@ func load_preset(name: String) -> void:
 
 ## Plausible ledger, rent and sales history for the screenshot presets.
 func _preset_history(rich: bool) -> void:
-	var r := RandomNumberGenerator.new()
-	r.seed = 77
+	var r := Make.rng(77)
 	var names := ["Hollis Bluebird Teacup", "Brass Candlesticks", "Tin Wind-up Robot", "Mantel Clock", "Quilted Jacket",
 		"Enamel Coffee Pot", "Souvenir Spoon Rack", "Cast-iron Skillet", "Oval Portrait", "Railway Lantern"]
 	var buys := ["Second Chances: Brass Candlesticks", "Albright's: Mantel Clock", "Estate sale: Eleanor Hadley",

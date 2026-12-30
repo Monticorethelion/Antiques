@@ -111,23 +111,16 @@ static func increment(bid: int) -> int:
 
 ## A round face medallion cropped from a bust (rope line, run sheet, summaries).
 static func face_medallion(id: String, d: float, expr := "neutral") -> Control:
-	var m := Control.new()
-	m.custom_minimum_size = Vector2(d, d)
+	var m := Make.still(Vector2(d, d))
 	m.size = Vector2(d, d)
-	m.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	m.clip_children = CanvasItem.CLIP_CHILDREN_AND_DRAW
 	var col: Color = RIVALS.get(id, {}).get("color", Palette.WOOD)
 	m.draw.connect(func(): m.draw_circle(Vector2(d, d) * 0.5, d * 0.5, col.lightened(0.25)))
-	var tr := TextureRect.new()
-	tr.texture = PersonArt.face(id if RIVALS.get(id, {}).get("cast", false) else "rv_" + id, rival_tex(id, expr))
-	tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	tr.stretch_mode = TextureRect.STRETCH_SCALE
+	var tr := Make.picture(PersonArt.face(id if RIVALS.get(id, {}).get("cast", false) else "rv_" + id, rival_tex(id, expr)), null, TextureRect.STRETCH_SCALE)
 	tr.size = Vector2(d, d)
-	tr.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	m.add_child(tr)
-	var ring := Control.new()
+	var ring := Make.still()
 	ring.size = Vector2(d, d)
-	ring.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	m.add_child(ring)
 	return m
 
@@ -140,8 +133,7 @@ static func nice(v: float) -> int:
 
 ## The day's auction. Returns {units:[...], rivals:[ids], seed}
 static func make_day(day: int) -> Dictionary:
-	var rng := RandomNumberGenerator.new()
-	rng.seed = 90210 + day * 7919
+	var rng := Make.rng(90210 + day * 7919)
 	var big := GameState.has_perk("big_truck")
 	var n_units := 3 if rng.randf() < 0.45 else 4
 	# rivals: Vivian most days, plus two or three regulars
@@ -198,8 +190,7 @@ static func make_unit(rng: RandomNumberGenerator, label: String, size_key: Strin
 	var luck := rng.randf()
 	# about one unit in four hides a standout: one piece worth more than the whole unit goes for
 	var jackpot := rng.randf() < 0.18 + 0.14 * luck
-	var srng := RandomNumberGenerator.new()
-	srng.seed = rng.randi()
+	var srng := Make.rng(rng.randi())
 	var items: Array = []
 	var themed := int(round(count * 0.62)) if not th.cats.is_empty() else 0
 	# the real finds: things somebody kept on purpose (worth carrying home), themed by whose life it was
@@ -515,8 +506,7 @@ static func gut_value(inst: Dictionary) -> int:
 	var g := inst.duplicate()
 	g["authentic"] = true
 	var mv := float(ItemDB.market_value(g))
-	var rng := RandomNumberGenerator.new()
-	rng.seed = absi(str(inst.get("uid", "")).hash())
+	var rng := Make.rng(absi(str(inst.get("uid", "")).hash()))
 	var spread := 0.08 if GameState.has_perk("keen_eye") else 0.16
 	return maxi(1, ItemDB._nice(mv * (1.0 + rng.randf_range(-spread, spread))))
 
@@ -524,16 +514,6 @@ static func is_junk(inst: Dictionary) -> bool:
 	return ItemDB.market_value(inst) < 12
 
 # --------------------------------------------------------------------------------- patter & banter
-const GUS_CALL := [
-	"%s! I got %s, now %s, who'll gimme %s?",
-	"%s bid! %s-%s-%s, do I hear %s?",
-	"I got %s over here, %s, now %s, %s anybody?",
-	"%s! Thank you kindly. %s on the board, %s now, %s?",
-]
-const GUS_OPEN := [
-	"Who'll start me at %s? %s to open, folks, %s!",
-	"Let's open at %s. %s! Anybody? %s, it's a steal at %s!",
-]
 
 static func gus_call(rng: RandomNumberGenerator, bid: int, nxt: int, who: String) -> String:
 	var b := Palette.money_str(bid)

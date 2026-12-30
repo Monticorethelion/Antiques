@@ -55,8 +55,7 @@ func _has_point(p: Vector2) -> bool:
 func _ready() -> void:
 	ScreenFit.centre(self)
 	mouse_filter = Control.MOUSE_FILTER_STOP
-	var rng := RandomNumberGenerator.new()
-	rng.seed = _seed
+	var rng := Make.rng(_seed)
 	var total := 20
 	var real_slots: Array = []
 	var cand: Array = []
@@ -72,8 +71,7 @@ func _ready() -> void:
 	real_slots.sort()
 	var ri := 0
 	for i in total:
-		var h := Control.new()
-		h.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		var h := Make.still()
 		h.size = Vector2(240, 460)
 		var rec := {"node": h, "u": i * GAP, "real": false, "entry": {}, "desc": ""}
 		if real_slots.has(i) and ri < entries.size():
@@ -113,22 +111,16 @@ func _ready() -> void:
 	_layout()
 
 func _build_caption() -> void:
-	var card := PaperPanel.new()
-	card.look = "note"
-	card.padding = 14
+	var card := Make.paper("note", 14)
 	card.position = Vector2(390, 526)
 	card.custom_minimum_size = Vector2(500, 70)
 	card.size = card.custom_minimum_size
 	card.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(card)
 	_card = card
-	var v := VBoxContainer.new()
-	v.add_theme_constant_override("separation", 0)
-	card.add_child(v)
-	_caption = Palette.label("", Palette.font_hand, 26, Palette.INK)
+	var v := Make.col(0, card)
+	_caption = Make.wrapped("", Palette.font_hand, 26, Palette.INK, 470)
 	_caption.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_caption.custom_minimum_size.x = 470
-	_caption.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	v.add_child(_caption)
 	_caption_sub = Palette.label("Drag to flick through the hangers", Palette.font_ui_bold, 16, Palette.INK_SOFT)
 	_caption_sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER

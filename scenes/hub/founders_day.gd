@@ -51,7 +51,6 @@ const NOTICE_BEFORE := 4
 const BASE_PTS := 4
 const PIECE_PTS := 5
 const CAP := 40
-const HOURS := 180
 ## The showcase: a fine piece (worth FINE_MIN or more) FINE_PTS, a plain one PLAIN_PTS, a complete set
 ## SET_PTS (+SET_THEME if its pieces tell a story); a themed piece its theme's points instead.
 const FINE_PTS := 2

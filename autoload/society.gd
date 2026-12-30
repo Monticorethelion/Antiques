@@ -344,8 +344,7 @@ static func candidates(kind := "research") -> Array:
 			continue
 		if local_kind(it) != "" or (kind != "research" and it.has("hs_doc")):
 			out.append(it)
-	out.sort_custom(func(x, y): return worth_as_real(x) > worth_as_real(y))
-	return out
+	return ItemDB.best_first(out, worth_as_real)
 
 static func _name(inst: Dictionary) -> String:
 	return str(ItemDB.get_def(str(inst.get("id", ""))).get("name", "piece"))
