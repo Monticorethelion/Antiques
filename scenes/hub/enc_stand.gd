@@ -28,7 +28,6 @@ const VIV_CAP := [["%s. That's my last word, June. I don't pay asking. It's a ma
 signal _closed(outcome: String)
 
 var script_id := "w6_vivian_june"
-var opts := {}
 var hv: Control
 var inst: Dictionary = {}
 var viv_bid := VIV_START
@@ -205,36 +204,28 @@ func _process(delta: float) -> void:
 
 # ------------------------------------------------------------------------------------------ Vivian's strip
 func _build_strip() -> void:
-	_strip = Control.new()
+	_strip = Make.still()
 	_strip.position = Vector2(524, 6)
 	_strip.size = Vector2(744, 82)
-	_strip.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_strip.draw.connect(_draw_strip)
 	hv.desk.add_child(_strip)
 	_viv_face = SP.medallion("vivian", "smile", 70)
-	_viv_face.position = Vector2(8, 6)
-	_strip.add_child(_viv_face)
-	var col := VBoxContainer.new()
-	col.position = Vector2(90, 4)
-	col.add_theme_constant_override("separation", -4)
-	_strip.add_child(col)
+	Make.put(_viv_face, Vector2(8, 6), _strip)
+	var col := Make.col(-4)
+	Make.put(col, Vector2(90, 4), _strip)
 	col.add_child(Palette.label("VIVIAN THORNE · STANDING BID", Palette.font_ui_black, 14, Color("#f3d9d2")))
 	_viv_bid_l = Palette.label("", Palette.font_title_bold, 34, Palette.PAPER_LIGHT)
 	col.add_child(_viv_bid_l)
-	_viv_line = Palette.label("", Palette.font_hand, 21, Color("#f6e8c8"))
+	_viv_line = Make.wrapped("", Palette.font_hand, 21, Color("#f6e8c8"))
 	_viv_line.position = Vector2(230, 24)
 	_viv_line.size = Vector2(326, 56)
-	_viv_line.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_viv_line.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	_strip.add_child(_viv_line)
-	var rv := VBoxContainer.new()
-	rv.position = Vector2(566, 6)
-	rv.add_theme_constant_override("separation", -2)
-	_strip.add_child(rv)
+	var rv := Make.col(-2)
+	Make.put(rv, Vector2(566, 6), _strip)
 	_cash_l = Palette.label("", Palette.font_ui_black, 16, Color("#cfe0c4"))
 	rv.add_child(_cash_l)
-	_margin_l = Palette.label("", Palette.font_hand, 19, Color("#f6e8c8"))
-	_margin_l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_margin_l = Make.wrapped("", Palette.font_hand, 19, Color("#f6e8c8"))
 	_margin_l.custom_minimum_size = Vector2(170, 0)
 	rv.add_child(_margin_l)
 	_update_strip()

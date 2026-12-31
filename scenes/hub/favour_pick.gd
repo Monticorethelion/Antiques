@@ -27,8 +27,7 @@ static func open(opts: Dictionary) -> Array:
 	var m = load("res://scenes/hub/favour_pick.gd").new()
 	m.o = opts
 	m.dismiss_result = []
-	PModal.root_add(m)
-	var r = await m.closed
+	var r = await PModal.result_of(m)
 	return r if typeof(r) == TYPE_ARRAY else []
 
 func _build() -> void:
@@ -38,56 +37,36 @@ func _build() -> void:
 	# (round 2: sized to what's on it: one card from Ike's call makes a small card, not a 760 px one)
 	cols = mini(cols, maxi(1, entries.size()))
 	panel_size = Vector2(maxf(600.0 if entries.size() <= 2 else 760.0, cols * (CARD.x + 12.0) + 60.0), 0)
-	panel.custom_minimum_size = panel_size
 	panel.padding = 24
 	body.add_theme_constant_override("separation", 10)
 	var npc := str(o.get("npc", ""))
 	# --- head: their cameo, the caption, their words ------------------------------------------------
-	var head := HBoxContainer.new()
-	head.add_theme_constant_override("separation", 14)
-	body.add_child(head)
-	var cam := Control.new()
-	cam.custom_minimum_size = Vector2(92, 96)
-	cam.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var head := Make.row(14, body)
+	var cam := Make.still(Vector2(92, 96))
 	cam.draw.connect(func(): PA.draw_cameo(cam, Vector2(46, 48), 38, 44, npc, "smile", false, Color("#e9dcc4"), 1.15))
 	head.add_child(cam)
-	var hc := VBoxContainer.new()
-	hc.add_theme_constant_override("separation", 2)
+	var hc := Make.col(2, head)
 	hc.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	head.add_child(hc)
 	var col := Color(str(Palette.cast_info(npc).get("color", "#6b4a6e")))
 	hc.add_child(Palette.label(str(o.get("cap", "")).to_upper(), Palette.font_ui_black, 16, col.darkened(0.2)))
-	var tl := Palette.label(str(o.get("title", "")), Palette.font_title_bold, 28, Palette.INK)
-	tl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	tl.custom_minimum_size.x = panel_size.x - 170
-	hc.add_child(tl)
-	var ln := para("[i]“%s”[/i]" % str(o.get("line", "")), 19, panel_size.x - 170)
-	hc.add_child(ln)
+	hc.add_child(Make.wrapped(str(o.get("title", "")), Palette.font_title_bold, 28, Palette.INK, panel_size.x - 170))
+	hc.add_child(para("[i]“%s”[/i]" % str(o.get("line", "")), 19, panel_size.x - 170))
 	# --- the pieces ----------------------------------------------------------------------------------
 	var rows := ceili(float(entries.size()) / float(cols))
 	var sc := ScrollContainer.new()
 	sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	sc.custom_minimum_size = Vector2(cols * (CARD.x + 12.0) - 12.0 + (Palette.SCROLL_W if rows > 2 else 0), minf(rows, 2) * (CARD.y + 10.0) + (8.0 if rows > 2 else 0.0))
 	body.add_child(sc)
-	var grid := GridContainer.new()
-	grid.columns = cols
-	grid.add_theme_constant_override("h_separation", 12)
-	grid.add_theme_constant_override("v_separation", 10)
-	sc.add_child(grid)
+	var grid := Make.grid(cols, 12, 10, sc)
 	preload("res://ui/scroll_fade.gd").on(sc)
 	for i in entries.size():
 		var c := _card(entries[i], i)
 		grid.add_child(c)
 		cards.append(c)
 	if rows > 2:
-		var more := Palette.label("drag the cards up to see all %d" % entries.size(), Palette.font_hand, 19, Palette.INK_SOFT)
-		more.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		body.add_child(more)
+		Make.centred("drag the cards up to see all %d" % entries.size(), Palette.font_hand, 19, Palette.INK_SOFT, body)
 	# --- foot ----------------------------------------------------------------------------------------
-	var foot := HBoxContainer.new()
-	foot.add_theme_constant_override("separation", 16)
-	foot.alignment = BoxContainer.ALIGNMENT_CENTER
-	body.add_child(foot)
+	var foot := Make.mid_row(16, body)
 	_sum = Palette.label("", Palette.font_ui_bold, 18, Palette.INK_SOFT)
 	var small := entries.size() <= 2
 	_sum.custom_minimum_size.x = 130 if small else 300
@@ -96,8 +75,7 @@ func _build() -> void:
 	var no := BrassButton.make(str(o.get("no", "Not now")), "paper", 200 if small else 220, 66)
 	no.pressed.connect(func(): close([]))
 	foot.add_child(no)
-	_ok = BrassButton.make(str(o.get("ok", "Hold these")), "plum", 260 if small else 280, 66)
-	_ok.icon_name = "check"
+	_ok = BrassButton.make(str(o.get("ok", "Hold these")), "plum", 260 if small else 280, 66, "check")
 	_ok.pressed.connect(func():
 		var out: Array = []
 		for i in picked:
@@ -109,8 +87,7 @@ func _build() -> void:
 	_refresh()
 
 func _card(e: Dictionary, i: int) -> Control:
-	var c := Control.new()
-	c.custom_minimum_size = CARD
+	var c := Make.block(CARD)
 	c.mouse_filter = Control.MOUSE_FILTER_STOP
 	var inst: Dictionary = e.get("inst", {})
 	var nm := ItemDB.display_name(inst)

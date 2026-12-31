@@ -10,8 +10,7 @@ func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 
 func _draw() -> void:
-	var rng := RandomNumberGenerator.new()
-	rng.seed = int(unit.get("seed", 7)) + 31
+	var rng := Make.rng(int(unit.get("seed", 7)) + 31)
 	var big := str(unit.get("size", "5x5")) in ["10x10", "10x15"]
 	var props := ["mattress", "rug", "chairs", "lamp", "boards"]
 	for i in range(props.size() - 1, 0, -1):
@@ -26,9 +25,7 @@ func _draw() -> void:
 
 func _ol(pts: PackedVector2Array, col: Color, w := 2.6) -> void:
 	draw_colored_polygon(pts, col)
-	var p2 := pts.duplicate()
-	p2.append(pts[0])
-	draw_polyline(p2, INK, w, true)
+	Palette.outline(self, pts, INK, w)
 
 func _prop(kind: String, x: float, base: float, rng: RandomNumberGenerator) -> void:
 	match kind:

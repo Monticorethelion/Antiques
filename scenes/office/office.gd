@@ -55,9 +55,8 @@ var _radio_on := false
 func _ready() -> void:
 	set_anchors_preset(Control.PRESET_FULL_RECT)
 	clip_contents = true
-	_room = Control.new()
+	_room = Make.still()
 	_room.size = ROOM
-	_room.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_room)
 	_bg = TextureRect.new()
 	if ResourceLoader.exists("res://art/backgrounds/office.svg"):
@@ -92,11 +91,7 @@ func _ready() -> void:
 	sc.position = Vector2(maxf(56.0, ScreenFit.safe_sides().x + 10.0), 604)   # clear of a camera
 	add_child(sc)
 	ScreenFit.to_bottom(sc)
-	top = TopBar.new()
-	top.title = ""
-	top.show_back = true
-	top.back_pressed.connect(func(): Router.goto("hub"))
-	add_child(top)
+	top = TopBar.make(self, "", func(): Router.goto("hub"))
 	top.gear.hide()   # Settings is on the row of buttons below
 	GameState.decor_changed.connect(_rebuild_decor)
 	_rebuild_decor()
@@ -149,12 +144,7 @@ func _tint_color() -> Color:
 	var m := float(GameState.minute)
 	var keys := [[450.0, Color(0.92, 0.92, 0.98)], [540.0, Color(1.0, 0.97, 0.93)], [720.0, Color(1, 1, 1)], [960.0, Color(1, 0.96, 0.9)],
 		[1080.0, Color(1.0, 0.82, 0.64)], [1170.0, Color(0.86, 0.66, 0.62)], [1230.0, Color(0.6, 0.55, 0.72)], [1300.0, Color(0.46, 0.46, 0.66)]]
-	if m <= keys[0][0]:
-		return keys[0][1]
-	for i in keys.size() - 1:
-		if m >= keys[i][0] and m <= keys[i + 1][0]:
-			return (keys[i][1] as Color).lerp(keys[i + 1][1], (m - keys[i][0]) / (keys[i + 1][0] - keys[i][0]))
-	return keys[keys.size() - 1][1]
+	return Palette.at_time(keys, m)
 
 func _intro() -> void:
 	GameState.set_flag("office_intro_done")
@@ -173,12 +163,7 @@ func _intro() -> void:
 func _build_hotspots() -> void:
 	# bookcase -> perks, corkboard -> ledger. Real buttons (also in the bottom bar).
 	for h in [[Rect2(160, 40, 140, 520), "perks"], [Rect2(556, 86, 228, 178), "ledger"]]:
-		var b := Button.new()
-		b.flat = true
-		b.focus_mode = Control.FOCUS_NONE
-		var empty := StyleBoxEmpty.new()
-		for s in ["normal", "hover", "pressed", "hover_pressed", "disabled", "focus"]:
-			b.add_theme_stylebox_override(s, empty)
+		var b := Make.bare_area()
 		b.position = h[0].position
 		b.size = h[0].size
 		b.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
@@ -194,12 +179,7 @@ func _build_hotspots() -> void:
 
 func _build_slots() -> void:
 	for s in SLOTS:
-		var b := Button.new()
-		b.flat = true
-		b.focus_mode = Control.FOCUS_NONE
-		var empty := StyleBoxEmpty.new()
-		for st in ["normal", "hover", "pressed", "hover_pressed", "disabled", "focus"]:
-			b.add_theme_stylebox_override(st, empty)
+		var b := Make.bare_area()
 		var r: Rect2 = SLOTS[s].hit
 		b.position = r.position
 		b.size = r.size
@@ -210,9 +190,8 @@ func _build_slots() -> void:
 		_slot_btns[s] = b
 
 func _build_bar() -> void:
-	var bar := HBoxContainer.new()
+	var bar := Make.row(6)
 	bar.position = Vector2(330, 586)
-	bar.add_theme_constant_override("separation", 6)
 	bar.size = Vector2(614, 96)
 	add_child(bar)
 	ScreenFit.to_bottom(bar)
@@ -235,10 +214,7 @@ func _build_bar() -> void:
 			b.toggle_mode = true
 			_edit_btn = b
 	# caption plate behind the bar for legibility
-	var plate := Control.new()
-	plate.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	plate.position = Vector2(318, 578)
-	plate.size = Vector2(642, 116)
+	var plate := Make.spot(Rect2(Vector2(318, 578), Vector2(642, 116)))
 	plate.show_behind_parent = false
 	plate.draw.connect(func():
 		Palette.draw_round_rect(plate, Rect2(Vector2.ZERO, plate.size), 22, Color(0.16, 0.1, 0.07, 0.62)))
@@ -356,8 +332,7 @@ func _pop(slot: String) -> void:
 	var p = _pieces.get(slot)
 	if p:
 		p.scale = Vector2(0.6, 0.6)
-		var tw := create_tween()
-		tw.tween_property(p, "scale", Vector2.ONE, 0.35).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+		create_tween().tween_property(p, "scale", Vector2.ONE, 0.35).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 
 func _play_with(slot: String) -> void:
 	var id := str(GameState.decor.get(slot, ""))

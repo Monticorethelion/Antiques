@@ -20,8 +20,7 @@ static func present(instance: Dictionary, options: Dictionary = {}) -> String:
 	c.inst = instance
 	c.opts = options
 	c.dismiss_result = ""
-	PModal.root_add(c)
-	var r = await c.closed
+	var r = await PModal.result_of(c)
 	return str(r) if r != null else ""
 
 func _def() -> Dictionary:
@@ -35,12 +34,9 @@ func _def() -> Dictionary:
 
 func _build() -> void:
 	panel_size = Vector2(900, 0)
-	panel.custom_minimum_size = panel_size
 	panel.padding = 30
 	var d := _def()
-	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 30)
-	body.add_child(row)
+	var row := Make.row(30, body)
 
 	# --- art -----------------------------------------------------------------
 	var frame := PaperPanel.new()
@@ -51,10 +47,7 @@ func _build() -> void:
 	frame.rotation = -0.025
 	frame.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 	row.add_child(frame)
-	_art_holder = Control.new()
-	_art_holder.custom_minimum_size = Vector2(294, 294)
-	_art_holder.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	frame.add_child(_art_holder)
+	_art_holder = Make.still(Vector2(294, 294), frame)
 	var tex: Texture2D = null
 	var id := str(inst.get("id", ""))
 	if id != "":
@@ -83,39 +76,27 @@ func _build() -> void:
 		_art_holder.draw_set_transform(Vector2.ZERO, 0, Vector2.ONE))
 
 	# --- details ---------------------------------------------------------------
-	var col := VBoxContainer.new()
-	col.add_theme_constant_override("separation", 10)
+	var col := Make.col(10, row)
 	col.custom_minimum_size = Vector2(480, 0)
-	row.add_child(col)
 	if opts.get("title", "") != "":
-		var cap := Palette.label(str(opts.title).to_upper(), Palette.font_ui_black, 16, Palette.ink(Palette.ROSE))
-		col.add_child(cap)
-	var name_l := Palette.label(str(d.get("name", id.capitalize() if id != "" else "Mystery item")), Palette.font_title_bold, 34, Palette.INK)
-	name_l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	name_l.custom_minimum_size.x = 470
-	col.add_child(name_l)
+		col.add_child(Palette.label(str(opts.title).to_upper(), Palette.font_ui_black, 16, Palette.ink(Palette.ROSE)))
+	col.add_child(Make.wrapped(str(d.get("name", id.capitalize() if id != "" else "Mystery item")), Palette.font_title_bold, 34, Palette.INK, 470))
 	var bits: Array = []
 	for k in ["category", "era", "maker"]:
 		var v := str(d.get(k, ""))
 		if v != "":
 			bits.append(Palette.category_name(v) if k == "category" else v)
-	var sub := Palette.label("  ·  ".join(bits), Palette.font_ui_semibold, 17, Palette.INK_SOFT)
-	sub.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	sub.custom_minimum_size.x = 470
-	col.add_child(sub)
+	col.add_child(Make.wrapped("  ·  ".join(bits), Palette.font_ui_semibold, 17, Palette.INK_SOFT, 470))
 	var rarity := int(d.get("rarity", 0))
 	if rarity > 0:
-		var stars := Control.new()
-		stars.custom_minimum_size = Vector2(200, 26)
+		var stars := Make.block(Vector2(200, 26))
 		stars.draw.connect(func():
 			for i in 5:
 				PIcons.draw(stars, "star", Vector2(12 + i * 28, 13), 24, Palette.BRASS if i < rarity else Color(Palette.INK, 0.15))
 			stars.draw_string(Palette.font_ui_bold, Vector2(152, 19), ["", "Common", "Uncommon", "Scarce", "Rare", "Legendary"][clampi(rarity, 0, 5)], HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Palette.INK_SOFT))
 		col.add_child(stars)
 	col.add_child(_sep())
-	var bars := HBoxContainer.new()
-	bars.add_theme_constant_override("separation", 22)
-	col.add_child(bars)
+	var bars := Make.row(22, col)
 	var cb := StatBar.make("Condition", float(inst.get("condition", 100)), Palette.SAGE)
 	cb.custom_minimum_size = Vector2(225, 46)
 	bars.add_child(cb)
@@ -123,19 +104,15 @@ func _build() -> void:
 	db.custom_minimum_size = Vector2(225, 46)
 	bars.add_child(db)
 	# estimate
-	var est := HBoxContainer.new()
-	est.add_theme_constant_override("separation", 10)
-	col.add_child(est)
-	var ic := Control.new()
-	ic.custom_minimum_size = Vector2(30, 34)
+	var est := Make.row(10, col)
+	var ic := Make.block(Vector2(30, 34))
 	ic.draw.connect(func(): PIcons.draw(ic, "search", Vector2(15, 17), 26, Palette.TEAL))
 	est.add_child(ic)
 	var appraised: bool = inst.get("appraised", false) or opts.get("reveal_estimate", false)
 	var lo := int(inst.get("est_low", 0))
 	var hi := int(inst.get("est_high", 0))
 	var est_txt := "Estimate  "
-	var est_l := Palette.label(est_txt, Palette.font_ui_bold, 19, Palette.INK_SOFT)
-	est.add_child(est_l)
+	est.add_child(Palette.label(est_txt, Palette.font_ui_bold, 19, Palette.INK_SOFT))
 	var val: Label
 	if appraised and hi > 0:
 		val = Palette.label("%s – %s" % [Palette.money_str(lo), Palette.money_str(hi)], Palette.font_title_bold, 28, Palette.ink(Palette.MONEY))
@@ -143,8 +120,7 @@ func _build() -> void:
 		val = Palette.label("Not yet appraised", Palette.font_body_italic, 21, Palette.INK_SOFT)
 	est.add_child(val)
 	if not bool(inst.get("authentic", true)) and inst.get("appraised", false):
-		var fk := Palette.label("Reproduction", Palette.font_ui_black, 16, Palette.ink(Palette.DANGER))
-		est.add_child(fk)
+		est.add_child(Palette.label("Reproduction", Palette.font_ui_black, 16, Palette.ink(Palette.DANGER)))
 	# a specialist's read (GameState perks): small plum stamp by the estimate + their note in hand
 	var rd = inst.get("spec_read", null)
 	if rd is Dictionary and not rd.is_empty():
@@ -153,23 +129,11 @@ func _build() -> void:
 			est.add_child(_stamp(stamp_txt))
 		var note := str(rd.get("note", "")).strip_edges()
 		if note != "":
-			var nl := Label.new()
-			nl.text = note
-			nl.add_theme_font_override("font", Palette.font_hand)
-			nl.add_theme_font_size_override("font_size", 21)
-			nl.add_theme_color_override("font_color", Palette.PLUM)
-			nl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-			nl.custom_minimum_size.x = 470
+			var nl := Make.wrapped(note, Palette.font_hand, 21, Palette.PLUM, 470)
 			col.add_child(nl)
 	var prov := str(inst.get("provenance", ""))
 	if prov != "":
-		var pl := Label.new()
-		pl.text = "“" + prov + "”"
-		pl.add_theme_font_override("font", Palette.font_hand)
-		pl.add_theme_font_size_override("font_size", 23)
-		pl.add_theme_color_override("font_color", Palette.INK_SOFT)
-		pl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		pl.custom_minimum_size.x = 470
+		var pl := Make.wrapped("“" + prov + "”", Palette.font_hand, 23, Palette.INK_SOFT, 470)
 		col.add_child(pl)
 	# rw19: what the Historical Society's archive turned up (autoload/society.gd research / a loan to its case)
 	var hs_doc: Variant = inst.get("hs_doc", null)
@@ -190,13 +154,7 @@ func _build() -> void:
 	# a seller's note in red pen (rw8: why June's ticket on a Larkspur piece is over her estimate)
 	var note_t := str(opts.get("note", ""))
 	if note_t != "":
-		var ntl := Label.new()
-		ntl.text = note_t
-		ntl.add_theme_font_override("font", Palette.font_hand)
-		ntl.add_theme_font_size_override("font_size", 21)
-		ntl.add_theme_color_override("font_color", Palette.ROSE.darkened(0.25))
-		ntl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		ntl.custom_minimum_size.x = 470
+		var ntl := Make.wrapped(note_t, Palette.font_hand, 21, Palette.ROSE.darkened(0.25), 470)
 		col.add_child(ntl)
 	var paid := int(inst.get("paid", 0))
 	if paid > 0:
@@ -206,9 +164,7 @@ func _build() -> void:
 	col.add_child(spacer)
 	# actions
 	var acts: Array = opts.get("actions", ["Close"])
-	var ar := HBoxContainer.new()
-	ar.add_theme_constant_override("separation", 16)
-	col.add_child(ar)
+	var ar := Make.row(16, col)
 	for i in acts.size():
 		var b := BrassButton.make(str(acts[i]), "teal" if i == 0 else "paper", 150)
 		var a := str(acts[i])
@@ -228,12 +184,9 @@ func _build() -> void:
 
 ## Rubber-stamp look: plum double border, tilted, uppercase UI font that shrinks to fit.
 func _stamp(txt: String) -> Control:
-	var st := Control.new()
-	st.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var st := Make.still()
 	var f: Font = Palette.font_ui_black
-	var fs := 16
-	while fs > 10 and f.get_string_size(txt, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x > 150:
-		fs -= 1
+	var fs := ScreenFit.text_size(f, txt, 150, 16, 10)
 	var tw := minf(f.get_string_size(txt, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x, 150.0)
 	st.custom_minimum_size = Vector2(tw + 22, 34)
 	st.size_flags_vertical = Control.SIZE_SHRINK_CENTER
@@ -272,8 +225,7 @@ func _place_overlays(close_b: Control) -> void:
 	tw.tween_property(_art_holder, "modulate:a", 1.0, 0.2).set_delay(0.1)
 
 func _sep() -> Control:
-	var s := Control.new()
-	s.custom_minimum_size = Vector2(0, 8)
+	var s := Make.block(Vector2(0, 8))
 	s.draw.connect(func(): s.draw_line(Vector2(0, 4), Vector2(s.size.x, 4), Color(Palette.INK, 0.2), 1.0))
 	return s
 
@@ -323,13 +275,11 @@ func _draw_placeholder(n: Control, category: String = "") -> void:
 			n.draw_arc(c + Vector2(0, 20), 54, 0, TAU, 48, ink, 2.5, true)
 			var g := PackedVector2Array([c + Vector2(-30, -48), c + Vector2(30, -48), c + Vector2(40, -64), c + Vector2(0, -100), c + Vector2(-40, -64)])
 			n.draw_colored_polygon(g, Color(Palette.TEAL, 0.55))
-			g.append(g[0])
-			n.draw_polyline(g, ink, w, true)
+			Palette.outline(n, g, ink, w)
 		"clothing":
 			var sh := PackedVector2Array([c + Vector2(-40, -110), c + Vector2(-110, -70), c + Vector2(-85, -20), c + Vector2(-62, -34), c + Vector2(-62, 110), c + Vector2(62, 110), c + Vector2(62, -34), c + Vector2(85, -20), c + Vector2(110, -70), c + Vector2(40, -110), c + Vector2(0, -84)])
 			n.draw_colored_polygon(sh, fill)
-			sh.append(sh[0])
-			n.draw_polyline(sh, ink, w, true)
+			Palette.outline(n, sh, ink, w)
 		"kitchenware":
 			Palette.draw_round_rect(n, Rect2(c + Vector2(-90, -40), Vector2(180, 120)), 26, fill, ink, int(w))
 			n.draw_rect(Rect2(c + Vector2(-100, -56), Vector2(200, 18)), fill2)
@@ -345,8 +295,7 @@ func _draw_placeholder(n: Control, category: String = "") -> void:
 				var t := 1.0 - float(i) / 40.0
 				pts.append(c + Vector2(-(30 + 50 * sin(t * PI * 1.1) + (14 if t < 0.12 else 0)), lerpf(-110, 110, t)))
 			n.draw_colored_polygon(pts, fill)
-			pts.append(pts[0])
-			n.draw_polyline(pts, ink, w, true)
+			Palette.outline(n, pts, ink, w)
 		"toys":
 			n.draw_circle(c + Vector2(0, 30), 74, fill)
 			n.draw_arc(c + Vector2(0, 30), 74, 0, TAU, 40, ink, w, true)

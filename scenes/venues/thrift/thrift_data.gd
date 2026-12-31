@@ -13,7 +13,6 @@ const BAG_PRICE := 15
 const BAG_SLOTS := 5
 
 const STATIONS := ["shelves", "rack", "bin"]
-const STATION_NAMES := {"floor": "Shop floor", "shelves": "Housewares", "rack": "Clothes rack", "bin": "Dig bin"}
 const STATION_MIN := {"shelves": 10, "rack": 10, "bin": 15}
 
 ## What's on today: {kind: "color", color} | {kind: "bag"} | {kind: "none"}
@@ -228,8 +227,7 @@ const RACK_SHELF_FIND := 1.0
 ## Front-door donations on an ordinary day t: TRICKLE pieces, mostly plain; now and then (TRICKLE_GOOD) a
 ## better one that Linda priced fairly: worth taking home, never a sleeper.
 static func _trickle(t: int, out: Dictionary, used: Array) -> void:
-	var rng := RandomNumberGenerator.new()
-	rng.seed = t * 4241 + 29
+	var rng := Make.rng(t * 4241 + 29)
 	for i in TRICKLE:
 		var st: String = ["shelves", "bin", "shelves", "rack", "bin"][(t + i) % 5]
 		var good := rng.randf() < TRICKLE_GOOD
@@ -263,8 +261,7 @@ static func _trickle(t: int, out: Dictionary, used: Array) -> void:
 ## on day jd (the trip that found it) among the ordinary pieces still out then; it stays a sleeper on
 ## later days until you or another shopper buys it.
 static func _plant_jackpot(jd: int, out: Dictionary, used: Array, tk: Dictionary = {}) -> void:
-	var jr := RandomNumberGenerator.new()
-	jr.seed = jd * 9157 + 5
+	var jr := Make.rng(jd * 9157 + 5)
 	var cands: Array = []
 	var jst := ""
 	# the dig bin most days, the shelves every third; whichever still has an ordinary piece to swap

@@ -45,7 +45,6 @@ const SCRIPT := "rw17_favours"
 ## level -> the friendship tier it needs (Friend 2, Close 3, Kindred 4); a friend's favours.json `tiers`
 ## can shift it (Gus and Vivian: Friendly 1, Friend 2, Close 3)
 const LV_TIER := [99, 2, 3, 4]
-const LV_NAMES := ["", "Friend", "Close friend", "Kindred spirit"]
 
 ## Dot: points off her cut by level (subtracted from whatever her rate is, Pearl's help on top; floor 5%)
 const DOT_OFF := [0.0, 0.06, 0.08, 0.10]
@@ -82,8 +81,7 @@ static var _data: Dictionary = {}
 # ============================================================================================
 static func defs() -> Dictionary:
 	if _data.is_empty():
-		var d = JSON.parse_string(FileAccess.get_file_as_string(DATA_PATH)) if FileAccess.file_exists(DATA_PATH) else null
-		_data = d if typeof(d) == TYPE_DICTIONARY else {}
+		_data = Stored.json(DATA_PATH)
 	return _data
 
 static func def(npc: String) -> Dictionary:
@@ -116,8 +114,7 @@ static func _week(d := -1) -> int:
 	return int(((GameState.day if d < 0 else d) - 1) / 7)
 
 static func _rng(salt: String) -> RandomNumberGenerator:
-	var r := RandomNumberGenerator.new()
-	r.seed = hash("%s|%d|%s" % [str(GameState.stats.get("run_id", "")), int(GameState.market.get("seed", 0)) if GameState.market is Dictionary else 0, salt])
+	var r := Make.rng(hash("%s|%d|%s" % [str(GameState.stats.get("run_id", "")), int(GameState.market.get("seed", 0)) if GameState.market is Dictionary else 0, salt]))
 	return r
 
 # ============================================================================================
@@ -681,10 +678,6 @@ static func june_collect(q: Dictionary) -> bool:
 	q["state"] = "taken"
 	return true
 
-static func june_cancel(q: Dictionary) -> void:
-	if str(q.get("state", "")) == "looking":
-		q["state"] = "cancelled"
-
 # ============================================================================================
 # Marisol: preview day
 # ============================================================================================
@@ -923,11 +916,4 @@ static func morning() -> Array:
 	var dl := dot_week_line()
 	if dl != "":
 		out.push_front(dl)
-	return out
-
-## One line per working favour for a probe / the sim report.
-static func summary() -> Dictionary:
-	var out := {}
-	for npc in friends():
-		out[str(npc)] = {"level": level(str(npc)), "told": told(str(npc)), "unlocked": unlocked(str(npc)), "paused": paused(str(npc))}
 	return out

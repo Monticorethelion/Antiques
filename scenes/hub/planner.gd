@@ -17,12 +17,7 @@ func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	GameState.time_changed.connect(_on_time)
 	# tap the chart for a word on how the crowd works (touch: nothing hides behind hover)
-	chart_btn = Button.new()
-	chart_btn.flat = true
-	chart_btn.focus_mode = Control.FOCUS_NONE
-	var empty := StyleBoxEmpty.new()
-	for st in ["normal", "hover", "pressed", "hover_pressed", "disabled", "focus"]:
-		chart_btn.add_theme_stylebox_override(st, empty)
+	chart_btn = Make.bare_area()
 	chart_btn.position = Vector2(8, 80)
 	chart_btn.size = Vector2(216, CHART_H + 2)
 	chart_btn.pressed.connect(explain_traffic)
@@ -111,12 +106,11 @@ func rebuild() -> void:
 		notes.append({"text": "%d job%s on the workbench" % [jobs, "" if jobs == 1 else "s"], "col": Palette.WOOD_DARK, "icon": "clock"})
 	# open requests and half-finished sets: the reasons to go out hunting today
 	if notes.size() < 4:
-		var BLg = load("res://scenes/booth/booth_logic.gd")
-		var reqs: Array = BLg.active_requests() if BLg else []
+		var reqs: Array = BL.active_requests()
 		if not reqs.is_empty():
 			var r0: Dictionary = reqs[0]
 			var nm := str(ItemDB.get_def(str(r0.req.get("id", ""))).get("name", "something"))
-			notes.append({"text": "%s wants: %s (%s)" % [BLg.cname(str(r0.cid)), nm, BLg.deadline_text(r0.req)], "col": Palette.ROSE.darkened(0.2), "icon": "note"})
+			notes.append({"text": "%s wants: %s (%s)" % [BL.cname(str(r0.cid)), nm, BL.deadline_text(r0.req)], "col": Palette.ROSE.darkened(0.2), "icon": "note"})
 	if notes.size() < 4:
 		for sid in ItemDB.sets():
 			if str(sid) == "larkspur":
@@ -155,7 +149,7 @@ func _draw() -> void:
 	var pc := pace_text()
 	y += 34
 	var pcol: Color = pc[1]
-	for ln in _wrap(str(pc[0]), fnt, 18, size.x - 54):
+	for ln in ScreenFit.wrap(fnt, str(pc[0]), 18, size.x - 54):
 		draw_string(fnt, Vector2(44, y + 12), ln, HORIZONTAL_ALIGNMENT_LEFT, -1, 18, pcol)
 		y += 20
 	# notes: only whole notes are drawn (a note that won't fit is left for the notebook, never cut mid-word)
@@ -163,7 +157,7 @@ func _draw() -> void:
 	draw_line(Vector2(14, y - 6), Vector2(size.x - 14, y - 6), Color(Palette.TEAL, 0.2), 1.0)
 	var bottom := size.y - 8
 	for n in notes:
-		var lines := _wrap(str(n.text), fnt, 19, size.x - 54)
+		var lines := ScreenFit.wrap(fnt, str(n.text), 19, size.x - 54)
 		if y + lines.size() * 23 > bottom:
 			if n == notes[0]:
 				# the most urgent note always shows: squeeze it into what's left, ending on a whole word
@@ -337,17 +331,3 @@ func pace_text() -> Array:
 		return [head + ", %s short" % Palette.money_str(int(p.short)), Palette.DANGER]
 	var spare := int(p.cash_at_rent) - rent
 	return [head + ", %s spare" % Palette.money_str(spare), Color("#4f7a56") if spare >= rent * 0.25 else Palette.WOOD_DARK]
-
-func _wrap(text: String, fnt: Font, fs: int, width: float) -> Array:
-	var out: Array = []
-	var cur := ""
-	for w in text.split(" "):
-		var t := w if cur == "" else cur + " " + w
-		if fnt.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x > width and cur != "":
-			out.append(cur)
-			cur = w
-		else:
-			cur = t
-	if cur != "":
-		out.append(cur)
-	return out

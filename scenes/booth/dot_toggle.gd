@@ -20,13 +20,9 @@ static func dot_face(expr := "smile") -> Texture2D:
 	return PersonArt.face("dot", t)
 
 func _init() -> void:
-	flat = true
-	focus_mode = Control.FOCUS_NONE
+	Make.bare(self)
 	custom_minimum_size = Vector2(196, 112)
 	size = custom_minimum_size
-	var empty := StyleBoxEmpty.new()
-	for s in ["normal", "hover", "pressed", "hover_pressed", "disabled", "focus"]:
-		add_theme_stylebox_override(s, empty)
 	mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	_face = dot_face("smile")
 	pressed.connect(_on_pressed)
@@ -83,7 +79,5 @@ func _draw() -> void:
 	# live status along the bottom
 	draw_line(Vector2(r.position.x + 10, r.position.y + 84), Vector2(r.end.x - 10, r.position.y + 84), Color(Palette.INK, 0.25), 1.2)
 	var st := status()
-	var fs := 19
-	while fs > 15 and Palette.font_hand.get_string_size(str(st[0]), HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x > r.size.x - 16:
-		fs -= 1
+	var fs := ScreenFit.text_size(Palette.font_hand, str(st[0]), r.size.x - 16, 19, 15)
 	draw_string(Palette.font_hand, Vector2(r.position.x + 8, r.position.y + 104), str(st[0]), HORIZONTAL_ALIGNMENT_CENTER, r.size.x - 16, fs, st[1])

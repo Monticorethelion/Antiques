@@ -13,11 +13,7 @@ static var _beats: Array = []
 
 static func beats() -> Array:
 	if _beats.is_empty():
-		var f := FileAccess.open(BEATS_PATH, FileAccess.READ)
-		if f:
-			var d = JSON.parse_string(f.get_as_text())
-			if typeof(d) == TYPE_DICTIONARY:
-				_beats = d.get("beats", [])
+		_beats = Stored.json(BEATS_PATH).get("beats", [])
 	return _beats
 
 static func seen(b: Dictionary) -> bool:
@@ -128,5 +124,3 @@ static func play(b: Dictionary) -> void:
 
 static func chapter() -> int:
 	return maxi(1, int(GameState.flag("chapter") if GameState.flag("chapter") != null else 1))
-
-const CHAPTERS := {1: "The Bequest", 2: "Scattered Pieces", 3: "The Keystone"}

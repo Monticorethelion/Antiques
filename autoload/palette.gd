@@ -125,26 +125,25 @@ func _font(path: String) -> Font:
 		return ff
 	return ThemeDB.fallback_font
 
+## The colour of the light at `minute`, blended between the [minute, Color] rows either side of it.
+static func at_time(rows: Array, minute: float) -> Color:
+	if minute <= rows[0][0]:
+		return rows[0][1]
+	for i in rows.size() - 1:
+		if minute <= rows[i + 1][0]:
+			return (rows[i][1] as Color).lerp(rows[i + 1][1], (minute - rows[i][0]) / (rows[i + 1][0] - rows[i][0]))
+	return rows[-1][1]
+
 # --- cast -----------------------------------------------------------------
 func _load_cast() -> void:
-	var p := "res://data/cast.json"
-	if FileAccess.file_exists(p):
-		var d = JSON.parse_string(FileAccess.get_file_as_string(p))
-		if typeof(d) == TYPE_DICTIONARY:
-			cast = d
+	cast = Stored.json("res://data/cast.json", cast)
 	_load_customers()
 
 ## Booth customers (data/customers.json) join the cast at startup so they can speak in .vn
 ## scripts, show up in the VN log and anywhere else, not only inside the booth. The story cast
 ## wins on an id clash. Portraits: res://art/customers/<id>/<expr>.svg (see PersonArt).
 func _load_customers() -> void:
-	var p := "res://data/customers.json"
-	if not FileAccess.file_exists(p):
-		return
-	var d = JSON.parse_string(FileAccess.get_file_as_string(p))
-	if typeof(d) != TYPE_DICTIONARY:
-		return
-	var custs = d.get("customers", {})
+	var custs = Stored.json("res://data/customers.json").get("customers", {})
 	if typeof(custs) != TYPE_DICTIONARY:
 		return
 	for cid in custs:
@@ -207,17 +206,13 @@ func time_str(minute: int) -> String:
 		h12 = 12
 	return "%d:%02d %s" % [h12, m, "AM" if h < 12 else "PM"]
 
-## Rent for a 1-based week: $200, $275, then $350 rising to $600 by week 12 (DESIGN.md §5). Uses GameState if it knows better.
+## Rent for a 1-based week.
 func rent_for_week(w: int) -> int:
-	if GameState.has_method("rent_for_week"):
-		return int(GameState.call("rent_for_week", w))
-	return [200, 275][w - 1] if w >= 1 and w <= 2 else int(round((350.0 + 250.0 * clampf(float(w - 3) / 9.0, 0.0, 1.0)) / 25.0) * 25.0)
+	return int(GameState.call("rent_for_week", w))
 
-## Days until rent is due (rent falls on every 7th day). 0 = due today.
-func days_until_rent(d: int) -> int:
-	if GameState.has_method("days_until_rent"):
-		return int(GameState.call("days_until_rent"))
-	return (7 - (d % 7)) % 7
+## Days until rent is due, counted from today whatever `_d` says. 0 = due today.
+func days_until_rent(_d: int) -> int:
+	return int(GameState.call("days_until_rent"))
 
 # --- quick node builders ----------------------------------------------------
 func label(text: String, font: Font = null, size: int = 20, color: Color = INK) -> Label:
@@ -249,23 +244,33 @@ func _sb_margin(s: StyleBox, h: float, v: float) -> StyleBox:
 	s.content_margin_bottom = v
 	return s
 
-## Draw a filled rounded rectangle on any CanvasItem (anti-aliased).
+var _round_box: StyleBoxFlat
+
+## Draws the line round a shape, back to where it began.
+func outline(ci: CanvasItem, pts: PackedVector2Array, col: Color, w: float) -> void:
+	var ring := pts.duplicate()
+	ring.append(pts[0])
+	ci.draw_polyline(ring, col, w, true)
+
+## Draw a filled rounded rectangle on any CanvasItem (anti-aliased). Drawing copies the box's shape, so one
+## style box serves every call.
 func draw_round_rect(ci: CanvasItem, r: Rect2, radius: float, col: Color, border: Color = Color.TRANSPARENT, bw: int = 0) -> void:
-	var s := StyleBoxFlat.new()
+	if _round_box == null:
+		_round_box = StyleBoxFlat.new()
+		_round_box.anti_aliasing = true
+		_round_box.corner_detail = 10
+	var s := _round_box
 	s.bg_color = col
 	s.set_corner_radius_all(int(radius))
-	s.anti_aliasing = true
-	s.corner_detail = 10
+	s.set_border_width_all(maxi(bw, 0))
 	if bw > 0:
 		s.border_color = border
-		s.set_border_width_all(bw)
 	ci.draw_style_box(s, r)
 
 # --- paper drawing (shared look for every paper surface) ---------------------
 ## Deckled (torn) rectangle outline, deterministic for a given seed.
 func paper_polygon(r: Rect2, seed: int, amp: float = 4.0, step: float = 9.0) -> PackedVector2Array:
-	var rng := RandomNumberGenerator.new()
-	rng.seed = seed
+	var rng := Make.rng(seed)
 	var pts := PackedVector2Array()
 	# a zero-size or sliver rect (mid-tween, before layout) would give NaN / self-crossing edges and
 	# "triangulation failed" errors: keep the deckle inside a third of the short side
@@ -296,15 +301,27 @@ func paper_polygon(r: Rect2, seed: int, amp: float = 4.0, step: float = 9.0) -> 
 			pts.append(p + inward[e] * d)
 	return pts
 
-## Draws a paper sheet: soft shadow, gradient fill, torn edge, fibres & specks.
-## opts: amp (deckle), shadow (float 0..1), alpha, rule (inner printed border), specks (bool), edge (Color)
-func draw_paper(ci: CanvasItem, r: Rect2, seed: int, col: Color = PAPER, opts: Dictionary = {}) -> void:
-	var amp: float = opts.get("amp", 4.0)
-	var alpha: float = opts.get("alpha", 1.0)
-	var sh: float = opts.get("shadow", 1.0)
-	var poly := paper_polygon(r, seed, amp, float(opts.get("step", 9.0)))
+## A paper sheet's geometry, worked out once: the torn edge, its triangles and the specks depend only on
+## what draw_paper is given, and paper is redrawn far more often than it changes.
+class Sheet:
+	var poly := PackedVector2Array()
+	var tris := PackedInt32Array()
+	var cols := PackedColorArray()
+	var shadows: Array[PackedVector2Array] = []
+	var shadow_cols := PackedColorArray()
+	var outline := PackedVector2Array()
+	var fibres := PackedVector2Array()        # from, to, from, to...
+	var specks: Array[Rect2] = []
+	var marks := PackedByteArray()            # draw order: 1 a fibre, 0 a speck
+
+const SHEETS_KEPT := 128
+var _sheets := {}
+
+func _make_sheet(r: Rect2, seed: int, col: Color, amp: float, alpha: float, sh: float, step: float, shadow_scale: float) -> Sheet:
+	var s := Sheet.new()
+	var poly := paper_polygon(r, seed, amp, step)
 	if poly.size() < 3:
-		return
+		return s
 	# triangulate once ourselves: the engine's draw_polygon re-triangulates every call and, for a long
 	# deckled edge with near-collinear runs at some sub-pixel offsets, fails with "triangulation failed".
 	# Snapping the points to a quarter pixel fixes those; a plain rectangle is the last resort.
@@ -316,49 +333,82 @@ func draw_paper(ci: CanvasItem, r: Rect2, seed: int, col: Color = PAPER, opts: D
 	if tris.is_empty():
 		poly = PackedVector2Array([r.position, Vector2(r.end.x, r.position.y), r.end, Vector2(r.position.x, r.end.y)])
 		tris = PackedInt32Array([0, 1, 2, 0, 2, 3])
-	var rid := ci.get_canvas_item()
+	s.poly = poly
+	s.tris = tris
 	if sh > 0.0:
 		for k in 3:
-			var off := Vector2(1.5 + k * 1.5, 2.5 + k * 2.5) * float(opts.get("shadow_scale", 1.0))
+			var off := Vector2(1.5 + k * 1.5, 2.5 + k * 2.5) * shadow_scale
 			var sp := PackedVector2Array()
 			for p in poly:
 				sp.append(p + off)
-			var sc := PackedColorArray()
-			sc.resize(sp.size())
-			sc.fill(Color(INK, 0.11 * sh * alpha))
-			RenderingServer.canvas_item_add_triangle_array(rid, tris, sp, sc)
-	var cols := PackedColorArray()
+			s.shadows.append(sp)
+		s.shadow_cols.resize(poly.size())
+		s.shadow_cols.fill(Color(INK, 0.11 * sh * alpha))
 	var top := col.lightened(0.06)
 	var bot := col.darkened(0.045)
 	top.a = alpha
 	bot.a = alpha
 	for p in poly:
 		var t := clampf((p.y - r.position.y) / maxf(r.size.y, 1.0), 0.0, 1.0)
-		cols.append(top.lerp(bot, t))
-	RenderingServer.canvas_item_add_triangle_array(rid, tris, poly, cols)
+		s.cols.append(top.lerp(bot, t))
+	s.outline = poly.duplicate()
+	s.outline.append(poly[0])
+	var rng := Make.rng(seed * 31 + 7)
+	var inner := r.grow(-amp - 2.0)
+	for i in clampi(int(inner.get_area() * 0.00035), 6, 220):
+		var p := Vector2(rng.randf_range(inner.position.x, inner.end.x), rng.randf_range(inner.position.y, inner.end.y))
+		var fibre := rng.randf() < 0.3
+		s.marks.append(1 if fibre else 0)
+		if fibre:
+			var ang := rng.randf() * TAU
+			var l := rng.randf_range(4, 11)
+			s.fibres.append(p)
+			s.fibres.append(p + Vector2(cos(ang), sin(ang)) * l)
+		else:
+			var w := rng.randf_range(1.0, 2.2)
+			s.specks.append(Rect2(p, Vector2(w, w)))
+	return s
+
+## Draws a paper sheet: soft shadow, gradient fill, torn edge, fibres & specks.
+## opts: amp (deckle), shadow (float 0..1), alpha, rule (inner printed border), specks (bool), edge (Color)
+func draw_paper(ci: CanvasItem, r: Rect2, seed: int, col: Color = PAPER, opts: Dictionary = {}) -> void:
+	var amp: float = opts.get("amp", 4.0)
+	var alpha: float = opts.get("alpha", 1.0)
+	var sh: float = opts.get("shadow", 1.0)
+	var step := float(opts.get("step", 9.0))
+	var shadow_scale := float(opts.get("shadow_scale", 1.0))
+	var key := [r, seed, col, amp, alpha, sh, step, shadow_scale]
+	var s: Sheet = _sheets.get(key)
+	if s == null:
+		if _sheets.size() >= SHEETS_KEPT:
+			_sheets.clear()   # (a sheet that grows or slides makes a new one every frame)
+		s = _make_sheet(r, seed, col, amp, alpha, sh, step, shadow_scale)
+		_sheets[key] = s
+	if s.poly.is_empty():
+		return
+	var rid := ci.get_canvas_item()
+	for sp in s.shadows:
+		RenderingServer.canvas_item_add_triangle_array(rid, s.tris, sp, s.shadow_cols)
+	RenderingServer.canvas_item_add_triangle_array(rid, s.tris, s.poly, s.cols)
 	var edge: Color = opts.get("edge", col.darkened(0.16))
 	edge.a = 0.9 * alpha
-	var closed := poly.duplicate()
-	closed.append(poly[0])
-	ci.draw_polyline(closed, edge, 1.4, true)
+	ci.draw_polyline(s.outline, edge, 1.4, true)
 	if opts.get("rule", false):
 		var inset := r.grow(-amp - 9.0)
 		ci.draw_rect(inset, Color(col.darkened(0.2), 0.55 * alpha), false, 1.5)
 		ci.draw_rect(inset.grow(-4), Color(col.darkened(0.2), 0.3 * alpha), false, 1.0)
 	if opts.get("specks", true):
-		var rng := RandomNumberGenerator.new()
-		rng.seed = seed * 31 + 7
-		var inner := r.grow(-amp - 2.0)
-		var count := clampi(int(inner.get_area() * 0.00035), 6, 220)
-		for i in count:
-			var p := Vector2(rng.randf_range(inner.position.x, inner.end.x), rng.randf_range(inner.position.y, inner.end.y))
-			if rng.randf() < 0.3:
-				var ang := rng.randf() * TAU
-				var l := rng.randf_range(4, 11)
-				ci.draw_line(p, p + Vector2(cos(ang), sin(ang)) * l, Color(col.darkened(0.25), 0.12 * alpha), 1.0, true)
+		var fibre_col := Color(col.darkened(0.25), 0.12 * alpha)
+		var speck_col := Color(col.darkened(0.3), 0.13 * alpha)
+		var f := 0
+		var k := 0
+		for fibre in s.marks:
+			if fibre:
+				ci.draw_line(s.fibres[f], s.fibres[f + 1], fibre_col, 1.0, true)
+				f += 2
 			else:
-				var s := rng.randf_range(1.0, 2.2)
-				ci.draw_rect(Rect2(p, Vector2(s, s)), Color(col.darkened(0.3), 0.13 * alpha))
+				ci.draw_rect(s.specks[k], speck_col)
+				k += 1
 
 ## Soft radial glow made of concentric translucent circles.
 func draw_glow(ci: CanvasItem, c: Vector2, radius: float, col: Color, rings: int = 10) -> void:

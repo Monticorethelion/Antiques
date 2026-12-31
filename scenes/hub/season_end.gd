@@ -26,7 +26,6 @@ const MS := preload("res://autoload/mall_standing.gd")
 const LK := preload("res://autoload/larkspur.gd")
 const FD := preload("res://scenes/hub/founders_day.gd")
 
-const VARIANTS := ["complete", "shared", "shared_partial", "close", "modest"]
 const MALL := ["sleepy", "talked", "destination", "landmark"]
 
 ## The pieces-and-finale variant (the same reading the season ending always had).

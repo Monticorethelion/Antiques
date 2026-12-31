@@ -45,26 +45,16 @@ static func _row(nb, cid: String) -> Control:
 	var r: Control = nb._row(88, key(cid))
 	var s := RG.stage(cid)
 	var look := _look(cid)
-	var cam := Control.new()
-	cam.position = Vector2(12, 6)
-	cam.size = Vector2(72, 76)
-	cam.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var cam := Make.spot(Rect2(Vector2(12, 6), Vector2(72, 76)))
 	cam.draw.connect(func():
 		cam.draw_rect(Rect2(3, 4, 68, 72), Color(Palette.INK, 0.18))
 		cam.draw_rect(Rect2(0, 0, 68, 72), Color("#fdfaf2"))
 		Folks.draw_portrait(cam, Rect2(4, 4, 60, 64), look, false)
 		cam.draw_rect(Rect2(0, 0, 68, 72), Color(Palette.INK, 0.35), false, 1.2))
 	r.add_child(cam)
-	var nm: Label = nb._hand(str(BL.cdef(cid).get("full_name", BL.cname(cid))).replace("\"", "'"), 27, Palette.INK)
-	nm.position = Vector2(96, 2)
-	r.add_child(nm)
-	var sl: Label = nb._hand(RG.stage_name(cid), 22, nb.RED_PEN)
-	sl.position = Vector2(98, 44)
-	r.add_child(sl)
-	var marks := Control.new()
-	marks.position = Vector2(330, 46)
-	marks.size = Vector2(110, 30)
-	marks.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	Make.put(nb._hand(str(BL.cdef(cid).get("full_name", BL.cname(cid))).replace("\"", "'"), 27, Palette.INK), Vector2(96, 2), r)
+	Make.put(nb._hand(RG.stage_name(cid), 22, nb.RED_PEN), Vector2(98, 44), r)
+	var marks := Make.spot(Rect2(Vector2(330, 46), Vector2(110, 30)))
 	marks.draw.connect(func(): _marks(marks, Vector2(14, 14), s, 30.0))
 	r.add_child(marks)
 	return r
@@ -80,8 +70,7 @@ static func _marks(ci: CanvasItem, at: Vector2, s: int, step: float) -> void:
 			pts.append(c + Vector2(cos(a), sin(a)) * rr)
 		if i < s:
 			ci.draw_colored_polygon(pts, Color(Palette.BRASS, 0.9))
-		pts.append(pts[0])
-		ci.draw_polyline(pts, Color(Palette.INK, 0.6 if i < s else 0.28), 1.4, true)
+		Palette.outline(ci, pts, Color(Palette.INK, 0.6 if i < s else 0.28), 1.4)
 
 static func right(nb, root: Control, cid: String) -> void:
 	var sc = nb._scroller(root, Rect2(26, 10, 484, 616))
@@ -126,8 +115,7 @@ static func right(nb, root: Control, cid: String) -> void:
 	sc.add_spacer(24)
 
 static func _top(nb, cid: String, cd: Dictionary, s: int) -> Control:
-	var top := Control.new()
-	top.custom_minimum_size = Vector2(470, 224)
+	var top := Make.block(Vector2(470, 224))
 	var look := _look(cid)
 	top.draw.connect(func():
 		# a snapshot, taped in (draw_portrait sets its own transform, so the photo sits square)
@@ -138,25 +126,21 @@ static func _top(nb, cid: String, cd: Dictionary, s: int) -> Control:
 		top.draw_set_transform(Vector2(102, 8), -0.05, Vector2.ONE)
 		top.draw_rect(Rect2(-34, -10, 68, 22), Color(0.96, 0.92, 0.76, 0.85))
 		top.draw_set_transform(Vector2.ZERO, 0, Vector2.ONE))
-	var col := VBoxContainer.new()
+	var col := Make.col(0)
 	col.position = Vector2(214, 2)
-	col.add_theme_constant_override("separation", 0)
 	col.add_child(nb._wrap_hand(BL.cname(cid), 250, 38, Palette.INK))
 	col.add_child(nb._wrap_hand(str(cd.get("full_name", "")).replace("\"", "'"), 250, 22, nb.PENCIL))
 	col.add_child(nb._wrap_hand(str(cd.get("who", "")), 250, 22, Color("#5e4a3c")))
 	col.add_child(nb._hand(RG.stage_name(cid), 30, nb.RED_PEN))
-	var marks := Control.new()
-	marks.custom_minimum_size = Vector2(120, 30)
+	var marks := Make.block(Vector2(120, 30))
 	marks.draw.connect(func(): _marks(marks, Vector2(16, 15), s, 34.0))
 	col.add_child(marks)
 	top.add_child(col)
 	return top
 
 static func _bullet(nb, txt: String, col: Color, dot: Color) -> Control:
-	var hb := HBoxContainer.new()
-	hb.add_theme_constant_override("separation", 4)
-	var ic := Control.new()
-	ic.custom_minimum_size = Vector2(26, 32)
+	var hb := Make.row(4)
+	var ic := Make.block(Vector2(26, 32))
 	ic.draw.connect(func(): ic.draw_circle(Vector2(13, 17), 3.2, dot))
 	hb.add_child(ic)
 	hb.add_child(nb._wrap_hand(txt, 432, 24, col))

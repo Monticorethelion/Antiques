@@ -67,24 +67,18 @@ var can_undo := false:
 
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
-	clip = Control.new()
+	clip = Make.still()
 	clip.clip_contents = true
-	clip.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	clip.position = Vector2(8, HEAD)
 	clip.size = Vector2(size.x - 16, size.y - HEAD - FOOT)
 	add_child(clip)
-	content = Control.new()
-	content.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	clip.add_child(content)
+	content = Make.still(Vector2.ZERO, clip)
 	var qw := 86.0
-	fill_btn = BrassButton.make("New stock", "teal", size.x - 26 - qw, BTN_H)
-	fill_btn.icon_name = "sparkle"
-	fill_btn.font_size = 18
+	fill_btn = BrassButton.make("New stock", "teal", size.x - 26 - qw, BTN_H, "sparkle", 18)
 	fill_btn.position = Vector2(10, size.y - FOOT + 10)
 	fill_btn.pressed.connect(func(): fill_pressed.emit())
 	add_child(fill_btn)
-	qual_btn = BrassButton.make(fill_level_label(), "paper", qw, BTN_H)
-	qual_btn.font_size = 16
+	qual_btn = BrassButton.make(fill_level_label(), "paper", qw, BTN_H, "", 16)
 	qual_btn.position = Vector2(size.x - 10 - qw, size.y - FOOT + 10)
 	qual_btn.tooltip_text = "Lowest condition Put out new stock will use"
 	qual_btn.pressed.connect(_cycle_fill_level)
@@ -99,16 +93,12 @@ func _ready() -> void:
 	undo_btn = _foot_btn("Undo", "paper", size.x - 174, 5, 80, undo_pressed)
 	undo_btn.disabled = true
 	done_btn = _foot_btn("Done", "money", size.x - 90, 5, 84, done_pressed)
-	rotate_btn = BrassButton.make("Rest stale", "paper", size.x - 20, ROTATE_H)
-	rotate_btn.icon_name = "stow"
-	rotate_btn.font_size = 18
+	rotate_btn = BrassButton.make("Rest stale", "paper", size.x - 20, ROTATE_H, "stow", 18)
 	rotate_btn.position = Vector2(10, HEAD - 2)
 	rotate_btn.visible = false
 	rotate_btn.pressed.connect(func(): rotate_pressed.emit())
 	add_child(rotate_btn)
-	refill_btn = BrassButton.make("Fill gaps: new stock", "teal", size.x - 20, ROTATE_H)
-	refill_btn.icon_name = "sparkle"
-	refill_btn.font_size = 18
+	refill_btn = BrassButton.make("Fill gaps: new stock", "teal", size.x - 20, ROTATE_H, "sparkle", 18)
 	refill_btn.position = Vector2(10, HEAD - 2)
 	refill_btn.visible = false
 	refill_btn.pressed.connect(func(): refill_pressed.emit())
@@ -140,8 +130,7 @@ func _place() -> void:
 		btn.size = Vector2(b[3], btn.custom_minimum_size.y)
 
 func _foot_btn(txt: String, variant: String, x: float, y: float, w: float, sig: Signal) -> BrassButton:
-	var b := BrassButton.make(txt, variant, w, BTN_H)
-	b.font_size = 17
+	var b := BrassButton.make(txt, variant, w, BTN_H, "", 17)
 	b.position = Vector2(x, y)
 	b.pressed.connect(func(): sig.emit())
 	add_child(b)
@@ -201,12 +190,18 @@ func _sorted() -> Array:
 				shown.append(it)
 		else:
 			free.append(it)
+	var spoken := {}   # uid -> 1 when it's listed, on the bench or kept for someone
+	var worth := {}
+	for it in free:
+		var u := str(it.uid)
+		spoken[u] = 1 if (BL.is_listed(u) or BL.on_bench(u) or GameState.is_set_aside(it) or GameState.is_chapter_held(it)) else 0
+		worth[u] = ItemDB.market_value(it)
 	free.sort_custom(func(a, b):
-		var la := 1 if (BL.is_listed(str(a.uid)) or BL.on_bench(str(a.uid)) or GameState.is_set_aside(a) or GameState.is_chapter_held(a)) else 0
-		var lb := 1 if (BL.is_listed(str(b.uid)) or BL.on_bench(str(b.uid)) or GameState.is_set_aside(b) or GameState.is_chapter_held(b)) else 0
-		if la != lb:
-			return la < lb
-		return ItemDB.market_value(a) > ItemDB.market_value(b))
+		var ua := str(a.uid)
+		var ub := str(b.uid)
+		if spoken[ua] != spoken[ub]:
+			return spoken[ua] < spoken[ub]
+		return worth[ua] > worth[ub])
 	count_on_display = n_shown
 	return free + shown
 
@@ -230,8 +225,7 @@ func refresh() -> void:
 	var i := 0
 	for it in list:
 		var n := _make_tile(it)
-		n.position = Vector2((i % cols) * (TILE.x + GAP) + 2, int(i / cols) * (TILE.y + GAP) + 4)
-		content.add_child(n)
+		Make.put(n, Vector2((i % cols) * (TILE.x + GAP) + 2, int(i / cols) * (TILE.y + GAP) + 4), content)
 		tiles.append({"uid": str(it.uid), "node": n})
 		i += 1
 	var rows := ceili(list.size() / float(cols))
@@ -242,9 +236,8 @@ func refresh() -> void:
 	queue_redraw()
 
 func _make_tile(it: Dictionary) -> Control:
-	var c := Control.new()
+	var c := Make.still()
 	c.size = TILE
-	c.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var uid := str(it.uid)
 	var badge := ""
 	var badge_col := Palette.SAGE
@@ -290,8 +283,7 @@ func _make_tile(it: Dictionary) -> Control:
 		art.modulate = Color(1, 1, 1, 0.85 if aside != "" or held else 0.55)
 	c.add_child(art)
 	if stacked:
-		var cnt := Control.new()
-		cnt.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		var cnt := Make.still()
 		cnt.draw.connect(func():
 			var ct := "×%d" % on.size()
 			var cw := Palette.font_ui_black.get_string_size(ct, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x + 12.0
@@ -360,8 +352,8 @@ static func wrap2(f: Font, t: String, fs: int, w: float) -> Array:
 		first = cand
 		i += 1
 	if i >= words.size():
-		return [fit(f, first, fs, w)]
-	return [fit(f, first, fs, w), fit(f, " ".join(words.slice(i)), fs, w)]
+		return [ScreenFit.shorten(f, first, fs, w)]
+	return [ScreenFit.shorten(f, first, fs, w), ScreenFit.shorten(f, " ".join(words.slice(i)), fs, w)]
 
 ## The same, but a name too long for two lines loses its first words instead of its last.
 static func wrap2_tail(f: Font, t: String, fs: int, w: float) -> Array:
@@ -380,13 +372,6 @@ static func _word(c: CanvasItem, at: Vector2, txt: String, col: Color, right: bo
 	Palette.draw_round_rect(c, r, 8, col.darkened(0.22))
 	c.draw_string(Palette.font_ui_black, r.position + Vector2(6, 14), txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Palette.PAPER_LIGHT)
 	return w
-
-static func fit(f: Font, t: String, fs: int, w: float) -> String:
-	if f.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x <= w:
-		return t
-	while t.length() > 1 and f.get_string_size(t + "…", HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x > w:
-		t = t.substr(0, t.length() - 1)
-	return t.strip_edges() + "…"
 
 func set_selected(uid: String) -> void:
 	selected = uid

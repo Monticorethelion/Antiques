@@ -22,20 +22,16 @@ func _build() -> void:
 	for s in sales:
 		takings += int(s.price)
 		profit += int(s.price) - int(s.get("paid", 0))
-	var head := VBoxContainer.new()
-	head.add_theme_constant_override("separation", 0)
+	var head := Make.col(0)
 	head.add_child(heading("Shift report", 36))
 	var sub := Palette.label("%s · %s – %s" % [Palette.weekday(int(report.get("day", GameState.day))), Palette.time_str(int(report.get("start", 0))), Palette.time_str(int(report.get("end", 0)))], Palette.font_title_italic, 20, Palette.INK_SOFT)
 	sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	head.add_child(sub)
 	body.add_child(head)
 	body.add_child(ornament())
-	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 24)
-	body.add_child(row)
+	var row := Make.row(24, body)
 	# --- ledger -------------------------------------------------------------------------------------
-	var ledger := Control.new()
-	ledger.custom_minimum_size = Vector2(600, 380)
+	var ledger := Make.block(Vector2(600, 380))
 	ledger.draw.connect(func():
 		var r := Rect2(Vector2.ZERO, ledger.custom_minimum_size)
 		ledger.draw_rect(Rect2(r.position + Vector2(3, 5), r.size), Color(Palette.INK, 0.15))
@@ -57,16 +53,13 @@ func _build() -> void:
 	for k in shown:
 		var s: Dictionary = sales[k]
 		var y := 44.0 + k * 56.0
-		var art := BL.art({"id": str(s.id), "uid": "rep%d" % k, "condition": 90, "dirt": 0}, 50)
-		art.position = Vector2(10, y + 2)
-		ledger.add_child(art)
+		Make.put(BL.art({"id": str(s.id), "uid": "rep%d" % k, "condition": 90, "dirt": 0}, 50), Vector2(10, y + 2), ledger)
 		var face := TextureRect.new()
 		face.texture = RB.face_texture(str(s.cid))
 		face.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		face.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
 		face.size = Vector2(34, 34)
-		face.position = Vector2(394, y + 10)
-		ledger.add_child(face)
+		Make.put(face, Vector2(394, y + 10), ledger)
 		var nm := str(ItemDB.get_def(str(s.id)).get("name", s.id))
 		var tag := ""
 		if s.get("request", false):
@@ -74,27 +67,19 @@ func _build() -> void:
 		elif str(s.get("set", "")) != "":
 			tag = "  · full set" if str(s.set) != "stack" else "  · sold as a stack"
 		var pr := int(s.price) - int(s.get("paid", 0))
-		var line := Control.new()
-		line.position = Vector2(0, y)
-		line.size = Vector2(600, 56)
-		line.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		var line := Make.spot(Rect2(Vector2(0, y), Vector2(600, 56)))
 		line.draw.connect(func():
-			line.draw_string(Palette.font_ui_bold, Vector2(70, 24), _fit_t(nm, 16, 316), HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Palette.INK)
+			line.draw_string(Palette.font_ui_bold, Vector2(70, 24), ScreenFit.shorten(Palette.font_ui_bold, nm, 16, 316, false), HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Palette.INK)
 			line.draw_string(Palette.font_hand, Vector2(70, 46), "to %s%s" % [BL.cname(str(s.cid)), tag], HORIZONTAL_ALIGNMENT_LEFT, -1, 22, Color("#2b4a7a"))
 			line.draw_string(Palette.font_hand, Vector2(438, 36), Palette.money_str(int(s.price)), HORIZONTAL_ALIGNMENT_CENTER, 78, 24, Palette.INK)
 			line.draw_string(Palette.font_hand, Vector2(516, 36), ("+" if pr >= 0 else "−") + Palette.money_str(absi(pr)), HORIZONTAL_ALIGNMENT_CENTER, 84, 24, Palette.ink(Palette.MONEY) if pr >= 0 else Palette.ink(Palette.DANGER)))
 		ledger.add_child(line)
 	if sales.size() > shown:
-		var more := Palette.label("… and %d more" % (sales.size() - shown), Palette.font_hand, 22, Palette.INK_SOFT)
-		more.position = Vector2(70, 44 + 5 * 56 + 14)
-		ledger.add_child(more)
+		Make.put(Palette.label("… and %d more" % (sales.size() - shown), Palette.font_hand, 22, Palette.INK_SOFT), Vector2(70, 44 + 5 * 56 + 14), ledger)
 	# --- totals -------------------------------------------------------------------------------------
-	var col := VBoxContainer.new()
-	col.add_theme_constant_override("separation", 10)
+	var col := Make.col(10, row)
 	col.custom_minimum_size.x = 340
-	row.add_child(col)
-	var tot := Control.new()
-	tot.custom_minimum_size = Vector2(340, TOT_H)
+	var tot := Make.block(Vector2(340, TOT_H))
 	var wom := BL.word_of_mouth()
 	tot.draw.connect(func():
 		Palette.draw_round_rect(tot, Rect2(Vector2.ZERO, tot.custom_minimum_size), 12, Palette.PAPER_DARK, Color(Palette.INK, 0.4), 1.5)
@@ -102,7 +87,6 @@ func _build() -> void:
 		tot.draw_string(Palette.font_title_black, Vector2(18, 76), Palette.money_str(takings), HORIZONTAL_ALIGNMENT_LEFT, -1, 42, Palette.ink(Palette.MONEY))
 		tot.draw_string(Palette.font_ui_black, Vector2(190, 30), "PROFIT", HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Palette.INK_SOFT)
 		tot.draw_string(Palette.font_title_bold, Vector2(190, 72), ("+" if profit >= 0 else "−") + Palette.money_str(absi(profit)), HORIZONTAL_ALIGNMENT_LEFT, -1, 30, Palette.ink(Palette.MONEY) if profit >= 0 else Palette.ink(Palette.DANGER))
-		var vis: Array = report.get("visitors", [])
 		var walk := int(report.get("walkouts", 0))
 		var t2 := BL.visit_summary(report)
 		if walk > 0:
@@ -152,9 +136,7 @@ func _build() -> void:
 		news += "✓ Filled %s's request (+%s)\n" % [BL.cname(str(e.cid)), Palette.money_str(int(e.price))]
 	if news != "":
 		# the notes scroll inside what's left of the column, so the card never outgrows the screen
-		var nl := Palette.label(news.strip_edges(), Palette.font_hand, 20, Color("#2b4a7a"))
-		nl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		nl.custom_minimum_size.x = 334 - Palette.SCROLL_W
+		var nl := Make.wrapped(news.strip_edges(), Palette.font_hand, 20, Color("#2b4a7a"), 334 - Palette.SCROLL_W)
 		var sc := ScrollContainer.new()
 		sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 		sc.custom_minimum_size = Vector2(334, clampi(380 - used, 44, 200))
@@ -162,32 +144,19 @@ func _build() -> void:
 		preload("res://ui/scroll_fade.gd").on(sc)
 		col.add_child(sc)
 	# --- buttons -------------------------------------------------------------------------------------
-	var brow := HBoxContainer.new()
-	brow.alignment = BoxContainer.ALIGNMENT_CENTER
-	brow.add_theme_constant_override("separation", 16)
-	body.add_child(brow)
+	var brow := Make.mid_row(16, body)
 	var told: Array = report.get("word", [])
 	if not told.is_empty():
 		brow.add_child(_word_note(told))
 	if GameState.minutes_left_today() > 0:
-		var b1 := BrassButton.make("Back to the booth", "teal", 270, 68)
-		b1.icon_name = "home"
-		b1.pressed.connect(func(): close("booth"))
-		brow.add_child(b1)
-		var b2 := BrassButton.make("Head out", "wood", 220, 68)
-		b2.icon_name = "back"
-		b2.pressed.connect(func(): close("hub"))
-		brow.add_child(b2)
+		Make.button(BrassButton.make("Back to the booth", "teal", 270, 68, "home"), func(): close("booth"), brow)
+		Make.button(BrassButton.make("Head out", "wood", 220, 68, "back"), func(): close("hub"), brow)
 	else:
-		var b3 := BrassButton.make("Call it a day", "plum", 280, 68)
-		b3.icon_name = "home"
-		b3.pressed.connect(func(): close("hub"))
-		brow.add_child(b3)
+		Make.button(BrassButton.make("Call it a day", "plum", 280, 68, "home"), func(): close("hub"), brow)
 
 ## "Word gets round": who's been told about the booth by somebody who only looked (word.gd).
 func _word_note(told: Array) -> Control:
-	var c := Control.new()
-	c.custom_minimum_size = Vector2(400, 68)
+	var c := Make.block(Vector2(400, 68))
 	var t: String = BL.WD.promise(told[0])
 	if told.size() > 1:
 		t = "%s and %s may stop by this week." % [BL.WD.who(told[0]), BL.WD.who(told[1])]
@@ -201,14 +170,6 @@ func _word_note(told: Array) -> Control:
 		BE.draw_heart(c, Vector2(30, 34), 30.0)
 		c.draw_multiline_string(Palette.font_hand, Vector2(58, 28), t, HORIZONTAL_ALIGNMENT_LEFT, 330, fs, 2, Color("#2b4a7a")))
 	return c
-
-func _fit_t(t: String, fs: int, w: float) -> String:
-	var f: Font = Palette.font_ui_bold
-	if f.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x <= w:
-		return t
-	while t.length() > 1 and f.get_string_size(t + "…", HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x > w:
-		t = t.substr(0, t.length() - 1)
-	return t + "…"
 
 func _face_chip(cid: String, bought: bool, newreg: bool, compact := false) -> Control:
 	var c := Control.new()

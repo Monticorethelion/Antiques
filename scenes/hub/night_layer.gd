@@ -40,19 +40,10 @@ func _ready() -> void:
 	_bg.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	_bg.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
 	_root.add_child(_bg)
-	_fx = Control.new()
-	_fx.set_anchors_preset(Control.PRESET_FULL_RECT)
-	_fx.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_fx.draw.connect(_draw_fx)
-	_root.add_child(_fx)
-	_slip_c = Control.new()
-	_slip_c.set_anchors_preset(Control.PRESET_FULL_RECT)
-	_slip_c.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_slip_c.draw.connect(_draw_slip)
+	_fx = Make.layer(_root, _draw_fx)
+	_slip_c = Make.layer(_root, _draw_slip)
 	_slip_c.modulate.a = 0.0
-	_root.add_child(_slip_c)
-	var rng := RandomNumberGenerator.new()
-	rng.seed = day_ending * 13 + 5
+	var rng := Make.rng(day_ending * 13 + 5)
 	for i in 46:
 		_stars.append({"p": Vector2(rng.randf(), rng.randf() * 0.32), "r": rng.randf_range(0.8, 2.2), "ph": rng.randf() * TAU, "sp": rng.randf_range(1.0, 3.0)})
 	_caption = "Day %d ends. The Magpie's Nest goes quiet." % day_ending

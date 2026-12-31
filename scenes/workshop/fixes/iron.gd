@@ -119,8 +119,7 @@ func draw() -> void:
 		sh.append(at + p + Vector2(4, 7) * lift)
 	fx.draw_colored_polygon(sh, Color(0, 0, 0, 0.28))
 	fx.draw_colored_polygon(pts, col.darkened(scorch).lerp(Color("#7a4a24"), scorch))
-	pts.append(pts[0])
-	fx.draw_polyline(pts, Color(Palette.INK, 0.75), 1.8, true)
+	Palette.outline(fx, pts, Color(Palette.INK, 0.75), 1.8)
 	var line := PackedVector2Array()
 	for p in hem:
 		line.append(at + p)

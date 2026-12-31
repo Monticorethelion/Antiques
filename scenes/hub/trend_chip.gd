@@ -19,11 +19,7 @@ var rumour: Dictionary = {}
 var _tap_y := 0.0
 
 func _init() -> void:
-	flat = true
-	focus_mode = Control.FOCUS_NONE
-	var empty := StyleBoxEmpty.new()
-	for s in ["normal", "hover", "pressed", "hover_pressed", "disabled", "focus"]:
-		add_theme_stylebox_override(s, empty)
+	Make.bare(self)
 	custom_minimum_size = Vector2(W, H_TREND)
 	size = custom_minimum_size
 	pivot_offset = size * 0.5

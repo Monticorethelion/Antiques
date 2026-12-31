@@ -44,6 +44,20 @@ var _ins: Control
 var price := 0
 var _found: Array = []
 
+## How the pickup went, in the chat with the seller.
+static func note_result(chat_d: Dictionary, res: Dictionary) -> void:
+	var said := "Seller didn't show"
+	chat_d["status"] = "noshow"
+	match str(res.outcome):
+		"bought":
+			chat_d["status"] = "done"
+			chat_d["agreed"] = int(res.paid)
+			said = "Picked up · paid $%d" % int(res.paid)
+		"walked":
+			chat_d["status"] = "walked"
+			said = "You walked away"
+	chat_d.msgs.append({"from": "sys", "text": said})
+
 func setup(l: Dictionary, c: Dictionary) -> void:
 	listing = l
 	chat = c
@@ -73,8 +87,7 @@ func _ready() -> void:
 	_bust.modulate.a = 0.0
 	add_child(_bust)
 	_build_box()
-	_choices = VBoxContainer.new()
-	_choices.add_theme_constant_override("separation", 10)
+	_choices = Make.col(10)
 	_choices.alignment = BoxContainer.ALIGNMENT_END
 	_choices.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_choices.position = Vector2(404, 120)
@@ -83,9 +96,7 @@ func _ready() -> void:
 	_bubble = Bubble.new()
 	_bubble.max_w = 300.0
 	add_child(_bubble)
-	_top = TopBar.new()
-	_top.title = ""
-	add_child(_top)
+	_top = TopBar.make(self)
 	price = int(chat.agreed)
 	_run()
 
@@ -198,8 +209,7 @@ func _inspect() -> String:
 	_ins.setup(listing, spots, price, int(chat.deposit))
 	add_child(_ins)
 	move_child(_ins, _bust.get_index())
-	var it := create_tween()
-	it.tween_property(_item, "modulate:a", 0.0, 0.2)
+	create_tween().tween_property(_item, "modulate:a", 0.0, 0.2)
 	_ins.spot_checked.connect(func(s: Dictionary):
 		_top.refresh()
 		_found.append(str(s.verdict))
@@ -352,5 +362,4 @@ func _draw_box() -> void:
 		var p := Vector2(_box.size.x - 40, _box.size.y - 26 - b)
 		var pts := PackedVector2Array([p + Vector2(-10, -7), p + Vector2(10, -7), p + Vector2(0, 7)])
 		_box.draw_colored_polygon(pts, Palette.BRASS)
-		pts.append(pts[0])
-		_box.draw_polyline(pts, Palette.BRASS_DARK, 2.0, true)
+		Palette.outline(_box, pts, Palette.BRASS_DARK, 2.0)

@@ -19,29 +19,17 @@ static func ask(title: String, body: String = "", yes: String = "OK", no: String
 	d.no_text = no
 	d.yes_variant = variant
 	d.dismiss_result = false
-	PModal.root_add(d)
-	var r = await d.closed
+	var r = await PModal.result_of(d)
 	return r == true
 
 func _build() -> void:
 	panel_size = Vector2(600, 0)
-	panel.custom_minimum_size = panel_size
 	body.add_child(heading(title_text, 32))
 	body.add_child(ornament())
 	if body_text != "":
-		var p := para("[center]" + body_text + "[/center]", PatinaSettings.story_size(22), 520)
-		body.add_child(p)
-	var sp := Control.new()
-	sp.custom_minimum_size = Vector2(0, 6)
-	body.add_child(sp)
-	var row := HBoxContainer.new()
-	row.alignment = BoxContainer.ALIGNMENT_CENTER
-	row.add_theme_constant_override("separation", 22)
-	body.add_child(row)
+		body.add_child(para("[center]" + body_text + "[/center]", PatinaSettings.story_size(22), 520))
+	Make.block(Vector2(0, 6), body)
+	var row := Make.mid_row(22, body)
 	if no_text != "":
-		var nb := BrassButton.make(no_text, "paper", 200)
-		nb.pressed.connect(func(): close(false))
-		row.add_child(nb)
-	var yb := BrassButton.make(yes_text, yes_variant, 200)
-	yb.pressed.connect(func(): close(true))
-	row.add_child(yb)
+		Make.button(BrassButton.make(no_text, "paper", 200), func(): close(false), row)
+	Make.button(BrassButton.make(yes_text, yes_variant, 200), func(): close(true), row)

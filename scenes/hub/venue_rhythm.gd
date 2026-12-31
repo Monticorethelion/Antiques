@@ -160,9 +160,6 @@ static func wave_unseen() -> bool:
 	return seen_wave("online") != wave_now()
 
 # ------------------------------------------------------------------------------------------ June
-## Albright's restocks on Mondays (with the Gazette).
-static func june_cycle(d: int) -> int:
-	return (maxi(1, d) - 1) / 7
 
 static func june_new_today(d: int) -> bool:
 	return d > 1 and (d - 1) % 7 == 0
@@ -227,13 +224,6 @@ static func jackpot_days(venue: String, from_day: int, to_day: int) -> Array:
 		if int(x) >= from_day and int(x) <= to_day and not out.has(int(x)):
 			out.append(int(x))
 	return out
-
-## Did a trip to `venue` on day d already turn up its sleeper?
-static func jackpot_on(venue: String, d: int) -> bool:
-	for x in _sub("j_days").get(venue, []):
-		if int(x) == d:
-			return true
-	return false
 
 # ------------------------------------------------------------------------------------------ labels
 ## The rhythm at a venue on day d, for the map and the trip card:

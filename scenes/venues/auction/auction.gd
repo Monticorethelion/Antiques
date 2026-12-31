@@ -46,22 +46,10 @@ signal phase_changed(phase: String)
 
 func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	_bg = TextureRect.new()
-	_bg.texture = load("res://art/backgrounds/storage_facility.svg")
-	_bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	_bg.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	_bg.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
-	_bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_bg = Make.backdrop(load("res://art/backgrounds/storage_facility.svg"))
 	add_child(_bg)
-	_stage = Control.new()
-	_stage.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	_stage.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(_stage)
-	_top = TopBar.new()
-	_top.title = ""
-	_top.show_back = true
-	_top.back_pressed.connect(_on_back)
-	add_child(_top)
+	_stage = Make.layer(self)
+	_top = TopBar.make(self, "", _on_back)
 	if GameState.has_perk("keen_eye"):
 		peek_seconds += 1.0
 	if GameState.has_perk("early_bird"):
@@ -115,14 +103,6 @@ func _intro() -> void:
 	await GameState.lark().chains().venue_offers("auction", self)
 	await VN.finish()
 	_show_sheet()
-
-func _closed_today() -> void:
-	await get_tree().create_timer(0.4).timeout
-	VN.begin()
-	VN.show_char("gus", "smile", "right")
-	await VN.say("gus", "That's the whole sheet for today, friend. Come back next sale day. I'll save you a spot on the rope.", "smile")
-	await VN.finish()
-	Router.goto("hub")
 
 func _swap(v: Control) -> void:
 	if current_view and is_instance_valid(current_view):
@@ -320,58 +300,34 @@ func _wrap_up(finished := true) -> void:
 
 # ------------------------------------------------------------------------------------------- run sheet
 func _build_sheet() -> Control:
-	var root := Control.new()
-	root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var dim := ColorRect.new()
-	dim.color = Color(Palette.NIGHT, 0.35)
-	dim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	dim.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	root.add_child(dim)
+	var root := Make.layer()
+	Make.wash(Color(Palette.NIGHT, 0.35), root)
 	var desk := Control.new()   # the sheet and the note stay together, in the middle of any screen
 	desk.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	root.add_child(desk)
 	ScreenFit.centre(desk)
-	var card := PaperPanel.new()
-	card.look = "card"
+	var card := Make.card("card", 26, 21, Rect2(150, 98, 760, 600), desk)
 	card.tape = true
-	card.padding = 26
-	card.seed = 21
-	card.position = Vector2(150, 98)
-	card.custom_minimum_size = Vector2(760, 600)
-	card.size = card.custom_minimum_size
 	card.rotation = -0.008
-	desk.add_child(card)
 	var v := VBoxContainer.new()
 	v.add_theme_constant_override("separation", 3 if units.size() > 3 else 8)   # four lots still end above the edge
 	card.add_child(v)
 	var hdr := HBoxContainer.new()
 	v.add_child(hdr)
-	var tcol := VBoxContainer.new()
-	tcol.add_theme_constant_override("separation", -2)
+	var tcol := Make.col(-2, hdr)
 	tcol.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	hdr.add_child(tcol)
 	tcol.add_child(Palette.label("PELLERIN STORAGE AUCTIONS · %s" % Palette.weekday(GameState.day).to_upper(), Palette.font_ui_black, 16, Palette.ink(Palette.ROSE)))
 	tcol.add_child(Palette.label("Gus's run sheet", Palette.font_title_bold, 36, Palette.INK))
 	# who's on the rope today
-	var rope := VBoxContainer.new()
-	rope.add_theme_constant_override("separation", 4)
-	hdr.add_child(rope)
+	var rope := Make.col(4, hdr)
 	rope.add_child(Palette.label("ON THE ROPE TODAY", Palette.font_ui_black, 16, Palette.INK_SOFT))
-	var faces := HBoxContainer.new()
-	faces.add_theme_constant_override("separation", 6)
-	rope.add_child(faces)
+	var faces := Make.row(6, rope)
 	for id in rivals:
-		var holder := Control.new()
-		holder.custom_minimum_size = Vector2(52, 52)
-		holder.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		var med := AData.face_medallion(str(id), 48)
-		med.position = Vector2(2, 2)
-		holder.add_child(med)
+		var holder := Make.still(Vector2(52, 52))
+		Make.put(AData.face_medallion(str(id), 48), Vector2(2, 2), holder)
 		holder.draw.connect(func(): holder.draw_arc(Vector2(26, 26), 25, 0, TAU, 32, Palette.INK, 2.5, true))
-		var ring := Control.new()
+		var ring := Make.still()
 		ring.size = Vector2(52, 52)
-		ring.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		ring.draw.connect(func(): ring.draw_arc(Vector2(26, 26), 25, 0, TAU, 32, Palette.INK, 2.5, true))
 		holder.add_child(ring)
 		faces.add_child(holder)
@@ -381,22 +337,14 @@ func _build_sheet() -> Control:
 	sp.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	v.add_child(sp)
 	v.add_child(_truck_strip())
-	var row := HBoxContainer.new()
-	row.alignment = BoxContainer.ALIGNMENT_CENTER
-	row.add_theme_constant_override("separation", 16)
-	v.add_child(row)
+	var row := Make.mid_row(16, v)
 	var u: Dictionary = units[cur]
 	var home := BrassButton.make("Call it a day", "rose", 210, 72)
 	home.icon_name = "home"
 	home.pressed.connect(_on_back)
 	row.add_child(home)
-	var skip := BrassButton.make("Sit this one out", "paper", 230, 72)
-	skip.pressed.connect(skip_current)
-	row.add_child(skip)
-	var go := BrassButton.make("Peek at %s" % u.label, "teal", 250, 72)
-	go.icon_name = "eye"
-	go.pressed.connect(peek_current)
-	row.add_child(go)
+	Make.button(BrassButton.make("Sit this one out", "paper", 230, 72), skip_current, row)
+	Make.button(BrassButton.make("Peek at %s" % u.label, "teal", 250, 72, "eye"), peek_current, row)
 	# side note: Rosalind-style pencil tip
 	var note := PaperPanel.new()
 	note.look = "note"
@@ -419,24 +367,15 @@ func _build_sheet() -> Control:
 
 ## "In the truck" strip on the run sheet: what you've won so far today and what it cost.
 func _truck_strip() -> Control:
-	var p := PaperPanel.new()
-	p.look = "plain"
-	p.padding = 10
+	var p := Make.paper("plain", 10, 9)
 	p.paper_color = Palette.PAPER_DARK
 	p.shadow = 0.4
-	p.seed = 9
-	var h := HBoxContainer.new()
-	h.add_theme_constant_override("separation", 10)
-	p.add_child(h)
-	var ic := Control.new()
-	ic.custom_minimum_size = Vector2(40, 56)
-	ic.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var h := Make.row(10, p)
+	var ic := Make.still(Vector2(40, 56))
 	ic.draw.connect(func(): PIcons.draw(ic, "bag", Vector2(20, 28), 30, Palette.WOOD_DARK))
 	h.add_child(ic)
-	var col := VBoxContainer.new()
-	col.add_theme_constant_override("separation", -2)
+	var col := Make.col(-2, h)
 	col.alignment = BoxContainer.ALIGNMENT_CENTER
-	h.add_child(col)
 	col.add_child(Palette.label("IN THE TRUCK", Palette.font_ui_black, 16, Palette.INK_SOFT))
 	if haul_items.is_empty():
 		col.add_child(Palette.label("Nothing yet. Cash in pocket: %s" % Palette.money_str(GameState.money), Palette.font_ui_bold, 17, Palette.INK))
@@ -474,9 +413,7 @@ func _tip() -> String:
 func _sheet_row(i: int) -> Control:
 	var u: Dictionary = units[i]
 	var res: Dictionary = results[i]
-	var row := Control.new()
-	row.custom_minimum_size = Vector2(700, 80)
-	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var row := Make.still(Vector2(700, 80))
 	var is_cur := i == cur
 	row.draw.connect(func():
 		var r := Rect2(0, 2, row.size.x, row.size.y - 4)

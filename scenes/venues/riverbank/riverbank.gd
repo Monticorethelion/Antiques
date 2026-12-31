@@ -1,4 +1,4 @@
-extends Control
+extends "res://scenes/venues/place_room.gd"
 ## Rework step 21: the riverbank below the falls, where the Larkspur Pottery Works stood (rules:
 ## autoload/riverbank.gd "RB"; scenes: data/story/rw21_riverbank.vn; art: art/backgrounds/riverbank.svg).
 ## Two views on one screen:
@@ -23,22 +23,13 @@ extends Control
 
 const RB := preload("res://autoload/riverbank.gd")
 const HS := preload("res://autoload/society.gd")
-const CARD := Vector2(560, 92)
 ## r2: the tool toggles (three now, and Climb out, in the grid's width)
 const TOOL_W := 172
 const SQ := Vector2(120, 104)
 const GAP := 8.0
 const GREEN := Color("#3e5a3a")
 
-var busy := false
-var _top: TopBar
-var _bg: TextureRect
-## the bank's card
-var _panel: PaperPanel
-var _clock_l: Label
 var _river_l: Label
-var _foot_l: RichTextLabel
-var _cards: Dictionary = {}
 ## the sitting
 var _dig: PaperPanel
 var _dig_title: Label
@@ -49,52 +40,31 @@ var _out_btn: BrassButton
 var _say_l: RichTextLabel
 var _tally_l: Label
 var tool := "trowel"
-## what just happened (the card's foot, or the line under the grid)
-var _last := ""
-## shots / tests: {"skip_arrival": true, "no_travel": true, "stay": true (leaving sets `left` instead of going to the hub)}
-var opts: Dictionary = {}
+## shots / tests: opts "stay" (leaving sets `left` instead of going to the hub)
 var left := false
 
 func _ready() -> void:
-	set_anchors_preset(Control.PRESET_FULL_RECT)
-	_bg = TextureRect.new()
-	_bg.texture = load("res://art/backgrounds/%s.svg" % RB.bg_name())
-	_bg.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	_bg.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
-	_bg.set_anchors_preset(Control.PRESET_FULL_RECT)
-	_bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(_bg)
-	_build_panel()
+	rules = RB
+	accent = Color("#5f7d55")
+	title_gap = 130.0
+	chip_clock = false
+	_build_room(RB.bg_name())
+	var v := _build_panel("THE RIVERBANK  ·  BELOW THE FALLS, WHERE THE WORKS STOOD", "Where to dig", Color("#6e3226"), 96)
+	_river_l = Make.wrapped("", Palette.font_hand, 20, GREEN, card.x)
+	v.add_child(_river_l)
+	_add_cards(v, RB.PLOT_ORDER, 19)
 	_build_dig()
-	_top = TopBar.new()
-	_top.title = "The Riverbank"
-	_top.show_back = true
-	_top.close_note = _close_note()
-	_top.back_pressed.connect(_on_back)
-	add_child(_top)
-	var p: Dictionary = Router.params if Router.current_key == "venue_riverbank" else {}
-	opts = p
+	_top = TopBar.make(self, "The Riverbank", _on_back, _close_note())
 	# r2: a sitting from an earlier day is over before anything else (it never outlives its day)
 	RB.settle()
-	var arrive := GameState.minute + (0 if bool(p.get("no_travel", false)) else RB.TRAVEL)
-	var why := RB.enter_reason(arrive)
-	if why != "":
-		_refresh()
-		_closed(why)
+	if not _drive_in("venue_riverbank", RB.OPEN):
 		return
-	if not bool(p.get("no_travel", false)):
-		GameState.advance_time(RB.TRAVEL)
-	if GameState.minute < RB.OPEN:
-		GameState.advance_time(RB.OPEN - GameState.minute)
 	if RB.water_up():
 		# r2: a rising day, and you came down too late to see it (the drive's spent)
 		_refresh()
 		_closed("water")
 		return
-	RB.data()["visits"] = int(RB.data().visits) + 1
-	_refresh()
-	if not bool(p.get("skip_arrival", false)):
-		_arrive.call_deferred()
+	_settle_in()
 
 func _close_note() -> String:
 	if RB.river() == "rising":
@@ -106,49 +76,7 @@ func _close_note() -> String:
 func chat_quiet() -> bool:
 	return _dig != null and _dig.visible
 
-func _build_panel() -> void:
-	_panel = PaperPanel.new()
-	_panel.look = "card"
-	_panel.padding = 20
-	_panel.anchor_left = 1.0
-	_panel.anchor_right = 1.0
-	_panel.offset_left = -24 - 604
-	_panel.offset_right = -24
-	_panel.offset_top = 96
-	_panel.mouse_filter = Control.MOUSE_FILTER_STOP
-	add_child(_panel)
-	var v := VBoxContainer.new()
-	v.add_theme_constant_override("separation", 8)
-	_panel.add_child(v)
-	v.add_child(Palette.label("THE RIVERBANK  ·  BELOW THE FALLS, WHERE THE WORKS STOOD", Palette.font_ui_black, 16, Palette.ink(Palette.BRASS_DARK)))
-	var hrow := HBoxContainer.new()
-	var h := Palette.label("Where to dig", Palette.font_title_bold, 30, Palette.INK)
-	h.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	hrow.add_child(h)
-	_clock_l = Palette.label("", Palette.font_hand, 22, Color("#6e3226"))
-	_clock_l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	hrow.add_child(_clock_l)
-	v.add_child(hrow)
-	_river_l = Palette.label("", Palette.font_hand, 20, GREEN)
-	_river_l.custom_minimum_size = Vector2(CARD.x, 0)
-	_river_l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	v.add_child(_river_l)
-	for pid in RB.PLOT_ORDER:
-		var c := _card(str(pid))
-		_cards[pid] = c
-		v.add_child(c)
-	_foot_l = RichTextLabel.new()
-	_foot_l.bbcode_enabled = true
-	_foot_l.fit_content = true
-	_foot_l.scroll_active = false
-	_foot_l.custom_minimum_size = Vector2(CARD.x, 0)
-	_foot_l.add_theme_font_override("normal_font", Palette.font_hand)
-	_foot_l.add_theme_font_size_override("normal_font_size", 19)
-	_foot_l.add_theme_color_override("default_color", Color("#34527a"))
-	_foot_l.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	v.add_child(_foot_l)
-
-## A stretch of bank: {title, chip, line, ok, mark (the story's)}.
+## A stretch of bank: {title, cost, line, ok, mark (the story's)}.
 func _card_info(pid: String) -> Dictionary:
 	var pd: Dictionary = RB.PLOTS[pid]
 	var why := RB.plot_reason(pid)
@@ -156,7 +84,7 @@ func _card_info(pid: String) -> Dictionary:
 	var line := "%s. %s" % [RB.plot_state(pid), note if note != "" else str(pd.get("hint", pd.blurb))]
 	if why != "":
 		line = why
-	return {"title": str(pd.name), "chip": "Dug today" if RB.dug_today(pid) else _rich_word(pid), "line": line, "ok": why == "", "mark": note != ""}
+	return {"title": str(pd.name), "cost": "Dug today" if RB.dug_today(pid) else _rich_word(pid), "line": line, "ok": why == "", "mark": note != ""}
 
 func _rich_word(pid: String) -> String:
 	var r := RB.richness(pid)
@@ -168,48 +96,15 @@ func _rich_word(pid: String) -> String:
 		return "Thin"
 	return "Picked over"
 
-func _card(pid: String) -> Control:
-	var c := Control.new()
-	c.custom_minimum_size = CARD
-	c.mouse_filter = Control.MOUSE_FILTER_STOP
-	c.draw.connect(func():
-		var inf := _card_info(pid)
-		var ok := bool(inf.get("ok", false)) and not busy
-		var r := Rect2(Vector2.ZERO, CARD)
-		Palette.draw_round_rect(c, Rect2(r.position + Vector2(2, 4), r.size), 12, Color(Palette.INK, 0.18))
-		Palette.draw_round_rect(c, r, 12, Palette.PAPER_LIGHT if ok else Palette.PAPER_DARK, Color(Palette.INK, 0.5), 2.0)
-		c.draw_rect(Rect2(0, 8, 6, CARD.y - 16), Color("#5f7d55") if ok else Color("#5f7d55", 0.35))
-		var ic := Vector2(40, CARD.y * 0.5)
-		c.draw_circle(ic, 24, Color("#5f7d55") if ok else Color("#5f7d55", 0.4))
-		_draw_plot_icon(c, pid, ic)
-		if bool(inf.get("mark", false)):
-			# the story's mark: a violet in the corner of the icon
-			c.draw_circle(ic + Vector2(17, -17), 8, Color("#7a5a9a"))
-			c.draw_circle(ic + Vector2(17, -17), 8, Palette.PAPER_LIGHT, false, 2.0)
-		var x := 76.0
-		c.draw_string(Palette.font_ui_black, Vector2(x, 30), str(inf.get("title", "")), HORIZONTAL_ALIGNMENT_LEFT, CARD.x - x - 130, 20, Palette.INK if ok else Palette.INK_SOFT)
-		var chip := str(inf.get("chip", ""))
-		var cw := Palette.font_ui_black.get_string_size(chip, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x + 24
-		var cr := Rect2(Vector2(CARD.x - cw - 12, 12), Vector2(cw, 26))
-		Palette.draw_round_rect(c, cr, 13, Color("#2f6f73") if ok else Color("#8a7d6c"))
-		c.draw_string(Palette.font_ui_black, cr.position + Vector2(12, 19), chip, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Palette.PAPER_LIGHT)
-		var y := 56.0
-		for ln in _wrap(str(inf.get("line", "")), CARD.x - x - 16, 19):
-			c.draw_string(Palette.font_hand, Vector2(x, y), str(ln), HORIZONTAL_ALIGNMENT_LEFT, -1, 19, Color("#34527a") if ok else Palette.INK_SOFT)
-			y += 21.0)
-	c.gui_input.connect(func(e: InputEvent):
-		if e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT:
-			c.accept_event()
-			if busy or VN.active:
-				return
-			var inf := _card_info(pid)
-			if not bool(inf.get("ok", false)):
-				PSfx.play("click", 0.7, -8.0)
-				Toast.show_toast(str(inf.get("line", "")), "info", "info", 3.0)
-				return
-			PSfx.play("click")
-			_begin(pid))
-	return c
+func _draw_card_icon(c: Control, pid: String, inf: Dictionary, at: Vector2) -> void:
+	_draw_plot_icon(c, pid, at)
+	if bool(inf.get("mark", false)):
+		# the story's mark: a violet in the corner of the icon
+		c.draw_circle(at + Vector2(17, -17), 8, Color("#7a5a9a"))
+		c.draw_circle(at + Vector2(17, -17), 8, Palette.PAPER_LIGHT, false, 2.0)
+
+func _do(pid: String) -> void:
+	_begin(pid)
 
 ## Each stretch's little picture in its card's disc.
 func _draw_plot_icon(c: CanvasItem, pid: String, p: Vector2) -> void:
@@ -232,32 +127,9 @@ func _draw_plot_icon(c: CanvasItem, pid: String, p: Vector2) -> void:
 				var y := -8.0 + k * 8
 				c.draw_polyline(PackedVector2Array([p + Vector2(-15, y), p + Vector2(-7, y - 4), p + Vector2(1, y), p + Vector2(9, y - 4), p + Vector2(15, y)]), pc, 2.5, true)
 
-static func _wrap(t: String, w: float, fs: int, n := 2) -> Array:
-	var out: Array = []
-	var cur := ""
-	for word in t.split(" "):
-		var tryl := word if cur == "" else cur + " " + word
-		if Palette.font_hand.get_string_size(tryl, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x > w and cur != "":
-			out.append(cur)
-			cur = word
-		else:
-			cur = tryl
-	if cur != "":
-		out.append(cur)
-	return out.slice(0, n)
-
-static func _dur(m: int) -> String:
-	if m < 60:
-		return "%d min" % m
-	if m % 60 == 0:
-		return "%d h" % (m / 60)
-	return "%d h %02d" % [m / 60, m % 60]
-
 # ---------------------------------------------------------------------------------------- the sitting
 func _build_dig() -> void:
-	_dig = PaperPanel.new()
-	_dig.look = "card"
-	_dig.padding = 18
+	_dig = Make.paper("card", 18)
 	_dig.anchor_left = 0.5
 	_dig.anchor_right = 0.5
 	_dig.offset_left = -410
@@ -266,9 +138,7 @@ func _build_dig() -> void:
 	_dig.mouse_filter = Control.MOUSE_FILTER_STOP
 	_dig.visible = false
 	add_child(_dig)
-	var v := VBoxContainer.new()
-	v.add_theme_constant_override("separation", 8)
-	_dig.add_child(v)
+	var v := Make.col(8, _dig)
 	var hrow := HBoxContainer.new()
 	_dig_title = Palette.label("", Palette.font_title_bold, 28, Palette.INK)
 	_dig_title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -283,22 +153,12 @@ func _build_dig() -> void:
 	_grid.draw.connect(_draw_grid)
 	_grid.gui_input.connect(_grid_input)
 	v.add_child(_grid)
-	_say_l = RichTextLabel.new()
-	_say_l.bbcode_enabled = true
-	_say_l.fit_content = true
-	_say_l.scroll_active = false
+	_say_l = Make.rich(Palette.font_hand, 21, Color("#34527a"))
 	_say_l.custom_minimum_size = Vector2(_grid.custom_minimum_size.x, 52)
-	_say_l.add_theme_font_override("normal_font", Palette.font_hand)
-	_say_l.add_theme_font_size_override("normal_font_size", 21)
-	_say_l.add_theme_color_override("default_color", Color("#34527a"))
-	_say_l.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	v.add_child(_say_l)
-	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 12)
-	v.add_child(row)
+	var row := Make.row(12, v)
 	for t in ["trowel", "brush", "probe"]:
-		var b := BrassButton.make("", "paper", TOOL_W, 68)
-		b.font_size = 18
+		var b := BrassButton.make("", "paper", TOOL_W, 68, "", 18)
 		b.pressed.connect(func():
 			if busy or VN.active:
 				return
@@ -393,10 +253,8 @@ func _draw_grid() -> void:
 					lab = "Agnes's charger"
 			if bool(g.get("chip", false)):
 				lab += ", chipped"
-			var fs := 16
-			while fs > 13 and Palette.font_hand.get_string_size(lab, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x > SQ.x - 10:
-				fs -= 1
-			var ls := _wrap(lab, SQ.x - 10, fs)
+			var fs := ScreenFit.text_size(Palette.font_hand, lab, SQ.x - 10, 16, 13)
+			var ls := ScreenFit.wrap(Palette.font_hand, lab, fs, SQ.x - 10).slice(0, 2)
 			var ly := r.end.y - 10 - (ls.size() - 1) * (fs + 1)
 			for ln in ls:
 				c.draw_string(Palette.font_hand, Vector2(r.position.x + 4, ly), str(ln), HORIZONTAL_ALIGNMENT_CENTER, SQ.x - 8, fs, Color("#f4ead7"))
@@ -672,14 +530,11 @@ func _refresh() -> void:
 		_top.refresh()
 
 # ---------------------------------------------------------------------------------------- talk
-func _say(lines: Array) -> void:
+func _say(lines: Array, _who := "", _expr := "") -> void:
 	VN.begin()
 	for l in lines:
 		await VN.say("", str(l))
 	await VN.finish()
-
-func _play(label: String) -> void:
-	await VN.play(RB.SCRIPT, label)
 
 func _arrive() -> void:
 	busy = true

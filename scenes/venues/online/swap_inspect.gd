@@ -13,7 +13,6 @@ signal spot_checked(spot: Dictionary)
 signal action(kind: String)
 
 const Kit := preload("res://scenes/venues/thrift/p6_kit.gd")
-const StockDrawer := preload("res://scenes/booth/stock_drawer.gd")
 const ItemNode := preload("res://scenes/venues/thrift/p6_item.gd")
 const Photo := preload("res://scenes/venues/online/swap_photo.gd")
 
@@ -49,7 +48,6 @@ var _rings: Array = []
 var _loupe: Control
 var _loupe_tex: TextureRect
 var _loupe_spot: Dictionary = {}
-var _loupe_k := 0.0
 var _side: Control
 var _real: TextureRect
 var _photo: Control
@@ -57,7 +55,6 @@ var _rows: VBoxContainer
 var _actions: HBoxContainer
 var _hint: Control
 var _busy := false
-var _t := 0.0
 var _flip := 1.0
 
 func setup(l: Dictionary, s: Array, p: int, dep := 0) -> void:
@@ -80,22 +77,16 @@ func _ready() -> void:
 	_item.place(Vector2(MAT.get_center().x, MAT.end.y - 70))
 	_item.pivot_offset = Vector2(px, px) * 0.5
 	add_child(_item)
-	_marks = Control.new()
-	_marks.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_marks.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	_marks.draw.connect(_draw_marks)
-	add_child(_marks)
+	_marks = Make.layer(self, _draw_marks)
 	for s in spots:
 		var r := _Ring.new()
 		r.spot = s
 		r.ins = self
-		r.position = spot_pos(s) - Vector2(38, 38)
-		add_child(r)
+		Make.put(r, spot_pos(s) - Vector2(38, 38), self)
 		_rings.append(r)
 	_build_loupe()
 	_build_side()
-	_hint = Control.new()
-	_hint.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_hint = Make.still()
 	_hint.position = Vector2(MAT.position.x, 596)
 	_hint.size = Vector2(864, 80)
 	_hint.draw.connect(func():
@@ -104,15 +95,13 @@ func _ready() -> void:
 		PIcons.draw(_hint, "search", Vector2(44, 40), 30, Palette.TEAL)
 		_hint.draw_string(Palette.font_body_medium, Vector2(80, 48), "Tap a brass ring to check that part. Each look takes a few minutes.", HORIZONTAL_ALIGNMENT_LEFT, _hint.size.x - 100, 22, Palette.INK))
 	add_child(_hint)
-	_actions = HBoxContainer.new()
+	_actions = Make.row(14)
 	_actions.position = Vector2(MAT.position.x, 600)
 	_actions.size = Vector2(864, 76)
-	_actions.add_theme_constant_override("separation", 14)
 	_actions.visible = false
 	add_child(_actions)
 
-func _process(delta: float) -> void:
-	_t += delta
+func _process(_delta: float) -> void:
 	queue_redraw()
 	_marks.queue_redraw()
 	if _loupe:
@@ -182,7 +171,6 @@ func check(s: Dictionary) -> void:
 	_refresh_actions()
 
 func _set_loupe(v: float) -> void:
-	_loupe_k = v
 	_loupe.scale = Vector2.ONE * (0.3 + 0.7 * clampf(v, 0.0, 1.2))
 	_loupe.modulate.a = clampf(v, 0.0, 1.0)
 
@@ -213,14 +201,12 @@ func _refresh_actions() -> void:
 	_actions.visible = true
 	for c in _actions.get_children():
 		c.queue_free()
-	var pay := BrassButton.make("Pay %s" % Palette.money_str(maxi(0, price - deposit)), "money", 260, 72)
-	pay.icon_name = "coin"
+	var pay := BrassButton.make("Pay %s" % Palette.money_str(maxi(0, price - deposit)), "money", 260, 72, "coin")
 	pay.pressed.connect(func(): if not _busy: action.emit("pay"))
 	_actions.add_child(pay)
 	var bad := bad_findings()
 	if not bad.is_empty() and not asked:
-		var ask := BrassButton.make("Ask for less (%d issue%s)" % [bad.size(), "" if bad.size() == 1 else "s"], "teal", 330, 72)
-		ask.icon_name = "speech"
+		var ask := BrassButton.make("Ask for less (%d issue%s)" % [bad.size(), "" if bad.size() == 1 else "s"], "teal", 330, 72, "speech")
 		ask.pressed.connect(func():
 			if _busy:
 				return
@@ -269,8 +255,7 @@ func _draw_marks() -> void:
 func _draw_mark(ci: CanvasItem, s: Dictionary, p: Vector2, k: float, in_loupe: bool) -> void:
 	var m := str(s.get("mark", "ok"))
 	var red := Color("#c0392b")
-	var r := RandomNumberGenerator.new()
-	r.seed = hash(str(s.key))
+	var r := Make.rng(hash(str(s.key)))
 	match m:
 		"crack", "repair":
 			var pts := PackedVector2Array()
@@ -312,10 +297,9 @@ func _build_loupe() -> void:
 	if _loupe_shader == null:
 		_loupe_shader = Shader.new()
 		_loupe_shader.code = LOUPE_SHADER
-	_loupe = Control.new()
+	_loupe = Make.still()
 	_loupe.size = Vector2(180, 180)
 	_loupe.pivot_offset = Vector2(90, 90)
-	_loupe.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_loupe.visible = false
 	_loupe_tex = TextureRect.new()
 	_loupe_tex.texture = ItemDB.art(str(listing.inst.id))
@@ -328,9 +312,8 @@ func _build_loupe() -> void:
 	m.set_shader_parameter("zoom", 0.26)
 	_loupe_tex.material = m
 	_loupe.add_child(_loupe_tex)
-	var over := Control.new()
+	var over := Make.still()
 	over.size = _loupe.size
-	over.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	over.draw.connect(func():
 		if _loupe_spot.is_empty():
 			return
@@ -351,10 +334,9 @@ func _build_loupe() -> void:
 
 # ------------------------------------------------------------------------------------------ side panel
 func _build_side() -> void:
-	_side = Control.new()
+	_side = Make.still()
 	_side.position = SIDE.position
 	_side.size = SIDE.size
-	_side.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_side.draw.connect(func():
 		var r := Rect2(Vector2.ZERO, _side.size)
 		Palette.draw_paper(_side, r, 91, Palette.PAPER_LIGHT, {"amp": 3.0, "shadow": 1.4})
@@ -362,7 +344,7 @@ func _build_side() -> void:
 		_side.draw_string(Palette.font_ui_black, Vector2(196, 34), "IN PERSON", HORIZONTAL_ALIGNMENT_LEFT, -1, 17, Palette.ink(Palette.TEAL))
 		_side.draw_string(Palette.font_title_bold, Vector2(172, 120), "vs", HORIZONTAL_ALIGNMENT_LEFT, -1, 20, Color(Palette.INK, 0.5))
 		var title := str(listing.title)
-		_side.draw_string(Palette.font_body_italic, Vector2(20, 214), "“%s”" % StockDrawer.fit(Palette.font_body_italic, title, 18, _side.size.x - 56), HORIZONTAL_ALIGNMENT_LEFT, -1, 18, Color(Palette.INK, 0.75))
+		_side.draw_string(Palette.font_body_italic, Vector2(20, 214), "“%s”" % ScreenFit.shorten(Palette.font_body_italic, title, 18, _side.size.x - 56), HORIZONTAL_ALIGNMENT_LEFT, -1, 18, Color(Palette.INK, 0.75))
 		_side.draw_line(Vector2(20, 228), Vector2(_side.size.x - 20, 228), Color(Palette.INK, 0.2), 2)
 		_side.draw_string(Palette.font_ui_black, Vector2(20, 254), "WHAT YOU FOUND", HORIZONTAL_ALIGNMENT_LEFT, -1, 17, Palette.INK)
 		if checked.is_empty():
@@ -373,11 +355,8 @@ func _build_side() -> void:
 	_photo.position = Vector2(16, 46)
 	_photo.size = Vector2(156, 150)
 	_side.add_child(_photo)
-	var frame := Control.new()
-	frame.position = Vector2(196, 46)
-	frame.size = Vector2(156, 150)
+	var frame := Make.spot(Rect2(Vector2(196, 46), Vector2(156, 150)))
 	frame.clip_contents = true
-	frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	frame.draw.connect(func(): frame.draw_rect(Rect2(Vector2.ZERO, frame.size), Color("#e8dcc4")))
 	_side.add_child(frame)
 	_real = TextureRect.new()
@@ -391,9 +370,8 @@ func _build_side() -> void:
 	_real.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	ItemDB.apply_look(_real, listing.inst)
 	frame.add_child(_real)
-	var circ := Control.new()
+	var circ := Make.still()
 	circ.size = frame.size
-	circ.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	circ.draw.connect(func():
 		for sp in checked:
 			if bool(sp.get("photo_hid", false)) or str(sp.verdict) == "fake":
@@ -403,28 +381,21 @@ func _build_side() -> void:
 		circ.draw_rect(Rect2(Vector2.ZERO, circ.size), Palette.INK, false, 3))
 	frame.add_child(circ)
 	_real.draw.connect(func(): circ.queue_redraw())
-	var pf := Control.new()
-	pf.position = _photo.position
-	pf.size = _photo.size
-	pf.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var pf := Make.spot(Rect2(_photo.position, _photo.size))
 	pf.draw.connect(func(): pf.draw_rect(Rect2(Vector2.ZERO, pf.size), Palette.INK, false, 3))
 	_side.add_child(pf)
-	_rows = VBoxContainer.new()
+	_rows = Make.col(6)
 	_rows.position = Vector2(16, 266)
 	_rows.size = Vector2(_side.size.x - 32, 200)
-	_rows.add_theme_constant_override("separation", 6)
 	_rows.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_side.add_child(_rows)
 
 func _add_row(s: Dictionary) -> void:
 	_side.queue_redraw()
 	var v := str(s.verdict)
-	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 8)
+	var row := Make.row(8)
 	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var ic := Control.new()
-	ic.custom_minimum_size = Vector2(28, 28)
-	ic.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var ic := Make.still(Vector2(28, 28))
 	ic.draw.connect(func():
 		var col: Color = {"good": Palette.MONEY, "meh": Palette.BRASS_DARK, "bad": Palette.DANGER, "fake": Palette.DANGER}.get(v, Palette.INK)
 		ic.draw_circle(Vector2(14, 16), 12, col)

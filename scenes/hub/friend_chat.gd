@@ -297,9 +297,8 @@ func _make_prompt(npc: String) -> Control:
 		if e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT:
 			b.accept_event()
 			open_chat(npc))
-	var tag := Control.new()
+	var tag := Make.still()
 	tag.name = "Tag"
-	tag.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	tag.position = Vector2(PROMPT_SIZE.x - 6, 12)
 	tag.size = Vector2(136, 50)
 	var nm := FR.name_of(npc)
@@ -437,7 +436,19 @@ func _on_visit(npc: String) -> void:
 func hear_favour(npc: String) -> int:
 	if visiting or not FV.offer_at(_key).has(npc):
 		return 0
-	if not _slip_c.is_empty() and not str(_slip_c.get("kind", "")) in ["offer", "favour"] and not bool(_slip_c.get("_booked", false)):
+	_put_slip_away(["offer", "favour"])
+	var lv: int = await FavourUI.tell(npc, _key)
+	if lv > 0:
+		GameState.advance_time(10)
+		favours.append({"npc": npc, "lvl": lv})
+	visiting = false
+	_calm = 0.0
+	return lv
+
+## A scene is about to play: the chat on the slip counts as read (unless it's one of the `unread` kinds), the slip
+## and the prompts go.
+func _put_slip_away(unread: Array) -> void:
+	if not _slip_c.is_empty() and not str(_slip_c.get("kind", "")) in unread and not bool(_slip_c.get("_booked", false)):
 		var r := FR.commit_chat(_slip_c)
 		_slip_c["_booked"] = true
 		if not r.is_empty():
@@ -446,13 +457,6 @@ func hear_favour(npc: String) -> int:
 		_slip.dismiss()
 	visiting = true
 	_clear_prompts()
-	var lv: int = await FavourUI.tell(npc, _key)
-	if lv > 0:
-		GameState.advance_time(10)
-		favours.append({"npc": npc, "lvl": lv})
-	visiting = false
-	_calm = 0.0
-	return lv
 
 ## rw17: what a favour left waiting for you here (Ike's piece at the till, June's find), as you arrive.
 func _fav_arrive() -> void:
@@ -467,15 +471,7 @@ func _fav_arrive() -> void:
 func tell_here(npc: String, way := "chat") -> Dictionary:
 	if visiting:
 		return {}
-	if not _slip_c.is_empty() and str(_slip_c.get("kind", "")) != "offer" and not bool(_slip_c.get("_booked", false)):
-		var r := FR.commit_chat(_slip_c)
-		_slip_c["_booked"] = true
-		if not r.is_empty():
-			shown.append(r)
-	if _slip and is_instance_valid(_slip):
-		_slip.dismiss()
-	visiting = true
-	_clear_prompts()
+	_put_slip_away(["offer"])
 	var v: Dictionary = await Visits.play_here(npc, _key, way)
 	visiting = false
 	_calm = 0.0
@@ -487,15 +483,7 @@ func tell_here(npc: String, way := "chat") -> Dictionary:
 func sit_with(npc: String) -> Dictionary:
 	if visiting or not FR.can_visit(npc, _key):
 		return {}
-	if not _slip_c.is_empty() and str(_slip_c.get("kind", "")) != "offer" and not bool(_slip_c.get("_booked", false)):
-		var r := FR.commit_chat(_slip_c)
-		_slip_c["_booked"] = true
-		if not r.is_empty():
-			shown.append(r)
-	if _slip and is_instance_valid(_slip):
-		_slip.dismiss()
-	visiting = true
-	_clear_prompts()
+	_put_slip_away(["offer"])
 	var key := _key
 	var v: Dictionary = await Visits.play_day(npc, key)
 	visiting = false
@@ -513,15 +501,7 @@ func _on_gift(npc: String) -> void:
 func give_gift(npc: String) -> Dictionary:
 	if visiting or not GF.can_give(npc, _key):
 		return {}
-	if not _slip_c.is_empty() and not str(_slip_c.get("kind", "")) in ["offer", "gift"] and not bool(_slip_c.get("_booked", false)):
-		var r := FR.commit_chat(_slip_c)
-		_slip_c["_booked"] = true
-		if not r.is_empty():
-			shown.append(r)
-	if _slip and is_instance_valid(_slip):
-		_slip.dismiss()
-	visiting = true
-	_clear_prompts()
+	_put_slip_away(["offer", "gift"])
 	var g: Dictionary = await SetAside.present(npc)
 	visiting = false
 	_calm = 0.0
@@ -554,10 +534,6 @@ func _on_tier_up(npc: String, t: int) -> void:
 	var msg := FR.toast_text(npc, t)
 	toasts.append({"npc": npc, "tier": t, "text": msg})
 	_queue.append({"npc": npc, "tier": t, "text": msg})
-
-## Tier-ups still waiting for a quiet moment.
-func queued() -> Array:
-	return _queue
 
 func _tappable() -> bool:
 	if _key == "hub":

@@ -21,34 +21,20 @@ static func choose(i: Dictionary) -> String:
 
 func _build() -> void:
 	panel_size = Vector2(900, 0)
-	panel.custom_minimum_size = panel_size
 	panel.padding = 26
 	body.add_theme_constant_override("separation", 10)
 	body.add_child(heading("How will you mend it?", 30))
-	var sub := Palette.label("%s · %s · %s, %d" % [ItemDB.display_name(inst), WS.material_name(inst), WS.cond_word(float(inst.condition)), int(inst.condition)], Palette.font_ui_bold, 16, Palette.INK_SOFT)
-	sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	body.add_child(sub)
-	_row = HBoxContainer.new()
-	_row.add_theme_constant_override("separation", 20)
-	_row.alignment = BoxContainer.ALIGNMENT_CENTER
-	body.add_child(_row)
+	Make.centred("%s · %s · %s, %d" % [ItemDB.display_name(inst), WS.material_name(inst), WS.cond_word(float(inst.condition)), int(inst.condition)], Palette.font_ui_bold, 16, Palette.INK_SOFT, body)
+	_row = Make.mid_row(20, body)
 	_fill()
-	var foot := HBoxContainer.new()
-	foot.alignment = BoxContainer.ALIGNMENT_CENTER
-	foot.add_theme_constant_override("separation", 20)
-	body.add_child(foot)
+	var foot := Make.mid_row(20, body)
 	var Rep = load("res://scenes/workshop/ws_repair.gd")
 	if Rep.pro_available(inst) and int(inst.condition) < 93:
-		var pb := BrassButton.make("Send to a restorer · %s" % Palette.money_str(Rep.pro_cost(inst)), "plum", COL_W, 64)
-		pb.icon_name = "coin"
-		pb.font_size = 19
+		var pb := BrassButton.make("Send to a restorer · %s" % Palette.money_str(Rep.pro_cost(inst)), "plum", COL_W, 64, "coin", 19)
 		pb.disabled = WS.free_slots() <= 0
 		pb.pressed.connect(func(): close("pro"))
 		foot.add_child(pb)
-	var no := BrassButton.make("Not now", "paper", COL_W, 64)
-	no.icon_name = "back"
-	no.pressed.connect(func(): close(""))
-	foot.add_child(no)
+	Make.button(BrassButton.make("Not now", "paper", COL_W, 64, "back"), func(): close(""), foot)
 
 func _fill() -> void:
 	for c in _row.get_children():
@@ -61,33 +47,21 @@ func _card(id: String) -> Control:
 	var info: Dictionary = Fix.INFO[id]
 	var quick := Fix.tier(id) == "quick"
 	var owned := Fix.owns(id)
-	var pp := PaperPanel.new()
-	pp.look = "plain"
-	pp.padding = 16
-	pp.seed = 12 if quick else 29
+	var pp := Make.paper("plain", 16, 12 if quick else 29)
 	pp.paper_color = Palette.PAPER_LIGHT if quick else Palette.MANILA
 	pp.custom_minimum_size = Vector2(COL_W, 0)
-	var v := VBoxContainer.new()
-	v.add_theme_constant_override("separation", 8)
-	pp.add_child(v)
-	var top := HBoxContainer.new()
-	top.add_theme_constant_override("separation", 14)
-	v.add_child(top)
-	var ic := Control.new()
-	ic.custom_minimum_size = Vector2(76, 76)
-	ic.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var v := Make.col(8, pp)
+	var top := Make.row(14, v)
+	var ic := Make.still(Vector2(76, 76))
 	ic.draw.connect(func():
 		ic.draw_circle(Vector2(38, 38), 36, Color(Palette.INK, 0.08))
 		WSIcons.draw(ic, str(info.glyph), Vector2(38, 38), 62))
 	top.add_child(ic)
-	var tv := VBoxContainer.new()
-	tv.add_theme_constant_override("separation", 0)
+	var tv := Make.col(0, top)
 	tv.alignment = BoxContainer.ALIGNMENT_CENTER
-	top.add_child(tv)
 	tv.add_child(Palette.label("QUICK FIX" if quick else "BETTER FIX", Palette.font_ui_black, 16, Palette.ink(Palette.TEAL if quick else Palette.ROSE)))
 	tv.add_child(Palette.label(str(info.name), Palette.font_title_bold, 25, Palette.INK))
-	var bl := Palette.label(str(info.blurb), Palette.font_ui_semibold, 16, Palette.INK_SOFT)
-	bl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	var bl := Make.wrapped(str(info.blurb), Palette.font_ui_semibold, 16, Palette.INK_SOFT)
 	bl.custom_minimum_size = Vector2(COL_W - 36, 66)
 	v.add_child(bl)
 	v.add_child(_reach(id))
@@ -100,8 +74,7 @@ func _card(id: String) -> Control:
 	var b: BrassButton
 	if not owned:
 		var cost := Fix.price(id)
-		b = BrassButton.make("Get the tools · %s" % Palette.money_str(cost), "money" if GameState.money >= cost else "paper", COL_W - 36, 66)
-		b.icon_name = "coin"
+		b = BrassButton.make("Get the tools · %s" % Palette.money_str(cost), "money" if GameState.money >= cost else "paper", COL_W - 36, 66, "coin")
 		b.pressed.connect(_buy.bind(id))
 	else:
 		b = BrassButton.make(str(info.do), "teal" if quick else "rose", COL_W - 36, 66)
@@ -116,11 +89,8 @@ func _card(id: String) -> Control:
 	return pp
 
 func _fact(icon: String, txt: String) -> Control:
-	var h := HBoxContainer.new()
-	h.add_theme_constant_override("separation", 8)
-	var i := Control.new()
-	i.custom_minimum_size = Vector2(22, 22)
-	i.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var h := Make.row(8)
+	var i := Make.still(Vector2(22, 22))
 	i.draw.connect(func(): PIcons.draw(i, icon, Vector2(11, 11), 20, Palette.INK_SOFT))
 	h.add_child(i)
 	h.add_child(Palette.label(txt, Palette.font_ui_bold, 16, Palette.INK))
@@ -130,9 +100,7 @@ func _fact(icon: String, txt: String) -> Control:
 func _reach(id: String) -> Control:
 	var now := int(inst.condition)
 	var top := maxi(now, Fix.cap(id))
-	var c := Control.new()
-	c.custom_minimum_size = Vector2(COL_W - 36, 62)
-	c.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var c := Make.still(Vector2(COL_W - 36, 62))
 	c.draw.connect(func():
 		var f: Font = Palette.font_ui_black
 		c.draw_string(f, Vector2(0, 17), "At its best: %s, %d" % [WS.cond_word(top), top] if top > now else "No better than it is", HORIZONTAL_ALIGNMENT_LEFT, -1, 18, Palette.INK)

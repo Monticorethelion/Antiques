@@ -70,10 +70,8 @@ func _ready() -> void:
 	else:
 		ItemDB.apply_look(_art, listing.inst)
 	add_child(_art)
-	_fx = Control.new()
-	_fx.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_fx = Make.still(Vector2.ZERO, self)
 	_fx.draw.connect(_draw_fx)
-	add_child(_fx)
 	resized.connect(_layout)
 	_layout()
 
@@ -95,8 +93,7 @@ func _layout() -> void:
 func _draw() -> void:
 	var w := size.x
 	var h := size.y
-	var r := RandomNumberGenerator.new()
-	r.seed = int(ph.get("seed", 1)) + variant * 17
+	var r := Make.rng(int(ph.get("seed", 1)) + variant * 17)
 	if bool(ph.stock):
 		draw_rect(Rect2(0, 0, w, h), Color("#fbfbfa"))
 		draw_colored_polygon(PackedVector2Array([Vector2(w * 0.2, h * 0.86), Vector2(w * 0.8, h * 0.86), Vector2(w * 0.7, h * 0.92), Vector2(w * 0.3, h * 0.92)]), Color(0, 0, 0, 0.05))
@@ -243,9 +240,6 @@ func _draw_fx() -> void:
 	if float(ph.dark) > 0.0:
 		_fx.draw_rect(Rect2(0, 0, w, h), Color(0.05, 0.04, 0.03, float(ph.dark) * 0.6))
 	# vignette
-	for i in 8:
-		var k := float(i) / 8.0
-		_fx.draw_rect(Rect2(0, 0, w, h).grow(-k * w * 0.12), Color(0, 0, 0, 0.0), false)
 	for i in 6:
 		var d := float(i) * 4.0
 		_fx.draw_rect(Rect2(d, d, w - d * 2, h - d * 2), Color(0, 0, 0, 0.06), false, 4.0)
@@ -256,9 +250,6 @@ func _draw_fx() -> void:
 	if bool(ph.get("flash", false)):
 		# on-camera flash: hot white blob, blown-out centre falling off into gloom
 		var fc := Vector2(w * 0.48, h * 0.42)
-		for i in 10:
-			var k := float(i) / 10.0
-			_fx.draw_rect(Rect2(0, 0, w, h).grow(-k * w * 0.32), Color(0, 0, 0, 0.0), false)
 		for i in 7:
 			var d := float(i) * 7.0
 			_fx.draw_rect(Rect2(d, d, w - d * 2, h - d * 2), Color(0, 0, 0, 0.09), false, 7.0)

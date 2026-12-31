@@ -113,8 +113,7 @@ func _draw() -> void:
 		else:
 			_stall(r, who, mine, is_new, i)
 	# browsers in the aisle
-	var rng := RandomNumberGenerator.new()
-	rng.seed = 77
+	var rng := Make.rng(77)
 	for k in BROWSERS[clampi(tier, 0, 3)]:
 		var px := rng.randf_range(20, W - 20)
 		var py := H * 0.8 + rng.randf_range(10, H * 0.2 - 6)
@@ -133,8 +132,7 @@ func _stall(r: Rect2, who: Dictionary, mine: bool, is_new: bool, i: int) -> void
 		var y := r.position.y + 50 + s * ((r.size.y - 60) / 3.0)
 		draw_line(Vector2(r.position.x + 4, y), Vector2(r.end.x - 4, y), _col(Color("#8a5a3b")), 3.0)
 		# goods on the shelf: small shapes in the dealer's colour
-		var rng := RandomNumberGenerator.new()
-		rng.seed = i * 31 + s
+		var rng := Make.rng(i * 31 + s)
 		var gx := r.position.x + 8
 		while gx < r.end.x - 14:
 			var gw := rng.randf_range(8, 16)

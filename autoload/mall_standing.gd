@@ -126,8 +126,6 @@ const DEALERS := [
 	{"name": "the Lindqvist sisters", "short": "Lindqvist", "what": "enamel & kitchenware", "col": "#4f6f9a"},
 	{"name": "Ezra Bloom", "short": "Bloom", "what": "maps & old paper", "col": "#6b4a6e"},
 ]
-## Dot's help from Destination on.
-const HELPER := "Pearl Ashby"
 
 # =============================================================================================
 # State
@@ -135,19 +133,7 @@ const HELPER := "Pearl Ashby"
 ## GameState.standing: {v, credit:{piece_id: day first yours}, tier, tier_day:{"1": day, ...},
 ##  seen (highest tier whose scene has played), extra:{key: points}, exhibits:{key: day}, best}
 static func data() -> Dictionary:
-	var d = GameState.standing
-	if typeof(d) != TYPE_DICTIONARY:
-		d = {}
-		GameState.standing = d
-	if not d.has("v"):
-		d["v"] = 1
-	for k in ["credit", "tier_day", "extra", "exhibits"]:
-		if not d.has(k) or typeof(d[k]) != TYPE_DICTIONARY:
-			d[k] = {}
-	for k in ["tier", "seen", "best"]:
-		if not d.has(k):
-			d[k] = 0
-	return d
+	return Stored.section("standing", ["credit", "tier_day", "extra", "exhibits"], [], ["tier", "seen", "best"])
 
 ## A save from before Mall Standing: credit what it already did (pieces in the registry's history and
 ## lk_back_<piece>, its trading), set the tier silently and let the current tier's scene play once
@@ -491,12 +477,6 @@ static func founders_next(d := -1) -> int:
 	if d <= FOUNDERS_FIRST:
 		return FOUNDERS_FIRST
 	return FOUNDERS_FIRST + ((d - FOUNDERS_FIRST - 1) / FOUNDERS_EVERY + 1) * FOUNDERS_EVERY
-
-static func founders_when() -> String:
-	var fd := founders_next()
-	if fd == GameState.day:
-		return "today"
-	return "%s, day %d" % [Palette.weekday(fd), fd]
 
 ## The next Window Walk (step 11 round 2) on or after day d.
 static func window_next(d := -1) -> int:

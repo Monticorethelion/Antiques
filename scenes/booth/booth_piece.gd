@@ -22,8 +22,6 @@ var gaze := 0.0
 var lifted := 0.0
 var sold := false
 var age_state := ""
-## 0..1 how far it has faded back (a front-row piece while something behind it is picked)
-var faded := 0.0
 var dim := false:
 	set(v):
 		dim = v
@@ -73,8 +71,7 @@ func setup(slot_i: int, it: Dictionary) -> void:
 		sa.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 		var b := StackArt.box(insts)
 		sa.scale = Vector2(w / (b.size.x * u), h / (b.size.y * u))
-		sa.position = Vector2(-b.get_center().x * u * sa.scale.x, -b.end.y * u * sa.scale.y)
-		art.add_child(sa)
+		Make.put(sa, Vector2(-b.get_center().x * u * sa.scale.x, -b.end.y * u * sa.scale.y), art)
 		parts = sa.parts
 	else:
 		var id := str(it.get("id", ""))

@@ -67,6 +67,22 @@ static func play_closed(host: Node, key: String, why: String) -> void:
 	await VN.finish()
 	Router.goto("hub")
 
+## Closing time is enforced while you browse (not only after an action): a heads-up half an hour before, then
+## `call_time` (the owner calls time, rings up the basket and sends you home).
+static func watch_closing(shop: Node, shop_name: String, call_time: Callable) -> void:
+	var warned := [false]
+	var t := Timer.new()
+	t.wait_time = 0.5
+	t.autostart = true
+	t.timeout.connect(func():
+		var left := GameState.minutes_left_today()
+		if left <= 30 and left > 0 and not warned[0]:
+			warned[0] = true
+			Toast.show_toast("%s closes at 9 PM: %d minutes left." % [shop_name, left], "info", "clock", 3.5)
+		if left <= 0 and not VN.active and shop.get_tree().get_nodes_in_group("patina_modal").is_empty():
+			call_time.call())
+	shop.add_child(t)
+
 ## See the header. `check_closed` = false for venues that run their own closed scene.
 static func gate(host: Node, key: String, check_closed := true) -> bool:
 	var params: Dictionary = Router.params if Router.params is Dictionary else {}
@@ -83,7 +99,7 @@ static func gate(host: Node, key: String, check_closed := true) -> bool:
 			Router.goto("hub")
 			return true
 		SD.mark(b)
-		var next: String = await SetPieces.run(host, b, travel, false, {})
+		var next: String = await SetPieces.run(host, b, travel)
 		if next != "" and next != Router.current_key:
 			Router.goto(next, {"no_travel": true})
 		elif next != "":

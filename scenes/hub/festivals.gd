@@ -128,14 +128,6 @@ static func result(k: String, y: int) -> Dictionary:
 static func went(k: String, y: int) -> bool:
 	return _f().has(key(k, y))
 
-## How many festivals you've been to (all years).
-static func count() -> int:
-	var n := 0
-	for f in _f():
-		if str(f).begins_with("fs_") and typeof(_f()[f]) == TYPE_DICTIONARY:
-			n += 1
-	return n
-
 ## Whether the town holds festivals for you on day d: in the season, or once you're playing on; not after
 ## a game over; not on the season's last weekend; not on a day a story beat already owns.
 static func held_on(d := -1) -> bool:
@@ -280,8 +272,7 @@ const PORCH_FOLK := ["The Hendersons", "Mrs. Pruitt", "The Ostrowski boys", "A h
 	"A porch with a parrot", "The Kowalski twins", "The yellow house", "Mr. Oyelaran", "The Brandt sisters"]
 
 static func _rng(k: String, y: int) -> RandomNumberGenerator:
-	var r := RandomNumberGenerator.new()
-	r.seed = absi(hash("%s|fest|%s|%d" % [str(GameState.stats.get("run_id", "")), k, y]))
+	var r := Make.rng(absi(hash("%s|fest|%s|%d" % [str(GameState.stats.get("run_id", "")), k, y])))
 	return r
 
 ## This year's tables: [{i, who, inst, price, theme, good}] (seeded by the save and the year; the same if you look
@@ -391,10 +382,9 @@ static func porch_buy(tables: Array, pick: Array) -> Dictionary:
 ## settles the real points from what it's really worth.
 static func prize_candidates(n := 5) -> Array:
 	var out: Array = []
+	var asked_for := BL.reserved_for_requests()
 	for it in GameState.inventory:
-		if typeof(it) != TYPE_DICTIONARY or not FD._showable(it) or GameState.is_keepsake(it) or GameState.is_chapter_held(it):
-			continue
-		if BL.reserved_for_requests().has(str(it.get("uid", ""))):
+		if typeof(it) != TYPE_DICTIONARY or not FD._showable(it, asked_for) or GameState.is_keepsake(it) or GameState.is_chapter_held(it):
 			continue
 		var v := seen_value(it)
 		if v < 10:
@@ -455,8 +445,9 @@ static func social_points(prize: Dictionary) -> int:
 ## town's: FD.THEME_TOWN). A known copy stays home. Sorted by how strong the link is, then by worth as you know it.
 static func table_candidates(n := 5) -> Array:
 	var out: Array = []
+	var asked_for := BL.reserved_for_requests()
 	for it in GameState.inventory:
-		if typeof(it) != TYPE_DICTIONARY or not FD._showable(it) or bool(it.get("repro_known", false)):
+		if typeof(it) != TYPE_DICTIONARY or not FD._showable(it, asked_for) or bool(it.get("repro_known", false)):
 			continue
 		var th := FD.theme_of(str(it.id))
 		if th.is_empty() or not (str(th.kind) in ["town", "agnes"]):
@@ -609,6 +600,5 @@ static func go() -> bool:
 			if str(r.hazel) != "":
 				line += "  ·  Hazel wrote up the %s" % str(r.hazel)
 	Toast.show_toast(line, "good", "sparkle", 6.0, "festival")
-	if GameState.autosave_enabled:
-		GameState.autosave("festival")
+	GameState.autosave("festival")
 	return true

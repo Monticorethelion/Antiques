@@ -24,8 +24,7 @@ var _sub: Label
 static func pick(m: String) -> Dictionary:
 	var p = load("res://scenes/venues/society/society_pick.gd").new()
 	p.mode = m
-	PModal.root_add(p)
-	var r = await p.closed
+	var r = await PModal.result_of(p)
 	return r if r is Dictionary else {}
 
 func _init() -> void:
@@ -36,16 +35,14 @@ func _init() -> void:
 func _build() -> void:
 	panel.padding = 26
 	body.add_theme_constant_override("separation", 10)
-	var kick := Palette.label("THE HISTORICAL SOCIETY  ·  THE READING ROOM", Palette.font_ui_black, 16, Palette.ink(Palette.BRASS_DARK))
-	body.add_child(kick)
+	body.add_child(Palette.label("THE HISTORICAL SOCIETY  ·  THE READING ROOM", Palette.font_ui_black, 16, Palette.ink(Palette.BRASS_DARK)))
 	if mode == "research":
 		body.add_child(heading("What shall we look up?", 30))
 		_sub = Palette.label("A sitting is %s%s. A real piece comes back with its papers: worth more, and you'll know what. A copy gets found out." % [
 			_dur(HS.research_minutes()), " (Dez is in: Saturdays go quicker)" if HS.dez_in() else ""], Palette.font_body, 18, Palette.INK_SOFT)
 	else:
 		body.add_child(heading("What goes in the case?", 30))
-		var sw := HBoxContainer.new()
-		sw.add_theme_constant_override("separation", 12)
+		var sw := Make.row(12)
 		_lend_b = BrassButton.make("Lend · %d days" % HS.LOAN_DAYS, "teal", 240, 64)
 		_lend_b.pressed.connect(func(): _set_give(false))
 		_give_b = BrassButton.make("Give it for good", "paper", 240, 64)
@@ -57,20 +54,12 @@ func _build() -> void:
 	_sub.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_sub.custom_minimum_size.x = 828
 	body.add_child(_sub)
-	_grid = GridContainer.new()
-	_grid.columns = 2
-	_grid.add_theme_constant_override("h_separation", 12)
-	_grid.add_theme_constant_override("v_separation", 10)
-	body.add_child(_grid)
-	var foot := HBoxContainer.new()
-	foot.add_theme_constant_override("separation", 16)
-	var note := Palette.label("Not the Larkspur pieces: Hazel says the set belongs in the case by the Nest's front door. The Society letters its card.", Palette.font_hand, 20, Color("#34527a"))
+	_grid = Make.grid(2, 12, 10, body)
+	var foot := Make.row(16)
+	var note := Make.wrapped("Not the Larkspur pieces: Hazel says the set belongs in the case by the Nest's front door. The Society letters its card.", Palette.font_hand, 20, Color("#34527a"))
 	note.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	foot.add_child(note)
-	var cancel := BrassButton.make("Not now", "paper", 170, 64)
-	cancel.pressed.connect(func(): close({}))
-	foot.add_child(cancel)
+	Make.button(BrassButton.make("Not now", "paper", 170, 64), func(): close({}), foot)
 	body.add_child(foot)
 	_fill()
 
@@ -103,8 +92,7 @@ func _fill() -> void:
 	# (the case's Lend / Give switch takes a row: six cards there, so the card stays inside 720)
 	list = (ok + no).slice(0, MAX_CELLS if mode == "research" else MAX_CELLS - 2)
 	if list.is_empty():
-		var none := Palette.label("Nothing in your stock with a where-from yet. Larkspur Falls history (old postcards of the town, the hotel trunk, the dairy sign...) or a family's piece from one of Marisol's estate sales.", Palette.font_body_italic, 18, Palette.INK_SOFT)
-		none.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		var none := Make.wrapped("Nothing in your stock with a where-from yet. Larkspur Falls history (old postcards of the town, the hotel trunk, the dairy sign...) or a family's piece from one of Marisol's estate sales.", Palette.font_body_italic, 18, Palette.INK_SOFT)
 		none.custom_minimum_size = Vector2(820, 80)
 		_grid.add_child(none)
 		return
@@ -115,9 +103,7 @@ func _fill() -> void:
 
 ## The hand font's size (from fs down to 14) at which `t` fits `w`.
 static func _size_for(t: String, w: float, fs: int) -> int:
-	while fs > 14 and Palette.font_hand.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x > w:
-		fs -= 1
-	return fs
+	return ScreenFit.text_size(Palette.font_hand, t, w, fs, 14)
 
 static func _dur(m: int) -> String:
 	if m % 60 == 0:
@@ -134,8 +120,7 @@ func _where(it: Dictionary) -> String:
 	return ""
 
 func _cell(it: Dictionary) -> Control:
-	var c := Control.new()
-	c.custom_minimum_size = CELL
+	var c := Make.block(CELL)
 	var why := HS.block_reason(it, _kind())
 	var ok := why == ""
 	var def := ItemDB.get_def(str(it.get("id", "")))
@@ -172,9 +157,7 @@ func _cell(it: Dictionary) -> Control:
 		var x := 98.0
 		var w := CELL.x - x - 10
 		# a long name steps its type down rather than lose its last letters
-		var fs := 18
-		while fs > 14 and Palette.font_ui_black.get_string_size(nm, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x > w:
-			fs -= 1
+		var fs := ScreenFit.text_size(Palette.font_ui_black, nm, w, 18, 14)
 		c.draw_string(Palette.font_ui_black, Vector2(x, 28), nm, HORIZONTAL_ALIGNMENT_LEFT, w, fs, Palette.INK if ok else Palette.INK_SOFT)
 		c.draw_string(Palette.font_hand, Vector2(x, 52), line2, HORIZONTAL_ALIGNMENT_LEFT, w, _size_for(line2, w, 19), Color("#34527a") if ok else Palette.INK_SOFT)
 		c.draw_string(Palette.font_hand, Vector2(x, 76), line3, HORIZONTAL_ALIGNMENT_LEFT, w, _size_for(line3, w, 18), Color("#6e3226") if ok else Palette.INK_SOFT))

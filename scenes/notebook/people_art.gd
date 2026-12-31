@@ -62,12 +62,8 @@ static func draw_cameo(ci: CanvasItem, c: Vector2, rx: float, ry: float, npc: St
 	if t:
 		var mod := Color(0.86, 0.84, 0.8, 0.85) if faded else Color.WHITE
 		ci.draw_colored_polygon(inner, mod, uvs, t)
-	var ring := inner.duplicate()
-	ring.append(inner[0])
-	ci.draw_polyline(ring, Palette.INK, 2.0, true)
-	var outer := frame.duplicate()
-	outer.append(frame[0])
-	ci.draw_polyline(outer, Palette.INK, 2.0, true)
+	Palette.outline(ci, inner, Palette.INK, 2.0)
+	Palette.outline(ci, frame, Palette.INK, 2.0)
 	# bead rim and a glint
 	for i in 20:
 		var a := TAU * i / 20.0

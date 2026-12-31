@@ -32,7 +32,6 @@ const CH := preload("res://autoload/chapters.gd")
 const StandingCard := preload("res://scenes/hub/standing_card.gd")
 
 const SCRIPT := "rw18_vivian_booth"
-const BOOTH := 19
 const DEST_TIER := 2
 const LAG := 2
 const PTS := 10
@@ -91,8 +90,7 @@ static func present() -> void:
 	take()
 	await StandingCard.present(0, true)
 	Toast.show_toast("Vivian took booth nineteen: Thorne at the Nest. The Nest's name +%d" % PTS, "good", "sparkle", 4.0, "vivian_booth")
-	if GameState.autosave_enabled:
-		GameState.autosave("vivian_booth")
+	GameState.autosave("vivian_booth")
 
 ## She signs: the flag, her share of the mall's name (once: MS.add_standing keeps the best per key).
 static func take() -> void:

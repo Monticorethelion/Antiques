@@ -78,9 +78,7 @@ static func ST() -> GDScript:
 # ============================================================================================ real sizes
 static func sizes() -> Dictionary:
 	if _sizes.is_empty():
-		var d = JSON.parse_string(FileAccess.get_file_as_string(PATH))
-		if typeof(d) == TYPE_DICTIONARY:
-			_sizes = d.get("items", {})
+		_sizes = Stored.json(PATH).get("items", {})
 	return _sizes
 
 ## {w, h, box, go, surf} for an item id; something sensible by size class for one that isn't in the file.
@@ -97,10 +95,6 @@ static func box_of(id: String) -> Rect2:
 
 static func goes(id: String, where: String) -> bool:
 	return (size_of(id).go as Array).has(where)
-
-static func is_tiny(id: String) -> bool:
-	var s := size_of(id)
-	return maxf(float(s.w), float(s.h)) < TINY
 
 static func is_big(w: float, h: float) -> bool:
 	return w >= BIG_W or h >= BIG_H

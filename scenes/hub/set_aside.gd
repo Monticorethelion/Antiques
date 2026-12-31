@@ -35,8 +35,7 @@ func _init() -> void:
 static func pick(it: Dictionary) -> String:
 	var m = load("res://scenes/hub/set_aside.gd").new()
 	m.inst = it
-	PModal.root_add(m)
-	var r = await m.closed
+	var r = await PModal.result_of(m)
 	return str(r) if r != null else ""
 
 static func pronoun(npc: String) -> String:
@@ -47,15 +46,8 @@ func _build() -> void:
 	body.add_child(heading("Set it aside for…"))
 	var kv: Dictionary = BL.known_value(inst)
 	var sub := "%s · would fetch about %s at the booth. A gift costs you the sale: the thing they love counts most, a fine one more." % [nm, Palette.money_str(int(kv.get("value", 0)))]
-	var sl := Palette.label(sub, Palette.font_body, 18, Palette.INK_SOFT)
-	sl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	sl.custom_minimum_size.x = 812
-	body.add_child(sl)
-	var grid := GridContainer.new()
-	grid.columns = 2
-	grid.add_theme_constant_override("h_separation", 12)
-	grid.add_theme_constant_override("v_separation", 10)
-	body.add_child(grid)
+	body.add_child(Make.wrapped(sub, Palette.font_body, 18, Palette.INK_SOFT, 812))
+	var grid := Make.grid(2, 12, 10, body)
 	for npc in FR.friends():
 		var n := str(npc)
 		if not FR.met(n):
@@ -63,21 +55,17 @@ func _build() -> void:
 		var c := _cell(n)
 		cells[n] = c
 		grid.add_child(c)
-	var foot := HBoxContainer.new()
-	foot.add_theme_constant_override("separation", 16)
+	var foot := Make.row(16)
 	var cl := Palette.label("%d of %d set aside · give it the next time you chat or visit · one gift a week each counts" % [GF.count(), GF.MAX_ASIDE],
 		Palette.font_hand, 21, Color("#34527a"))
 	cl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	cl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	foot.add_child(cl)
-	var cancel := BrassButton.make("Not now", "paper", 170, 64)
-	cancel.pressed.connect(func(): close(""))
-	foot.add_child(cancel)
+	Make.button(BrassButton.make("Not now", "paper", 170, 64), func(): close(""), foot)
 	body.add_child(foot)
 
 func _cell(npc: String) -> Control:
-	var c := Control.new()
-	c.custom_minimum_size = CELL
+	var c := Make.block(CELL)
 	var why := GF.can_set_aside(inst, npc)
 	var ok := why == ""
 	var f := GF.forecast(npc, inst)
@@ -90,7 +78,7 @@ func _cell(npc: String) -> Control:
 		tags.append(["GAVE ONE BEFORE", Palette.ROSE])
 	if ok and bool(f.week_used):
 		tags.append(["THIS WEEK'S GIFT GIVEN", Color("#8a7d6c")])
-	var lines := _wrap_lines(note, CELL.x - 118, 18)
+	var lines := ScreenFit.wrap(Palette.font_hand, note, 18, CELL.x - 118).slice(0, 2)
 	c.draw.connect(func():
 		var r := Rect2(Vector2.ZERO, CELL)
 		Palette.draw_round_rect(c, Rect2(r.position + Vector2(2, 4), r.size), 12, Color(Palette.INK, 0.18))
@@ -135,20 +123,6 @@ static func _ribbon(c: CanvasItem, t: String, col: Color, top_right: Vector2) ->
 	var r := Rect2(top_right - Vector2(w, 0), Vector2(w, 20))
 	Palette.draw_round_rect(c, r, 10, col)
 	c.draw_string(Palette.font_ui_black, r.position + Vector2(8, 15), t, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Palette.PAPER_LIGHT)
-
-static func _wrap_lines(t: String, w: float, fs: int) -> Array:
-	var out: Array = []
-	var cur := ""
-	for word in t.split(" "):
-		var tryl := word if cur == "" else cur + " " + word
-		if Palette.font_hand.get_string_size(tryl, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x > w and cur != "":
-			out.append(cur)
-			cur = word
-		else:
-			cur = tryl
-	if cur != "":
-		out.append(cur)
-	return out.slice(0, 2)
 
 # ============================================================================================
 # a gift idea, when you bring a piece home

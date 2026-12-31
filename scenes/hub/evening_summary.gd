@@ -18,13 +18,11 @@ static func present() -> String:
 	var m = load("res://scenes/hub/evening_summary.gd").new()
 	m.can_cancel = GameState.minutes_left_today() > 0
 	m.dismissable = m.can_cancel
-	PModal.root_add(m)
-	var r = await m.closed
+	var r = await PModal.result_of(m)
 	return str(r) if r != null else ""
 
 func _build() -> void:
 	panel_size = Vector2(1000, 0)
-	panel.custom_minimum_size = panel_size
 	panel.padding = 30
 	var s := GameState.day_summary()
 	var early := GameState.minute < 1020
@@ -33,16 +31,14 @@ func _build() -> void:
 	if early and can_cancel:
 		sub_t += "  ·  locking up early skips the rest of today"
 	var sub := Palette.label(sub_t, Palette.font_ui_bold, 16, Palette.ink(Palette.DANGER) if early else Palette.INK_SOFT)
-	var hv := VBoxContainer.new()
-	hv.add_theme_constant_override("separation", 0)
+	var hv := Make.col(0)
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	hv.add_child(title)
 	hv.add_child(sub)
 	body.add_child(hv)
 	body.add_child(ornament())
-	var cols := HBoxContainer.new()
-	cols.add_theme_constant_override("separation", 26)
+	var cols := Make.row(26)
 	# A busy day can hold more than fits on screen: the ledger scrolls, the buttons below never move.
 	var scroll := ScrollContainer.new()
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
@@ -61,13 +57,9 @@ func _build() -> void:
 	cols.minimum_size_changed.connect(refit)
 	get_viewport().size_changed.connect(refit)
 	# --- left: money -------------------------------------------------------------------------
-	var left := VBoxContainer.new()
+	var left := Make.col(8, cols)
 	left.custom_minimum_size = Vector2(440, 0)
-	left.add_theme_constant_override("separation", 8)
-	cols.add_child(left)
-	var totals := HBoxContainer.new()
-	totals.add_theme_constant_override("separation", 10)
-	left.add_child(totals)
+	var totals := Make.row(10, left)
 	totals.add_child(_stat("Money in", "+" + Palette.money_str(int(s.income)), Palette.MONEY))
 	totals.add_child(_stat("Money out", "-" + Palette.money_str(int(s.expenses)), Palette.DANGER))
 	var net := int(s.net)
@@ -114,10 +106,8 @@ func _build() -> void:
 			lines.draw_string(Palette.font_hand, Vector2(32, y + 16), "...and %d more in the office ledger" % (entries.size() - shown.size()), HORIZONTAL_ALIGNMENT_LEFT, -1, 18, Palette.INK_SOFT))
 	left.add_child(lines)
 	# --- right: finds, rent, tomorrow ---------------------------------------------------------
-	var right := VBoxContainer.new()
+	var right := Make.col(10, cols)
 	right.custom_minimum_size = Vector2(470, 0)
-	right.add_theme_constant_override("separation", 10)
-	cols.add_child(right)
 	right.add_child(_section("Today's finds"))
 	var acq: Array = s.acquired
 	if acq.is_empty():
@@ -127,8 +117,7 @@ func _build() -> void:
 		for a in acq:
 			spent += int(a.paid)
 		right.add_child(_hand("%d item%s came home, %s spent. Price paid under each:" % [acq.size(), "" if acq.size() == 1 else "s", Palette.money_str(spent)], Palette.INK_SOFT))
-		var grid := HBoxContainer.new()
-		grid.add_theme_constant_override("separation", 8)
+		var grid := Make.row(8)
 		var nread := 0
 		var nfake := 0
 		var stamp := ""
@@ -183,9 +172,7 @@ func _build() -> void:
 	refit.call()
 	# rw13: this evening
 	if not eve_opts.is_empty():
-		var row := HBoxContainer.new()
-		row.alignment = BoxContainer.ALIGNMENT_CENTER
-		row.add_theme_constant_override("separation", 12)
+		var row := Make.mid_row(12)
 		var cap := Palette.label("THIS EVENING\n(one visit)", Palette.font_ui_black, 16, Palette.PLUM)
 		cap.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 		row.add_child(cap)
@@ -197,27 +184,14 @@ func _build() -> void:
 		nl.custom_minimum_size.x = 900
 		body.add_child(nl)
 	# buttons
-	var btns := HBoxContainer.new()
-	btns.alignment = BoxContainer.ALIGNMENT_CENTER
-	btns.add_theme_constant_override("separation", 22)
-	body.add_child(btns)
+	var btns := Make.mid_row(22, body)
 	if can_cancel:
-		var no := BrassButton.make("Not yet", "paper", 200)
-		no.pressed.connect(func(): close(null))
-		btns.add_child(no)
-	var go := BrassButton.make("Lock up & sleep", "night", 300)
-	go.icon_name = "play"
-	go.pressed.connect(func(): close("sleep"))
-	btns.add_child(go)
+		Make.button(BrassButton.make("Not yet", "paper", 200), func(): close(null), btns)
+	Make.button(BrassButton.make("Lock up & sleep", "night", 300, 68, "play"), func(): close("sleep"), btns)
 
 ## A tonight's-visit button: their cameo, the visit ("Pie at the diner with Dot") and "ends the day".
 func _visit_btn(o: Dictionary, n: int) -> Control:
-	var b := Button.new()
-	b.flat = true
-	b.focus_mode = Control.FOCUS_NONE
-	var empty := StyleBoxEmpty.new()
-	for st in ["normal", "hover", "pressed", "hover_pressed", "disabled", "focus"]:
-		b.add_theme_stylebox_override(st, empty)
+	var b := Make.bare_area()
 	var w := 380.0 if n <= 2 else 270.0
 	b.custom_minimum_size = Vector2(w, 82)
 	b.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
@@ -272,9 +246,7 @@ func _wrap2(t: String, w: float, fs: int) -> Array:
 	return out.slice(0, 2)
 
 func _stat(cap: String, val: String, col: Color) -> Control:
-	var c := Control.new()
-	c.custom_minimum_size = Vector2(140, 74)
-	c.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var c := Make.still(Vector2(140, 74))
 	c.draw.connect(func():
 		var r := Rect2(Vector2.ZERO, c.size)
 		Palette.draw_round_rect(c, r, 10, Color(col, 0.08), Color(col, 0.35), 2)
@@ -293,9 +265,7 @@ func _hand(t: String, col: Color) -> RichTextLabel:
 	return r
 
 func _thumb(id: String, paid: int, inst: Dictionary = {}) -> Control:
-	var c := Control.new()
-	c.custom_minimum_size = Vector2(72, 90)
-	c.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var c := Make.still(Vector2(72, 90))
 	var tex: Texture2D = ItemDB.thumb(id, 128) if ItemDB.has_method("thumb") else null
 	c.draw.connect(func():
 		var r := Rect2(Vector2(0, 0), Vector2(72, 72))

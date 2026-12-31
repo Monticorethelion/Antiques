@@ -33,8 +33,7 @@ func refresh() -> void:
 			_rows.append({"rect": r, "job": j, "kind": "job"})
 			var inst := GameState.get_item(str(j.uid))
 			var tr := WS.art_rect(inst, 54)
-			tr.position = r.position + Vector2(12, (ROW_H - 54) * 0.5)
-			add_child(tr)
+			Make.put(tr, r.position + Vector2(12, (ROW_H - 54) * 0.5), self)
 			_thumbs[str(j.uid)] = tr
 		elif i < slots:
 			_rows.append({"rect": r, "job": null, "kind": "empty"})
@@ -81,12 +80,12 @@ func _draw() -> void:
 			"job":
 				_draw_job(rr, row.job)
 			"empty":
-				_dashed(rr, Color(Palette.INK, 0.35))
+				WS.dashed_rect(self, rr, Color(Palette.INK, 0.35), 8, 6)
 				draw_string(Palette.font_ui_black, rr.position + Vector2(16, 36), "Free slot", HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Palette.INK_SOFT)
 				draw_string(Palette.font_ui_semibold, rr.position + Vector2(16, 58), "Clean or repair to fill it", HORIZONTAL_ALIGNMENT_LEFT, rr.size.x - 24, 16, Color(Palette.INK_SOFT, 0.8))
 			"locked":
 				Palette.draw_round_rect(self, rr, 10, Color(Palette.PAPER_DARK, 0.6))
-				_dashed(rr, Color(Palette.INK, 0.2))
+				WS.dashed_rect(self, rr, Color(Palette.INK, 0.2), 8, 6)
 				var WSIcons := preload("res://scenes/workshop/ws_icons.gd")
 				WSIcons.draw(self, "lock", rr.position + Vector2(34, rr.size.y * 0.5), 34)
 				draw_string(Palette.font_ui_black, rr.position + Vector2(62, 36), "Extra space", HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Color(Palette.INK_SOFT, 0.85))
@@ -114,7 +113,7 @@ func _draw_job(rr: Rect2, j: Dictionary) -> void:
 	var w := rr.size.x - 88
 	var inst := GameState.get_item(str(j.uid))
 	var nm := ItemDB.display_name(inst) if not inst.is_empty() else str(j.get("name", "Item"))
-	draw_string(Palette.font_ui_black, Vector2(x, rr.position.y + 26), WS.fit(nm, Palette.font_ui_black, 16, w - 4), HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Palette.INK)
+	draw_string(Palette.font_ui_black, Vector2(x, rr.position.y + 26), ScreenFit.shorten(Palette.font_ui_black, nm, 16, w - 4), HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Palette.INK)
 	draw_string(Palette.font_ui_bold, Vector2(x, rr.position.y + 46), WS.kind_label(str(j.get("kind", ""))).to_upper(), HORIZONTAL_ALIGNMENT_LEFT, w, ScreenFit.text_size(Palette.font_ui_bold, WS.kind_label(str(j.get("kind", ""))).to_upper(), w, 16), col.darkened(0.1))
 	var tl := ItemDB.duration_label(rem) + " left" if not ready else "Ready!"
 	draw_string(Palette.font_ui_black, Vector2(x, rr.position.y + 70), tl, HORIZONTAL_ALIGNMENT_LEFT, w, 18, Palette.TEAL.darkened(0.2) if not ready else Palette.ink(Palette.MONEY))
@@ -123,14 +122,3 @@ func _draw_job(rr: Rect2, j: Dictionary) -> void:
 		var sw := Palette.font_ui_semibold.get_string_size(sub, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x
 		if sw < w - 4 - Palette.font_ui_black.get_string_size(tl, HORIZONTAL_ALIGNMENT_LEFT, -1, 18).x - 8:
 			draw_string(Palette.font_ui_semibold, Vector2(rr.end.x - sw - 10, rr.position.y + 69), sub, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Palette.INK_SOFT)
-
-func _dashed(r: Rect2, col: Color) -> void:
-	var pts := [r.position, Vector2(r.end.x, r.position.y), r.end, Vector2(r.position.x, r.end.y), r.position]
-	for i in 4:
-		var a: Vector2 = pts[i]
-		var b: Vector2 = pts[i + 1]
-		var L := a.distance_to(b)
-		var d := 0.0
-		while d < L:
-			draw_line(a.lerp(b, d / L), a.lerp(b, minf(d + 8.0, L) / L), col, 1.5)
-			d += 14.0

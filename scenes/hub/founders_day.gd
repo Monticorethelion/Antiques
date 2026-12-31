@@ -51,7 +51,6 @@ const NOTICE_BEFORE := 4
 const BASE_PTS := 4
 const PIECE_PTS := 5
 const CAP := 40
-const HOURS := 180
 ## The showcase: a fine piece (worth FINE_MIN or more) FINE_PTS, a plain one PLAIN_PTS, a complete set
 ## SET_PTS (+SET_THEME if its pieces tell a story); a themed piece its theme's points instead.
 const FINE_PTS := 2
@@ -149,14 +148,14 @@ static func larkspur_shown() -> Array:
 			out.append(str(id))
 	return out
 
-static func _showable(it: Dictionary) -> bool:
+static func _showable(it: Dictionary, asked_for := BL.reserved_for_requests()) -> bool:
 	var id := str(it.get("id", ""))
 	if id == "" or LK.is_piece(id) or bool(it.get("repro_known", false)):
 		return false
 	if str(ItemDB.get_def(id).get("set_id", "")) == "larkspur":
 		return false
 	var u := str(it.get("uid", ""))
-	if BL.is_listed(u) or BL.reserved_for_requests().has(u) or GameState.is_on_bench(u) or GameState.is_set_aside(it):
+	if BL.is_listed(u) or asked_for.has(u) or GameState.is_on_bench(u) or GameState.is_set_aside(it):
 		return false
 	# rw21 r2: a masterwork still in pieces isn't a show piece; Agnes's charger on its stand by the case already
 	# counts for the Nest's name (a partner row): never shown twice (autoload/riverbank.gd)
@@ -220,8 +219,9 @@ static func showcase_candidates(n := CANDIDATES) -> Array:
 		var sd: Dictionary = ItemDB.get_set(str(sid))
 		all.append({"kind": "set", "ref": str(sid), "uids": uids, "id": str((pr.owned as Array)[0]), "name": str(sd.get("name", sid)) + " (the set)",
 			"value": int(pr.get("value_complete", 0)), "pts": SET_PTS + (SET_THEME if not th.is_empty() else 0), "theme": th, "keep": false})
+	var asked_for := BL.reserved_for_requests()
 	for it in GameState.inventory:
-		if not _showable(it) or in_sets.has(str(it.get("uid", ""))):
+		if not _showable(it, asked_for) or in_sets.has(str(it.get("uid", ""))):
 			continue
 		var v := ItemDB.market_value(it)
 		var th2 := theme_of(str(it.id))
@@ -436,8 +436,7 @@ static func present_day(ev := "founders") -> void:
 		var FO = load("res://scenes/hub/founders_offers.gd")
 		await FO.present(r.offers, ev)
 	Toast.show_toast("%s: the Nest's name +%d%s" % [str(e.title), int(r.points) + (WHOLE_PTS if bool(r.whole) else 0), ("  ·  " + MS.next_hint()) if MS.next_hint() != "" else ""], "good", "sparkle", 6.0, "standing_news")
-	if GameState.autosave_enabled:
-		GameState.autosave("founders")
+	GameState.autosave("founders")
 
 ## Dot's weekend offer to show the whole set.
 static func present_whole() -> bool:
@@ -450,8 +449,7 @@ static func present_whole() -> bool:
 	if GameState.minutes_left_today() > 0:
 		mind_exhibition(mini(120, GameState.minutes_left_today()), "whole")
 	Toast.show_toast("The whole Larkspur set on show: the Nest's name +%d%s" % [WHOLE_PTS, ("  ·  " + MS.next_hint()) if MS.next_hint() != "" else ""], "good", "sparkle", 6.0, "standing_news")
-	if GameState.autosave_enabled:
-		GameState.autosave("founders")
+	GameState.autosave("founders")
 	return true
 
 ## The late epilogue (then the hub shows the end card: hub.gd _end_run("late")).

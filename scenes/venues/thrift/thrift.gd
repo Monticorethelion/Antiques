@@ -66,24 +66,15 @@ func _ready() -> void:
 	rhythm = VR.status("thrift")
 	_bg = Kit.bg("res://art/backgrounds/thrift_store.svg")
 	add_child(_bg)
-	_floor = Control.new()
-	Kit.full_rect(_floor)
-	_floor.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(_floor)
-	_stage = Control.new()
-	Kit.full_rect(_stage)
-	_stage.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(_stage)
+	_floor = Make.layer(self)
+	_stage = Make.layer(self)
 	_build_floor()
 	_build_hud()
-	_top = TopBar.new()
-	_top.title = ""
-	_top.show_back = true
-	_top.back_pressed.connect(_on_back)
-	add_child(_top)
+	_top = TopBar.make(self, "", _on_back)
 	_refresh_tray()
 	if GameState.minutes_left_today() <= 0:
-		_closed()
+		busy = true
+		VenueGate.play_closed(self, "thrift", "night")
 		return
 	# rw5 round 2: a story scene on arrival (Ike's cart, ...) has the floor to itself: no rhythm chat after
 	_story_arrival = not VenueGate.SD.arrival_beat("thrift").is_empty()
@@ -92,7 +83,7 @@ func _ready() -> void:
 	if not Router.params.get("no_travel", false):
 		GameState.advance_time(TRAVEL_MIN)
 		_top.refresh()
-	_start_closing_watch()
+	VenueGate.watch_closing(self, "Second Chances", _check_time)
 	_arrive()
 
 # ------------------------------------------------------------------------------------------ arrival
@@ -123,15 +114,6 @@ func _arrive() -> void:
 	await VN.finish()
 	busy = false
 	_check_time()
-
-func _closed() -> void:
-	busy = true
-	await get_tree().create_timer(0.4).timeout
-	VN.begin()
-	VN.show_char("ike", "annoyed", "center")
-	await VN.say("ike", "Sign says closed, friend. Same sign as yesterday. Come back in the morning.", "annoyed")
-	await VN.finish()
-	Router.goto("hub")
 
 # ------------------------------------------------------------------------------------------ floor
 func _build_floor() -> void:
@@ -266,19 +248,13 @@ func add_to_basket(e: Dictionary) -> void:
 
 # ------------------------------------------------------------------------------------------ HUD
 func _build_hud() -> void:
-	_hud = Control.new()
-	Kit.full_rect(_hud)
-	_hud.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(_hud)
-	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 8)
-	row.position = Vector2(14, 638)
-	_hud.add_child(row)
+	_hud = Make.layer(self)
+	var row := Make.row(8)
+	Make.put(row, Vector2(14, 638), _hud)
 	ScreenFit.to_bottom(row)
 	ScreenFit.to_left(row)
 	for s in [["floor", "Floor", "home"], ["shelves", "Shelves", ""], ["rack", "Rack", ""], ["bin", "Dig bin", ""]]:
-		var b := BrassButton.make(s[1], "teal" if s[0] == "floor" else "paper", (138 if s[0] != "floor" else 150) - ScreenFit.squeeze(4, 30), 70)
-		b.font_size = 20
+		var b := BrassButton.make(s[1], "teal" if s[0] == "floor" else "paper", (138 if s[0] != "floor" else 150) - ScreenFit.squeeze(4, 30), 70, "", 20)
 		if s[2] != "":
 			b.icon_name = s[2]
 		b.pressed.connect(func():
@@ -286,23 +262,12 @@ func _build_hud() -> void:
 				open_station(s[0]))
 		row.add_child(b)
 		_nav[s[0]] = b
-	_tray = PaperPanel.new()
-	_tray.look = "card"
-	_tray.padding = 12
-	_tray.seed = 23
-	_tray.position = Vector2(642, 604)
-	_tray.custom_minimum_size = Vector2(626, 110)
-	_tray.size = _tray.custom_minimum_size
-	_hud.add_child(_tray)
+	_tray = Make.card("card", 12, 23, Rect2(642, 604, 626, 110), _hud)
 	ScreenFit.to_bottom(_tray)
 	ScreenFit.to_right(_tray)
-	var h := HBoxContainer.new()
-	h.add_theme_constant_override("separation", 10)
-	_tray.add_child(h)
-	var left := VBoxContainer.new()
-	left.add_theme_constant_override("separation", 2)
+	var h := Make.row(10, _tray)
+	var left := Make.col(2, h)
 	left.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	h.add_child(left)
 	var hdr := HBoxContainer.new()
 	left.add_child(hdr)
 	_tray_total = Palette.label("", Palette.font_ui_black, 16, Palette.INK)
@@ -311,14 +276,11 @@ func _build_hud() -> void:
 	_tray_deal.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_tray_deal.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	hdr.add_child(_tray_deal)
-	_tray_thumbs = HBoxContainer.new()
-	_tray_thumbs.add_theme_constant_override("separation", 4)
+	_tray_thumbs = Make.row(4, left)
 	_tray_thumbs.custom_minimum_size = Vector2(0, 58)
-	left.add_child(_tray_thumbs)
 	_tray_sub = Palette.label("", Palette.font_body_italic, 16, Palette.INK_SOFT)
 	_tray_thumbs.add_child(_tray_sub)
-	_checkout_b = BrassButton.make("Pay Ike", "money", 176, 76)
-	_checkout_b.icon_name = "coin"
+	_checkout_b = BrassButton.make("Pay Ike", "money", 176, 76, "coin")
 	_checkout_b.pressed.connect(func():
 		if not busy:
 			checkout())
@@ -350,8 +312,7 @@ func _refresh_tray(bump := false) -> void:
 	var room := 416.0 if basket.size() <= 6 else 354.0   # (less the "+N" button)
 	var slot_w := clampf((room - 4.0 * (n - 1)) / n, 58.0, FaceButton.TOUCH)
 	for e in basket.slice(_tray_off, _tray_off + per):
-		var slot := Control.new()
-		slot.custom_minimum_size = Vector2(slot_w, 58)
+		var slot := Make.block(Vector2(slot_w, 58))
 		var f := Control.new()
 		f.position.x = (slot_w - 58.0) * 0.5
 		f.size = Vector2(58, 58)
@@ -371,8 +332,7 @@ func _refresh_tray(bump := false) -> void:
 		var dot := ColorRect.new()
 		dot.color = TData.TAG_COLORS[e.color]
 		dot.size = Vector2(12, 12)
-		dot.position = Vector2(44, 44)
-		f.add_child(dot)
+		Make.put(dot, Vector2(44, 44), f)
 		# tap a piece in the basket to put it back on the shelf (tracker #10)
 		var x := Control.new()
 		x.size = Vector2(20, 20)
@@ -403,8 +363,7 @@ func _refresh_tray(bump := false) -> void:
 			f.create_tween().tween_property(f, "scale", Vector2.ONE, 0.3).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	if basket.size() > 6:
 		var rest := basket.size() - per
-		var more := BrassButton.make("+%d" % rest, "paper", 58, 58)
-		more.font_size = 18
+		var more := BrassButton.make("+%d" % rest, "paper", 58, 58, "", 18)
 		more.pressed.connect(func():
 			if not busy:
 				_tray_off = (_tray_off + per) % basket.size()
@@ -427,8 +386,7 @@ func _talk_ike() -> void:
 				await VN.say("ike", str(TData.TIPS[rng.randi() % TData.TIPS.size()]), "thinking")
 			else:
 				_st["tip_day"] = GameState.day
-				var r := RandomNumberGenerator.new()
-				r.seed = GameState.day * 7 + 1
+				var r := Make.rng(GameState.day * 7 + 1)
 				await VN.say("ike", "Hm.", "thinking")
 				await VN.say("ike", TData.stock_tip(stock, r), "neutral")
 				GameState.advance_time(5)
@@ -584,24 +542,6 @@ func _check_time() -> void:
 		if not basket.is_empty():
 			await checkout()
 		Router.goto("hub")
-
-## Closing time is enforced while you browse (not only after an action): a heads-up half an hour
-## before, then the owner calls time, rings up the basket and sends you home.
-var _closing_warned := false
-func _start_closing_watch() -> void:
-	var t := Timer.new()
-	t.wait_time = 0.5
-	t.autostart = true
-	t.timeout.connect(_closing_tick)
-	add_child(t)
-
-func _closing_tick() -> void:
-	var left := GameState.minutes_left_today()
-	if left <= 30 and left > 0 and not _closing_warned:
-		_closing_warned = true
-		Toast.show_toast("Second Chances closes at 9 PM: %d minutes left." % left, "info", "clock", 3.5)
-	if left <= 0 and not VN.active and get_tree().get_nodes_in_group("patina_modal").is_empty():
-		_check_time()
 
 func _on_back() -> void:
 	if busy:

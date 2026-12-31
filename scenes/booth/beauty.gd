@@ -33,8 +33,7 @@ static var _c: Dictionary = {}
 # ============================================================================================ color tags
 static func _colors() -> Dictionary:
 	if _c.is_empty():
-		var d = JSON.parse_string(FileAccess.get_file_as_string(PATH))
-		_c = d if typeof(d) == TYPE_DICTIONARY else {"items": {}, "labels": {}, "neutral": []}
+		_c = Stored.json(PATH, {"items": {}, "labels": {}, "neutral": []})
 	return _c
 
 ## One or two color names, the one you notice first first.
@@ -405,8 +404,7 @@ static func draw_heart(ci: CanvasItem, c: Vector2, s: float, f := 1.0) -> void:
 		var t := TAU * i / 28.0
 		pts.append(c + Vector2(16.0 * pow(sin(t), 3.0), -(13.0 * cos(t) - 5.0 * cos(2.0 * t) - 2.0 * cos(3.0 * t) - cos(4.0 * t))) * s / 34.0)
 	ci.draw_colored_polygon(pts, Color(Palette.INK, 0.12) if f <= 0.0 else Palette.ROSE)
-	pts.append(pts[0])
-	ci.draw_polyline(pts, Color(Palette.INK, 0.85 if f > 0.0 else 0.4), maxf(1.2, s * 0.07), true)
+	Palette.outline(ci, pts, Color(Palette.INK, 0.85 if f > 0.0 else 0.4), maxf(1.2, s * 0.07))
 	if f > 0.0:
 		ci.draw_circle(c + Vector2(-0.22, -0.16) * s, s * 0.09, Color(1, 1, 1, 0.55))
 

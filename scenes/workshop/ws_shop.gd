@@ -15,25 +15,20 @@ var _tabs: Dictionary = {}
 
 static func open() -> int:
 	var m = load("res://scenes/workshop/ws_shop.gd").new()
-	PModal.root_add(m)
-	await m.closed
+	await PModal.result_of(m)
 	return m.bought
 
 func _build() -> void:
 	panel_size = Vector2(940, 0)
-	panel.custom_minimum_size = panel_size
 	panel.padding = 26
 	body.add_theme_constant_override("separation", 8)
 	var top := HBoxContainer.new()
 	body.add_child(top)
 	# the two pages, where the title would be
-	var tabs := HBoxContainer.new()
-	tabs.add_theme_constant_override("separation", 10)
+	var tabs := Make.row(10, top)
 	tabs.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	top.add_child(tabs)
 	for t in [["tools", "Tools & upgrades", 244], ["mend", "Better fixes", 184]]:
-		var tb := BrassButton.make(t[1], "paper", t[2], 64)
-		tb.font_size = 19
+		var tb := BrassButton.make(t[1], "paper", t[2], 64, "", 19)
 		tb.pressed.connect(func():
 			page = t[0]
 			_fill())
@@ -42,12 +37,8 @@ func _build() -> void:
 	_money = Palette.label("", Palette.font_ui_black, 22, Palette.ink(Palette.MONEY))
 	_money.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	top.add_child(_money)
-	var close_b := BrassButton.make("Done", "wood", 130, 64)
-	close_b.pressed.connect(func(): close(bought))
-	top.add_child(close_b)
-	_rows = VBoxContainer.new()
-	_rows.add_theme_constant_override("separation", 6)
-	body.add_child(_rows)
+	Make.button(BrassButton.make("Done", "wood", 130, 64), func(): close(bought), top)
+	_rows = Make.col(6, body)
 	_fill()
 
 func _fill() -> void:
@@ -77,32 +68,19 @@ func _fill() -> void:
 		"Clear another corner so one more piece can cure while you work.", bp, _buy_slot.bind(bp)))
 
 func _row(glyph: String, name: String, lvl: int, mx: int, now: String, nxt: String, does: String, price: int, cb: Callable, full := "Maxed") -> Control:
-	var pp := PaperPanel.new()
-	pp.look = "plain"
-	pp.padding = 10
-	pp.seed = hash(name) % 50
+	var pp := Make.paper("plain", 10, hash(name) % 50)
 	pp.paper_color = Palette.PAPER_LIGHT
-	var hb := HBoxContainer.new()
-	hb.add_theme_constant_override("separation", 14)
-	pp.add_child(hb)
-	var ic := Control.new()
-	ic.custom_minimum_size = Vector2(64, 64)
-	ic.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var hb := Make.row(14, pp)
+	var ic := Make.still(Vector2(64, 64))
 	ic.draw.connect(func():
 		ic.draw_circle(Vector2(32, 32), 30, Color(Palette.INK, 0.08))
 		WSIcons.draw(ic, glyph, Vector2(32, 32), 52))
 	hb.add_child(ic)
-	var vb := VBoxContainer.new()
-	vb.add_theme_constant_override("separation", 0)
+	var vb := Make.col(0, hb)
 	vb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	hb.add_child(vb)
-	var tl := HBoxContainer.new()
-	tl.add_theme_constant_override("separation", 10)
-	vb.add_child(tl)
+	var tl := Make.row(10, vb)
 	tl.add_child(Palette.label(name, Palette.font_ui_black, 19, Palette.INK))
-	var pips := Control.new()
-	pips.custom_minimum_size = Vector2(mx * 18 + 4, 22)
-	pips.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var pips := Make.still(Vector2(mx * 18 + 4, 22))
 	pips.draw.connect(func():
 		for i in mx:
 			var c := Vector2(9 + i * 18, 12)
@@ -110,20 +88,15 @@ func _row(glyph: String, name: String, lvl: int, mx: int, now: String, nxt: Stri
 			pips.draw_circle(c, 5.5, Palette.BRASS if i < lvl else Palette.PAPER_DARK))
 	tl.add_child(pips)
 	tl.add_child(Palette.label(now, Palette.font_hand, 20, Palette.TEAL.darkened(0.1)))
-	var dl := Palette.label(does, Palette.font_ui_semibold, 16, Palette.INK_SOFT)
-	dl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	dl.custom_minimum_size.x = 520
-	vb.add_child(dl)
+	vb.add_child(Make.wrapped(does, Palette.font_ui_semibold, 16, Palette.INK_SOFT, 520))
 	if nxt != "" and full == "Maxed":
-		var nl := Palette.label("Next: " + nxt, Palette.font_ui_bold, 16, Palette.PLUM)
-		vb.add_child(nl)
+		vb.add_child(Palette.label("Next: " + nxt, Palette.font_ui_bold, 16, Palette.PLUM))
 	var b: BrassButton
 	if nxt == "":
 		b = BrassButton.make(full, "paper", 170, 64)
 		b.disabled = true
 	else:
-		b = BrassButton.make(Palette.money_str(price), "money" if GameState.money >= price else "paper", 170, 64)
-		b.icon_name = "coin"
+		b = BrassButton.make(Palette.money_str(price), "money" if GameState.money >= price else "paper", 170, 64, "coin")
 		b.pressed.connect(cb)
 	b.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	hb.add_child(b)

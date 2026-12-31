@@ -15,13 +15,11 @@ var _list: Control
 var _detail: VBoxContainer
 var _grid: GridContainer
 var _sub: Label
-var _open_n := 0
 
 static func open(d: int) -> Dictionary:
 	var p = load("res://scenes/venues/hartwells/hw_catalogue.gd").new()
 	p.day = d
-	PModal.root_add(p)
-	var r = await p.closed
+	var r = await PModal.result_of(p)
 	return r if r is Dictionary else {}
 
 func _init() -> void:
@@ -40,23 +38,14 @@ func _build() -> void:
 	(_list as VBoxContainer).add_theme_constant_override("separation", 10)
 	body.add_child(_list)
 	_list.add_child(heading("The catalogue" if not HW.sale_done(day) else "How the sale went", 30))
-	_sub = Palette.label("", Palette.font_body, 18, Palette.INK_SOFT)
-	_sub.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_sub.custom_minimum_size.x = 900
+	_sub = Make.wrapped("", Palette.font_body, 18, Palette.INK_SOFT, 900)
 	_list.add_child(_sub)
-	_grid = GridContainer.new()
-	_grid.columns = 2
-	_grid.add_theme_constant_override("h_separation", 12)
-	_grid.add_theme_constant_override("v_separation", 10)
-	_list.add_child(_grid)
+	_grid = Make.grid(2, 12, 10, _list)
 	var foot := HBoxContainer.new()
 	foot.alignment = BoxContainer.ALIGNMENT_END
-	var done_b := BrassButton.make("Close the catalogue", "paper", 260, 64)
-	done_b.pressed.connect(func(): close({}))
-	foot.add_child(done_b)
+	Make.button(BrassButton.make("Close the catalogue", "paper", 260, 64), func(): close({}), foot)
 	_list.add_child(foot)
-	_detail = VBoxContainer.new()
-	_detail.add_theme_constant_override("separation", 10)
+	_detail = Make.col(10)
 	_detail.visible = false
 	body.add_child(_detail)
 	_fill()
@@ -105,13 +94,10 @@ func _state(l: Dictionary, rows: Array) -> Array:
 	return ["  ·  ".join(bits), Color("#a3383a") if HW.marked(l) else Color("#34527a")]
 
 static func _fs(font: Font, t: String, w: float, fs: int, lo := 13) -> int:
-	while fs > lo and font.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x > w:
-		fs -= 1
-	return fs
+	return ScreenFit.text_size(font, t, w, fs, lo)
 
 func _cell(l: Dictionary, rows: Array) -> Control:
-	var c := Control.new()
-	c.custom_minimum_size = CELL
+	var c := Make.block(CELL)
 	c.mouse_filter = Control.MOUSE_FILTER_STOP
 	var insts: Array = l.get("insts", [])
 	var aid := str((insts[0] as Dictionary).get("id", l.id)) if not insts.is_empty() else str(l.get("art", l.id))
@@ -164,7 +150,6 @@ func _lot(n: int) -> Dictionary:
 	return {}
 
 func _show(n: int) -> void:
-	_open_n = n
 	var l := _lot(n)
 	if l.is_empty():
 		return
@@ -173,9 +158,7 @@ func _show(n: int) -> void:
 	for c in _detail.get_children():
 		c.queue_free()
 	var kind := str(l.kind)
-	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 20)
-	_detail.add_child(row)
+	var row := Make.row(20, _detail)
 	var art := TextureRect.new()
 	var insts: Array = l.get("insts", [])
 	art.texture = ItemDB.art(str((insts[0] as Dictionary).get("id", l.id)) if not insts.is_empty() else str(l.get("art", l.id)))
@@ -183,27 +166,17 @@ func _show(n: int) -> void:
 	art.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	art.custom_minimum_size = Vector2(300, 300)
 	row.add_child(art)
-	var v := VBoxContainer.new()
-	v.add_theme_constant_override("separation", 8)
+	var v := Make.col(8, row)
 	v.custom_minimum_size.x = 560
-	row.add_child(v)
 	v.add_child(Palette.label("LOT %d%s" % [n, {"star": "  ·  A STAR LOT", "set": "  ·  A WHOLE SET", "lark": "  ·  LARKSPUR", "yours": "  ·  YOUR CONSIGNMENT", "wreck": "  ·  A RESTORER'S LOT"}.get(kind, "")], Palette.font_ui_black, 16, Palette.ink(Palette.ROSE)))
-	var nm := Palette.label(str(l.name), Palette.font_title_bold, 28, Palette.INK)
-	nm.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	nm.custom_minimum_size.x = 560
-	v.add_child(nm)
+	v.add_child(Make.wrapped(str(l.name), Palette.font_title_bold, 28, Palette.INK, 560))
 	v.add_child(Palette.label("The house's estimate: %s – %s" % [Palette.money_str(int(l.lo)), Palette.money_str(int(l.hi))], Palette.font_ui_black, 19, Palette.INK))
-	var note := Palette.label(str(l.get("note", "")), Palette.font_body_italic, 18, Palette.INK)
-	note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	note.custom_minimum_size.x = 560
-	v.add_child(note)
+	v.add_child(Make.wrapped(str(l.get("note", "")), Palette.font_body_italic, 18, Palette.INK, 560))
 	if kind == "set":
 		var names: Array = []
 		for it in insts:
 			names.append(str(ItemDB.get_def(str(it.get("id", ""))).get("name", "")))
-		var sl := Palette.label("In the lot: " + ", ".join(names) + ".", Palette.font_hand, 18, Color("#34527a"))
-		sl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		sl.custom_minimum_size.x = 560
+		var sl := Make.wrapped("In the lot: " + ", ".join(names) + ".", Palette.font_hand, 18, Color("#34527a"), 560)
 		v.add_child(sl)
 	var read := ""
 	if kind == "yours":
@@ -222,16 +195,12 @@ func _show(n: int) -> void:
 		read += " A masterwork for the workshop: three stages over about five days on the bench, and the materials. Restored, it's a star piece on your shelves."
 	elif kind in ["set", "fine"] and int(l.hi) > 1500:
 		read += " More than the booth's customers have to spend: Founders' Day's visitors, or this room again in %d days." % HW.FRESH_DAYS
-	var rl := Palette.label(read, Palette.font_hand, 21, Color("#34527a"))
-	rl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	rl.custom_minimum_size.x = 560
+	var rl := Make.wrapped(read, Palette.font_hand, 21, Color("#34527a"), 560)
 	v.add_child(rl)
 	var r := _row_for(HW.sale(day).get("rows", []), n)
 	if not r.is_empty():
 		v.add_child(Palette.label(str(r.get("line", "")), Palette.font_ui_black, 18, Color("#6e3226")))
-	var btns := HBoxContainer.new()
-	btns.add_theme_constant_override("separation", 12)
-	_detail.add_child(btns)
+	var btns := Make.row(12, _detail)
 	var back := BrassButton.make("All the lots", "paper", 200, 64)
 	back.pressed.connect(func():
 		_detail.visible = false
@@ -242,16 +211,14 @@ func _show(n: int) -> void:
 	sp.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	btns.add_child(sp)
 	var view_why := _view_reason(l)
-	var vb := BrassButton.make("View it · %d min" % HW.VIEW_MIN if not HW.viewed(l) else "Viewed", "teal", 230, 64)
-	vb.icon_name = "search"
+	var vb := BrassButton.make("View it · %d min" % HW.VIEW_MIN if not HW.viewed(l) else "Viewed", "teal", 230, 64, "search")
 	vb.disabled = view_why != ""
 	vb.pressed.connect(func():
 		HW.view(l)
 		_show(n))
 	btns.add_child(_why_wrap(vb, view_why))
 	var mark_why := _mark_reason(l)
-	var mb := BrassButton.make("Unmark" if HW.marked(l) else "Mark to bid", "plum" if not HW.marked(l) else "paper", 210, 64)
-	mb.icon_name = "tag"
+	var mb := BrassButton.make("Unmark" if HW.marked(l) else "Mark to bid", "plum" if not HW.marked(l) else "paper", 210, 64, "tag")
 	mb.disabled = mark_why != ""
 	mb.pressed.connect(func():
 		HW.mark(l, not HW.marked(l))
@@ -262,8 +229,7 @@ func _show(n: int) -> void:
 func _why_wrap(b: BrassButton, why: String) -> Control:
 	if why == "":
 		return b
-	var w := Control.new()
-	w.custom_minimum_size = b.custom_minimum_size
+	var w := Make.block(b.custom_minimum_size)
 	w.mouse_filter = Control.MOUSE_FILTER_STOP
 	w.add_child(b)
 	b.mouse_filter = Control.MOUSE_FILTER_IGNORE

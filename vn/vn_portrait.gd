@@ -113,7 +113,7 @@ func setup(char_id: String, e: String) -> void:
 	_mat.set_shader_parameter("glow_color", color.lightened(0.25))
 	material = _mat
 	_glow = TextureRect.new()
-	_glow.texture = _glow_texture()
+	_glow.texture = _glow_tex
 	_glow.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	_glow.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_glow.position = Vector2(-0.12, 0.02) * size
@@ -124,23 +124,8 @@ func setup(char_id: String, e: String) -> void:
 	expr = e if e != "" else "neutral"
 	add_child(_cur)
 
-static var _glow_tex: Texture2D
 ## Soft radial back-glow (white; tinted per character via modulate). Not affected by the focus shader.
-static func _glow_texture() -> Texture2D:
-	if _glow_tex:
-		return _glow_tex
-	var g := Gradient.new()
-	g.offsets = PackedFloat32Array([0.0, 0.45, 1.0])
-	g.colors = PackedColorArray([Color(1, 1, 1, 0.75), Color(1, 1, 1, 0.32), Color(1, 1, 1, 0.0)])
-	var gt := GradientTexture2D.new()
-	gt.gradient = g
-	gt.fill = GradientTexture2D.FILL_RADIAL
-	gt.fill_from = Vector2(0.5, 0.42)
-	gt.fill_to = Vector2(0.5, 0.0)
-	gt.width = 128
-	gt.height = 128
-	_glow_tex = gt
-	return gt
+static var _glow_tex := Make.glow([0.0, 0.45, 1.0], [0.75, 0.32, 0.0], Vector2(0.5, 0.42), Vector2(0.5, 0.0))
 
 static func portrait_path(char_id: String, e: String) -> String:
 	var dir := str(Palette.cast_info(char_id).get("portrait_dir", "res://art/characters/%s/" % char_id))
@@ -158,9 +143,6 @@ static func find_texture(char_id: String, e: String) -> Texture2D:
 			if t is Texture2D:
 				return t
 	return null
-
-func has_art() -> bool:
-	return _cur is TextureRect
 
 func _make_layer(e: String) -> Control:
 	var tex := find_texture(id, e)
@@ -426,9 +408,7 @@ class _Silhouette extends Control:
 		torso.append(Vector2(572, 900))
 		torso.append(Vector2(28, 900))
 		_grad_poly(torso, mid.lightened(0.1), lo, 520, 900)
-		var tl := torso.duplicate()
-		tl.append(torso[0])
-		draw_polyline(tl, out, 4, true)
+		Palette.outline(self, torso, out, 4)
 		# neck
 		var neck := PackedVector2Array([Vector2(250, 400), Vector2(350, 400), Vector2(366, 548), Vector2(234, 548)])
 		_grad_poly(neck, mid.darkened(0.15), lo.lightened(0.05), 430, 545)
@@ -438,9 +418,7 @@ class _Silhouette extends Control:
 		# head
 		var head := _ell_pts(Vector2(300, 300), Vector2(110, 138))
 		_grad_poly(head, hi, mid.darkened(0.1), 160, 440)
-		var hl := head.duplicate()
-		hl.append(head[0])
-		draw_polyline(hl, out, 4, true)
+		Palette.outline(self, head, out, 4)
 		_props(hi, mid, lo, out)
 		# golden-hour rim light down the near side (head, neck, shoulder)
 		# outer outline to trace: the hair mass for generic customers, else the head ellipse
@@ -481,8 +459,7 @@ class _Silhouette extends Control:
 			var a := lerpf(a0, a1, i / 48.0)
 			pts.append(c + Vector2(cos(a) * r.x, sin(a) * r.y))
 		draw_colored_polygon(pts, fill)
-		pts.append(pts[0])
-		draw_polyline(pts, out, w, true)
+		Palette.outline(self, pts, out, w)
 
 	func _props(hi: Color, mid: Color, lo: Color, out: Color) -> void:
 		match char_id:
@@ -528,6 +505,4 @@ class _Silhouette extends Control:
 				hair.append(Vector2(300, 205))
 				hair.append(Vector2(215, 236))
 				_grad_poly(hair, lo.lightened(0.15), lo.darkened(0.1), 140, 300)
-				var hl2 := hair.duplicate()
-				hl2.append(hair[0])
-				draw_polyline(hl2, out, 4, true)
+				Palette.outline(self, hair, out, 4)

@@ -43,7 +43,6 @@ const BENNY := {
 signal _closed(outcome: String)
 
 var script_id := "w7_teapot_hunt"
-var opts := {}
 var phone: Control
 var app: Control
 var listings: Array = []
@@ -67,11 +66,7 @@ signal phase_changed(phase: String)
 func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	add_child(Kit.bg("res://art/backgrounds/booth.svg", Color(0.48, 0.45, 0.44)))
-	var dim := ColorRect.new()
-	dim.color = Color(0.08, 0.05, 0.04, 0.35)
-	dim.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	Kit.full_rect(dim)
-	add_child(dim)
+	Make.wash(Color(0.08, 0.05, 0.04, 0.35), self)
 
 func play(_travel: int) -> String:
 	_make_listings()
@@ -143,25 +138,20 @@ func _build() -> void:
 	app.time_spent.connect(func(m: int): GameState.advance_time(m); _top.refresh(); _check_time())
 	app.pickup_requested.connect(_pickup)
 	app.sell_pressed.connect(func(): Toast.show_toast("Not now. Teapot first.", "info", "phone"))
-	_side = Control.new()
-	_side.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(_side)
+	_side = Make.still(Vector2.ZERO, self)
 	ScreenFit.centre(_side, true)
 	_build_notes()
 	_build_benny()
-	_top = TopBar.new()
-	_top.title = ""
-	add_child(_top)
+	_top = TopBar.make(self)
 	_done_b = BrassButton.make("Put the phone down", "rose", 290, 66)
 	_done_b.position = Vector2(974, 640)
 	_done_b.pressed.connect(_on_done)
 	_side.add_child(_done_b)
 
 func _build_notes() -> void:
-	_notes = Control.new()
+	_notes = Make.still()
 	_notes.position = Vector2(14, 100)
 	_notes.size = Vector2(304, 430)
-	_notes.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_notes.draw.connect(_draw_notes)
 	_side.add_child(_notes)
 
@@ -196,22 +186,19 @@ func _draw_notes() -> void:
 		y += 26.0
 
 func _build_benny() -> void:
-	_benny = Control.new()
+	_benny = Make.still()
 	_benny.position = Vector2(966, 100)
 	_benny.size = Vector2(300, 250)
-	_benny.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_benny.draw.connect(func():
 		var r := Rect2(Vector2(0, 30), _benny.size - Vector2(0, 30))
 		Palette.draw_paper(_benny, r, 17, Color("#f7e48a"), {"amp": 1.5, "shadow": true})
 		_benny.draw_multiline_string(Palette.font_ui_black, Vector2(100, 54), "BENNY, OVER YOUR SHOULDER", HORIZONTAL_ALIGNMENT_LEFT, 190, 15, 2, Palette.WOOD_DARK))
 	_side.add_child(_benny)
 	_benny_face = SP.medallion("benny", "smile", 84)
-	_benny_face.position = Vector2(8, 0)
-	_benny.add_child(_benny_face)
-	_benny_l = Palette.label("", Palette.font_hand, 22, Palette.INK)
+	Make.put(_benny_face, Vector2(8, 0), _benny)
+	_benny_l = Make.wrapped("", Palette.font_hand, 22, Palette.INK)
 	_benny_l.position = Vector2(16, 92)
 	_benny_l.size = Vector2(270, 150)
-	_benny_l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_benny.add_child(_benny_l)
 
 func _benny_say(key: String) -> void:
@@ -305,18 +292,7 @@ func _pickup(l: Dictionary) -> void:
 	add_child(p)
 	phase_changed.emit("pickup_" + ("real" if str(l.id) == REAL_ID else ("decoy" if str(l.id) == DECOY_ID else "other")))
 	var res: Dictionary = await p.finished
-	var msgs: Array = chat.msgs
-	match str(res.outcome):
-		"bought":
-			chat.status = "done"
-			chat.agreed = int(res.paid)
-			msgs.append({"from": "sys", "text": "Picked up · paid $%d" % int(res.paid)})
-		"walked":
-			chat.status = "walked"
-			msgs.append({"from": "sys", "text": "You walked away"})
-		_:
-			chat.status = "noshow"
-			msgs.append({"from": "sys", "text": "Seller didn't show"})
+	Pickup.note_result(chat, res)
 	var out := create_tween()
 	out.tween_property(p, "modulate:a", 0.0, 0.3)
 	await out.finished

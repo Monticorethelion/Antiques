@@ -13,8 +13,7 @@ static func open_for(k: String) -> bool:
 	var c = load("res://scenes/hub/trip_card.gd").new()
 	c.key = k
 	c.dismiss_result = false
-	PModal.root_add(c)
-	var r = await c.closed
+	var r = await PModal.result_of(c)
 	# rw17: "Preview with Marisol" (the estate card on a preview day): the walk round plays from here
 	if c.preview:
 		await load("res://scenes/hub/favour_ui.gd").marisol_preview()
@@ -27,7 +26,6 @@ var preview := false
 func _build() -> void:
 	var v: Dictionary = HV.VENUES[key]
 	panel_size = Vector2(660, 0)
-	panel.custom_minimum_size = panel_size
 	panel.padding = 26
 	var open := GameState.venue_open(key)
 	if key == "online":
@@ -52,10 +50,7 @@ func _build() -> void:
 	if key == "riverbank":
 		late = str(RB.enter_reason(arrive)) == "late"
 	# header picture
-	var head := Control.new()
-	head.custom_minimum_size = Vector2(608, 200)
-	head.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	body.add_child(head)
+	var head := Make.still(Vector2(608, 200), body)
 	var bgid := str(v.bg)
 	var tex: Texture2D = null
 	if bgid != "" and ResourceLoader.exists("res://art/backgrounds/%s.svg" % bgid):
@@ -166,9 +161,7 @@ func _build() -> void:
 			var w := para("[color=#9a3f4f]Go today and tomorrow's floor will be picked over. Next new racks: %s.[/color]" % Palette.weekday(nr), 18, 600)
 			body.add_child(w)
 	# info chips
-	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 10)
-	body.add_child(row)
+	var row := Make.row(10, body)
 	if travel > 0:
 		row.add_child(_chip("van", "%d min drive" % travel if key != "online" else "Pickups: %d min" % travel, Palette.TEAL))
 		if key == "society" and open and arrive < int(HS.OPEN):
@@ -199,13 +192,8 @@ func _build() -> void:
 		body.add_child(warn)
 	_add_odds()
 	# buttons
-	var btns := HBoxContainer.new()
-	btns.alignment = BoxContainer.ALIGNMENT_CENTER
-	btns.add_theme_constant_override("separation", 20)
-	body.add_child(btns)
-	var no := BrassButton.make("Not now", "paper", 200)
-	no.pressed.connect(func(): close(false))
-	btns.add_child(no)
+	var btns := Make.mid_row(20, body)
+	Make.button(BrassButton.make("Not now", "paper", 200), func(): close(false), btns)
 	var go_txt := "Open Swapline" if key == "online" else "Drive there"
 	if done:
 		go_txt = "Done today"
@@ -221,15 +209,13 @@ func _build() -> void:
 		var pn := para("[color=#6b4a6e][b]Preview day.[/b] Marisol's setting up %s's sale. The drive out and an hour round the house with her, and she'll hold %s for you, %s, before the doors open.[/color]" % [Palette.weekday(int(pv.sale_day)), "one piece" if int(pv.picks) == 1 else "%d pieces" % int(pv.picks), how], 18, 600)
 		body.add_child(pn)
 		body.move_child(pn, btns.get_index())
-		var pb := BrassButton.make("Preview with Marisol · %d h" % int(round(FVp.preview_cost() / 60.0)), "plum", 330)
-		pb.icon_name = "eye"
+		var pb := BrassButton.make("Preview with Marisol · %d h" % int(round(FVp.preview_cost() / 60.0)), "plum", 330, 68, "eye")
 		pb.pressed.connect(func():
 			preview = true
 			close(false))
 		btns.add_child(pb)
 		return
-	var go := BrassButton.make(go_txt, "teal", 260)
-	go.icon_name = "play"
+	var go := BrassButton.make(go_txt, "teal", 260, 68, "play")
 	go.disabled = done or not open or (late and key != "online") or GameState.minutes_left_today() <= 0
 	go.pressed.connect(func(): close(true))
 	btns.add_child(go)
@@ -253,12 +239,9 @@ func _add_odds() -> void:
 	var top: Array = []
 	for c in cats.slice(0, 3):
 		top.append(ItemDB.category_label(str(c)))
-	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 10)
-	body.add_child(row)
-	var l := Palette.label("Turns up most: " + ", ".join(top), Palette.font_ui_bold, 17, Palette.INK_SOFT)
+	var row := Make.row(10, body)
+	var l := Make.wrapped("Turns up most: " + ", ".join(top), Palette.font_ui_bold, 17, Palette.INK_SOFT)
 	l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	row.add_child(l)
 	# your specialties: odds of a piece you read on sight
 	var mine := 0.0
@@ -278,7 +261,7 @@ func _add_odds() -> void:
 	var names := " + ".join(stamps)
 	var tail := txt.substr(names.length())
 	var tail_w := Palette.font_ui_black.get_string_size(tail, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x
-	txt = preload("res://scenes/booth/stock_drawer.gd").fit(Palette.font_ui_black, names, 16, 552.0 - tail_w) + tail
+	txt = ScreenFit.shorten(Palette.font_ui_black, names, 16, 552.0 - tail_w) + tail
 	var st := Control.new()
 	var fw := Palette.font_ui_black.get_string_size(txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x
 	st.custom_minimum_size = Vector2(minf(600, fw + 56), 42)
@@ -294,9 +277,7 @@ func _add_odds() -> void:
 ## rw5: Monday to Sunday of this week at Second Chances: NEW RACKS on Tuesday and Friday, a tick on the
 ## days you went, today ringed, a picked-over day hatched.
 func _rack_week() -> Control:
-	var c := Control.new()
-	c.custom_minimum_size = Vector2(608, 100)
-	c.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var c := Make.still(Vector2(608, 100))
 	var mon := GameState.day - GameState.weekday_index()
 	c.draw.connect(func():
 		var cw := c.size.x / 7.0
@@ -366,7 +347,7 @@ func _draw_phone_header(ci: Control, r: Rect2) -> void:
 				var ts := Vector2(tex.get_width(), tex.get_height()) * s
 				ci.draw_texture_rect(tex, Rect2(ph.get_center() - ts * 0.5, ts), false)
 			var t := str(l.get("title", ""))
-			ci.draw_string(Palette.font_ui_bold, cr.position + Vector2(8, 84), load("res://scenes/booth/stock_drawer.gd").fit(Palette.font_ui_bold, t, 15, 114), HORIZONTAL_ALIGNMENT_LEFT, -1, 15, Palette.INK)
+			ci.draw_string(Palette.font_ui_bold, cr.position + Vector2(8, 84), ScreenFit.shorten(Palette.font_ui_bold, t, 15, 114), HORIZONTAL_ALIGNMENT_LEFT, -1, 15, Palette.INK)
 			ci.draw_string(Palette.font_ui_black, cr.position + Vector2(8, 104), Palette.money_str(int(l.get("price", 0))), HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Palette.ink(Palette.MONEY))
 			ci.draw_string(Palette.font_ui_semibold, cr.position + Vector2(64, 104), "%.1f mi" % float(l.get("dist", 1.0)), HORIZONTAL_ALIGNMENT_LEFT, 60, 16, Palette.INK_SOFT)
 		ci.draw_rect(ph, Color(Palette.INK, 0.3), false, 1.0)

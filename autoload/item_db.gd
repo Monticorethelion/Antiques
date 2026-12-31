@@ -25,7 +25,7 @@ extends Node
 ##        may set inst.repro_known = true when a fake is spotted. Also reveals the item in the notebook
 ##        (research progress) and returns {low, high, repro_detected:bool, tells:[revealed tells]}.
 ##        NOTE: an undetected fake is appraised as if genuine (that's the risk!).
-##   condition_label(inst) / dirt_label(inst) / rarity_label(r) / size_label(s) -> String
+##   condition_label(inst) / dirt_label(inst) / rarity_label(r) -> String
 ##   workshop_minutes(inst, kind) -> int     kind "clean"|"repair"|"restore": 15 min for small common
 ##                                           pieces up to several days for large rare furniture.
 ##   category_label(cat) -> String ; categories() -> Array[String]
@@ -128,7 +128,6 @@ const PROVENANCE := {
 
 var defs: Dictionary = {}
 var set_defs: Dictionary = {}
-var _by_set: Dictionary = {}
 var _thumbs: Dictionary = {}
 
 func _ready() -> void:
@@ -148,16 +147,10 @@ func _exit_tree() -> void:
 	clear_caches()
 
 func _load() -> void:
-	defs = {}
-	set_defs = {}
-	if FileAccess.file_exists("res://data/items.json"):
-		var d = JSON.parse_string(FileAccess.get_file_as_string("res://data/items.json"))
-		if typeof(d) == TYPE_DICTIONARY:
-			defs = d.get("items", d)
-	if FileAccess.file_exists("res://data/sets.json"):
-		var s = JSON.parse_string(FileAccess.get_file_as_string("res://data/sets.json"))
-		if typeof(s) == TYPE_DICTIONARY:
-			set_defs = s.get("sets", s)
+	var d := Stored.json("res://data/items.json")
+	defs = d.get("items", d)
+	var s := Stored.json("res://data/sets.json")
+	set_defs = s.get("sets", s)
 	for id in defs:
 		var def: Dictionary = defs[id]
 		def["id"] = id
@@ -167,14 +160,7 @@ func _load() -> void:
 		def["base_value"] = int(def.get("base_value", 10))
 		def["rarity"] = int(def.get("rarity", 1))
 		def["workshop_minutes"] = int(def.get("workshop_minutes", 30))
-	_styles = {}
-	if FileAccess.file_exists("res://data/styles.json"):
-		var st = JSON.parse_string(FileAccess.get_file_as_string("res://data/styles.json"))
-		if typeof(st) == TYPE_DICTIONARY:
-			_styles = st
-	_by_set = {}
-	for sid in set_defs:
-		_by_set[sid] = set_defs[sid].get("pieces", [])
+	_styles = Stored.json("res://data/styles.json")
 
 # =============================================================================================
 # Catalogue
@@ -208,9 +194,6 @@ func category_label(cat: String) -> String:
 
 func rarity_label(r: int) -> String:
 	return RARITY_LABELS[clampi(r, 0, 5)]
-
-func size_label(s: String) -> String:
-	return {"s": "Small", "m": "Medium", "l": "Large"}.get(s, "Medium")
 
 func ids_in_category(cat: String) -> Array:
 	var out: Array = []
@@ -567,6 +550,12 @@ func trend_factor(inst_or_cat, kind: String = "sell") -> float:
 var _mt: GDScript = null
 var _hs: GDScript = null
 
+## `items` with the highest `worth` (a function of the piece) first, asking it once for each piece.
+func best_first(items: Array, worth: Callable) -> Array:
+	var keyed := items.map(func(it): return [worth.call(it), it])
+	keyed.sort_custom(func(a, b): return a[0] > b[0])
+	return keyed.map(func(e): return e[1])
+
 ## What buyers will pay for a piece this week: market value moved by the trend.
 func street_value(inst: Dictionary, with_set: bool = false) -> int:
 	var mv := market_value(inst, with_set)
@@ -657,14 +646,17 @@ func set_progress(set_id: String, inv = null) -> Dictionary:
 	if inv == null:
 		inv = GameState.inventory
 	var best := {}   # id -> instance (best value)
+	var worth := {}  # id -> what that one is worth
 	for inst0 in inv:
 		# callers may pass bare item ids (e.g. what a customer already owns) instead of instances
 		var inst: Dictionary = inst0 if inst0 is Dictionary else {"id": str(inst0), "uid": ""}
 		var id := str(inst.get("id", ""))
 		# Undetected fakes still look like set pieces to the player; known fakes don't count.
 		if pieces.has(id) and not bool(inst.get("repro_known", false)):
-			if not best.has(id) or market_value(inst) > market_value(best[id]):
+			var v := market_value(inst)
+			if not best.has(id) or v > int(worth[id]):
 				best[id] = inst
+				worth[id] = v
 	var owned: Array = []
 	var missing: Array = []
 	var uids := {}
@@ -673,7 +665,7 @@ func set_progress(set_id: String, inv = null) -> Dictionary:
 		if best.has(p):
 			owned.append(p)
 			uids[p] = best[p].uid
-			single += market_value(best[p])
+			single += int(worth[p])
 		else:
 			missing.append(p)
 	var mult := float(sd.get("multiplier", 1.5))

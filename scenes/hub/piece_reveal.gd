@@ -68,7 +68,6 @@ const KINDS := {
 
 var kind := "vase"
 var _t := 0.0
-var _a := 0.0
 var _can_close := false
 var _root: Control
 var _fx: Control
@@ -104,7 +103,6 @@ func _ready() -> void:
 	back.position = Vector2(-2000, -2000)
 	back.size = Vector2(5280, 4720)
 	back.mouse_filter = Control.MOUSE_FILTER_STOP
-	back.gui_input.connect(_on_input)
 	back.modulate.a = 0.0
 	add_child(back)
 	_back = back
@@ -112,14 +110,9 @@ func _ready() -> void:
 	_root.position = Vector2.ZERO
 	_root.size = Vector2(1280, 720)
 	_root.mouse_filter = Control.MOUSE_FILTER_STOP
-	_root.gui_input.connect(_on_input)
 	_root.modulate.a = 0.0
 	add_child(_root)
-	_fx = Control.new()
-	_fx.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	_fx.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_fx.draw.connect(_draw_fx)
-	_root.add_child(_fx)
+	_fx = Make.layer(_root, _draw_fx)
 	var ids: Array = d.items
 	var n := ids.size()
 	var centre_x := 520.0 if str(d.note) != "" else 640.0
@@ -132,9 +125,7 @@ func _ready() -> void:
 			_add_art(str(ids[i]), Vector2(xs[i], 360 - (sizes[i] - 170.0) * 0.4), sizes[i])
 	if kind == "ike_clock":
 		# the cracked glass over a stopped clock (drawn over its art)
-		var ov := Control.new()
-		ov.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		ov.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		var ov := Make.layer()
 		ov.draw.connect(func(): _draw_crack(ov, Vector2(centre_x + 34, 296)))
 		_root.add_child(ov)
 	var cap := Palette.label(str(d.cap), Palette.font_ui_black, 16, Palette.BRASS_LIGHT)
@@ -164,11 +155,7 @@ func _ready() -> void:
 		note.custom_minimum_size = Vector2(float(d.get("note_w", 290.0)), 0)
 		note.rotation = 0.05 if not d.has("note_pos") else 0.08
 		_root.add_child(note)
-		var nl := Label.new()
-		nl.text = str(d.note)
-		nl.add_theme_font_override("font", Palette.font_hand)
-		nl.add_theme_font_size_override("font_size", 30 if kind == "vase" else (22 if d.has("note_w") else 26))
-		nl.add_theme_color_override("font_color", Color("#2c2a3a") if kind == "vase" else Color("#3a2c22"))
+		var nl := Palette.label(str(d.note), Palette.font_hand, 30 if kind == "vase" else (22 if d.has("note_w") else 26), Color("#2c2a3a") if kind == "vase" else Color("#3a2c22"))
 		note.add_child(nl)
 	var pill := Palette.label("Tap to continue", Palette.font_ui_bold, 16, Color(Palette.PAPER, 0.7))
 	pill.position = Vector2(0, 686)
@@ -420,10 +407,6 @@ func _draw_crack(ci: CanvasItem, c: Vector2) -> void:
 			p = q
 	ci.draw_circle(c, 3.0, col)
 
-func _on_input(e: InputEvent) -> void:
-	if e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT and _can_close:
-		_close()
-
 ## Taps anywhere close the close-up (checked before the GUI, so nothing underneath can swallow them).
 func _input(e: InputEvent) -> void:
 	var tap: bool = (e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT) or (e is InputEventScreenTouch and e.pressed) or e.is_action_pressed("ui_accept")
@@ -432,16 +415,11 @@ func _input(e: InputEvent) -> void:
 		if _can_close:
 			_close()
 
-func close_now() -> void:
-	_can_close = true
-	_close()
-
 func _close() -> void:
 	if not _can_close or closing:
 		return
 	_can_close = false
 	closing = true
-	_a = 1.0
 	var tw := create_tween()
 	tw.tween_property(_root, "modulate:a", 0.0, 0.3)
 	tw.parallel().tween_property(_back, "modulate:a", 0.0, 0.3)

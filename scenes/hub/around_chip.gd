@@ -24,11 +24,7 @@ var rows: Array = []
 var tonight: Array = []
 
 func _init() -> void:
-	flat = true
-	focus_mode = Control.FOCUS_NONE
-	var empty := StyleBoxEmpty.new()
-	for s in ["normal", "hover", "pressed", "hover_pressed", "disabled", "focus"]:
-		add_theme_stylebox_override(s, empty)
+	Make.bare(self)
 	custom_minimum_size = Vector2(300, H)
 	size = custom_minimum_size
 	rotation = -0.012

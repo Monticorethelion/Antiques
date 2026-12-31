@@ -32,28 +32,20 @@ func _whole() -> bool:
 func _build() -> void:
 	var uids := ST.uids_at(slot)
 	insts = uids.map(func(u): return GameState.get_item(str(u)))
-	var top := HBoxContainer.new()
-	top.add_theme_constant_override("separation", 26)
-	body.add_child(top)
-	var artbox := Control.new()
-	artbox.custom_minimum_size = Vector2(220, 230)
+	var top := Make.row(26, body)
+	var artbox := Make.block(Vector2(220, 230))
 	artbox.draw.connect(func():
 		var r := Rect2(Vector2(4, 4), Vector2(212, 222))
 		artbox.draw_rect(Rect2(r.position + Vector2(3, 5), r.size), Color(Palette.INK, 0.2))
 		Palette.draw_round_rect(artbox, r, 12, Palette.PAPER_DARK, Color(Palette.INK, 0.5), 2.0)
 		Palette.draw_glow(artbox, Vector2(110, 110), 100, Color(Palette.GLOW, 0.35)))
-	var art := StackArt.fit(insts, 190)
-	art.position = Vector2(15, 20)
-	artbox.add_child(art)
+	Make.put(StackArt.fit(insts, 190), Vector2(15, 20), artbox)
 	top.add_child(artbox)
-	var col := VBoxContainer.new()
-	col.add_theme_constant_override("separation", 8)
+	var col := Make.col(8, top)
 	col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	top.add_child(col)
 	col.add_child(Palette.label(ST.title(uids), Palette.font_title_bold, 32, Palette.INK))
 	# how it sells
-	var seg := HBoxContainer.new()
-	seg.add_theme_constant_override("separation", 10)
+	var seg := Make.row(10)
 	one_b = BrassButton.make("Sell one at a time", "paper", 280, 64)
 	set_b = BrassButton.make("Sell as a set only", "paper", 280, 64)
 	for b in [one_b, set_b]:
@@ -66,29 +58,20 @@ func _build() -> void:
 	_how.custom_minimum_size.y = 84
 	col.add_child(_how)
 	# the pieces, the one that sells next first
-	var grid := GridContainer.new()
-	grid.columns = 2
-	grid.add_theme_constant_override("h_separation", 12)
-	grid.add_theme_constant_override("v_separation", 8)
-	body.add_child(grid)
+	var grid := Make.grid(2, 12, 8, body)
 	var order := insts.duplicate()
 	order.reverse()
 	for k in order.size():
 		grid.add_child(_piece_row(order[k], k))
 	# the set's tag
-	var foot := Control.new()
-	foot.custom_minimum_size = Vector2(W, 132)
-	body.add_child(foot)
-	_set_row = HBoxContainer.new()
-	_set_row.add_theme_constant_override("separation", 14)
-	_set_row.alignment = BoxContainer.ALIGNMENT_CENTER
+	var foot := Make.block(Vector2(W, 132), body)
+	_set_row = Make.mid_row(14)
 	_set_row.size = foot.custom_minimum_size
 	foot.add_child(_set_row)
 	var minus := IconButton.make("minus", "Less", 64)
 	minus.pressed.connect(func(): _set_price(_ask() - BL.step_for(_ask())))
 	_set_row.add_child(minus)
-	var tagbox := Control.new()
-	tagbox.custom_minimum_size = Vector2(150, 130)
+	var tagbox := Make.block(Vector2(150, 130))
 	_tag = PriceTag.make(_ask())
 	_tag.position = Vector2(19, 0)
 	_tag.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -97,15 +80,10 @@ func _build() -> void:
 	var plus := IconButton.make("plus", "More", 64)
 	plus.pressed.connect(func(): _set_price(_ask() + BL.step_for(_ask())))
 	_set_row.add_child(plus)
-	var quick := VBoxContainer.new()
-	quick.add_theme_constant_override("separation", 4)
-	var q := HBoxContainer.new()
-	q.add_theme_constant_override("separation", 8)
+	var quick := Make.col(4)
+	var q := Make.row(8)
 	for d in [["Market", "sage", 136, func(): _set_price(_market())], ["+10%", "paper", 104, func(): _set_price(BL.nice(_ask() * 1.1))], ["−10%", "paper", 104, func(): _set_price(SA.markdown_price(_ask()))]]:
-		var qb := BrassButton.make(str(d[0]), str(d[1]), int(d[2]), 64)
-		qb.font_size = 19
-		qb.pressed.connect(d[3])
-		q.add_child(qb)
+		Make.button(BrassButton.make(str(d[0]), str(d[1]), int(d[2]), 64, "", 19), d[3], q)
 	quick.add_child(q)
 	_ratio = Palette.label("", Palette.font_ui_semibold, 17, Palette.INK_SOFT)
 	quick.add_child(_ratio)
@@ -113,21 +91,14 @@ func _build() -> void:
 	quick.add_child(_profit)
 	_set_row.add_child(quick)
 	# one at a time: what they come to, tag by tag
-	_one_row = Control.new()
+	_one_row = Make.still()
 	_one_row.size = foot.custom_minimum_size
-	_one_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_one_row.draw.connect(_draw_one_row)
 	foot.add_child(_one_row)
 	# actions
-	var arow := HBoxContainer.new()
-	arow.add_theme_constant_override("separation", 14)
-	arow.alignment = BoxContainer.ALIGNMENT_CENTER
-	body.add_child(arow)
+	var arow := Make.mid_row(14, body)
 	for a in [["Take top off", "wood", 220, "back", "top"], ["Take all down", "wood", 230, "stow", "clear"], ["Done", "teal", 170, "check", "done"]]:
-		var b := BrassButton.make(str(a[0]), str(a[1]), int(a[2]), 66)
-		b.icon_name = str(a[3])
-		b.pressed.connect(func(): close({"action": str(a[4])}))
-		arow.add_child(b)
+		Make.button(BrassButton.make(str(a[0]), str(a[1]), int(a[2]), 66, str(a[3])), func(): close({"action": str(a[4])}), arow)
 	_refresh()
 
 ## One piece: its place in the stack, name, condition and tag; a tap opens its own sheet.
@@ -135,10 +106,7 @@ func _piece_row(it: Dictionary, k: int) -> Control:
 	var b := FaceButton.new()
 	b.custom_minimum_size = Vector2((W - 12.0) * 0.5, 64)
 	b.pressed.connect(func(): close({"action": "piece", "uid": str(it.uid)}))
-	var c := Control.new()
-	c.set_anchors_preset(Control.PRESET_FULL_RECT)
-	c.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	b.add_child(c)
+	var c := Make.layer(b)
 	var art := BL.art(it, 50)
 	art.position = Vector2(10, 7)
 	art.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -148,22 +116,15 @@ func _piece_row(it: Dictionary, k: int) -> Control:
 		var r := Rect2(Vector2(1, 1), c.size - Vector2(2, 3))
 		Palette.draw_round_rect(c, r, 10, Palette.PAPER_LIGHT, Color(Palette.INK, 0.45), 2.0)
 		var next := k == 0 and not _whole()
-		c.draw_string(Palette.font_ui_bold, Vector2(70, 27), _cut(Palette.font_ui_bold, nm, 17, 262), HORIZONTAL_ALIGNMENT_LEFT, -1, 17, Palette.INK)
+		c.draw_string(Palette.font_ui_bold, Vector2(70, 27), ScreenFit.shorten(Palette.font_ui_bold, nm, 17, 262), HORIZONTAL_ALIGNMENT_LEFT, -1, 17, Palette.INK)
 		var sub := "%s · %s" % [ItemDB.condition_label(it), ItemDB.dirt_label(it).to_lower()]
 		if next:
 			sub = "Sells next · " + sub
-		c.draw_string(Palette.font_ui_semibold, Vector2(70, 48), _cut(Palette.font_ui_semibold, sub, 16, 262), HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Palette.TEAL.darkened(0.2) if next else Palette.INK_SOFT)
+		c.draw_string(Palette.font_ui_semibold, Vector2(70, 48), ScreenFit.shorten(Palette.font_ui_semibold, sub, 16, 262), HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Palette.TEAL.darkened(0.2) if next else Palette.INK_SOFT)
 		c.draw_string(Palette.font_hand, Vector2(c.size.x - 100, 40), Palette.money_str(BL.piece_ask(it)), HORIZONTAL_ALIGNMENT_RIGHT, 66, 26, Color(Palette.INK, 0.45) if _whole() else Palette.ink(Palette.MONEY))
 		c.draw_polyline(PackedVector2Array([Vector2(c.size.x - 22, 24), Vector2(c.size.x - 15, 31), Vector2(c.size.x - 22, 38)]), Palette.INK_SOFT, 2.5, true))
 	_rows.append(c)
 	return b
-
-static func _cut(f: Font, t: String, fs: int, w: float) -> String:
-	if f.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x <= w:
-		return t
-	while t.length() > 1 and f.get_string_size(t + "…", HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x > w:
-		t = t.substr(0, t.length() - 1)
-	return t.strip_edges() + "…"
 
 func _ask() -> int:
 	return BL.bundle_ask(insts)
@@ -240,6 +201,5 @@ func _draw_one_row() -> void:
 static func open(slot_i: int) -> Dictionary:
 	var m = load("res://scenes/booth/stack_sheet.gd").new()
 	m.slot = slot_i
-	PModal.root_add(m)
-	var res = await m.closed
+	var res = await PModal.result_of(m)
 	return res if typeof(res) == TYPE_DICTIONARY else {"action": "done"}

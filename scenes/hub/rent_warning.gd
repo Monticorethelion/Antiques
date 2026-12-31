@@ -26,8 +26,7 @@ static func present_if_due() -> bool:
 	var m = load("res://scenes/hub/rent_warning.gd").new()
 	m.dl = GameState.days_until_rent()
 	m.rent = GameState.rent_for_week((GameState.day - 1) / 7 + 1)
-	PModal.root_add(m)
-	await m.closed
+	await PModal.result_of(m)
 	return true
 
 func _init() -> void:
@@ -39,9 +38,7 @@ func _build() -> void:
 	panel.padding = 26
 	body.add_theme_constant_override("separation", 10)
 	var night := "TONIGHT" if dl == 0 else "TOMORROW NIGHT"
-	var kick := Palette.label("A NOTE FROM DOT  ·  RENT %s" % night, Palette.font_ui_black, 16, Palette.ink(Palette.DANGER))
-	kick.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	body.add_child(kick)
+	Make.centred("A NOTE FROM DOT  ·  RENT %s" % night, Palette.font_ui_black, 16, Palette.ink(Palette.DANGER), body)
 	body.add_child(heading("The rent's due %s" % ("tonight" if dl == 0 else "tomorrow night"), 32))
 	body.add_child(_strip())
 	var fest := FS.on(GameState.day) if FS.held_on(GameState.day) else ""
@@ -53,17 +50,12 @@ func _build() -> void:
 	var sig := Palette.label("— D.K.", Palette.font_hand, 24, Palette.INK_SOFT)
 	sig.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	body.add_child(sig)
-	var btns := HBoxContainer.new()
-	btns.alignment = BoxContainer.ALIGNMENT_CENTER
-	body.add_child(btns)
 	var ok := BrassButton.make("I'll find it", "teal", 260)
 	ok.pressed.connect(func(): close(true))
-	btns.add_child(ok)
+	middle(ok)
 
 func _strip() -> Control:
-	var c := Control.new()
-	c.custom_minimum_size = Vector2(700, 92)
-	c.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var c := Make.still(Vector2(700, 92))
 	var cells := [["RENT DUE", Palette.money_str(rent), Palette.INK], ["IN THE TILL", Palette.money_str(GameState.money), Palette.MONEY.darkened(0.1)],
 		["SHORT BY", Palette.money_str(maxi(0, rent - GameState.money)), Palette.DANGER]]
 	c.draw.connect(func():

@@ -66,13 +66,9 @@ static func box(insts: Array) -> Rect2:
 func setup(insts: Array, unit: float) -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	for p in layout(insts):
-		var tr := TextureRect.new()
-		tr.texture = texture(str(p.art), p.rim if bool(p.front) else [])
-		tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-		tr.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		var tr := Make.picture(texture(str(p.art), p.rim if bool(p.front) else []))
 		tr.size = Vector2(unit, unit)
 		tr.position = (p.pos as Vector2) * unit
-		tr.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		ItemDB.apply_look(tr, p.inst)
 		add_child(tr)
 		parts.append(tr)
@@ -81,14 +77,11 @@ func setup(insts: Array, unit: float) -> void:
 static func fit(insts: Array, sz: float, cap := 1.0) -> Control:
 	var b := box(insts)
 	var unit := minf(sz * cap, minf(sz * 0.96 / b.size.x, sz * 0.96 / b.size.y))
-	var holder := Control.new()
+	var holder := Make.still(Vector2(sz, sz))
 	holder.size = Vector2(sz, sz)
-	holder.custom_minimum_size = Vector2(sz, sz)
-	holder.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var a = load("res://scenes/booth/stack_art.gd").new()
 	a.setup(insts, unit)
-	a.position = Vector2(sz * 0.5 - b.get_center().x * unit, sz * 0.5 - b.get_center().y * unit)
-	holder.add_child(a)
+	Make.put(a, Vector2(sz * 0.5 - b.get_center().x * unit, sz * 0.5 - b.get_center().y * unit), holder)
 	return holder
 
 # ---------------------------------------------------------------------------------------- textures

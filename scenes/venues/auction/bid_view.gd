@@ -53,8 +53,9 @@ var _you_out := false
 var _sold_a := 0.0
 var _flash := 0.0
 var _t_anim := 0.0
-var _history: Array = []
 var _last_drop := -9.0
+## How often a rival has something to say with a bid.
+var chatty := 0.35
 var _reset_a := 0.0
 var _tell_focus := ""
 
@@ -78,14 +79,9 @@ func _ready() -> void:
 
 # ------------------------------------------------------------------------------------------- build
 func _build() -> void:
-	var bg := TextureRect.new()
-	bg.texture = load("res://art/backgrounds/storage_facility.svg")
-	bg.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	bg.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
-	bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var bg := Make.picture(load("res://art/backgrounds/storage_facility.svg"), null, TextureRect.STRETCH_KEEP_ASPECT_COVERED)
 	add_child(bg)
-	var dim := Control.new()
-	dim.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var dim := Make.still()
 	# the yard and the dusk fill the screen behind the rope and Gus
 	var fill := func():
 		for c in [bg, dim]:
@@ -120,10 +116,7 @@ func _build() -> void:
 	_gus_tex.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	gclip.add_child(_gus_tex)
 	_set_gus("smile")
-	var podium := Control.new()
-	podium.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	podium.position = Vector2(960, 560)
-	podium.size = Vector2(320, 160)
+	var podium := Make.spot(Rect2(Vector2(960, 560), Vector2(320, 160)))
 	podium.draw.connect(func():
 		var top := Rect2(0, 0, 320, 26)
 		podium.draw_rect(Rect2(14, 20, 300, 160), Palette.WOOD)
@@ -157,15 +150,10 @@ func _build() -> void:
 		add_child(b)
 		busts[rival_ids[i]] = b
 	# foreground: plates/tells/paddles, board
-	_fg = Control.new()
-	_fg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	_fg.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_fg.draw.connect(_draw_fg)
-	add_child(_fg)
-	_board = Control.new()
+	_fg = Make.layer(self, _draw_fg)
+	_board = Make.still()
 	_board.position = Vector2(336, 96)
 	_board.size = Vector2(564, 140)
-	_board.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_board.draw.connect(_draw_board)
 	add_child(_board)
 	_build_hint_card()
@@ -194,44 +182,18 @@ func _set_gus(e: String) -> void:
 	_gus_tex.texture = load("res://art/characters/gus/%s.svg" % e)
 
 func _build_hint_card() -> void:
-	var card := PaperPanel.new()
-	card.look = "card"
+	var card := Make.card("card", 18, int(unit.get("seed", 3)) % 50, Rect2(14, 98, 306, 604), self)
 	card.tape = true
-	card.padding = 18
-	card.seed = int(unit.get("seed", 3)) % 50
-	card.position = Vector2(14, 98)
-	card.custom_minimum_size = Vector2(306, 604)
-	card.size = card.custom_minimum_size
 	card.rotation = -0.012
-	add_child(card)
-	var v := VBoxContainer.new()
-	v.add_theme_constant_override("separation", 5)
-	card.add_child(v)
-	var cap := Palette.label(str(unit.get("size_label", "")).to_upper(), Palette.font_ui_black, 16, Palette.ink(Palette.ROSE))
-	v.add_child(cap)
+	var v := Make.col(5, card)
+	v.add_child(Palette.label(str(unit.get("size_label", "")).to_upper(), Palette.font_ui_black, 16, Palette.ink(Palette.ROSE)))
 	v.add_child(Palette.label("Unit " + str(unit.get("label", "")), Palette.font_title_bold, 32, Palette.INK))
-	var facts := RichTextLabel.new()
-	facts.bbcode_enabled = true
-	facts.fit_content = true
-	facts.scroll_active = false
-	facts.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	facts.custom_minimum_size.x = 268
-	facts.add_theme_font_override("normal_font", Palette.font_ui_semibold)
+	var facts := Make.rich(Palette.font_ui_semibold, 16, Palette.INK_SOFT, 268)
 	facts.add_theme_font_override("bold_font", Palette.font_ui_black)
-	facts.add_theme_font_size_override("normal_font_size", 16)
 	facts.add_theme_font_size_override("bold_font_size", 16)
-	facts.add_theme_color_override("default_color", Palette.INK_SOFT)
 	facts.text = "Rent unpaid since [b]%s[/b] · [color=#b84a3a]%d mo.[/color]\nTenant since: [b]%d[/b]" % [unit.paid_month, unit.behind, unit.since]
 	v.add_child(facts)
-	var quote := RichTextLabel.new()
-	quote.bbcode_enabled = true
-	quote.fit_content = true
-	quote.scroll_active = false
-	quote.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	quote.custom_minimum_size.x = 268
-	quote.add_theme_font_override("normal_font", Palette.font_body_italic)
-	quote.add_theme_font_size_override("normal_font_size", 16)
-	quote.add_theme_color_override("default_color", Palette.INK)
+	var quote := Make.rich(Palette.font_body_italic, 16, Palette.INK, 268)
 	quote.add_theme_constant_override("line_separation", 1)
 	quote.text = "“%s” [font_size=16][color=#94622e]— Gus[/color][/font_size]" % str(unit.gus)
 	v.add_child(quote)
@@ -261,41 +223,26 @@ func _build_hint_card() -> void:
 	v.add_child(sp)
 	v.add_child(_rule())
 	v.add_child(Palette.label("YOUR GUT SAYS IT'S WORTH", Palette.font_ui_black, 16, Palette.ink(Palette.MONEY)))
-	var gut := Palette.label("%s – %s" % [Palette.money_str(int(hint.get("gut_lo", 0))), Palette.money_str(int(hint.get("gut_hi", 0)))], Palette.font_title_bold, 30, Palette.ink(Palette.MONEY))
-	v.add_child(gut)
+	v.add_child(Palette.label("%s – %s" % [Palette.money_str(int(hint.get("gut_lo", 0))), Palette.money_str(int(hint.get("gut_hi", 0)))], Palette.font_title_bold, 30, Palette.ink(Palette.MONEY)))
 	_status = Palette.label("", Palette.font_ui_bold, 16, Palette.INK_SOFT)
 	v.add_child(_status)
 	_update_status()
 
 func _rule() -> Control:
-	var r := Control.new()
-	r.custom_minimum_size = Vector2(0, 10)
-	r.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var r := Make.still(Vector2(0, 10))
 	r.draw.connect(func(): r.draw_line(Vector2(0, 5), Vector2(r.size.x, 5), Color(Palette.BRASS_DARK, 0.6), 1.5))
 	return r
 
 func _build_controls() -> void:
-	var strip := PaperPanel.new()
-	strip.look = "plain"
-	strip.padding = 12
-	strip.seed = 77
-	strip.position = Vector2(336, 600)
-	strip.custom_minimum_size = Vector2(608, 104)
-	strip.size = strip.custom_minimum_size
-	add_child(strip)
-	var row := HBoxContainer.new()
-	row.alignment = BoxContainer.ALIGNMENT_CENTER
-	row.add_theme_constant_override("separation", 12)
-	strip.add_child(row)
+	var strip := Make.card("plain", 12, 77, Rect2(336, 600, 608, 104), self)
+	var row := Make.mid_row(12, strip)
 	_drop_btn = BrassButton.make("Drop out", "rose", 150, 76)
 	_drop_btn.pressed.connect(_on_drop)
 	row.add_child(_drop_btn)
 	_jump_btn = BrassButton.make("Jump", "wood", 180, 76)
 	_jump_btn.pressed.connect(_on_jump)
 	row.add_child(_jump_btn)
-	_bid_btn = BrassButton.make("Bid", "teal", 238, 76)
-	_bid_btn.icon_name = "coin"
-	_bid_btn.font_size = 24
+	_bid_btn = BrassButton.make("Bid", "teal", 238, 76, "coin", 24)
 	_bid_btn.pressed.connect(_on_bid)
 	row.add_child(_bid_btn)
 	_refresh_buttons()
@@ -407,13 +354,13 @@ func _update_tell(id: String) -> void:
 	var who := str(r.d.short)
 	match kind:
 		"near":
-			b.set_tell("%s %s." % [who, r.d.tell_near], "Read: near limit" if nerve else "", Palette.DANGER, kind)
+			b.set_tell("%s %s." % [who, r.d.tell_near], "Read: near limit" if nerve else "", Palette.DANGER)
 			b.set_expr("worried")
 		"bluff_near":
-			b.set_tell("%s %s." % [who, r.d.tell_near], "Read: bluff, has room" if nerve else "", Palette.PLUM, kind)
+			b.set_tell("%s %s." % [who, r.d.tell_near], "Read: bluff, has room" if nerve else "", Palette.PLUM)
 			b.set_expr("worried")
 		"bluff_calm":
-			b.set_tell("%s %s." % [who, r.d.tell_bluff], "Read: bluff, tapped" if nerve else "", Palette.TEAL, kind)
+			b.set_tell("%s %s." % [who, r.d.tell_bluff], "Read: bluff, tapped" if nerve else "", Palette.TEAL)
 			b.set_expr("smile")
 		_:
 			b.set_tell("")
@@ -440,9 +387,9 @@ func _rival_bid(id: String, amt: int) -> void:
 	var b = busts[id]
 	b.raise_paddle()
 	if jumped:
-		_rival_says(id, AData.banter(rng, id, "jump"))
-	elif rng.randf() < 0.35:
-		_rival_says(id, AData.banter(rng, id, "bid"))
+		_rival_says(id, _line(id, "jump"))
+	elif rng.randf() < chatty:
+		_rival_says(id, _line(id, "bid"))
 
 func _rival_drop(id: String) -> void:
 	var r: Dictionary = R[id]
@@ -450,9 +397,16 @@ func _rival_drop(id: String) -> void:
 	r.bid_at = -1.0
 	r.drop_at = -1.0
 	busts[id].set_out(true)
-	busts[id].set_expr("annoyed")
-	_rival_says(id, AData.banter(rng, id, "out"))
+	busts[id].set_expr(_sore_face(id))
+	_rival_says(id, _line(id, "out"))
 	PSfx.play("page", 0.7, -8.0)
+
+## What a rival says as they bid, jump or drop out, and their face as they drop (the finale has its own).
+func _line(id: String, kind: String) -> String:
+	return AData.banter(rng, id, kind)
+
+func _sore_face(_id: String) -> String:
+	return "annoyed"
 
 func _rival_says(id: String, txt: String) -> void:
 	if txt == "":
@@ -473,7 +427,6 @@ func _place_bid(who: String, amt: int) -> void:
 	t = 0.0
 	call_stage = 0
 	_flash = 1.0
-	_history.append([who, amt])
 	for id in busts:
 		busts[id].leading = (id == who)
 	var nm := "the newcomer" if who == "you" else str(R[who].d.short)

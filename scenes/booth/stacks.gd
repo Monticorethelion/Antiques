@@ -26,10 +26,8 @@ static func _moved(slot: int) -> void:
 	_ly.on_changed(slot)
 
 static func groups() -> Dictionary:
-	if _groups.is_empty() and FileAccess.file_exists(PATH):
-		var d = JSON.parse_string(FileAccess.get_file_as_string(PATH))
-		if typeof(d) == TYPE_DICTIONARY:
-			_groups = d.get("groups", {})
+	if _groups.is_empty():
+		_groups = Stored.json(PATH).get("groups", {})
 	return _groups
 
 # ---------------------------------------------------------------------------------------- what goes together
@@ -170,10 +168,6 @@ static func clear(slot: int) -> Array:
 		GameState.booth[slot] = ""
 		_moved(slot)
 	return out
-
-## True if a piece is the kind that goes on this stack, but there's no room (or the set has that one already).
-static func full_for(uids: Array, inst: Dictionary) -> bool:
-	return (groups().get(group_for(ids_of(uids)), {}).get("items", []) as Array).has(str(inst.get("id", "")))
 
 ## Puts back a copy of all() (booth.gd tries out "Put out new stock" and then undoes it).
 static func restore(l: Array) -> void:

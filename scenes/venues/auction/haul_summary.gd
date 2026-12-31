@@ -17,13 +17,10 @@ static func present(data: Dictionary) -> String:
 
 func _build() -> void:
 	panel_size = Vector2(980, 0)
-	panel.custom_minimum_size = panel_size
 	panel.padding = 28
 	panel.tape = true
 	body.add_theme_constant_override("separation", 10)
-	var cap := Palette.label(str(info.get("subtitle", "")).to_upper(), Palette.font_ui_black, 16, Palette.ink(Palette.ROSE))
-	cap.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	body.add_child(cap)
+	Make.centred(str(info.get("subtitle", "")).to_upper(), Palette.font_ui_black, 16, Palette.ink(Palette.ROSE), body)
 	body.add_child(heading(str(info.get("title", "The haul")), 36))
 	body.add_child(ornament())
 	var items: Array = info.get("items", [])
@@ -32,13 +29,9 @@ func _build() -> void:
 	for it in items:
 		est += int(values.get(str(it.uid), ItemDB.market_value(it)))
 	if items.is_empty():
-		var p := para("[center][i]You came home empty-handed. It happens to the best of us — and to Rosalind, she wrote, \"about twice a week.\"[/i][/center]", 21, 880)
-		body.add_child(p)
+		body.add_child(para("[center][i]You came home empty-handed. It happens to the best of us — and to Rosalind, she wrote, \"about twice a week.\"[/i][/center]", 21, 880))
 	else:
-		var grid := GridContainer.new()
-		grid.columns = 7
-		grid.add_theme_constant_override("h_separation", 10)
-		grid.add_theme_constant_override("v_separation", 8)
+		var grid := Make.grid(7, 10, 8)
 		var holder := CenterContainer.new()
 		holder.add_child(grid)
 		body.add_child(holder)
@@ -56,10 +49,7 @@ func _build() -> void:
 			body.add_child(more)
 	# stats
 	var paid := int(info.get("paid", 0))
-	var row := HBoxContainer.new()
-	row.alignment = BoxContainer.ALIGNMENT_CENTER
-	row.add_theme_constant_override("separation", 14)
-	body.add_child(row)
+	var row := Make.mid_row(14, body)
 	row.add_child(_stat("PAID", Palette.money_str(paid), Palette.INK))
 	row.add_child(_stat("EST. VALUE", "~" + Palette.money_str(est), Palette.MONEY.darkened(0.12)))
 	var net := est - paid
@@ -76,11 +66,8 @@ func _build() -> void:
 		np.add_theme_color_override("default_color", Palette.INK_SOFT)
 		np.add_theme_font_override("normal_font", Palette.font_body_italic)
 		body.add_child(np)
-	var foot := Palette.label("Values are gut feel until the workshop appraises them.", Palette.font_ui_semibold, 16, Palette.INK_SOFT)
-	foot.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	body.add_child(foot)
-	var b := BrassButton.make(str(info.get("button", "Back to town")), "teal", 300, 72)
-	b.icon_name = "home"
+	Make.centred("Values are gut feel until the workshop appraises them.", Palette.font_ui_semibold, 16, Palette.INK_SOFT, body)
+	var b := BrassButton.make(str(info.get("button", "Back to town")), "teal", 300, 72, "home")
 	b.pressed.connect(func(): close("done"))
 	var bc := CenterContainer.new()
 	bc.add_child(b)
@@ -119,19 +106,11 @@ func _cell(it: Dictionary, v: int) -> Control:
 	return c
 
 func _stat(cap: String, val: String, col: Color) -> Control:
-	var p := PaperPanel.new()
-	p.look = "plain"
-	p.padding = 12
+	var p := Make.paper("plain", 12)
 	p.paper_color = Palette.PAPER_LIGHT
 	p.shadow = 0.5
 	p.custom_minimum_size = Vector2(200, 0)
-	var v := VBoxContainer.new()
-	v.add_theme_constant_override("separation", 0)
-	p.add_child(v)
-	var c := Palette.label(cap, Palette.font_ui_black, 16, Palette.INK_SOFT)
-	c.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	v.add_child(c)
-	var l := Palette.label(val, Palette.font_title_bold, 30, col)
-	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	v.add_child(l)
+	var v := Make.col(0, p)
+	Make.centred(cap, Palette.font_ui_black, 16, Palette.INK_SOFT, v)
+	Make.centred(val, Palette.font_title_bold, 30, col, v)
 	return p

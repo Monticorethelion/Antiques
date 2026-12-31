@@ -23,7 +23,7 @@ const ENC := {
 
 ## Runs the encounter named by beat.encounter on its own canvas layer over `host`. Returns where the
 ## player should go next: "" (stay at the hub) or a Router key.
-static func run(host: Node, b: Dictionary, travel := 0, morning := false, opts := {}) -> String:
+static func run(host: Node, b: Dictionary, travel := 0, morning := false) -> String:
 	var kind := str(b.get("encounter", ""))
 	var script := str(b.get("script", ""))
 	if not ENC.has(kind):
@@ -42,7 +42,6 @@ static func run(host: Node, b: Dictionary, travel := 0, morning := false, opts :
 	host.add_child(layer)
 	var enc = load(ENC[kind]).new()
 	enc.script_id = script
-	enc.opts = opts
 	layer.add_child(enc)
 	var next: String = await enc.play(travel)
 	if is_instance_valid(layer):
@@ -60,8 +59,7 @@ const STORY_FROM := {"larkspur_creamer": "reyes_family", "larkspur_cake_stand": 
 ## A story piece as a real item instance (ItemDB.roll_item with allow_story, so it's the catalogue's
 ## own piece with its rolled quality/condition), authentic unless told otherwise.
 static func story_inst(id: String, source: String, seed: int, genuine := true) -> Dictionary:
-	var r := RandomNumberGenerator.new()
-	r.seed = seed
+	var r := Make.rng(seed)
 	var inst: Dictionary = ItemDB.roll_item(source, r, {"ids": [id], "allow_story": true, "quality_bias": 0.25})
 	if inst.is_empty() or str(inst.get("id", "")) != id:
 		inst = ItemDB.make_instance(id, source, r, 0.25)
@@ -96,10 +94,8 @@ static func buy(inst: Dictionary, price: int, source: String, reason: String) ->
 
 ## Draws a little cast medallion (the head of a portrait, clipped to a circle) into `c`.
 static func medallion(id: String, expr: String, size := 84.0) -> Control:
-	var holder := Control.new()
-	holder.custom_minimum_size = Vector2(size, size)
+	var holder := Make.still(Vector2(size, size))
 	holder.size = Vector2(size, size)
-	holder.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	holder.clip_children = CanvasItem.CLIP_CHILDREN_ONLY
 	holder.draw.connect(func():
 		holder.draw_circle(Vector2(size, size) * 0.5, size * 0.5, Color.WHITE))

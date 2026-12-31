@@ -39,8 +39,7 @@ static func show_result(b: Dictionary, a: Dictionary, r: Dictionary, mins: int, 
 	m.mv_before = mv0
 	m.mv_after = mv1
 	m.dismissable = false
-	PModal.root_add(m)
-	await m.closed
+	await PModal.result_of(m)
 
 func _quality_band() -> String:
 	var kind := str(res.get("kind", ""))
@@ -61,7 +60,6 @@ func _quality_band() -> String:
 
 func _build() -> void:
 	panel_size = Vector2(960, 0)
-	panel.custom_minimum_size = panel_size
 	panel.padding = 28
 	body.add_theme_constant_override("separation", 10)
 	var kind := str(res.get("kind", ""))
@@ -77,14 +75,10 @@ func _build() -> void:
 		ttl = "Look at that come up!"
 	body.add_child(heading(ttl, 30))
 	body.add_child(ornament())
-	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 22)
-	body.add_child(row)
+	var row := Make.row(22, body)
 	row.add_child(_build_stage())
-	var col := VBoxContainer.new()
-	col.add_theme_constant_override("separation", 10)
+	var col := Make.col(10, row)
 	col.custom_minimum_size = Vector2(460, 0)
-	row.add_child(col)
 	# meters: before -> after, on the same word scale as everywhere in the workshop
 	var cb := WS.stat("Condition", float(before.condition))
 	cb.custom_minimum_size = Vector2(460, 46)
@@ -98,13 +92,9 @@ func _build() -> void:
 	col.add_child(_build_value())
 	col.add_child(_build_dot(band))
 	col.add_child(_build_slip())
-	var br := HBoxContainer.new()
-	br.alignment = BoxContainer.ALIGNMENT_CENTER
-	body.add_child(br)
-	var b := BrassButton.make("Send it off" if res.get("pro", false) else ("Put it on the bench" if minutes > 0 else "Done"), "money", 340)
-	b.icon_name = "clock"
+	var b := BrassButton.make("Send it off" if res.get("pro", false) else ("Put it on the bench" if minutes > 0 else "Done"), "money", 340, 68, "clock")
 	b.pressed.connect(func(): close(true))
-	br.add_child(b)
+	middle(b)
 	PSfx.play("whoosh", 1.0, -10.0)
 
 # ---- the before / after wipe ----------------------------------------------------------------
@@ -134,13 +124,11 @@ func _build_stage() -> Control:
 		after_art.material = fm2
 		gleam_mat = fm2
 	stage.add_child(after_art)
-	before_clip = Control.new()
+	before_clip = Make.still()
 	before_clip.clip_contents = true
-	before_clip.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	before_clip.size = STAGE
 	stage.add_child(before_clip)
-	var bg2 := Control.new()
-	bg2.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var bg2 := Make.still()
 	bg2.size = STAGE
 	bg2.draw.connect(func(): _paint_felt(bg2, true))
 	before_clip.add_child(bg2)
@@ -152,8 +140,7 @@ func _build_stage() -> Control:
 		before_art.stretch_mode = TextureRect.STRETCH_SCALE
 		before_art.material = null
 	before_clip.add_child(before_art)
-	var over := Control.new()
-	over.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var over := Make.still()
 	over.size = STAGE
 	over.draw.connect(_draw_stage_over.bind(over))
 	stage.add_child(over)
@@ -166,14 +153,10 @@ func _build_stage() -> Control:
 	return stage
 
 func _art(inst: Dictionary, pos: Vector2, film := 0.0) -> TextureRect:
-	var tr := TextureRect.new()
-	tr.texture = ItemDB.art(str(inst.get("id", "")))
-	tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	tr.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	var tr := Make.picture(ItemDB.art(str(inst.get("id", ""))))
 	tr.size = Vector2(ART_PX, ART_PX)
 	tr.position = pos
 	tr.pivot_offset = Vector2(ART_PX, ART_PX) * 0.5
-	tr.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	tr.material = Look.material(inst, film)
 	return tr
 
@@ -259,8 +242,7 @@ func _sting() -> void:
 		return
 	PSfx.play("chime", 1.15, -4.0)
 	_gleam()
-	var rng := RandomNumberGenerator.new()
-	rng.seed = hash(str(after.get("uid", "")))
+	var rng := Make.rng(hash(str(after.get("uid", ""))))
 	for i in 14:
 		_sparks.append({"p": STAGE * 0.5 + Vector2(rng.randf_range(-130, 130), rng.randf_range(-120, 110)), "size": rng.randf_range(18, 38), "life": 1.0 + rng.randf_range(0.0, 0.8)})
 	var tw2 := after_art.create_tween()
@@ -330,14 +312,9 @@ var coin_layer: Control
 var _coins: Array = []
 
 func _build_value() -> Control:
-	var p := PaperPanel.new()
-	p.look = "plain"
-	p.padding = 12
-	p.seed = 21
+	var p := Make.paper("plain", 12, 21)
 	p.paper_color = Palette.PAPER_LIGHT
-	var v := VBoxContainer.new()
-	v.add_theme_constant_override("separation", 0)
-	p.add_child(v)
+	var v := Make.col(0, p)
 	_fig = _figures()
 	var v0 := int(_fig.v0)
 	var v1 := int(_fig.v1)
@@ -360,9 +337,7 @@ func _build_value() -> Control:
 	delta_pill.add_theme_stylebox_override("normal", sb)
 	delta_pill.modulate.a = 0.0
 	head.add_child(delta_pill)
-	var hb := HBoxContainer.new()
-	hb.add_theme_constant_override("separation", 10)
-	v.add_child(hb)
+	var hb := Make.row(10, v)
 	var pre := ""
 	from_lbl = Palette.label(pre + Palette.money_str(v0), Palette.font_title_black, 28, Color(Palette.INK_SOFT, 0.8))
 	from_lbl.size_flags_vertical = Control.SIZE_SHRINK_CENTER
@@ -457,8 +432,7 @@ func _land(d: int) -> void:
 	PSfx.play("coin", 1.1, -4.0)
 	# coin burst out of the figure
 	var c := delta_pill.get_global_rect().get_center()
-	var rng := RandomNumberGenerator.new()
-	rng.seed = hash(str(after.get("uid", ""))) + 7
+	var rng := Make.rng(hash(str(after.get("uid", ""))) + 7)
 	var n := clampi(5 + d / 8, 7, 14)
 	for i in n:
 		var ang := rng.randf_range(-PI * 0.85, -PI * 0.15)
@@ -470,9 +444,7 @@ func _land(d: int) -> void:
 func _ensure_coin_layer() -> void:
 	if coin_layer != null:
 		return
-	coin_layer = Control.new()
-	coin_layer.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	coin_layer.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	coin_layer = Make.layer()
 	coin_layer.draw.connect(func():
 		for cn in _coins:
 			var a: float = clampf(cn.life * 2.0, 0.0, 1.0)
@@ -494,16 +466,13 @@ func _build_dot(band: String) -> Control:
 		"scuffed": ["annoyed", "You took some of the finish off with the grime. Wrong cleaner for that, love."],
 	}
 	var m := str(res.get("method", ""))
-	if band == "superb" and m == "polish":
-		lines["superb"] = ["laugh", "Ha! You could check your lipstick in that."]
-	elif band == "superb" and m == "stitch":
-		lines["superb"] = ["laugh", "Ha! Small, even stitches. That seam'll outlast the pair of us."]
-	elif band == "superb" and m == "restring":
-		lines["superb"] = ["laugh", "Every pearl sitting pretty, every knot snug. Rosalind's own hands."]
-	elif band == "superb" and m == "mend":
-		lines["superb"] = ["laugh", "Ha! You'd need a lamp and a grudge to find that tear."]
-	elif band == "superb" and m == "tissue":
-		lines["superb"] = ["laugh", "Ha! I've read that page twice and I still can't tell you where it tore."]
+	lines["superb"][1] = {
+		"polish": "Ha! You could check your lipstick in that.",
+		"stitch": "Ha! Small, even stitches. That seam'll outlast the pair of us.",
+		"restring": "Every pearl sitting pretty, every knot snug. Rosalind's own hands.",
+		"mend": "Ha! You'd need a lamp and a grudge to find that tear.",
+		"tissue": "Ha! I've read that page twice and I still can't tell you where it tore.",
+	}.get(m, lines["superb"][1])
 	if band == "good" and Fix.tier(m) == "quick":
 		lines["good"] = ["neutral", {"mend": "Taped is taped. It'll sell, just not to a fusspot.", "iron": "It covers the hole. Somebody'll call it character.",
 			"glue": "It holds water, near enough. Turn the seam to the wall.", "wax": "From across the booth? Lovely. From up close? Stay across the booth.",
@@ -511,24 +480,12 @@ func _build_dot(band: String) -> Control:
 	if m == "pro":
 		lines[band] = ["smile", "Money well spent on a piece like that. Fenwick's never sent me back a bad job."]
 	var pick: Array = lines.get(band, lines["good"])
-	var hb := HBoxContainer.new()
-	hb.add_theme_constant_override("separation", 12)
+	var hb := Make.row(12)
 	var bust := WS.portrait_bust("dot", str(pick[0]), 92)
 	hb.add_child(bust)
-	var bubble := PaperPanel.new()
-	bubble.look = "note"
-	bubble.padding = 12
-	bubble.seed = 33
+	var bubble := Make.paper("note", 12, 33)
 	bubble.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	var t := RichTextLabel.new()
-	t.bbcode_enabled = true
-	t.fit_content = true
-	t.scroll_active = false
-	t.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	t.custom_minimum_size.x = 320
-	t.add_theme_font_override("normal_font", Palette.font_body_italic)
-	t.add_theme_font_size_override("normal_font_size", 18)
-	t.add_theme_color_override("default_color", Palette.INK)
+	var t := Make.rich(Palette.font_body_italic, 18, Palette.INK, 320)
 	var line := str(pick[1])
 	var d := int(_fig.get("v1", 0)) - int(_fig.get("v0", 0))
 	if band != "botched" and band != "scuffed" and d >= 5:
@@ -547,12 +504,15 @@ func _build_dot(band: String) -> Control:
 	return hb
 
 # ---- bench slip ------------------------------------------------------------------------------
+## What a mended piece waits for on the bench.
+const CURES := {"fill": "the filler and finish to harden", "polish": "the wax to set", "mend": "the tape to bed down",
+	"tissue": "the paste to dry under weights", "iron": "the patch to cool flat", "wax": "the wax to go hard",
+	"rub": "the polish to haze off", "epoxy": "the epoxy to cure in its clamps", "stitch": "the thread to settle",
+	"restring": "the silk to relax", "pro": "the restorer to send it back"}
+
 func _build_slip() -> Control:
-	var slip := PaperPanel.new()
-	slip.look = "plain"
+	var slip := Make.paper("plain", 10, 5)
 	slip.paper_color = Palette.MANILA
-	slip.padding = 10
-	slip.seed = 5
 	var sl := RichTextLabel.new()
 	sl.bbcode_enabled = true
 	sl.fit_content = true
@@ -563,30 +523,7 @@ func _build_slip() -> Control:
 	sl.add_theme_font_size_override("normal_font_size", 20)
 	sl.add_theme_constant_override("line_separation", -3)
 	var kind := str(res.get("kind", ""))
-	var why := "the glue to cure"
-	match str(res.get("method", "")):
-		"fill":
-			why = "the filler and finish to harden"
-		"polish":
-			why = "the wax to set"
-		"mend":
-			why = "the tape to bed down"
-		"tissue":
-			why = "the paste to dry under weights"
-		"iron":
-			why = "the patch to cool flat"
-		"wax":
-			why = "the wax to go hard"
-		"rub":
-			why = "the polish to haze off"
-		"epoxy":
-			why = "the epoxy to cure in its clamps"
-		"stitch":
-			why = "the thread to settle"
-		"restring":
-			why = "the silk to relax"
-		"pro":
-			why = "the restorer to send it back"
+	var why: String = CURES.get(str(res.get("method", "")), "the glue to cure")
 	if kind == "clean":
 		why = "it to dry properly"
 	var done_at := GameState.abs_minute() + minutes

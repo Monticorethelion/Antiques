@@ -81,16 +81,13 @@ func _slot_of(e: Dictionary) -> Vector2i:
 func _ready() -> void:
 	ScreenFit.centre(self)
 	mouse_filter = Control.MOUSE_FILTER_STOP
-	_strip = Control.new()
-	_strip.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(_strip)
+	_strip = Make.still(Vector2.ZERO, self)
 	# a fixed shuffle of the filler catalogue for the day, dealt 3/3/2 to the bays (stable when stock sells)
 	var used_ids: Array = []
 	for e in entries:
 		used_ids.append(str(e.inst.id))
 	var fill_pool: Array = FILLER_IDS.keys()
-	var prng := RandomNumberGenerator.new()
-	prng.seed = _seed * 13 + 5
+	var prng := Make.rng(_seed * 13 + 5)
 	_shuffle(fill_pool, prng)
 	var per_bay: Array = [[], [], []]
 	for e in entries:
@@ -109,12 +106,8 @@ func _ready() -> void:
 			if not used_ids.has(fid) and not ItemDB.get_def(fid).is_empty():
 				fills.append(fid)
 		_build_bay(by, per_bay[b], fills)
-	_qo = Control.new()
-	_qo.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	_qo.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_qo = Make.layer(self, _draw_quip)
 	_qo.z_index = 5
-	_qo.draw.connect(_draw_quip)
-	add_child(_qo)
 	for side in [-1, 1]:
 		var a := BayArrow.new()
 		a.dir = side
@@ -148,8 +141,7 @@ func _shuffle(a: Array, rng: RandomNumberGenerator) -> void:
 		a[j] = t
 
 func _build_bay(by: Control, stock: Array, fills: Array) -> void:
-	var rng := RandomNumberGenerator.new()
-	rng.seed = _seed * 101 + by.idx * 977
+	var rng := Make.rng(_seed * 101 + by.idx * 977)
 	# 12 positions (2 shelves x 6 slots), a fixed shuffle per bay: stock rank r always takes perm[r]
 	var perm: Array = []
 	for i in SLOTS * 2:
@@ -207,8 +199,7 @@ func _build_bay(by: Control, stock: Array, fills: Array) -> void:
 			"cents": JUNK_PRICES[rng.randi() % JUNK_PRICES.size()], "wob": -1.0})
 	# real stock
 	for sp in stock_pos:
-		var irng := RandomNumberGenerator.new()
-		irng.seed = _seed + _h(str(sp[1].key))
+		var irng := Make.rng(_seed + _h(str(sp[1].key)))
 		_add_item(by, sp[1], Vector2(xs[sp[0]], SURF[sp[0] / SLOTS]), irng)
 	# front clutter parked in front of some of the stock (kinds not used at the back of this bay)
 	var n_front := 0
@@ -243,8 +234,7 @@ func _add_filler_item(by: Control, id: String, base: Vector2, rng: RandomNumberG
 	var dot := JunkDot.new()
 	dot.cents = cents
 	var vr: Rect2 = n.visible_rect()
-	dot.position = Vector2(vr.get_center().x + rng.randf_range(-20, 20), vr.end.y - rng.randf_range(30, 52))
-	n.add_child(dot)
+	Make.put(dot, Vector2(vr.get_center().x + rng.randf_range(-20, 20), vr.end.y - rng.randf_range(30, 52)), n)
 
 func _add_item(by: Control, e: Dictionary, base: Vector2, rng: RandomNumberGenerator) -> void:
 	var big := str(ItemDB.get_def(str(e.inst.id)).get("size", "m")) != "s"
@@ -268,8 +258,7 @@ func _add_item(by: Control, e: Dictionary, base: Vector2, rng: RandomNumberGener
 	var vr: Rect2 = n.visible_rect()
 	# wherever the volunteer's thumb landed: low on the piece, to one side
 	var side := rng.randf()
-	st.position = Vector2(lerpf(vr.position.x - 14, vr.end.x - 62, side), vr.end.y - rng.randf_range(62, 84))
-	n.add_child(st)
+	Make.put(st, Vector2(lerpf(vr.position.x - 14, vr.end.x - 62, side), vr.end.y - rng.randf_range(62, 84)), n)
 
 # ------------------------------------------------------------------------------------------ bays
 func go_bay(i: int, instant := false) -> void:
@@ -280,8 +269,7 @@ func go_bay(i: int, instant := false) -> void:
 	if instant:
 		_strip.position.x = tx
 	else:
-		var tw := create_tween()
-		tw.tween_property(_strip, "position:x", tx, 0.34).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+		create_tween().tween_property(_strip, "position:x", tx, 0.34).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 		if changed:
 			PSfx.play("whoosh", 1.35, -14.0)
 	_quip = {}
@@ -343,12 +331,6 @@ func remove_entry(key: String) -> void:
 		tw.tween_property(n, "modulate:a", 0.0, 0.25)
 		tw.tween_property(n, "position:y", n.position.y - 30, 0.25)
 		tw.chain().tween_callback(n.queue_free)
-
-func node_center(key: String) -> Vector2:
-	if nodes.has(key):
-		var n: Control = nodes[key]
-		return n.get_parent().position + _strip.position + n.position + n.size * 0.5
-	return Vector2(640, 360)
 
 ## Screen point of a procedural junk piece in the current bay (for pokes / tests).
 func junk_point(i := 0) -> Vector2:
@@ -492,8 +474,7 @@ class Bay extends Control:
 		var target: float = 0.0 if absf(f.off) > 1.0 else f.dir * 140.0
 		if f.x + target > view.X1 - 50 or f.x + target < view.X0 + 50:
 			target = -target
-		var tw := create_tween()
-		tw.tween_method(func(v): f.off = v; front_layer.queue_redraw(), f.off, target, 0.3).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+		create_tween().tween_method(func(v): f.off = v; front_layer.queue_redraw(), f.off, target, 0.3).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 		PSfx.play("click", 0.7 + randf() * 0.2, -8.0)
 
 	func _draw() -> void:

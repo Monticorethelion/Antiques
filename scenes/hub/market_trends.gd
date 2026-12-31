@@ -64,11 +64,7 @@ static var _data: Dictionary = {}
 
 static func data() -> Dictionary:
 	if _data.is_empty():
-		var f := FileAccess.open("res://data/trends.json", FileAccess.READ)
-		if f:
-			var d = JSON.parse_string(f.get_as_text())
-			if typeof(d) == TYPE_DICTIONARY:
-				_data = d
+		_data = Stored.json("res://data/trends.json")
 	return _data
 
 # ---------------------------------------------------------------------------------------- state
@@ -107,8 +103,7 @@ static func week_trend(w: int) -> Dictionary:
 	return t
 
 static func _roll(w: int, prev: Dictionary) -> Dictionary:
-	var r := RandomNumberGenerator.new()
-	r.seed = hash([seed_of(), w, "patina_trend"])
+	var r := Make.rng(hash([seed_of(), w, "patina_trend"]))
 	var forced := _forced(w)
 	var up := str(forced.get("up", ""))
 	if not CATS.has(up):

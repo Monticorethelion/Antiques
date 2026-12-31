@@ -47,7 +47,6 @@ const LANES := {
 		"door": Rect2(560, 330, 230, 160), "door_feet": 492.0, "door_h": 150.0, "door_col": Color("#4a3426")},
 }
 
-var room_id := ""
 var room: Dictionary = {}
 var lane: Dictionary = {}
 var entries: Array = []
@@ -68,7 +67,6 @@ var _bench: Array = []              # roster members not currently in the room
 var rng := RandomNumberGenerator.new()
 
 func setup(rid: String, list: Array, n_shoppers: int) -> void:
-	room_id = rid
 	room = EData.ROOMS[rid]
 	lane = LANES.get(rid, LANES.parlour)
 	entries = list
@@ -103,8 +101,7 @@ func _ready() -> void:
 	_bg.modulate = room.get("tint", Color.WHITE)
 	add_child(_bg)
 	# everything in the room is placed on the 1280x720 picture and moves and scales with it
-	_world = Control.new()
-	_world.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_world = Make.still()
 	_world.size = ScreenFit.BASE
 	add_child(_world)
 	_place_world()
@@ -124,9 +121,8 @@ func _place_world() -> void:
 	_world.scale = Vector2.ONE * (r.size.x / ScreenFit.BASE.x)
 
 func _layer(cb: Callable) -> Control:
-	var c := Control.new()
+	var c := Make.still()
 	c.size = ScreenFit.BASE
-	c.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	if cb.is_valid():
 		c.draw.connect(cb)
 	_world.add_child(c)
@@ -220,15 +216,13 @@ func refresh(e: Dictionary) -> void:
 			tag.text = "SOLD"
 			tag.tag_color = Color("#e9b8ac")
 			tag.ink = Palette.DANGER
-			var tw := create_tween()
-			tw.tween_property(art, "modulate:a", 0.0, 0.35)
+			create_tween().tween_property(art, "modulate:a", 0.0, 0.35)
 			n.holder.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		"bought":
 			tag.text = "PAID"
 			tag.tag_color = Color("#cfe0c4")
 			tag.ink = Palette.MONEY.darkened(0.2)
-			var tw2 := create_tween()
-			tw2.tween_property(art, "modulate:a", 0.0, 0.35)
+			create_tween().tween_property(art, "modulate:a", 0.0, 0.35)
 			n.holder.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		"basket":
 			tag.text = "MINE"
@@ -477,9 +471,7 @@ func _draw_dressing() -> void:
 		var x := lerpf(t.position.x, t.end.x, float(i) / n)
 		if i % 2 == 1:
 			_dress.draw_colored_polygon(PackedVector2Array([Vector2(x - 6, top + 16), Vector2(x + 6, top + 16), Vector2(x + 16, top + drop), Vector2(x - 14, top + drop)]), Color(cloth.darkened(0.12), 0.7))
-	var outline := pts.duplicate()
-	outline.append(pts[0])
-	_dress.draw_polyline(outline, Palette.INK, 3.0, true)
+	Palette.outline(_dress, pts, Palette.INK, 3.0)
 	_dress.draw_polyline(PackedVector2Array([Vector2(t.position.x, top + 6), Vector2(t.position.x + 18, top - 14), Vector2(t.end.x - 18, top - 14), Vector2(t.end.x, top + 6)]), Palette.INK, 3.0, true)
 	_dress.draw_line(Vector2(t.position.x + 4, top + 10), Vector2(t.end.x - 4, top + 10), Color(1, 1, 1, 0.35), 3.0)
 	# Marisol's hand-lettered card on the cloth
@@ -557,9 +549,7 @@ func _draw_crowd() -> void:
 func _sync_shopper_nodes() -> void:
 	for s in shoppers:
 		if s.node == null:
-			var n := Control.new()
-			n.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-			n.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			var n := Make.layer()
 			var sd: Dictionary = s
 			n.draw.connect(func(): _draw_shopper(n, sd))
 			_shop_layer.add_child(n)
@@ -618,9 +608,7 @@ func _draw_shopper(cv: Control, s: Dictionary) -> void:
 	cv.draw_colored_polygon(body, coat)
 	# shading on the side away from the window light
 	cv.draw_colored_polygon(PackedVector2Array([Vector2(8, y0 - 190 + slump), Vector2(26, y0 - 192 + slump), Vector2(33, y0 - hem), Vector2(14, y0 - hem)]), Color(coat.darkened(0.25), 0.6))
-	var bo := body.duplicate()
-	bo.append(body[0])
-	cv.draw_polyline(bo, ink, 3.0, true)
+	Palette.outline(cv, body, ink, 3.0)
 	cv.draw_line(Vector2(0, y0 - 184 + slump), Vector2(0, y0 - hem), Color(ink, 0.45), 2.0)
 	# scarf / collar
 	Palette.draw_round_rect(cv, Rect2(-22, y0 - 198 + slump, 44, 14), 6, trim, ink, 2.5)

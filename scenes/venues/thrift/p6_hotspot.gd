@@ -8,13 +8,9 @@ var glyph := "search"
 var _t := randf() * 3.0
 
 func _init() -> void:
-	flat = true
-	focus_mode = Control.FOCUS_NONE
+	Make.bare(self)
 	size = Vector2(160, 118)
 	custom_minimum_size = size
-	var empty := StyleBoxEmpty.new()
-	for s in ["normal", "hover", "pressed", "hover_pressed", "disabled", "focus"]:
-		add_theme_stylebox_override(s, empty)
 	button_down.connect(func():
 		PSfx.play("click", 1.0, -4.0)
 		scale = Vector2(0.94, 0.94))

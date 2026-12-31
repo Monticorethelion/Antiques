@@ -14,9 +14,7 @@ var _hits: Array = []
 func _init() -> void:
 	clip_contents = true
 	mouse_filter = Control.MOUSE_FILTER_STOP
-	content = Control.new()
-	content.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(content)
+	content = Make.still(Vector2.ZERO, self)
 
 func add_hit(c: Control, cb: Callable) -> void:
 	_hits.append([c, cb])

@@ -104,13 +104,7 @@ static func hw() -> GDScript:
 		_hw = load("res://autoload/hartwells.gd")
 	return _hw
 
-## The day the Reyes creamer stops being "kept for when it's needed": Marisol's letter (beats.json
-## w10_marisol_letter, day 68, until 70) brings it if you left it with the family.
-const LETTER_DAY := 68
 const LETTER_UNTIL := 70
-
-const WHERE_LABEL := {"booth": "your booth", "antique": "Albright's", "estate": "an estate sale (Fri & Sat)",
-	"online": "Swapline", "auction": "Pellerin's (Wed & Sat)", "hartwells": "Hartwell's (Thursdays)"}
 
 # =============================================================================================
 # Holders and chains
@@ -416,7 +410,7 @@ static func lark_lot_n(id: String) -> int:
 
 ## Ways back, best first. Each: {kind: "buy" | "back_room" | "promised", where, who, price, holder, label}.
 ## Never empty for an "elsewhere" piece (the guarantee test walks every day of the season and after).
-static func routes(id: String) -> Array:
+static func routes(id: String, cashless := true) -> Array:
 	var e := LK.entry(id)
 	if str(e.get("state", "")) != "elsewhere":
 		return []
@@ -472,11 +466,12 @@ static func routes(id: String) -> Array:
 			r["who"] = "vivian"
 			r["label"] = "Vivian's table at Pellerin's (Wed & Sat), once a week. Her price, no haggling."
 	var out: Array = [r]
-	out.append_array(cashless_routes(id))
+	if cashless:
+		out.append_array(cashless_routes(id))
 	return out
 
 static func route(id: String) -> Dictionary:
-	var rs := routes(id)
+	var rs := routes(id, false)
 	return rs[0] if not rs.is_empty() else {}
 
 ## Step 9 hook: the cashless ways back (Agnes Thorne's sketchbook traded to Vivian, the dealer's wager,
@@ -664,17 +659,12 @@ static func offers_at(where: String, cid := "", unasked := true) -> Array:
 static func booth_callers() -> Array:
 	var out: Array = []
 	for id in LK.PIECES:
-		for_booth(id, out)
+		var r := route(id)
+		if r.is_empty() or str(r.where) != "booth" or str(r.kind) != "buy" or out.has(str(r.who)):
+			continue
+		if int(LK.entry(id).get("declined", -1)) != GameState.day and GameState.money >= int(r.price):
+			out.append(str(r.who))
 	return out
-
-static func for_booth(id: String, out: Array) -> void:
-	var r := route(id)
-	if r.is_empty() or str(r.where) != "booth" or str(r.kind) != "buy":
-		return
-	if int(LK.entry(id).get("declined", -1)) == GameState.day or GameState.money < int(r.price):
-		return
-	if not out.has(str(r.who)):
-		out.append(str(r.who))
 
 ## Buys a piece back from whoever holds it. Pays the price, adds a genuine instance vouched for by the
 ## holder (LK.mark_from), so the registry's gate takes it in: `inst` when the venue has the instance on

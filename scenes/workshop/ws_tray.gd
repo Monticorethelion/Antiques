@@ -35,15 +35,9 @@ func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	resized.connect(_clamp_scroll)
 	add_to_group("patina_refit")
-	_holder = Control.new()
-	_holder.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_holder.position = Vector2(0, 0)
-	add_child(_holder)
-	_over = Control.new()
-	_over.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_over.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	_over.draw.connect(_draw_over)
-	add_child(_over)
+	_holder = Make.still()
+	Make.put(_holder, Vector2(0, 0), self)
+	_over = Make.layer(self, _draw_over)
 
 func set_items(list: Array, sel: String) -> void:
 	items = list
@@ -55,8 +49,7 @@ func set_items(list: Array, sel: String) -> void:
 	for i in vis.size():
 		var it: Dictionary = vis[i]
 		var tr := WS.art_rect(it, 76)
-		tr.position = _cell_pos(i) + Vector2((CELL.x - 76) * 0.5, 4)
-		_holder.add_child(tr)
+		Make.put(tr, _cell_pos(i) + Vector2((CELL.x - 76) * 0.5, 4), _holder)
 		if WS.on_bench(str(it.uid)):
 			tr.modulate = Color(0.75, 0.72, 0.7, 0.75)
 		_arts[str(it.uid)] = tr
@@ -94,12 +87,12 @@ func visible_items() -> Array:
 				return float(ItemDB.market_value(it))
 		return 0.0
 	if filter != "all":
-		out.sort_custom(func(a, b):
-			var ba := WS.on_bench(str(a.uid))
-			var bb := WS.on_bench(str(b.uid))
-			if ba != bb:
-				return bb
-			return key.call(a) > key.call(b))
+		var keyed := out.map(func(it): return [WS.on_bench(str(it.uid)), key.call(it), it])
+		keyed.sort_custom(func(a, b):
+			if a[0] != b[0]:
+				return b[0]
+			return a[1] > b[1])
+		out = keyed.map(func(e): return e[2])
 	return out
 
 func _list_x0() -> float:

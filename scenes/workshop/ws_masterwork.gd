@@ -14,13 +14,11 @@ static func open(it: Dictionary) -> String:
 	var c = load("res://scenes/workshop/ws_masterwork.gd").new()
 	c.inst = it
 	c.dismiss_result = ""
-	PModal.root_add(c)
-	var r = await c.closed
+	var r = await PModal.result_of(c)
 	return str(r) if r != null else ""
 
 func _build() -> void:
 	panel_size = Vector2(760, 0)
-	panel.custom_minimum_size = panel_size
 	panel.padding = 28
 	var st := RB.mw_stage(inst)
 	body.add_child(Palette.label("MASTERWORK  ·  STAGE %d OF %d" % [mini(st + 1, RB.STAGES.size()), RB.STAGES.size()], Palette.font_ui_black, 16, Palette.ink(Palette.ROSE)))
@@ -33,15 +31,11 @@ func _build() -> void:
 	body.add_child(foot)
 	var row := HBoxContainer.new()
 	row.alignment = BoxContainer.ALIGNMENT_CENTER
-	var nb := BrassButton.make("Not now", "paper", 220)
-	nb.pressed.connect(func(): close(""))
-	row.add_child(nb)
+	Make.button(BrassButton.make("Not now", "paper", 220), func(): close(""), row)
 	body.add_child(row)
 
 func _pips(st: int) -> Control:
-	var c := Control.new()
-	c.custom_minimum_size = Vector2(700, 40)
-	c.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var c := Make.still(Vector2(700, 40))
 	c.draw.connect(func():
 		var n := RB.STAGES.size()
 		var w := 700.0 / float(n)
@@ -59,13 +53,7 @@ func _pips(st: int) -> Control:
 func _opt_card(o: Dictionary) -> Control:
 	var why := RB.mw_reason(inst, str(o.k))
 	var ok := why == ""
-	var b := Button.new()
-	b.flat = true
-	b.focus_mode = Control.FOCUS_NONE
-	b.custom_minimum_size = Vector2(700, 104)
-	var empty := StyleBoxEmpty.new()
-	for s in ["normal", "hover", "pressed", "hover_pressed", "disabled", "focus"]:
-		b.add_theme_stylebox_override(s, empty)
+	var b := Make.bare_area(Vector2(700, 104))
 	b.draw.connect(func():
 		var r := Rect2(Vector2.ZERO, b.size)
 		Palette.draw_round_rect(b, Rect2(r.position + Vector2(2, 4), r.size), 12, Color(Palette.INK, 0.16))

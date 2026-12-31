@@ -58,30 +58,22 @@ func _ready() -> void:
 				keep.append(e)
 		stock[d] = keep
 	add_child(Kit.bg("res://art/backgrounds/antique_store.svg"))
-	_room = Control.new()
-	Kit.full_rect(_room)
-	_room.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(_room)
-	_stage = Control.new()
-	Kit.full_rect(_stage)
-	_stage.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(_stage)
+	_room = Make.layer(self)
+	_stage = Make.layer(self)
 	_build_room()
 	_build_hud()
-	_top = TopBar.new()
-	_top.show_back = true
-	_top.back_pressed.connect(_on_back)
-	add_child(_top)
+	_top = TopBar.make(self, "", _on_back)
 	_refresh_ledger()
 	if GameState.minutes_left_today() <= 0:
-		_closed()
+		busy = true
+		VenueGate.play_closed(self, "antique", "night")
 		return
 	if await VenueGate.gate(self, "antique", false):
 		return
 	if not Router.params.get("no_travel", false):
 		GameState.advance_time(TRAVEL_MIN)
 		_top.refresh()
-	_start_closing_watch()
+	VenueGate.watch_closing(self, "Albright's", _check_time)
 	_arrive()
 
 func rel() -> int:
@@ -126,15 +118,6 @@ func _arrive() -> void:
 	busy = false
 	_check_time()
 
-func _closed() -> void:
-	busy = true
-	await get_tree().create_timer(0.4).timeout
-	VN.begin()
-	VN.show_char("june", "annoyed", "center")
-	await VN.say("june", "We are closed, dear. Even antiques need their beauty sleep.", "annoyed")
-	await VN.finish()
-	Router.goto("hub")
-
 # ------------------------------------------------------------------------------------------ room
 func _build_room() -> void:
 	var spots := [
@@ -167,18 +150,14 @@ func _build_room() -> void:
 	_place_spots()
 	resized.connect(_place_spots)
 	# June's shop card on the wall
-	var card := PaperPanel.new()
-	card.look = "note"
-	card.padding = 14
+	var card := Make.paper("note", 14)
 	card.position = Vector2(20, 100)
 	card.custom_minimum_size = Vector2(300, 0)
 	card.rotation = -0.02
 	card.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_room.add_child(card)
 	ScreenFit.to_left(card)
-	var v := VBoxContainer.new()
-	v.add_theme_constant_override("separation", 0)
-	card.add_child(v)
+	var v := Make.col(0, card)
 	v.add_child(Kit.lbl("ALBRIGHT'S ANTIQUES", Palette.font_ui_black, 16, Palette.PLUM))
 	v.add_child(Kit.lbl("Fine & curious things", Palette.font_title_italic, 22, Palette.INK))
 	# rw5: June turns the shop over on Mondays and tops up the case and the floor on Thursdays
@@ -258,8 +237,7 @@ func open_display(id: String) -> void:
 		view.item_tapped.connect(_on_item)
 		_stage.add_child(view)
 		view.modulate.a = 0.0
-		var tw := view.create_tween()
-		tw.tween_property(view, "modulate:a", 1.0, 0.25)
+		view.create_tween().tween_property(view, "modulate:a", 1.0, 0.25)
 		PSfx.play("whoosh", 1.0, -14.0)
 		_add_plaque(AData.DISPLAY_NAMES[id], (stock.get(id, []) as Array).size())
 	for k in _nav:
@@ -270,35 +248,25 @@ func open_display(id: String) -> void:
 	_check_time()
 
 func _add_plaque(title: String, n: int) -> void:
-	var p := PaperPanel.new()
-	p.look = "card"
-	p.padding = 10
+	var p := Make.paper("card", 10)
 	p.position = Vector2(16, 98)
 	p.custom_minimum_size = Vector2(240, 0)
 	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	view.add_child(p)
 	p.position.x += maxf(0.0, ScreenFit.safe_sides().x - ScreenFit.margin(get_viewport_rect().size).x)   # clear of a camera
-	var v := VBoxContainer.new()
-	v.add_theme_constant_override("separation", 0)
-	p.add_child(v)
+	var v := Make.col(0, p)
 	v.add_child(Kit.lbl(title, Palette.font_title_bold, 22, Palette.INK))
 	v.add_child(Kit.lbl("%d piece%s · tap a ticket" % [n, "" if n == 1 else "s"] if n > 0 else "Nothing left here this week", Palette.font_body_italic, 16, Palette.INK_SOFT))
 
 # ------------------------------------------------------------------------------------------ HUD
 func _build_hud() -> void:
-	var hud := Control.new()
-	Kit.full_rect(hud)
-	hud.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(hud)
-	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 6)
-	row.position = Vector2(12, 640)
-	hud.add_child(row)
+	var hud := Make.layer(self)
+	var row := Make.row(6)
+	Make.put(row, Vector2(12, 640), hud)
 	ScreenFit.to_bottom(row)
 	ScreenFit.to_left(row)
 	for s in [["shop", "Shop", "home"], ["vitrine", "Vitrine", ""], ["wall", "Wall", ""], ["case", "Jewelry", ""], ["floor", "Parlour", ""], ["back", "Back room", ""]]:
-		var b := BrassButton.make(s[1], "plum" if s[0] == "shop" else "paper", (130 if s[0] != "back" else 150) - ScreenFit.squeeze(6, 10), 68)
-		b.font_size = 19
+		var b := BrassButton.make(s[1], "plum" if s[0] == "shop" else "paper", (130 if s[0] != "back" else 150) - ScreenFit.squeeze(6, 10), 68, "", 19)
 		if s[2] != "":
 			b.icon_name = s[2]
 		b.pressed.connect(func():
@@ -310,15 +278,8 @@ func _build_hud() -> void:
 				open_display(s[0]))
 		row.add_child(b)
 		_nav[s[0]] = b
-	_ledger = PaperPanel.new()
-	_ledger.look = "card"
-	_ledger.padding = 12
-	_ledger.seed = 9
-	_ledger.position = Vector2(860, 620)
-	_ledger.custom_minimum_size = Vector2(408, 92)
-	_ledger.size = _ledger.custom_minimum_size
+	_ledger = Make.card("card", 12, 9, Rect2(860, 620, 408, 92), hud)
 	_ledger.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	hud.add_child(_ledger)
 	ScreenFit.to_bottom(_ledger)
 	ScreenFit.to_right(_ledger)
 	_ledger_l = Kit.rich("", 17, 384)
@@ -639,24 +600,6 @@ func _check_time() -> void:
 		await VN.say("june", "That's the clock, dear. I lock up at nine sharp, and I mean sharp.", "neutral")
 		await VN.finish()
 		Router.goto("hub")
-
-## Closing time is enforced while you browse (not only after an action): a heads-up half an hour
-## before, then the owner calls time, rings up the basket and sends you home.
-var _closing_warned := false
-func _start_closing_watch() -> void:
-	var t := Timer.new()
-	t.wait_time = 0.5
-	t.autostart = true
-	t.timeout.connect(_closing_tick)
-	add_child(t)
-
-func _closing_tick() -> void:
-	var left := GameState.minutes_left_today()
-	if left <= 30 and left > 0 and not _closing_warned:
-		_closing_warned = true
-		Toast.show_toast("Albright's closes at 9 PM: %d minutes left." % left, "info", "clock", 3.5)
-	if left <= 0 and not VN.active and get_tree().get_nodes_in_group("patina_modal").is_empty():
-		_check_time()
 
 func _on_back() -> void:
 	if busy:

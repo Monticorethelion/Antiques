@@ -17,13 +17,9 @@ func _init() -> void:
 	focus_mode = Control.FOCUS_NONE
 	add_to_group(GROUP)
 	mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
-	var empty := StyleBoxEmpty.new()
-	for s in ["normal", "hover", "pressed", "hover_pressed", "disabled", "focus"]:
-		add_theme_stylebox_override(s, empty)
-	_face = Control.new()
+	Make.unpaint(self)
+	_face = Make.layer()
 	_face.show_behind_parent = true
-	_face.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_face.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_face.draw.connect(_on_face_draw)
 	add_child(_face, false, Node.INTERNAL_MODE_FRONT)
 	button_down.connect(_on_down)

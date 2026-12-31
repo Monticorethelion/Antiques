@@ -122,47 +122,38 @@ static func _host(low := false) -> VBoxContainer:
 	var tree := Engine.get_main_loop() as SceneTree
 	if low:
 		return _low_host(tree)
-	var layer: CanvasLayer = tree.root.get_node_or_null("PatinaToasts")
-	if layer == null:
-		layer = CanvasLayer.new()
-		layer.name = "PatinaToasts"
-		layer.layer = 85
-		layer.process_mode = Node.PROCESS_MODE_ALWAYS
-		var box := VBoxContainer.new()
-		box.name = "Stack"
+	return stack("PatinaToasts", 10, func(box):
 		box.set_anchors_preset(Control.PRESET_TOP_RIGHT)
 		box.offset_top = 100
 		box.offset_right = -24
 		box.offset_left = -24
-		box.grow_horizontal = Control.GROW_DIRECTION_BEGIN
-		box.alignment = BoxContainer.ALIGNMENT_BEGIN
-		box.add_theme_constant_override("separation", 10)
+		box.grow_horizontal = Control.GROW_DIRECTION_BEGIN)
+
+## The pile of slips called `layer_name`, over everything and never paused; `place` puts a new one in its spot.
+static func stack(layer_name: String, gap: int, place: Callable) -> VBoxContainer:
+	var root := (Engine.get_main_loop() as SceneTree).root
+	var layer: CanvasLayer = root.get_node_or_null(layer_name)
+	if layer == null:
+		layer = CanvasLayer.new()
+		layer.name = layer_name
+		layer.layer = 85
+		layer.process_mode = Node.PROCESS_MODE_ALWAYS
+		var box := Make.col(gap)
+		box.name = "Stack"
 		box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		place.call(box)
 		layer.add_child(box)
-		tree.root.add_child(layer)
+		root.add_child(layer)
 	return layer.get_node("Stack")
 
 static func _low_host(tree: SceneTree) -> VBoxContainer:
-	var layer: CanvasLayer = tree.root.get_node_or_null("PatinaToastsLow")
-	if layer == null:
-		layer = CanvasLayer.new()
-		layer.name = "PatinaToastsLow"
-		layer.layer = 85
-		layer.process_mode = Node.PROCESS_MODE_ALWAYS
-		var box := VBoxContainer.new()
-		box.name = "Stack"
-		box.grow_horizontal = Control.GROW_DIRECTION_BOTH
-		box.add_theme_constant_override("separation", 8)
-		box.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		layer.add_child(box)
-		tree.root.add_child(layer)
-	var stack: VBoxContainer = layer.get_node("Stack")
+	var low := stack("PatinaToastsLow", 8, func(box): box.grow_horizontal = Control.GROW_DIRECTION_BOTH)
 	# under the pop-up, or over it when it reaches so low that a slip would cover its buttons
 	var top := _pop_up_is_tall(tree)
-	stack.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP if top else Control.PRESET_CENTER_BOTTOM, Control.PRESET_MODE_MINSIZE, 6)
-	stack.grow_vertical = Control.GROW_DIRECTION_END if top else Control.GROW_DIRECTION_BEGIN
-	stack.alignment = BoxContainer.ALIGNMENT_BEGIN if top else BoxContainer.ALIGNMENT_END
-	return stack
+	low.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP if top else Control.PRESET_CENTER_BOTTOM, Control.PRESET_MODE_MINSIZE, 6)
+	low.grow_vertical = Control.GROW_DIRECTION_END if top else Control.GROW_DIRECTION_BEGIN
+	low.alignment = BoxContainer.ALIGNMENT_BEGIN if top else BoxContainer.ALIGNMENT_END
+	return low
 
 ## The pop-up in front leaves less than a slip's height free under it.
 static func _pop_up_is_tall(tree: SceneTree) -> bool:

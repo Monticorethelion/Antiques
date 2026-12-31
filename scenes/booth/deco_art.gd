@@ -20,9 +20,7 @@ static func _star(c: Vector2, r: float, rot := 0.0, inner := 0.45) -> PackedVect
 static func _fill(ci: CanvasItem, p: PackedVector2Array, col: Color, ink := 0.0) -> void:
 	ci.draw_colored_polygon(p, col)
 	if ink > 0.0:
-		var q := p.duplicate()
-		q.append(p[0])
-		ci.draw_polyline(q, Palette.INK, ink, true)
+		Palette.outline(ci, p, Palette.INK, ink)
 
 static func _box(ci: CanvasItem, x0: float, y0: float, x1: float, y1: float, col: Color, ink := 0.4) -> void:
 	_fill(ci, PackedVector2Array([Vector2(x0, -y0), Vector2(x1, -y0), Vector2(x1, -y1), Vector2(x0, -y1)]), col, ink)

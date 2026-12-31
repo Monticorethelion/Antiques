@@ -61,8 +61,7 @@ static var _defs: Dictionary = {}
 
 static func data() -> Dictionary:
 	if _defs.is_empty():
-		var d = JSON.parse_string(FileAccess.get_file_as_string(DATA_PATH))
-		_defs = d if typeof(d) == TYPE_DICTIONARY else {}
+		_defs = Stored.json(DATA_PATH)
 	return _defs
 
 static func ids() -> Array:
@@ -138,6 +137,13 @@ static func withheld(cid: String) -> String:
 	if not has(cid) or stage(cid) >= 3:
 		return ""
 	return story_id(cid)
+
+## The regular this piece is waiting for ("" when none).
+static func waiting_for(item_id: String) -> String:
+	for cid in ids():
+		if item_id != "" and withheld(str(cid)) == item_id:
+			return str(cid)
+	return ""
 
 ## True when they already bought their story piece from you (a save from before withheld()).
 static func had_story(cid: String) -> bool:
@@ -365,8 +371,7 @@ static func brings_due(cid: String) -> bool:
 	return GameState.day - int(r.get("brought", GameState.day)) >= BRING_EVERY and int(r.get("last", -1)) != GameState.day
 
 static func _rng(cid: String, salt: String) -> RandomNumberGenerator:
-	var rng := RandomNumberGenerator.new()
-	rng.seed = hash("%s|%s|%d|%s" % [str(GameState.stats.get("run_id", "")), cid, GameState.day, salt])
+	var rng := Make.rng(hash("%s|%s|%d|%s" % [str(GameState.stats.get("run_id", "")), cid, GameState.day, salt]))
 	return rng
 
 ## The piece they've brought: {inst, price} (genuine, rarity 3 at most, worth BRING_MIN-BRING_MAX by the

@@ -17,8 +17,7 @@ var _t := 0.0
 static func present(start_tab: String = "skills") -> void:
 	var m = load("res://scenes/office/perk_tree.gd").new()
 	m.tab = start_tab
-	PModal.root_add(m)
-	await m.closed
+	await PModal.result_of(m)
 
 class _Node extends FaceButton:
 	var pid := ""
@@ -90,16 +89,11 @@ class _Node extends FaceButton:
 
 func _build() -> void:
 	panel_size = Vector2(1200, 0)
-	panel.custom_minimum_size = panel_size
 	panel.padding = 26
 	body.add_theme_constant_override("separation", 8)
-	var head := HBoxContainer.new()
-	head.add_theme_constant_override("separation", 18)
-	body.add_child(head)
-	var tv := VBoxContainer.new()
-	tv.add_theme_constant_override("separation", -4)
+	var head := Make.row(18, body)
+	var tv := Make.col(-4, head)
 	tv.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	head.add_child(tv)
 	tv.add_child(Palette.label("Rosalind's Trade Manual", Palette.font_title_bold, 32, Palette.INK))
 	_points_l = para("", 17, 600)
 	tv.add_child(_points_l)
@@ -114,25 +108,17 @@ func _build() -> void:
 	close_b.custom_minimum_size = Vector2(72, 66)
 	close_b.pressed.connect(func(): close(null))
 	head.add_child(close_b)
-	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 18)
-	body.add_child(row)
+	var row := Make.row(18, body)
 	_board = Control.new()
 	_board.custom_minimum_size = BOARD
 	_board.draw.connect(_draw_board)
 	row.add_child(_board)
 	var det := PanelContainer.new()
-	var sb := Palette.sb_flat(Color(Palette.PAPER_DARK, 0.6), Color(Palette.INK, 0.3), 2, 14)
-	sb.content_margin_left = 20
-	sb.content_margin_right = 20
-	sb.content_margin_top = 16
-	sb.content_margin_bottom = 16
+	var sb: StyleBoxFlat = Palette._sb_margin(Palette.sb_flat(Color(Palette.PAPER_DARK, 0.6), Color(Palette.INK, 0.3), 2, 14), 20, 16)
 	det.add_theme_stylebox_override("panel", sb)
 	det.custom_minimum_size = Vector2(370, BOARD.y)
 	row.add_child(det)
-	_detail = VBoxContainer.new()
-	_detail.add_theme_constant_override("separation", 10)
-	det.add_child(_detail)
+	_detail = Make.col(10, det)
 	_set_tab(tab)
 
 func _process(d: float) -> void:
@@ -318,12 +304,8 @@ func _refresh() -> void:
 	var p := GameState.perk_def(sel)
 	var br := _branch(str(p.branch))
 	var col := Color(str(br.get("color", "#8a5a3b")))
-	var cap := Palette.label(str(br.get("name", "")).to_upper() + "  ·  " + ("TIER %d" % (int(p.tier) + 1)), Palette.font_ui_black, 16, col.darkened(0.2))
-	_detail.add_child(cap)
-	var nl := Palette.label(str(p.name), Palette.font_title_bold, 30, Palette.INK)
-	nl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	nl.custom_minimum_size.x = 330
-	_detail.add_child(nl)
+	_detail.add_child(Palette.label(str(br.get("name", "")).to_upper() + "  ·  " + ("TIER %d" % (int(p.tier) + 1)), Palette.font_ui_black, 16, col.darkened(0.2)))
+	_detail.add_child(Make.wrapped(str(p.name), Palette.font_title_bold, 30, Palette.INK, 330))
 	var effects: Array = p.get("effects", [])
 	var spec := str(br.get("tab", "")) == "specialties"
 	_detail.add_child(para(str(p.desc), 17 if spec else 18, 330))
@@ -349,8 +331,7 @@ func _refresh() -> void:
 	_detail.add_child(sp)
 	var cost := int(p.get("cost", 1))
 	if GameState.has_perk(sel):
-		var l := Palette.label("Learned", Palette.font_hand, 30, Palette.ink(Palette.MONEY))
-		_detail.add_child(l)
+		_detail.add_child(Palette.label("Learned", Palette.font_hand, 30, Palette.ink(Palette.MONEY)))
 	else:
 		var why := GameState.perk_block_reason(sel)
 		var b := BrassButton.make("Learn  ·  %d pt%s" % [cost, "" if cost == 1 else "s"], "teal", 330, 70)
@@ -358,28 +339,20 @@ func _refresh() -> void:
 		b.pressed.connect(_buy)
 		_detail.add_child(b)
 		if why != "":
-			var l := Palette.label(why, Palette.font_hand, 22, Palette.ink(Palette.DANGER))
-			_detail.add_child(l)
+			_detail.add_child(Palette.label(why, Palette.font_hand, 22, Palette.ink(Palette.DANGER)))
 
 ## "What changes" rows: an icon and a plain sentence for each effect.
 func _effects_box(effects: Array, col: Color) -> Control:
-	var v := VBoxContainer.new()
-	v.add_theme_constant_override("separation", 4)
+	var v := Make.col(4)
 	for e in effects:
-		var row := HBoxContainer.new()
-		row.add_theme_constant_override("separation", 8)
-		var ic := Control.new()
-		ic.custom_minimum_size = Vector2(26, 26)
-		ic.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		var row := Make.row(8)
+		var ic := Make.still(Vector2(26, 26))
 		var gname := str(e[0])
 		ic.draw.connect(func():
 			ic.draw_circle(Vector2(13, 13), 13, Color(col, 0.16))
 			HubGlyphs.draw(ic, gname, Vector2(13, 13), 17, col.darkened(0.15)))
 		row.add_child(ic)
-		var l := Palette.label(str(e[1]), Palette.font_ui_semibold, 16, Palette.INK)
-		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		l.custom_minimum_size.x = 296
-		row.add_child(l)
+		row.add_child(Make.wrapped(str(e[1]), Palette.font_ui_semibold, 16, Palette.INK, 296))
 		v.add_child(row)
 	return v
 

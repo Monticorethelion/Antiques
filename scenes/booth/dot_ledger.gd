@@ -49,10 +49,8 @@ static func present(at := "hub") -> String:
 	m.lg = l
 	m.plan = plan
 	m.where = at
-	PModal.root_add(m)
-	var r = await m.closed
-	if GameState.autosave_enabled:
-		GameState.autosave("dot_ledger")
+	var r = await PModal.result_of(m)
+	GameState.autosave("dot_ledger")
 	return str(r) if r != null else "ok"
 
 ## On arrival at the hub or the booth: a toast with what's new (tap it for the ledger), or the card
@@ -132,37 +130,24 @@ func _build() -> void:
 		if sales.any(func(e): return str(e.id) == str(n.id)):
 			said = [str(said[0]) + " I've put one of the mall's tables under your things.", said[1]]
 			break
-	var head := VBoxContainer.new()
-	head.add_theme_constant_override("separation", 0)
+	var head := Make.col(0)
 	head.add_child(heading("While you were out", 34))
 	# rw10 round 2: from Destination, Pearl Ashby has the till in the afternoons
-	var sub := Palette.label("%s minded the booth  ·  %s" % ["Dot and Pearl" if MS.pearl_helps() else "Dot", _span()], Palette.font_title_italic, 19, Palette.INK_SOFT)
-	sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	head.add_child(sub)
+	Make.centred("%s minded the booth  ·  %s" % ["Dot and Pearl" if MS.pearl_helps() else "Dot", _span()], Palette.font_title_italic, 19, Palette.INK_SOFT, head)
 	body.add_child(head)
 	body.add_child(ornament())
-	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 24)
-	body.add_child(row)
+	var row := Make.row(24, body)
 	# --- left: Dot, totals, buttons -----------------------------------------------------------------
-	var left := VBoxContainer.new()
-	left.add_theme_constant_override("separation", 10)
-	row.add_child(left)
+	var left := Make.col(10, row)
 	left.add_child(_portrait(str(said[1])))
 	left.add_child(_totals())
-	var ok := BrassButton.make("Thanks, Dot", "plum", 250, 66)
-	ok.icon_name = "check"
+	var ok := BrassButton.make("Thanks, Dot", "plum", 250, 66, "check")
 	ok.pressed.connect(func(): close("ok"))
 	left.add_child(ok)
 	if where == "hub" and not balked.is_empty() and GameState.minutes_left_today() > 0:
-		var go := BrassButton.make("Go to booth", "teal", 250, 66)
-		go.icon_name = "tag"
-		go.pressed.connect(func(): close("booth"))
-		left.add_child(go)
+		Make.button(BrassButton.make("Go to booth", "teal", 250, 66, "tag"), func(): close("booth"), left)
 	# --- right: her line, the ledger page, the walk-outs -------------------------------------------
-	var right := VBoxContainer.new()
-	right.add_theme_constant_override("separation", 10)
-	row.add_child(right)
+	var right := Make.col(10, row)
 	right.add_child(_bubble(str(said[0])))
 	var rows := 5
 	if not balked.is_empty():
@@ -189,9 +174,7 @@ func _build() -> void:
 
 ## Dot's bust in a wooden frame with her name on a plum ribbon.
 func _portrait(expr: String) -> Control:
-	var c := Control.new()
-	c.custom_minimum_size = Vector2(250, 214)
-	c.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var c := Make.still(Vector2(250, 214))
 	var p := "res://art/characters/dot/%s.svg" % expr
 	if not ResourceLoader.exists(p):
 		p = "res://art/characters/dot/neutral.svg"
@@ -312,24 +295,14 @@ func _page(sales: Array, rows: int) -> Control:
 	for k in shown:
 		var s: Dictionary = sales[k]
 		var y := 38.0 + k * ROW_H
-		var art := BL.art({"id": str(s.id), "uid": "dot%d" % k, "condition": 90, "dirt": 0}, 42)
-		art.position = Vector2(10, y + 4)
-		page.add_child(art)
-		var face := TextureRect.new()
-		face.texture = RB.face_texture(str(s.cid))
-		face.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-		face.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+		Make.put(BL.art({"id": str(s.id), "uid": "dot%d" % k, "condition": 90, "dirt": 0}, 42), Vector2(10, y + 4), page)
+		var face := Make.picture(RB.face_texture(str(s.cid)), null, TextureRect.STRETCH_KEEP_ASPECT_COVERED)
 		face.size = Vector2(34, 34)
-		face.position = Vector2(456, y + 8)
-		face.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		page.add_child(face)
+		Make.put(face, Vector2(456, y + 8), page)
 		var nm := str(ItemDB.get_def(str(s.id)).get("name", s.id))
-		var line := Control.new()
-		line.position = Vector2(0, y)
-		line.size = Vector2(690, ROW_H)
-		line.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		var line := Make.spot(Rect2(Vector2(0, y), Vector2(690, ROW_H)))
 		line.draw.connect(func():
-			line.draw_string(Palette.font_ui_bold, Vector2(62, 22), _fit_t(nm, 17, 384), HORIZONTAL_ALIGNMENT_LEFT, -1, 17, Palette.INK)
+			line.draw_string(Palette.font_ui_bold, Vector2(62, 22), ScreenFit.shorten(Palette.font_ui_bold, nm, 17, 384, false), HORIZONTAL_ALIGNMENT_LEFT, -1, 17, Palette.INK)
 			line.draw_string(Palette.font_hand, Vector2(62, 44), "to %s%s" % [str(s.get("name", BL.cname(str(s.cid)))), "  ·  Pearl rang it up" if pearl_sale(s) else ""], HORIZONTAL_ALIGNMENT_LEFT, 384, 21, Color("#2b4a7a"))
 			line.draw_string(Palette.font_hand, Vector2(500, 34), Palette.money_str(int(s.price)), HORIZONTAL_ALIGNMENT_CENTER, 96, 25, Palette.INK)
 			var ct := int(s.get("cut", 0))
@@ -339,9 +312,7 @@ func _page(sales: Array, rows: int) -> Control:
 		var rest := 0
 		for s in sales.slice(shown):
 			rest += int(s.price)
-		var more := Palette.label("… and %d more (%s)" % [sales.size() - shown, Palette.money_str(rest)], Palette.font_hand, 22, Palette.INK_SOFT)
-		more.position = Vector2(62, 38 + shown * ROW_H + 10)
-		page.add_child(more)
+		Make.put(Palette.label("… and %d more (%s)" % [sales.size() - shown, Palette.money_str(rest)], Palette.font_hand, 22, Palette.INK_SOFT), Vector2(62, 38 + shown * ROW_H + 10), page)
 	return page
 
 ## rw10 round 2: a sale Pearl Ashby rang up (from Destination; she has the till from 1 PM).
@@ -386,9 +357,7 @@ func _walk_head(balked: Array, shown: int = WALK_ROWS) -> Control:
 	var n := (lg.get("walkouts", []) as Array).size()
 	var vis := int(lg.get("visitors", 0))
 	var more := balked.size() - shown
-	var c := Control.new()
-	c.custom_minimum_size = Vector2(690, 26)
-	c.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var c := Make.still(Vector2(690, 26))
 	c.draw.connect(func():
 		c.draw_string(Palette.font_ui_black, Vector2(2, 19), "WALKED OUT OVER THE TAG  (%d)" % n, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Palette.ink(Palette.DANGER))
 		var r := "Dot doesn't haggle  ·  %d browser%s in all%s" % [vis, "" if vis == 1 else "s", ("  ·  +%d more piece%s" % [more, "" if more == 1 else "s"]) if more > 0 else ""]
@@ -404,8 +373,7 @@ static func lower_to(e: Dictionary) -> int:
 ## One piece somebody balked at: art, name, who and what they'd pay, the tag with a BALKED stamp,
 ## and a button to lower the tag to their offer (or a note if it's gone since).
 func _walk_row(e: Dictionary) -> Control:
-	var c := Control.new()
-	c.custom_minimum_size = Vector2(690, WALK_H)
+	var c := Make.block(Vector2(690, WALK_H))
 	var nm := str(ItemDB.get_def(str(e.id)).get("name", e.id))
 	var names: Array = e.names
 	var who := str(names[0]) if names.size() == 1 else ("%s and %s" % [names[0], names[1]] if names.size() == 2 else "%s and %d others" % [names[0], names.size() - 1])
@@ -415,7 +383,7 @@ func _walk_row(e: Dictionary) -> Control:
 	c.draw.connect(func():
 		var r := Rect2(Vector2.ZERO, c.size)
 		Palette.draw_round_rect(c, r.grow(-1), 8, Color("#fbf6e6"), Color(Palette.INK, 0.25), 1)
-		c.draw_string(Palette.font_ui_bold, Vector2(72, 28), _fit_t(nm, 17, 300), HORIZONTAL_ALIGNMENT_LEFT, -1, 17, Palette.INK)
+		c.draw_string(Palette.font_ui_bold, Vector2(72, 28), ScreenFit.shorten(Palette.font_ui_bold, nm, 17, 300, false), HORIZONTAL_ALIGNMENT_LEFT, -1, 17, Palette.INK)
 		var sub := "%s balked · would pay %s" % [who, Palette.money_str(offer)] if offer > 0 else "%s balked" % who
 		c.draw_string(Palette.font_hand, Vector2(72, 54), sub, HORIZONTAL_ALIGNMENT_LEFT, 310, 20, Color("#2b4a7a"))
 		# the tag they balked at, with a small red BALKED stamp tucked under it
@@ -436,8 +404,7 @@ func _walk_row(e: Dictionary) -> Control:
 	if on_show:
 		var to := lower_to(e)
 		var cur := BL.ask_of(it)
-		var b := BrassButton.make("Lower to %s" % Palette.money_str(to), "teal", 184, 64)
-		b.font_size = 18
+		var b := BrassButton.make("Lower to %s" % Palette.money_str(to), "teal", 184, 64, "", 18)
 		b.position = Vector2(500, 3)
 		if to >= cur:
 			b.text = "Tagged %s" % Palette.money_str(cur)
@@ -461,16 +428,13 @@ func _walk_row(e: Dictionary) -> Control:
 			PSfx.play("click", 1.0, -6.0))
 		c.add_child(b)
 	else:
-		var gone := Palette.label("Sold since" if it.is_empty() else "Off the shelf", Palette.font_hand, 22, Palette.INK_SOFT)
-		gone.position = Vector2(520, 20)
-		c.add_child(gone)
+		Make.put(Palette.label("Sold since" if it.is_empty() else "Off the shelf", Palette.font_hand, 22, Palette.INK_SOFT), Vector2(520, 20), c)
 	return c
 
 ## rw6: Dot's mark-downs in one strip: the pieces and the new tags in her hand, and one button that
 ## takes them all (DM.apply_markdowns).
 func _markdown_row() -> Control:
-	var c := Control.new()
-	c.custom_minimum_size = Vector2(690, WALK_H + 12)
+	var c := Make.block(Vector2(690, WALK_H + 12))
 	var bits: Array = []
 	var why := {"offer": 0, "stale": 0, "clear": 0}
 	for e in plan:
@@ -497,8 +461,7 @@ func _markdown_row() -> Control:
 		c.draw_string(Palette.font_hand, Vector2(14, 52), str(lines[0]), HORIZONTAL_ALIGNMENT_LEFT, 480, 19, Color("#2b4a7a"))
 		if lines.size() > 1:
 			c.draw_string(Palette.font_hand, Vector2(14, 72), str(lines[1]), HORIZONTAL_ALIGNMENT_LEFT, 480, 19, Color("#2b4a7a")))
-	var b := BrassButton.make("Mark down %d" % plan.size(), "teal", 184, 64)
-	b.font_size = 18
+	var b := BrassButton.make("Mark down %d" % plan.size(), "teal", 184, 64, "", 18)
 	b.position = Vector2(500, 7)
 	b.pressed.connect(func():
 		var n := DM.apply_markdowns(plan)
@@ -514,11 +477,3 @@ func _short_name(id: String) -> String:
 		if nm.begins_with(pre):
 			nm = nm.substr(pre.length())
 	return nm
-
-func _fit_t(t: String, fs: int, w: float) -> String:
-	var f: Font = Palette.font_ui_bold
-	if f.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x <= w:
-		return t
-	while t.length() > 1 and f.get_string_size(t + "…", HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x > w:
-		t = t.substr(0, t.length() - 1)
-	return t + "…"

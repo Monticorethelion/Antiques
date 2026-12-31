@@ -31,9 +31,6 @@ static func ids() -> Array:
 
 static func left(nb, root: Control) -> void:
 	nb._header(root, "People", "friends around town · tap one")
-	var list := ids()
-	if nb.sel_person == "" or not list.has(nb.sel_person):
-		nb.sel_person = str(list[0]) if not list.is_empty() else ""
 	nb._left_scroll = nb._scroller(root, Rect2(24, 106, 480, 514))
 	for npc in FR.friends():
 		nb._left_scroll.add_row(_row(nb, str(npc)), nb.select_person.bind(str(npc)))
@@ -48,43 +45,27 @@ static func _row(nb, npc: String) -> Control:
 	var met := FR.met(npc)
 	var t := FR.tier(npc)
 	var prog := FR.progress(npc)
-	var cam := Control.new()
-	cam.position = Vector2(8, 6)
-	cam.size = Vector2(76, 84)
-	cam.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var cam := Make.spot(Rect2(Vector2(8, 6), Vector2(76, 84)))
 	cam.draw.connect(func(): PA.draw_cameo(cam, Vector2(38, 42), 28, 34, npc, "smile", not met))
 	r.add_child(cam)
-	var nm: Label = nb._hand(FR.name_of(npc), 29, Palette.INK if met else nb.PENCIL)
-	nm.position = Vector2(96, 4)
-	r.add_child(nm)
+	Make.put(nb._hand(FR.name_of(npc), 29, Palette.INK if met else nb.PENCIL), Vector2(96, 4), r)
 	var sub := FR.tier_name(npc) if met else "not met yet"
-	var sl: Label = nb._hand(sub, 23, (nb.RED_PEN if t >= 0 else Palette.DANGER) if met else nb.PENCIL)
-	sl.position = Vector2(98, 48)
-	r.add_child(sl)
+	Make.put(nb._hand(sub, 23, (nb.RED_PEN if t >= 0 else Palette.DANGER) if met else nb.PENCIL), Vector2(98, 48), r)
 	if not met:
-		var seal := Control.new()
-		seal.position = Vector2(300, 22)
-		seal.size = Vector2(60, 56)
-		seal.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		var seal := Make.spot(Rect2(Vector2(300, 22), Vector2(60, 56)))
 		seal.draw.connect(func(): _seal(seal, Vector2(28, 28)))
 		r.add_child(seal)
 	if met:
-		var marks := Control.new()
-		marks.position = Vector2(270, 30)
-		marks.size = Vector2(176, 40)
-		marks.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		var marks := Make.spot(Rect2(Vector2(270, 30), Vector2(176, 40)))
 		marks.draw.connect(func(): PA.draw_buttons(marks, Vector2(16, 18), t, prog, 10.0, 36.0))
 		r.add_child(marks)
 	if met and CH.status(npc) == "ready":
 		# rw15: their next chapter is ready: a red-pen note and a little letter
 		var nl: Label = nb._hand("something's on %s mind" % CH.pron(npc), 20, nb.RED_PEN)
-		nl.position = Vector2(268, 2)
-		r.add_child(nl)
+		Make.put(nl, Vector2(268, 2), r)
 	elif FR.pending_tierup(npc) > -9:
 		# a tier-up line is waiting for the next visit: a small red-pen note
-		var nl: Label = nb._hand("has something to say", 20, nb.RED_PEN)
-		nl.position = Vector2(286, 2)
-		r.add_child(nl)
+		Make.put(nb._hand("has something to say", 20, nb.RED_PEN), Vector2(286, 2), r)
 	return r
 
 static func right(nb, root: Control) -> void:
@@ -140,16 +121,13 @@ static func right(nb, root: Control) -> void:
 	if npc == "vivian" and VB.hint() != "":
 		sc.add_row(_bullet(nb, VB.hint(), nb.PENCIL, Color(nb.PENCIL, 0.7)))
 	if FR.bio_more(npc) > 0:
-		var ml := Control.new()
-		ml.custom_minimum_size = Vector2(470, 34)
+		var ml := Make.block(Vector2(470, 34))
 		# a line we're close enough for but the story hasn't reached yet reads "in time"
 		var waiting := false
 		for b in FR.def(npc).get("bio", []):
 			if int(b.get("tier", 0)) <= maxi(t, 0) and not FR.gate_open(b.get("flag", null)):
 				waiting = true
-		var mt: Label = nb._hand("(more to learn, in time)" if waiting else "(more to learn as we get closer)", 22, nb.PENCIL)
-		mt.position = Vector2(30, 2)
-		ml.add_child(mt)
+		Make.put(nb._hand("(more to learn, in time)" if waiting else "(more to learn as we get closer)", 22, nb.PENCIL), Vector2(30, 2), ml)
 		sc.add_row(ml)
 	# --- story (rw15): under About until it begins ---------------------------------------------------
 	if not story_top:
@@ -211,9 +189,7 @@ static func _favours(nb, sc, npc: String) -> void:
 	for ln in _favour_state(npc):
 		sc.add_row(_bullet(nb, str(ln), Color("#34527a"), nb.BLUE_PEN))
 	if npc == "june" and FV.june_free() > 0:
-		var b := BrassButton.make("Ask June to find something", "plum", 440, 64)
-		b.icon_name = "search"
-		b.font_size = 19
+		var b := BrassButton.make("Ask June to find something", "plum", 440, 64, "search", 19)
 		sc.add_row(b, func():
 			if await load("res://scenes/hub/favour_ui.gd").june_request():
 				nb.select_person(npc))
@@ -278,10 +254,8 @@ static func _story(nb, sc, npc: String) -> void:
 
 static func _story_row(nb, r: Dictionary) -> Control:
 	var st := str(r.state)
-	var hb := HBoxContainer.new()
-	hb.add_theme_constant_override("separation", 4)
-	var ic := Control.new()
-	ic.custom_minimum_size = Vector2(30, 36)
+	var hb := Make.row(4)
+	var ic := Make.block(Vector2(30, 36))
 	ic.draw.connect(func():
 		if st == "done":
 			# a numbered ink circle
@@ -293,8 +267,7 @@ static func _story_row(nb, r: Dictionary) -> Control:
 		else:
 			ic.draw_string(Palette.font_hand, Vector2(8, 26), "?", HORIZONTAL_ALIGNMENT_LEFT, -1, 26, nb.PENCIL))
 	hb.add_child(ic)
-	var col := VBoxContainer.new()
-	col.add_theme_constant_override("separation", 0)
+	var col := Make.col(0)
 	if str(r.title) != "":
 		var tcol: Color = Palette.PLUM.darkened(0.2) if st == "done" else (nb.RED_PEN if st == "ready" else nb.PENCIL)
 		col.add_child(nb._wrap_hand(("%d · %s" % [int(r.n), str(r.title)]), 428, 26, tcol))
@@ -349,8 +322,7 @@ static func _gifts(nb, sc, npc: String, t: int) -> void:
 		sc.add_row(nb._wrap_hand("(one gift a week counts; the very thing %s loves counts most, and a fine one more)" % SetAside.pronoun(npc), 450, 21, nb.PENCIL))
 
 static func _top(nb, npc: String, met: bool, t: int) -> Control:
-	var top := Control.new()
-	top.custom_minimum_size = Vector2(470, 262)
+	var top := Make.block(Vector2(470, 262))
 	var prog := FR.progress(npc)
 	var nxt := FR.next_at(npc)
 	# rw22: how far the tier, its buttons and the "next" line sit lower when the name / role column wraps
@@ -365,9 +337,7 @@ static func _top(nb, npc: String, met: bool, t: int) -> Control:
 			mount.append(c + Vector2(cos(a) * 94, sin(a) * 116))
 		top.draw_colored_polygon(PA._shift(mount, Vector2(4, 6)), Color(Palette.INK, 0.18))
 		top.draw_colored_polygon(mount, Color("#fdfaf2"))
-		var ol := mount.duplicate()
-		ol.append(mount[0])
-		top.draw_polyline(ol, Color(Palette.INK, 0.3), 1.2, true)
+		Palette.outline(top, mount, Color(Palette.INK, 0.3), 1.2)
 		PA.draw_cameo(top, c, 74, 94, npc, "smile", not met)
 		for p in [Vector2(30, 24), Vector2(178, 232)]:
 			top.draw_set_transform(p, -0.7 if p.x < 100 else -0.7, Vector2.ONE)
@@ -375,9 +345,8 @@ static func _top(nb, npc: String, met: bool, t: int) -> Control:
 			top.draw_set_transform(Vector2.ZERO, 0, Vector2.ONE)
 		if met:
 			PA.draw_buttons(top, Vector2(232, 206 + float(drop.y)), t, prog, 13.0, 40.0))
-	var col := VBoxContainer.new()
+	var col := Make.col(0)
 	col.position = Vector2(214, 2)
-	col.add_theme_constant_override("separation", 0)
 	var cd := FR.cast_def(npc)
 	col.add_child(nb._wrap_hand(FR.name_of(npc), 250, 38, Palette.INK))
 	col.add_child(nb._wrap_hand(str(cd.get("full_name", "")).replace("\"", "'"), 250, 22, nb.PENCIL))
@@ -385,8 +354,7 @@ static func _top(nb, npc: String, met: bool, t: int) -> Control:
 	top.add_child(col)
 	if met:
 		var tl: Label = nb._hand(FR.tier_name(npc), 30, nb.RED_PEN if t >= 0 else Palette.DANGER)
-		tl.position = Vector2(216, 148)
-		top.add_child(tl)
+		Make.put(tl, Vector2(216, 148), top)
 		var nt := ""
 		if t < 0:
 			nt = "rivals, for now" if FR.def(npc).has("rival_name") else "on the outs, for now"
@@ -395,8 +363,7 @@ static func _top(nb, npc: String, met: bool, t: int) -> Control:
 		else:
 			nt = "as close as it gets"
 		var nl: Label = nb._hand(nt, 21, nb.PENCIL)
-		nl.position = Vector2(218, 230)
-		top.add_child(nl)
+		Make.put(nl, Vector2(218, 230), top)
 		col.resized.connect(func():
 			var dy := maxf(0.0, col.position.y + col.size.y + 2.0 - tl.position.y + float(drop.y))
 			if absf(dy - float(drop.y)) < 0.5:
@@ -410,10 +377,8 @@ static func _top(nb, npc: String, met: bool, t: int) -> Control:
 
 ## A bullet line in handwriting.
 static func _bullet(nb, txt: String, col: Color, dot: Color) -> Control:
-	var hb := HBoxContainer.new()
-	hb.add_theme_constant_override("separation", 4)
-	var ic := Control.new()
-	ic.custom_minimum_size = Vector2(26, 32)
+	var hb := Make.row(4)
+	var ic := Make.block(Vector2(26, 32))
 	ic.draw.connect(func(): ic.draw_circle(Vector2(13, 17), 3.2, dot))
 	hb.add_child(ic)
 	hb.add_child(nb._wrap_hand(txt, 432, 24, col))
@@ -423,16 +388,13 @@ static func _bullet(nb, txt: String, col: Color, dot: Color) -> Control:
 ## tier it comes at while not.
 static func _hint_row(nb, npc: String, h: Dictionary) -> Control:
 	if h.known:
-		var hb := HBoxContainer.new()
-		hb.add_theme_constant_override("separation", 4)
-		var ic := Control.new()
-		ic.custom_minimum_size = Vector2(30, 34)
+		var hb := Make.row(4)
+		var ic := Make.block(Vector2(30, 34))
 		ic.draw.connect(func(): _sprig(ic, Vector2(15, 18)))
 		hb.add_child(ic)
 		hb.add_child(nb._wrap_hand(str(h.text), 428, 24, nb.BLUE_PEN))
 		return hb
-	var c := Control.new()
-	c.custom_minimum_size = Vector2(470, 38)
+	var c := Make.block(Vector2(470, 38))
 	var ht := int(h.get("tier", 0))
 	# at their tier already: it'll come up in a chat; above it: when you're that close
 	var need := "(keep chatting)"

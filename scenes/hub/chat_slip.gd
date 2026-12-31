@@ -60,11 +60,11 @@ func _ready() -> void:
 	_h = words
 	if visit_txt != "":
 		if visit_note != "":
-			_note_lines = _wrap(visit_note, W - 128.0, Palette.font_hand, NOTE_FS).slice(0, 2)
+			_note_lines = ScreenFit.wrap(Palette.font_hand, visit_note, NOTE_FS, W - 128.0).slice(0, 2)
 		_h += _visit_h()
 	if gift_txt != "":
 		if gift_note != "":
-			_gift_lines = _wrap(gift_note, W - 128.0, Palette.font_hand, NOTE_FS).slice(0, 3)
+			_gift_lines = ScreenFit.wrap(Palette.font_hand, gift_note, NOTE_FS, W - 128.0).slice(0, 3)
 		_h += _gift_h()
 	# larger text on a narrow slip with both buttons can be too tall for the screen: the usual size, then
 	if _h > get_viewport_rect().size.y - 190.0:
@@ -81,8 +81,7 @@ func _ready() -> void:
 	_cam.gui_input.connect(_on_cam_input)
 	add_child(_cam)
 	if visit_txt != "":
-		var b := BrassButton.make(visit_txt, "plum", W - 124.0, BTN_H)
-		b.font_size = 18
+		var b := BrassButton.make(visit_txt, "plum", W - 124.0, BTN_H, "", 18)
 		b.position = Vector2(108, _h - BTN_H - 12.0)
 		b.size = Vector2(W - 124.0, BTN_H)
 		b.pressed.connect(func():
@@ -91,9 +90,7 @@ func _ready() -> void:
 		add_child(b)
 		_btn = b
 	if gift_txt != "":
-		var g := BrassButton.make(gift_txt, "teal", W - 124.0, BTN_H)
-		g.icon_name = "gift"
-		g.font_size = 18
+		var g := BrassButton.make(gift_txt, "teal", W - 124.0, BTN_H, "gift", 18)
 		g.position = Vector2(108, _text_h() + _gift_h() - BTN_H - 4.0)
 		g.size = Vector2(W - 124.0, BTN_H)
 		g.pressed.connect(func():
@@ -111,7 +108,7 @@ func _ready() -> void:
 func _measure(fs: int) -> float:
 	_fs = fs
 	_lh = fs + 6.0
-	_lines = _wrap(str(data.get("text", "")), W - 128.0, null, fs)
+	_lines = ScreenFit.wrap(Palette.font_body, str(data.get("text", "")), fs, W - 128.0)
 	return maxf(108.0, 52.0 + _lines.size() * _lh + 30.0)
 
 ## The visit part's height: the pencilled note (if any) and the button.
@@ -124,22 +121,6 @@ const GAP_GV := 12.0
 
 func _gift_h() -> float:
 	return BTN_H + 10.0 + _gift_lines.size() * NOTE_LH if gift_txt != "" else 0.0
-
-func _wrap(t: String, w: float, f: Font = null, fs := 17) -> Array:
-	if f == null:
-		f = Palette.font_body
-	var out: Array = []
-	var cur := ""
-	for word in t.split(" "):
-		var tryl := word if cur == "" else cur + " " + word
-		if f.get_string_size(tryl, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x > w and cur != "":
-			out.append(cur)
-			cur = word
-		else:
-			cur = tryl
-	if cur != "":
-		out.append(cur)
-	return out
 
 func _process(dt: float) -> void:
 	if _gone:

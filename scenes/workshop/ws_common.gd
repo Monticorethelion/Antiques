@@ -431,8 +431,7 @@ static func bounds(img: Image) -> Rect2:
 	return Rect2(mn, mx - mn)
 
 static func rng_for(inst: Dictionary, salt: String) -> RandomNumberGenerator:
-	var r := RandomNumberGenerator.new()
-	r.seed = hash(str(inst.get("uid", "")) + salt)
+	var r := Make.rng(hash(str(inst.get("uid", "")) + salt))
 	return r
 
 # --------------------------------------------------------------------------------------------
@@ -457,24 +456,11 @@ static func repro_tell(inst: Dictionary) -> String:
 
 ## Item art at a fixed on-screen size with its condition look (ItemDB.make_art keeps a 128 min size).
 static func art_rect(inst: Dictionary, px: float, tex_px: int = 128) -> TextureRect:
-	var tr := TextureRect.new()
-	tr.texture = ItemDB.thumb(str(inst.get("id", "")), tex_px) if tex_px <= 256 else ItemDB.art(str(inst.get("id", "")))
-	tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	tr.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	var tr := Make.picture(ItemDB.thumb(str(inst.get("id", "")), tex_px) if tex_px <= 256 else ItemDB.art(str(inst.get("id", ""))))
 	tr.custom_minimum_size = Vector2(px, px)
 	tr.size = Vector2(px, px)
-	tr.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	ItemDB.apply_look(tr, inst)
 	return tr
-
-## Shorten text to fit a width, with an ellipsis.
-static func fit(txt: String, font: Font, fs: int, w: float) -> String:
-	if font.get_string_size(txt, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x <= w:
-		return txt
-	var t := txt
-	while t.length() > 1 and font.get_string_size(t + "…", HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x > w:
-		t = t.substr(0, t.length() - 1)
-	return t.strip_edges() + "…"
 
 # --------------------------------------------------------------------------------------------
 # Toasts: one at a time from the workshop (a new one replaces older workshop toasts, so they never
@@ -519,23 +505,20 @@ static func _ws_toast(msg: String, kind: String, icon: String, secs: float) -> v
 	t.pivot_offset = Vector2(t.custom_minimum_size.x * 0.5, t.custom_minimum_size.y * 0.5)
 
 static func _ws_toast_host() -> VBoxContainer:
-	var tree := Engine.get_main_loop() as SceneTree
-	var layer: CanvasLayer = tree.root.get_node_or_null("WSToasts")
-	if layer == null:
-		layer = CanvasLayer.new()
-		layer.name = "WSToasts"
-		layer.layer = 85
-		layer.process_mode = Node.PROCESS_MODE_ALWAYS
-		var box := VBoxContainer.new()
-		box.name = "Stack"
+	return Toast.stack("WSToasts", 8, func(box):
 		box.position = Vector2(272, 92)
-		box.size = Vector2(690, 10)
-		box.alignment = BoxContainer.ALIGNMENT_BEGIN
-		box.add_theme_constant_override("separation", 8)
-		box.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		layer.add_child(box)
-		tree.root.add_child(layer)
-	return layer.get_node("Stack")
+		box.size = Vector2(690, 10))
+
+static func dashed_rect(c: CanvasItem, r: Rect2, col: Color, dash: float, gap: float) -> void:
+	var pts := [r.position, Vector2(r.end.x, r.position.y), r.end, Vector2(r.position.x, r.end.y), r.position]
+	for i in 4:
+		var a: Vector2 = pts[i]
+		var b: Vector2 = pts[i + 1]
+		var L := a.distance_to(b)
+		var d := 0.0
+		while d < L:
+			c.draw_line(a.lerp(b, d / L), a.lerp(b, minf(d + dash, L) / L), col, 1.5)
+			d += dash + gap
 
 # --------------------------------------------------------------------------------------------
 # Words: one scale everywhere in the workshop (tray badges, detail panel, result card, valuation)

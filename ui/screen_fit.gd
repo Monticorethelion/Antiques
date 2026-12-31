@@ -62,6 +62,30 @@ static func text_size(f: Font, t: String, w: float, hi: int, lo := 12) -> int:
 		fs -= 1
 	return fs
 
+## `t` with its end cut off for "…" where it's wider than `w`. `trim` drops a space left hanging before the dots.
+static func shorten(f: Font, t: String, fs: int, w: float, trim := true) -> String:
+	if f.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x <= w:
+		return t
+	while t.length() > 1 and f.get_string_size(t + "…", HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x > w:
+		t = t.substr(0, t.length() - 1)
+	return (t.strip_edges() if trim else t) + "…"
+
+## `t` broken at its spaces into lines no wider than `w` (a longer word keeps a line to itself). An empty last
+## line is left out unless `keep_empty`.
+static func wrap(f: Font, t: String, fs: int, w: float, keep_empty := false) -> Array:
+	var out: Array = []
+	var cur := ""
+	for word in t.split(" "):
+		var longer := word if cur == "" else cur + " " + word
+		if f.get_string_size(longer, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x > w and cur != "":
+			out.append(cur)
+			cur = word
+		else:
+			cur = longer
+	if cur != "" or keep_empty:
+		out.append(cur)
+	return out
+
 ## The part of the screen's left (x) and right (y) edge a camera cutout or rounded corner takes, in the
 ## game's own units (the system reports screen pixels). 0 where the game isn't drawn under the cutout.
 static func safe_sides() -> Vector2:

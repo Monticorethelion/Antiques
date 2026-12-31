@@ -174,6 +174,7 @@ var hold_saves := false
 var _perk_cache: Dictionary = {}
 var _perk_list: Array = []
 var _branch_list: Array = []
+var _contacts: Dictionary = {}
 var _decor_cache: Dictionary = {}
 var _decor_list: Array = []
 var _last_rep: int = -1
@@ -466,10 +467,11 @@ func end_day() -> void:
 	day_started.emit(day)
 	time_changed.emit(day, minute)
 	if autosave_enabled and not bool(flags.get("game_over", false)):
-		save_game(0)
-		save_game(MORNING_SLOT)
+		var text := JSON.stringify(_to_dict())
+		save_game(0, text)
+		save_game(MORNING_SLOT, text)
 		if days_until_rent() == 0:
-			save_game(RENT_DAY_SLOT)
+			save_game(RENT_DAY_SLOT, text)
 
 ## Mid-day autosave (slot 0, what Continue loads): the app going to the background, Back-to-quit, and
 ## every venue checkout, so the OS killing the app never costs a day of buying and selling.
@@ -987,27 +989,17 @@ func _load_defs() -> void:
 	_perk_cache = {}
 	_perk_list = []
 	_branch_list = []
-	var pd = _read_json("res://data/perks.json")
-	if typeof(pd) == TYPE_DICTIONARY:
-		_branch_list = pd.get("branches", [])
-		for p in pd.get("perks", []):
-			_perk_cache[str(p.id)] = p
-			_perk_list.append(p)
+	var pd := Stored.json("res://data/perks.json")
+	_branch_list = pd.get("branches", [])
+	_contacts = pd.get("contacts", {})
+	for p in pd.get("perks", []):
+		_perk_cache[str(p.id)] = p
+		_perk_list.append(p)
 	_decor_cache = {}
 	_decor_list = []
-	var dd = _read_json("res://data/decor.json")
-	if typeof(dd) == TYPE_DICTIONARY:
-		for d in dd.get("decor", []):
-			_decor_cache[str(d.id)] = d
-			_decor_list.append(d)
-
-static func _read_json(path: String) -> Variant:
-	if not FileAccess.file_exists(path):
-		return null
-	var f := FileAccess.open(path, FileAccess.READ)
-	if f == null:
-		return null
-	return JSON.parse_string(f.get_as_text())
+	for d in Stored.json("res://data/decor.json").get("decor", []):
+		_decor_cache[str(d.id)] = d
+		_decor_list.append(d)
 
 func perk_defs() -> Array:
 	return _perk_list
@@ -1131,6 +1123,19 @@ func specialist_for(x: Variant) -> String:
 func specialist_stamp(perk: String) -> String:
 	return str(perk_def(perk).get("name", perk)).to_upper()
 
+## What gives a copy away, by category.
+const SPEC_COPY := {"art": "Printed under a coat of varnish. Not {maker}'s hand: a reproduction.",
+	"furniture": "Machine dovetails, a stained-up top: a later copy.",
+	"jewelry": "Acid test fizzes green: plated base metal and paste.",
+	"trinkets": "Too light, too bright: a modern copy.",
+	"clothing": "Serged seams, printed label: a modern copy.",
+	"toys": "Wrong tabs, fresh tin: a reproduction.",
+	"glass_ceramics": "Printed mark and a cold, heavy body: reproduction.",
+	"kitchenware": "Printed mark and a cold, heavy body: reproduction.",
+	"books_paper": "Modern paper, laser dots: a facsimile.",
+	"tools_signs": "Single-fired enamel and painted rust: a repro.",
+	"clocks_tech": "Modern movement in an old case: re-cased."}
+
 ## One line of what the specialist sees in this piece (truthful: it reads the real authenticity).
 func specialist_note(inst: Dictionary) -> String:
 	var def := ItemDB.get_def(str(inst.get("id", "")))
@@ -1142,34 +1147,22 @@ func specialist_note(inst: Dictionary) -> String:
 	var sub := str(def.get("subcategory", "piece"))
 	var real := bool(inst.get("authentic", true))
 	var cond := int(inst.get("condition", 80))
+	if not real and SPEC_COPY.has(cat):
+		return str(SPEC_COPY[cat]).replace("{maker}", maker)
 	match cat:
 		"art":
-			if not real:
-				return "Printed under a coat of varnish. Not %s's hand: a reproduction." % maker
 			return "%s %s. The brushwork is right: %s, genuine." % [era, sub, maker]
 		"furniture":
-			if not real:
-				return "Machine dovetails, a stained-up top: a later copy."
 			return "Hand-cut dovetails and old saw marks: %s, original finish." % era
 		"jewelry":
-			if not real:
-				return "Acid test fizzes green: plated base metal and paste."
 			return "Acid test holds: %s, true metal. %s." % [era, maker]
 		"trinkets":
-			if not real:
-				return "Too light, too bright: a modern copy."
 			return "Right weight, right wear: %s, %s." % [maker, era]
 		"clothing":
-			if not real:
-				return "Serged seams, printed label: a modern copy."
 			return "Metal zip and hand-finished seams date it to the %s." % era
 		"toys":
-			if not real:
-				return "Wrong tabs, fresh tin: a reproduction."
 			return "Original paint and tabs: %s, %s." % [maker, era]
 		"glass_ceramics", "kitchenware":
-			if not real:
-				return "Printed mark and a cold, heavy body: reproduction."
 			var hair := "no hairlines" if cond >= 85 else ("a hairline at the rim" if cond >= 55 else "two chips and a crack")
 			var line := "%s, %s. Raking light: %s." % [maker, era, hair]
 			var sid := str(def.get("set_id", ""))
@@ -1178,16 +1171,10 @@ func specialist_note(inst: Dictionary) -> String:
 				line += " %s: you hold %d of %d." % [str(ItemDB.get_set(sid).get("name", sid)), int(pr.get("count", 0)), int(pr.get("total", 0))]
 			return line
 		"books_paper":
-			if not real:
-				return "Modern paper, laser dots: a facsimile."
 			return "Rag paper and letterpress bite: %s, %s." % [maker, era]
 		"tools_signs":
-			if not real:
-				return "Single-fired enamel and painted rust: a repro."
 			return "Maker's stamp is crisp: %s, %s." % [maker, era]
 		"clocks_tech":
-			if not real:
-				return "Modern movement in an old case: re-cased."
 			return "%s, %s. Movement %s." % [maker, era, "runs sweet" if cond >= 60 else "needs a service, but it's all there"]
 	return "%s, %s." % [maker, era]
 
@@ -1226,8 +1213,7 @@ func _apply_read(inst: Dictionary) -> void:
 	if not bool(inst.get("authentic", true)):
 		inst["repro_known"] = true
 		stats["spec_fakes"] = int(stats.get("spec_fakes", 0)) + 1
-	var r := RandomNumberGenerator.new()
-	r.seed = hash(str(inst.get("uid", ""))) + 11
+	var r := Make.rng(hash(str(inst.get("uid", ""))) + 11)
 	ItemDB.appraise(inst, maxf(0.92, appraisal_skill()), 3, r)
 	inst["spec_read"] = {"perk": pk, "stamp": specialist_stamp(pk), "note": specialist_note(inst), "day": day}
 	stats["spec_reads"] = int(stats.get("spec_reads", 0)) + 1
@@ -1330,10 +1316,7 @@ func _sync_slot_bonuses() -> void:
 ## flags["call"] = {day, kind, branch, uid|inst, price, done}
 
 func contact_def(branch: String) -> Dictionary:
-	var pd = _read_json("res://data/perks.json")
-	if typeof(pd) == TYPE_DICTIONARY:
-		return pd.get("contacts", {}).get(branch, {})
-	return {}
+	return _contacts.get(branch, {})
 
 func networks() -> Array:
 	var out: Array = []
@@ -1388,8 +1371,7 @@ func todays_call() -> Dictionary:
 	var nets := networks()
 	var out := {}
 	if not nets.is_empty() and not bool(flags.get("game_over", false)):
-		var r := RandomNumberGenerator.new()
-		r.seed = day * 7919 + nets.size() * 31
+		var r := Make.rng(day * 7919 + nets.size() * 31)
 		var first := bool(flags.get("network_first", false))
 		flags.erase("network_first")
 		if first or r.randf() < minf(0.85, 0.5 + 0.12 * nets.size()):
@@ -1482,7 +1464,6 @@ func decline_call() -> void:
 	flags["call"] = c
 
 # --- decor ---------------------------------------------------------------
-const DECOR_SLOTS := ["wall_left", "shelf_top", "window_sill", "desk_left", "floor_right"]
 
 func decor_defs() -> Array:
 	return _decor_list
@@ -1710,8 +1691,7 @@ func _show_piece(kind: String) -> void:
 ## mode "honest": listed as reproductions at $18.
 func hustle_list(mode: String) -> void:
 	var SM = load("res://scenes/booth/swapline_market.gd")
-	var r := RandomNumberGenerator.new()
-	r.seed = 4242 + day
+	var r := Make.rng(4242 + day)
 	for i in 3:
 		var inst: Dictionary = ItemDB.make_instance("dairy_enamel_sign", "online", r, 0.0)
 		if inst.is_empty():
@@ -1740,8 +1720,7 @@ func _hustle_check() -> void:
 		var lid := str(l.get("lid", ""))
 		if done.has(lid):
 			continue
-		var r := RandomNumberGenerator.new()
-		r.seed = hash(lid)
+		var r := Make.rng(hash(lid))
 		var reported := r.randf() < 0.45
 		done[lid] = reported
 		if reported:
@@ -1764,8 +1743,7 @@ func give_starter_stock() -> Array:
 	if bool(flags.get("starter_stock", false)):
 		return []
 	flags["starter_stock"] = true
-	var r := RandomNumberGenerator.new()
-	r.seed = 4417
+	var r := Make.rng(4417)
 	var out: Array = []
 	for st in STARTER_STOCK:
 		var inst: Dictionary = ItemDB.make_instance(str(st[0]), "estate", r)
@@ -1783,8 +1761,7 @@ func give_starter_stock() -> Array:
 ## rw7: `from` vouches for a Larkspur piece (the registry holder it comes from; see LK.mark_from). Without
 ## it a genuine piece is accepted only while the registry hasn't placed it yet.
 func story_give(id: String, source: String = "estate", paid: int = 0, from: String = "") -> Dictionary:
-	var r := RandomNumberGenerator.new()
-	r.seed = hash(id) + day * 31
+	var r := Make.rng(hash(id) + day * 31)
 	var inst: Dictionary = ItemDB.make_instance(id, source, r, 0.3)
 	if inst.is_empty():
 		return {}
@@ -1805,9 +1782,6 @@ func story_give(id: String, source: String = "estate", paid: int = 0, from: Stri
 func add_standing(kind: String, n: int, key: String = "") -> void:
 	MS.add_standing(kind, n, key)
 
-func mall_tier() -> int:
-	return MS.tier()
-
 # --- save/load ---------------------------------------------------------
 func _to_dict() -> Dictionary:
 	return {
@@ -1821,7 +1795,8 @@ func _to_dict() -> Dictionary:
 		"saved_at": Time.get_datetime_string_from_system(),
 	}
 
-func save_game(slot: int = 0) -> void:
+## `text` is the state already written out, for a caller that saves to several slots at once.
+func save_game(slot: int = 0, text: String = "") -> void:
 	if hold_saves and slot == 0:
 		return
 	# written next to the old save and swapped in when it's whole: a phone that dies half way through
@@ -1830,7 +1805,7 @@ func save_game(slot: int = 0) -> void:
 	var f := FileAccess.open(path + ".new", FileAccess.WRITE)
 	if f == null:
 		return
-	f.store_string(JSON.stringify(_to_dict()))
+	f.store_string(text if text != "" else JSON.stringify(_to_dict()))
 	var whole := f.get_error() == OK
 	f.close()
 	if whole:
@@ -2014,8 +1989,7 @@ func load_preset(name: String) -> void:
 			# Give a spread of items if ItemDB has data. (Only the original catalogue, so the preset's
 			# stock stays the same as items are added: later items carry "added": 2.)
 			var ids: Array = ItemDB.all_ids().filter(func(x): return int(ItemDB.get_def(str(x)).get("added", 1)) == 1)
-			var r := RandomNumberGenerator.new()
-			r.seed = 42
+			var r := Make.rng(42)
 			var srcs := ["thrift", "antique", "estate", "online", "auction"]
 			var BL = load("res://scenes/booth/booth_logic.gd")
 			pad_booth()
@@ -2081,8 +2055,7 @@ func load_preset(name: String) -> void:
 
 ## Plausible ledger, rent and sales history for the screenshot presets.
 func _preset_history(rich: bool) -> void:
-	var r := RandomNumberGenerator.new()
-	r.seed = 77
+	var r := Make.rng(77)
 	var names := ["Hollis Bluebird Teacup", "Brass Candlesticks", "Tin Wind-up Robot", "Mantel Clock", "Quilted Jacket",
 		"Enamel Coffee Pot", "Souvenir Spoon Rack", "Cast-iron Skillet", "Oval Portrait", "Railway Lantern"]
 	var buys := ["Second Chances: Brass Candlesticks", "Albright's: Mantel Clock", "Estate sale: Eleanor Hadley",

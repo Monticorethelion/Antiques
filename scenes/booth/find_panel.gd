@@ -12,7 +12,6 @@ signal done
 
 const ROW_H := 74.0
 var _list: VBoxContainer
-var _empty: Label
 var _at := ""
 
 func _ready() -> void:
@@ -23,13 +22,10 @@ func _ready() -> void:
 	sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	sc.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_NEVER
 	add_child(sc)
-	_list = VBoxContainer.new()
-	_list.add_theme_constant_override("separation", 5)
+	_list = Make.col(5, sc)
 	_list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	sc.add_child(_list)
 	preload("res://ui/scroll_fade.gd").on(sc, Palette.WOOD_DARK)
-	var b := BrassButton.make("Done", "money", size.x - 20, 64)
-	b.icon_name = "check"
+	var b := BrassButton.make("Done", "money", size.x - 20, 64, "check")
 	b.position = Vector2(10, size.y - 74)
 	b.pressed.connect(func(): done.emit())
 	add_child(b)
@@ -69,16 +65,9 @@ func _row(r: Array) -> Control:
 	var slot := int(r[3])
 	var on: Array = BL.ST.uids_at(slot)
 	var it: Dictionary = GameState.get_item(uid)
-	var b := Button.new()
-	b.flat = true
-	b.focus_mode = Control.FOCUS_NONE
+	var b := Make.bare_area(Vector2(size.x - 16, ROW_H))
 	b.mouse_filter = Control.MOUSE_FILTER_PASS
-	b.custom_minimum_size = Vector2(size.x - 16, ROW_H)
-	for st in ["normal", "hover", "pressed", "hover_pressed", "disabled", "focus"]:
-		b.add_theme_stylebox_override(st, StyleBoxEmpty.new())
-	var art: Control = StackArt.fit(on.map(func(u): return GameState.get_item(str(u))), 58) if on.size() > 1 else BL.art(it, 58)
-	art.position = Vector2(6, 8)
-	b.add_child(art)
+	Make.put(StackArt.fit(on.map(func(u): return GameState.get_item(str(u))), 58) if on.size() > 1 else BL.art(it, 58), Vector2(6, 8), b)
 	var where := LY.where_words(slot)
 	b.draw.connect(func():
 		var w := b.size.x
@@ -91,7 +80,7 @@ func _row(r: Array) -> Control:
 		for ln in nl:
 			b.draw_string(f, Vector2(x, y), ln, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Palette.INK)
 			y += 17.0
-		b.draw_string(Palette.font_ui_semibold, Vector2(x, y + 3.0), load("res://scenes/booth/stock_drawer.gd").fit(Palette.font_ui_semibold, where, 16, w - x - 6.0), HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Palette.INK_SOFT)
+		b.draw_string(Palette.font_ui_semibold, Vector2(x, y + 3.0), ScreenFit.shorten(Palette.font_ui_semibold, where, 16, w - x - 6.0), HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Palette.INK_SOFT)
 		if int(r[0]) == 0:
 			PIcons.draw(b, "star", Vector2(w - 18, 18), 22, Palette.BRASS_DARK))
 	b.pressed.connect(func():

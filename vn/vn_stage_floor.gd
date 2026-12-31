@@ -15,23 +15,7 @@ var portraits: Callable
 ## y of the floor line (the top of the dialogue paper) in stage space.
 var floor_y := 560.0
 
-static var _radial: Texture2D
-
-static func _radial_tex() -> Texture2D:
-	if _radial:
-		return _radial
-	var g := Gradient.new()
-	g.offsets = PackedFloat32Array([0.0, 0.5, 1.0])
-	g.colors = PackedColorArray([Color(1, 1, 1, 1), Color(1, 1, 1, 0.45), Color(1, 1, 1, 0)])
-	var gt := GradientTexture2D.new()
-	gt.gradient = g
-	gt.fill = GradientTexture2D.FILL_RADIAL
-	gt.fill_from = Vector2(0.5, 0.5)
-	gt.fill_to = Vector2(0.5, 0.0)
-	gt.width = 128
-	gt.height = 128
-	_radial = gt
-	return gt
+static var _radial := Make.glow([0.0, 0.5, 1.0], [1.0, 0.45, 0.0], Vector2(0.5, 0.5), Vector2(0.5, 0.0))
 
 func _init() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -45,7 +29,7 @@ func _process(_d: float) -> void:
 func _draw() -> void:
 	if strength <= 0.002 or not portraits.is_valid():
 		return
-	var tex := _radial_tex()
+	var tex := _radial
 	var ps: Array = portraits.call()
 	# one shared floor band across the stage so solo and group shots both feel grounded
 	var band_c := Color(0.07, 0.05, 0.04, 0.42 * strength)

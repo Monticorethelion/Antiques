@@ -66,7 +66,6 @@ const CH := preload("res://autoload/chapters.gd")
 const KEY := "hartwells"
 const SCRIPT := "rw20_hartwells"
 const BG := "hartwells_saleroom"
-const HOST := "pip"
 ## The morning after Vivian's truce (w9_vivian_truce, day 58): nothing in the room can get ahead of what she
 ## tells you there.
 const FIRST_DAY := 59
@@ -80,7 +79,6 @@ const SALE_WD := 3
 const FIRST_SALE := 67
 ## The season's last ordinary day (the finale is days 83-84): an in-season sale is on or before it.
 const SEASON_LAST := 82
-const SEASON_END := 84
 const TRAVEL := 90
 const RETURN := 60
 const DOORS := 750
@@ -100,8 +98,6 @@ const COPY_FEE_MIN := 40
 const CONSIGN_MAX := 3
 ## Worth (as the real thing) under this, and Pip sends you back to the Nest with it.
 const CONSIGN_FLOOR := 150
-## Reserve choices: a share of the low estimate (never above it).
-const RESERVES := [0.0, 0.8, 1.0]
 ## A lot bought here isn't taken back to sell for this many days.
 const FRESH_DAYS := 28
 ## Fresh to the market: a piece out of a small town's attics, that the city's collectors have never seen, draws
@@ -183,22 +179,7 @@ const BIDDERS := {
 ## viewed:[n], marks:[n], results:[{n, line}]}}, told: {"<sale>": true} (catalogue news), bought (lots won),
 ## sold (consignments sold), net (what they brought), fees}
 static func data() -> Dictionary:
-	var d = GameState.hartwells
-	if typeof(d) != TYPE_DICTIONARY:
-		d = {}
-		GameState.hartwells = d
-	if not d.has("v"):
-		d["v"] = 1
-	for k in ["sales", "told"]:
-		if not d.has(k) or typeof(d[k]) != TYPE_DICTIONARY:
-			d[k] = {}
-	for k in ["cons", "news"]:
-		if not d.has(k) or typeof(d[k]) != TYPE_ARRAY:
-			d[k] = []
-	for k in ["visits", "bought", "sold", "net", "fees", "spent"]:
-		if not d.has(k):
-			d[k] = 0
-	return d
+	return Stored.section("hartwells", ["sales", "told"], ["cons", "news"], ["visits", "bought", "sold", "net", "fees", "spent"])
 
 ## A loaded save's consigned pieces come back through JSON: their floats (quality) as the inventory's are.
 static func on_load() -> void:
@@ -391,8 +372,7 @@ static func enter_reason(arrive := -1) -> String:
 # The catalogue
 # =============================================================================================
 static func _rng(salt: String) -> RandomNumberGenerator:
-	var r := RandomNumberGenerator.new()
-	r.seed = absi(("hw|%s|%s" % [str(GameState.stats.get("run_id", "")), salt]).hash())
+	var r := Make.rng(absi(("hw|%s|%s" % [str(GameState.stats.get("run_id", "")), salt]).hash()))
 	return r
 
 static func _nice(v: float) -> int:
@@ -821,11 +801,6 @@ static func win(lot: Dictionary, hammer: int) -> Array:
 	data()["spent"] = int(data().spent) + tot
 	return got
 
-## A lot you'd marked went to someone else: a Larkspur piece goes to Vivian now (the chain's catch-all).
-static func lost(lot: Dictionary, winner: String, hammer: int) -> void:
-	if str(lot.get("kind", "")) == "lark":
-		lark_gone(str(lot.id), winner, hammer)
-
 ## The sale itself, once you've taken your seat: every lot you didn't bid on in the bid view goes as the room
 ## would have it (resolve()); a Larkspur lot you didn't win goes to Vivian; your own lots settle; the clock moves
 ## on LOT_MIN a lot. played: {n: {winner, hammer}} for the lots you bid on (the bid view already paid for what
@@ -995,10 +970,9 @@ static func consign_reason(inst: Dictionary) -> String:
 	var sid := str(ItemDB.get_def(str(inst.get("id", ""))).get("set_id", ""))
 	if sid != "" and BL.shown_uids().has(uid) and BL.whole_sets_shown().has(sid):
 		return "It's part of a whole set on show at your booth."
-	var RG = load("res://autoload/regulars.gd")
-	for cid in RG.ids():
-		if RG.withheld(str(cid)) != "" and RG.withheld(str(cid)) == str(inst.get("id", "")):
-			return "You're keeping it for %s." % str(BL.cdef(str(cid)).get("name", "one of your regulars"))
+	var cid: String = load("res://autoload/regulars.gd").waiting_for(str(inst.get("id", "")))
+	if cid != "":
+		return "You're keeping it for %s." % str(BL.cdef(cid).get("name", "one of your regulars"))
 	if bool(inst.get("repro_known", false)):
 		return "A known copy. Hartwell's sells the real thing."
 	var hf := int(inst.get("hw_from", 0))
@@ -1020,8 +994,7 @@ static func candidates() -> Array:
 		if typeof(it) != TYPE_DICTIONARY or is_lark(it) or bool(it.get("repro_known", false)):
 			continue
 		out.append(it)
-	out.sort_custom(func(x, y): return worth_as_real(x) > worth_as_real(y))
-	return out.slice(0, 12)
+	return ItemDB.best_first(out, worth_as_real).slice(0, 12)
 
 ## The house's estimate for a piece you bring in (the specialists see what it's really worth).
 static func estimate_for(inst: Dictionary) -> Dictionary:

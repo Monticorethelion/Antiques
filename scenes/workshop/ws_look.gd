@@ -226,17 +226,6 @@ class WorkMask extends RefCounted:
 						img.set_pixel(x, y, c)
 		dirty = true
 
-	## Mean of channel over the texels flagged in `inside` (1 = counted).
-	func mean(ch: int, inside: PackedByteArray) -> float:
-		var s := 0.0
-		var k := 0
-		for i in inside.size():
-			if inside[i] == 0:
-				continue
-			s += img.get_pixel(i % n, i / n)[ch]
-			k += 1
-		return s / maxf(1.0, float(k))
-
 ## 1 where the item silhouette is (alpha > 0.5), in an n x n grid.
 static func silhouette(img: Image, n: int) -> PackedByteArray:
 	var out := PackedByteArray()

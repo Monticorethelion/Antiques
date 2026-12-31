@@ -39,7 +39,6 @@ var objs: Array = []
 var wave := 0
 var waves := 1
 var found: Array = []
-var found_val := 0
 var opened_n := 0
 var _shown_found := 0.0
 var _pending := 0
@@ -91,10 +90,7 @@ func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_bg = RoomArt.make("res://art/backgrounds/storage_unit.svg", 500.0)   # 500: the foot of the back wall
 	add_child(_bg)
-	_pile = Control.new()
-	_pile.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	_pile.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(_pile)
+	_pile = Make.layer(self)
 	var bd := PileBackdrop.new()
 	bd.unit = unit
 	_pile.add_child(bd)
@@ -112,31 +108,19 @@ func _ready() -> void:
 		if int(o.wave) > 0:
 			p.visible = false
 			p.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_fx = Control.new()
-	_fx.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	_fx.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_fx.draw.connect(_draw_fx)
-	add_child(_fx)
-	_hud = Control.new()
-	_hud.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	_hud.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_hud.draw.connect(_draw_hud)
-	add_child(_hud)
+	_fx = Make.layer(self, _draw_fx)
+	_hud = Make.layer(self, _draw_hud)
 	_build_tray()
-	_rest_btn = BrassButton.make("Rip through this layer", "wood", 300, 70)
-	_rest_btn.icon_name = "sparkle"
-	_rest_btn.font_size = 20
+	_rest_btn = BrassButton.make("Rip through this layer", "wood", 300, 70, "sparkle", 20)
 	_rest_btn.position = Vector2(20, 636)
 	_rest_btn.pressed.connect(open_all)
 	add_child(_rest_btn)
-	_deep_btn = BrassButton.make("Dig deeper", "teal", 260, 76)
-	_deep_btn.icon_name = "search"
+	_deep_btn = BrassButton.make("Dig deeper", "teal", 260, 76, "search")
 	_deep_btn.position = Vector2(418, 520)
 	_deep_btn.pressed.connect(dig_deeper)
 	_deep_btn.visible = false
 	add_child(_deep_btn)
-	_load_btn = BrassButton.make("Load the truck", "teal", 260, 70)
-	_load_btn.icon_name = "bag"
+	_load_btn = BrassButton.make("Load the truck", "teal", 260, 70, "bag")
 	_load_btn.position = Vector2(1006, 636)
 	_load_btn.pressed.connect(open_load)
 	_load_btn.visible = false
@@ -145,13 +129,8 @@ func _ready() -> void:
 	_dimmer.color = Color(0.05, 0.035, 0.03, 0.0)
 	_dimmer.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_dimmer)
-	_fly = Control.new()
-	_fly.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	_fly.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_fly.draw.connect(_draw_spot)
-	add_child(_fly)
-	_face = Control.new()
-	_face.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_fly = Make.layer(self, _draw_spot)
+	_face = Make.still()
 	_face.position = Vector2(24, 508)
 	_face.size = Vector2(120, 120)
 	_face.visible = false
@@ -376,7 +355,6 @@ func _reveal(inst: Dictionary, rr: Rect2, k: int, n: int) -> void:
 	cell.modulate.a = 1.0
 	PSfx.play("blip", 1.6, -12.0)
 	found.append(inst)
-	found_val += g
 	_tray_title.text = "FOUND · %d" % found.size()
 	_pending -= 1
 	if _pending == 0:
@@ -456,29 +434,22 @@ func _say(who: String, text: String, secs: float, expr := "smile") -> void:
 	_bubble.say(text, Vector2(134, 526), secs, "down_left", Palette.cast_color(who))
 
 func _medallion(id: String, expr: String, d: float) -> Control:
-	var m := Control.new()
+	var m := Make.still()
 	m.size = Vector2(d, d)
-	m.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	m.clip_children = CanvasItem.CLIP_CHILDREN_AND_DRAW
 	var col := Palette.cast_color(id)
 	m.draw.connect(func(): m.draw_circle(Vector2(d, d) * 0.5, d * 0.5, col.lightened(0.35)))
 	var p := "res://art/characters/%s/%s.svg" % [id, expr]
 	if not ResourceLoader.exists(p):
 		p = "res://art/characters/%s/neutral.svg" % id
-	var tr := TextureRect.new()
-	tr.texture = PersonArt.face(id, load(p))
-	tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	tr.stretch_mode = TextureRect.STRETCH_SCALE
+	var tr := Make.picture(PersonArt.face(id, load(p)), null, TextureRect.STRETCH_SCALE)
 	tr.size = Vector2(d, d)
-	tr.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	m.add_child(tr)
-	var holder := Control.new()
+	var holder := Make.still()
 	holder.size = Vector2(d, d)
-	holder.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	holder.add_child(m)
-	var ring := Control.new()
+	var ring := Make.still()
 	ring.size = Vector2(d, d)
-	ring.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	ring.draw.connect(func():
 		ring.draw_arc(Vector2(d, d) * 0.5, d * 0.5 - 2, 0, TAU, 40, Palette.BRASS, 5.0, true)
 		ring.draw_arc(Vector2(d, d) * 0.5, d * 0.5, 0, TAU, 40, Palette.INK, 2.0, true))
@@ -486,8 +457,7 @@ func _medallion(id: String, expr: String, d: float) -> Control:
 	return holder
 
 func _dust_parts(n: int, spread: float) -> Array:
-	var rng := RandomNumberGenerator.new()
-	rng.seed = int(_t * 1000.0) + n
+	var rng := Make.rng(int(_t * 1000.0) + n)
 	var parts: Array = []
 	for i in n:
 		var a := rng.randf() * TAU
@@ -525,34 +495,20 @@ func open_all() -> void:
 
 # ------------------------------------------------------------------------------------------- tray
 func _build_tray() -> void:
-	var tp := PaperPanel.new()
-	tp.look = "plain"
-	tp.padding = 10
-	tp.seed = 14
-	tp.position = Vector2(1008, 262)
-	tp.custom_minimum_size = Vector2(258, 362)
-	tp.size = tp.custom_minimum_size
-	add_child(tp)
-	var v := VBoxContainer.new()
-	v.add_theme_constant_override("separation", 4)
-	tp.add_child(v)
+	var tp := Make.card("plain", 10, 14, Rect2(1008, 262, 258, 362), self)
+	var v := Make.col(4, tp)
 	_tray_title = Palette.label("FOUND · 0", Palette.font_ui_black, 16, Palette.ink(Palette.TEAL))
 	v.add_child(_tray_title)
 	_tray_scroll = ScrollContainer.new()
 	_tray_scroll.custom_minimum_size = Vector2(238, 312)
 	_tray_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	v.add_child(_tray_scroll)
-	_tray_grid = GridContainer.new()
-	_tray_grid.columns = 3
-	_tray_grid.add_theme_constant_override("h_separation", 4)
-	_tray_grid.add_theme_constant_override("v_separation", 4)
-	_tray_scroll.add_child(_tray_grid)
+	_tray_grid = Make.grid(3, 4, 4, _tray_scroll)
 	preload("res://ui/scroll_fade.gd").on(_tray_scroll)
 
 func _add_cell(inst: Dictionary) -> Control:
 	var uid := str(inst.uid)
-	var c := Control.new()
-	c.custom_minimum_size = Vector2(67, 92)
+	var c := Make.block(Vector2(67, 92))
 	c.mouse_filter = Control.MOUSE_FILTER_STOP
 	c.modulate.a = 0.0
 	var a := ItemDB.make_art(inst, 128)
@@ -691,9 +647,7 @@ func _draw_spot() -> void:
 	var cw := Palette.font_ui_black.get_string_size(cap, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x
 	_fly.draw_string(Palette.font_ui_black, Vector2(c.x - cw * 0.5, r.position.y + 28), cap, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Color(Palette.ink(Palette.BRASS_DARK), a))
 	var nm := ItemDB.display_name(inst)
-	var nfs := 30
-	while nfs > 18 and Palette.font_title_bold.get_string_size(nm, HORIZONTAL_ALIGNMENT_LEFT, -1, nfs).x > 300:
-		nfs -= 1
+	var nfs := ScreenFit.text_size(Palette.font_title_bold, nm, 300, 30, 18)
 	_fly.draw_string(Palette.font_title_bold, Vector2(r.position.x + 22, r.position.y + 70), nm, HORIZONTAL_ALIGNMENT_LEFT, -1, nfs, Color(Palette.INK, a))
 	var stars := int(def.get("rarity", 1))
 	for i in 5:
@@ -772,7 +726,6 @@ func _rtext(s: String, right: float, y: float, f: Font, fs: int, col: Color) -> 
 ## (big_truck perk: more); over it, you either leave things behind or pay for Walt's trailer.
 class LoadPanel extends Control:
 	const AD := preload("res://scenes/venues/auction/auction_data.gd")
-	const FEE := 35
 	var view
 	var truck: Array = []          # uids going home
 	var trailer := false
@@ -797,72 +750,39 @@ class LoadPanel extends Control:
 			dim.size = w.size
 		fill.call()
 		get_viewport().size_changed.connect(fill)
-		var card := PaperPanel.new()
-		card.look = "card"
-		card.padding = 20
-		card.seed = 33
-		card.position = Vector2(46, 96)
-		card.custom_minimum_size = Vector2(1188, 612)
-		card.size = card.custom_minimum_size
-		add_child(card)
-		var v := VBoxContainer.new()
-		v.add_theme_constant_override("separation", 8)
-		card.add_child(v)
-		var hdr := HBoxContainer.new()
-		hdr.add_theme_constant_override("separation", 18)
-		v.add_child(hdr)
-		var tcol := VBoxContainer.new()
-		tcol.add_theme_constant_override("separation", -2)
-		hdr.add_child(tcol)
+		var card := Make.card("card", 20, 33, Rect2(46, 96, 1188, 612), self)
+		var v := Make.col(8, card)
+		var hdr := Make.row(18, v)
+		var tcol := Make.col(-2, hdr)
 		tcol.add_child(Palette.label("UNIT %s · %d FINDS" % [view.unit.label, view.unit.items.size()], Palette.font_ui_black, 16, Palette.ink(Palette.ROSE)))
 		tcol.add_child(Palette.label("Load the truck", Palette.font_title_bold, 34, Palette.INK))
 		tcol.add_child(Palette.label("Tap a card: truck or dump pile.", Palette.font_ui_semibold, 16, Palette.INK_SOFT))
-		_meter = Control.new()
-		_meter.custom_minimum_size = Vector2(560, 96)
+		_meter = Make.still(Vector2(560, 96), hdr)
 		_meter.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		_meter.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		_meter.draw.connect(_draw_meter)
-		hdr.add_child(_meter)
 		var sc := ScrollContainer.new()
 		sc.custom_minimum_size = Vector2(1140, 364)
 		sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 		v.add_child(sc)
-		var grid := GridContainer.new()
-		grid.columns = 7
-		grid.add_theme_constant_override("h_separation", 5)
-		grid.add_theme_constant_override("v_separation", 8)
-		sc.add_child(grid)
+		var grid := Make.grid(7, 5, 8, sc)
 		preload("res://ui/scroll_fade.gd").on(sc)
 		var sorted: Array = view.unit.items.duplicate()
 		sorted.sort_custom(func(a, b): return int(view.gut.get(str(a.uid), 0)) > int(view.gut.get(str(b.uid), 0)))
 		for it in sorted:
 			grid.add_child(_card(it))
-		var foot := HBoxContainer.new()
-		foot.add_theme_constant_override("separation", 14)
-		v.add_child(foot)
-		_status = RichTextLabel.new()
-		_status.bbcode_enabled = true
-		_status.fit_content = true
-		_status.scroll_active = false
-		_status.custom_minimum_size = Vector2(500, 0)
+		var foot := Make.row(14, v)
+		_status = Make.rich(Palette.font_ui_semibold, 17, Palette.INK, 500)
 		_status.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		_status.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		_status.add_theme_font_override("normal_font", Palette.font_ui_semibold)
 		_status.add_theme_font_override("bold_font", Palette.font_ui_black)
-		_status.add_theme_font_size_override("normal_font_size", 17)
 		_status.add_theme_font_size_override("bold_font_size", 17)
-		_status.add_theme_color_override("default_color", Palette.INK)
-		_status.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		foot.add_child(_status)
-		_trail_btn = BrassButton.make("Walt's trailer +$%d" % FEE, "paper", 270, 72)
-		_trail_btn.font_size = 19
+		_trail_btn = BrassButton.make("Walt's trailer +$%d" % TRAILER_FEE, "paper", 270, 72, "", 19)
 		_trail_btn.pressed.connect(func():
 			trailer = not trailer
 			_refresh())
 		foot.add_child(_trail_btn)
-		_go = BrassButton.make("Drive off", "teal", 300, 72)
-		_go.icon_name = "bag"
-		_go.font_size = 20
+		_go = BrassButton.make("Drive off", "teal", 300, 72, "bag", 20)
 		_go.pressed.connect(func(): view.finish_load(truck, trailer))
 		foot.add_child(_go)
 		_refresh()
@@ -883,11 +803,11 @@ class LoadPanel extends Control:
 		var over := ld - cap()
 		var dumped: int = view.unit.items.size() - truck.size()
 		var fee: int = view.dump_fee(dumped) if dumped > 0 else 0
-		var cost := fee + (FEE if trailer else 0)
+		var cost := fee + (TRAILER_FEE if trailer else 0)
 		_go.disabled = over > 0
 		_go.text = ("Drive off · %s" % Palette.money_str(cost)) if cost > 0 else "Drive off"
 		_trail_btn.variant = "sage" if trailer else "paper"
-		_trail_btn.text = ("Trailer hitched ✓" if trailer else "Walt's trailer +$%d" % FEE)
+		_trail_btn.text = ("Trailer hitched ✓" if trailer else "Walt's trailer +$%d" % TRAILER_FEE)
 		var s := "[b]%d[/b] in the truck · [b]%d[/b] to the dump%s" % [truck.size(), dumped, (" ([color=#b84a3a]%s fee[/color])" % Palette.money_str(fee)) if fee > 0 else ""]
 		if over > 0:
 			s += "\n[color=#b84a3a][b]Over by %d load.[/b] Leave something, or hitch Walt's trailer.[/color]" % over
@@ -904,8 +824,7 @@ class LoadPanel extends Control:
 
 	func _card(it: Dictionary) -> Control:
 		var uid := str(it.uid)
-		var c := Control.new()
-		c.custom_minimum_size = Vector2(154, 174)
+		var c := Make.block(Vector2(154, 174))
 		c.mouse_filter = Control.MOUSE_FILTER_STOP
 		var a := ItemDB.make_art(it, 128)
 		a.custom_minimum_size = Vector2.ZERO

@@ -30,7 +30,6 @@ const LOW_LINES := ["Would you take %s? Cash in hand.", "%s and I'll come get it
 const SERIOUS_LINES := ["Hi! I'd love this. Would you accept %s?", "Offering %s — can pick up tomorrow morning.",
 	"Lovely piece. %s if that works for you?", "I'll pay %s, no fuss. Let me know!"]
 const ACCEPT_LINES := ["Deal! On my way.", "Perfect, thank you!! Sending now.", "Great, I'll swing by the mall."]
-const GHOST_LINES := ["(no reply)", "(seen)"]
 const RAISE_LINES := ["Meet me at %s?", "Could you do %s? That's my max.", "%s and it's a deal."]
 
 static func fee_rate() -> float:
@@ -125,8 +124,7 @@ static func unread_count() -> int:
 	return n
 
 static func _rng_for(l: Dictionary, tick: int) -> RandomNumberGenerator:
-	var r := RandomNumberGenerator.new()
-	r.seed = int(l.get("seed", 1)) * 7919 + tick * 104729 + int(GameState.rng.seed)
+	var r := Make.rng(int(l.get("seed", 1)) * 7919 + tick * 104729 + int(GameState.rng.seed))
 	return r
 
 ## Simulates buyer activity on every active listing up to now. Returns the number of new messages.

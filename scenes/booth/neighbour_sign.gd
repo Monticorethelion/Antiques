@@ -11,11 +11,7 @@ const H := 76.0
 var W := 206.0
 
 func _init() -> void:
-	flat = true
-	focus_mode = Control.FOCUS_NONE
-	var empty := StyleBoxEmpty.new()
-	for s in ["normal", "hover", "pressed", "hover_pressed", "disabled", "focus"]:
-		add_theme_stylebox_override(s, empty)
+	Make.bare(self)
 	fit(false)
 	rotation = -0.015
 	mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND

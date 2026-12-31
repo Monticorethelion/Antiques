@@ -24,8 +24,6 @@ var _fidget := 0.0
 var _tell_a := 0.0
 var _out_a := 0.0
 var _tic_t := 0.0
-var _tic_n := 0
-var tell_kind := ""
 var focus := true            # only one rival at a time gets the full tell card; the rest show a "!" badge
 const W := 196.0
 ## Room for the name plate: narrower when the rope line is crowded, so plates never cover each other.
@@ -36,16 +34,15 @@ const TOP := -14.0
 
 func setup(id: String, paddle_no: int) -> void:
 	rid = id
-	data = AData.RIVALS[id]
+	data = _person(id)
 	paddle = paddle_no
 	custom_minimum_size = Vector2(W, 350)
 	size = custom_minimum_size
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_clip = Control.new()
+	_clip = Make.still()
 	_clip.clip_contents = true
 	_clip.position = Vector2(0, 0)
 	_clip.size = Vector2(W, PORTRAIT_H)
-	_clip.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_clip)
 	_tex = TextureRect.new()
 	_tex.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
@@ -66,28 +63,32 @@ func set_expr(e: String, instant := false) -> void:
 	if e == expr and not instant:
 		return
 	expr = e
-	_tex.texture = AData.rival_tex(rid, e)
+	_tex.texture = _picture(e)
 	if not instant:
 		_pop = 1.0
+
+## Who they are, and their picture (the finale's stranger isn't one of the auction's regulars).
+func _person(id: String) -> Dictionary:
+	return AData.RIVALS[id]
+
+func _picture(e: String) -> Texture2D:
+	return AData.rival_tex(rid, e)
 
 func raise_paddle() -> void:
 	_paddle_up = 1.0
 	_pop = 1.0
-	var tw := create_tween()
-	tw.tween_property(self, "_paddle_up", 0.0, 1.2).set_delay(0.6)
+	create_tween().tween_property(self, "_paddle_up", 0.0, 1.2).set_delay(0.6)
 
 func fidget() -> void:
 	_fidget = 1.0
 
-func set_tell(t: String, read := "", col := Palette.TEAL, kind := "") -> void:
+func set_tell(t: String, read := "", col := Palette.TEAL) -> void:
 	if t == tell_text and read == read_text:
 		return
 	tell_text = t
 	read_text = read
 	read_col = col
-	tell_kind = kind
 	_tic_t = 0.0
-	_tic_n = 0
 	if t != "":
 		_tell_a = 0.0
 		fidget()
@@ -99,8 +100,7 @@ func set_out(v: bool) -> void:
 	if v:
 		tell_text = ""
 		read_text = ""
-		var tw := create_tween()
-		tw.tween_property(self, "_out_a", 1.0, 0.3)
+		create_tween().tween_property(self, "_out_a", 1.0, 0.3)
 
 func head_point() -> Vector2:
 	return global_position + Vector2(W * 0.62, 64)
@@ -117,7 +117,6 @@ func _process(delta: float) -> void:
 		_tic_t += delta
 		if _tic_t > 1.5:
 			_tic_t = 0.0
-			_tic_n += 1
 			fidget()
 			_pop = 0.7
 	var bob := sin(_t * 1.6) * 2.0

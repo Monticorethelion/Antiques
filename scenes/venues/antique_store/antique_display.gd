@@ -111,8 +111,7 @@ func _ready() -> void:
 		add_child(tag)
 		tags[e.key] = tag
 	if kind == "vitrine" or kind == "case":
-		var glass := Control.new()
-		glass.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		var glass := Make.still()
 		Kit.full_rect(glass)
 		glass.draw.connect(_draw_glass.bind(glass))
 		add_child(glass)
@@ -127,12 +126,6 @@ func remove_entry(key: String) -> void:
 			var tw := n.create_tween()
 			tw.tween_property(n, "modulate:a", 0.0, 0.3)
 			tw.tween_callback(n.queue_free)
-
-func node_center(key: String) -> Vector2:
-	if nodes.has(key):
-		var n: Control = nodes[key]
-		return n.position + n.visible_rect().get_center()
-	return Vector2(640, 360)
 
 func _process(delta: float) -> void:
 	_t = PatinaSettings.loop_time(_t + delta)

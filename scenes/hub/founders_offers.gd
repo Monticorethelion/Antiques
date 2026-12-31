@@ -17,8 +17,7 @@ static func present(o: Array, e := "founders") -> Array:
 	var m = load("res://scenes/hub/founders_offers.gd").new()
 	m.offers = o
 	m.ev = e
-	PModal.root_add(m)
-	var r = await m.closed
+	var r = await PModal.result_of(m)
 	return r if r is Array else []
 
 func _init() -> void:
@@ -29,9 +28,7 @@ func _init() -> void:
 func _build() -> void:
 	panel.padding = 24
 	body.add_theme_constant_override("separation", 10)
-	var kick := Palette.label(("THE WINDOW WALK" if ev == "window" else "FOUNDERS' DAY") + "  ·  OFFERS AT THE SHOWCASE", Palette.font_ui_black, 16, Palette.ink(Palette.BRASS_DARK))
-	kick.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	body.add_child(kick)
+	Make.centred(("THE WINDOW WALK" if ev == "window" else "FOUNDERS' DAY") + "  ·  OFFERS AT THE SHOWCASE", Palette.font_ui_black, 16, Palette.ink(Palette.BRASS_DARK), body)
 	body.add_child(heading("Somebody wants it", 30))
 	body.add_child(para("[center]Every piece in the showcase drew a visitor who'd take it home today. Sell, or keep it for the booth.[/center]", 18, 760))
 	for i in offers.size():
@@ -40,12 +37,9 @@ func _build() -> void:
 		body.add_child(r)
 	_sum = para("", 18, 760)
 	body.add_child(_sum)
-	var btns := HBoxContainer.new()
-	btns.alignment = BoxContainer.ALIGNMENT_CENTER
-	body.add_child(btns)
 	var go := BrassButton.make("Done", "teal", 240)
 	go.pressed.connect(_done)
-	btns.add_child(go)
+	middle(go)
 	_refresh()
 
 func _done() -> void:
@@ -72,8 +66,7 @@ func _refresh() -> void:
 
 func _row(i: int) -> Control:
 	var o: Dictionary = offers[i]
-	var row := Control.new()
-	row.custom_minimum_size = Vector2(760, 84)
+	var row := Make.block(Vector2(760, 84))
 	row.draw.connect(func():
 		var r := Rect2(Vector2(0, 2), row.size - Vector2(0, 4))
 		Palette.draw_round_rect(row, r, 10, Palette.PAPER_LIGHT if sell.has(i) else Color(Palette.PAPER_DARK, 0.45), Color(Palette.INK, 0.25), 2)

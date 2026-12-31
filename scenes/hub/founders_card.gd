@@ -26,8 +26,7 @@ static func present(c: Array, l: Array, e := "founders") -> Array:
 	m.cands = c
 	m.lark = l
 	m.ev = e
-	PModal.root_add(m)
-	var r = await m.closed
+	var r = await PModal.result_of(m)
 	return r if r is Array else []
 
 func _init() -> void:
@@ -41,37 +40,26 @@ func _build() -> void:
 	for i in mini(FD.SHOWCASE_MAX, cands.size()):
 		chosen[i] = true
 	var win := ev == "window"
-	var kick := Palette.label("THE WINDOW WALK  ·  THE NEST'S FRONT WINDOW" if win else "FOUNDERS' DAY  ·  THE CASE BY THE FRONT DOOR", Palette.font_ui_black, 16, Palette.ink(Palette.BRASS_DARK))
-	kick.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	body.add_child(kick)
+	Make.centred("THE WINDOW WALK  ·  THE NEST'S FRONT WINDOW" if win else "FOUNDERS' DAY  ·  THE CASE BY THE FRONT DOOR", Palette.font_ui_black, 16, Palette.ink(Palette.BRASS_DARK), body)
 	body.add_child(heading("What goes in the window" if win else "What goes on show", 30))
 	var sub := para(("[center]After supper the town walks Main Street to look at the shop windows. Your Larkspur pieces go in the Nest's. Pick up to %d to stand beside them.[/center]" if win else
 		"[center]The whole town walks Main Street today, and most of it comes through the Nest. Your Larkspur pieces go in the case. Pick up to %d for the showcase beside it.[/center]") % FD.SHOWCASE_MAX, 17, 900)
 	body.add_child(sub)
 	body.add_child(_case_row())
-	var sh := Palette.label("THE SHOWCASE  ·  tap to choose (up to %d)  ·  a ribboned piece tells a story: it counts for more" % FD.SHOWCASE_MAX, Palette.font_ui_black, 16, Palette.INK_SOFT)
-	body.add_child(sh)
-	var row := HBoxContainer.new()
-	row.alignment = BoxContainer.ALIGNMENT_CENTER
-	row.add_theme_constant_override("separation", 12)
-	body.add_child(row)
+	body.add_child(Palette.label("THE SHOWCASE  ·  tap to choose (up to %d)  ·  a ribboned piece tells a story: it counts for more" % FD.SHOWCASE_MAX, Palette.font_ui_black, 16, Palette.INK_SOFT))
+	var row := Make.mid_row(12, body)
 	if cands.is_empty():
-		var none := Palette.label("Nothing fine in the stockroom today. The case will do the talking.", Palette.font_body_italic, 18, Palette.INK_SOFT)
-		row.add_child(none)
+		row.add_child(Palette.label("Nothing fine in the stockroom today. The case will do the talking.", Palette.font_body_italic, 18, Palette.INK_SOFT))
 	for i in cands.size():
 		var t := _tile(i)
 		_tiles.append(t)
 		row.add_child(t)
-	var cost := para("[center][i]What's shown stays off the shelves all day, and each piece will draw a visitor's offer. Sell it or keep it, your call.[/i][/center]", 15, 900)
-	body.add_child(cost)
+	body.add_child(para("[center][i]What's shown stays off the shelves all day, and each piece will draw a visitor's offer. Sell it or keep it, your call.[/i][/center]", 15, 900))
 	_foot = para("", 19, 900)
 	body.add_child(_foot)
-	var btns := HBoxContainer.new()
-	btns.alignment = BoxContainer.ALIGNMENT_CENTER
-	body.add_child(btns)
 	_go = BrassButton.make("Dress the window" if ev == "window" else "Open the case", "teal", 300)
 	_go.pressed.connect(func(): close(picks()))
-	btns.add_child(_go)
+	middle(_go)
 	_refresh()
 
 func picks() -> Array:
@@ -100,9 +88,7 @@ func _refresh() -> void:
 
 ## The glass case: five places on velvet, the pieces you hold standing in them.
 func _case_row() -> Control:
-	var c := Control.new()
-	c.custom_minimum_size = Vector2(900, 156)
-	c.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var c := Make.still(Vector2(900, 156))
 	c.draw.connect(func():
 		var r := Rect2(Vector2(40, 4), Vector2(c.size.x - 80, c.size.y - 8))
 		# wood frame, velvet back, glass sheen
@@ -138,10 +124,7 @@ func _case_row() -> Control:
 
 func _tile(i: int) -> Control:
 	var cd: Dictionary = cands[i]
-	var b := Button.new()
-	b.flat = true
-	b.focus_mode = Control.FOCUS_NONE
-	b.custom_minimum_size = Vector2(164, 170)
+	var b := Make.tap_area(Vector2(164, 170))
 	b.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	b.pressed.connect(func():
 		if chosen.has(i):

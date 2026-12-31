@@ -123,22 +123,7 @@ const FILE_TITLES := {"works": "The Works by the Falls", "wages": "The Wage Book
 ## back, d, pts}], given:[{id, name, d, pts}], lent_n, gift_pts, plaque (day paid), plaque_up, neg (day paid),
 ## news (day of the last returned-loan news)}
 static func data() -> Dictionary:
-	var d = GameState.society
-	if typeof(d) != TYPE_DICTIONARY:
-		d = {}
-		GameState.society = d
-	if not d.has("v"):
-		d["v"] = 1
-	for k in ["files"]:
-		if not d.has(k) or typeof(d[k]) != TYPE_DICTIONARY:
-			d[k] = {}
-	for k in ["loans", "given"]:
-		if not d.has(k) or typeof(d[k]) != TYPE_ARRAY:
-			d[k] = []
-	for k in ["visits", "docs", "lent_n", "gift_pts"]:
-		if not d.has(k):
-			d[k] = 0
-	return d
+	return Stored.section("society", ["files"], ["loans", "given"], ["visits", "docs", "lent_n", "gift_pts"])
 
 ## A loaded save's lent pieces come back through JSON: their floats (quality) as the inventory's are.
 static func on_load() -> void:
@@ -303,10 +288,9 @@ static func block_reason(inst: Dictionary, kind := "research") -> String:
 	var sid := str(ItemDB.get_def(str(inst.get("id", ""))).get("set_id", ""))
 	if sid != "" and BL.shown_uids().has(uid) and BL.whole_sets_shown().has(sid):
 		return "It's part of a whole set on show at your booth."
-	var RG = load("res://autoload/regulars.gd")
-	for cid in RG.ids():
-		if RG.withheld(str(cid)) != "" and RG.withheld(str(cid)) == str(inst.get("id", "")):
-			return "You're keeping it for %s." % str(BL.cdef(str(cid)).get("name", "one of your regulars"))
+	var cid: String = load("res://autoload/regulars.gd").waiting_for(str(inst.get("id", "")))
+	if cid != "":
+		return "You're keeping it for %s." % str(BL.cdef(cid).get("name", "one of your regulars"))
 	match kind:
 		"research":
 			# rw21: an invisible restoration can't be read for its history (the mends are hidden)
@@ -344,8 +328,7 @@ static func candidates(kind := "research") -> Array:
 			continue
 		if local_kind(it) != "" or (kind != "research" and it.has("hs_doc")):
 			out.append(it)
-	out.sort_custom(func(x, y): return worth_as_real(x) > worth_as_real(y))
-	return out
+	return ItemDB.best_first(out, worth_as_real)
 
 static func _name(inst: Dictionary) -> String:
 	return str(ItemDB.get_def(str(inst.get("id", ""))).get("name", "piece"))

@@ -2,8 +2,7 @@ class_name TopBar
 extends Control
 ## HUD strip: a wooden shelf with paper chips for money (animated count + floating +/-),
 ## day & weekday, clock, reputation and the weekly-rent countdown. Bound to GameState signals.
-##   var bar := TopBar.new(); bar.title = "Workshop"; bar.show_back = true
-##   bar.back_pressed.connect(func(): Router.goto("hub")); add_child(bar)
+##   var bar := TopBar.make(self, "Workshop", func(): Router.goto("hub"))
 ## It anchors itself to the top of its parent (height 88). Call refresh() after editing GameState
 ## fields directly (signals cover money/time). Chip widths are reserved from sample strings so the
 ## row never jitters; with a title, the title takes all the free room. The bar is in the group
@@ -47,6 +46,17 @@ var _money_tw: Tween
 var _last_rep := -999
 var _poll := 0.0
 
+## A bar on top of `screen`, with a Back button if `on_back` is given; `note` is its close_note.
+static func make(screen: Control, heading := "", on_back := Callable(), note := "") -> TopBar:
+	var bar := TopBar.new()
+	bar.title = heading
+	bar.close_note = note
+	if on_back.is_valid():
+		bar.show_back = true
+		bar.back_pressed.connect(on_back)
+	screen.add_child(bar)
+	return bar
+
 class _Chip extends Control:
 	var icon := "coin"
 	var main := ""
@@ -75,7 +85,12 @@ class _Chip extends Control:
 		mouse_filter = Control.MOUSE_FILTER_IGNORE
 		custom_minimum_size = Vector2(150, 64)
 
+	var _shown: Array = []
+
 	func set_text(m: String, s: String = "") -> void:
+		if _shown == [m, s, meter, urgent]:
+			return
+		_shown = [m, s, meter, urgent]
 		main = m
 		sub = s
 		var f: Font = Palette.font_ui_black
@@ -133,9 +148,7 @@ func _ready() -> void:
 	row.add_theme_constant_override("separation", 6)
 	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(row)
-	_back = BrassButton.make("Back", "wood", 116, 64)
-	_back.icon_name = "back"
-	_back.font_size = 20
+	_back = BrassButton.make("Back", "wood", 116, 64, "back", 20)
 	_back.visible = show_back
 	_back.pressed.connect(func(): back_pressed.emit())
 	row.add_child(_back)
@@ -160,9 +173,8 @@ func _ready() -> void:
 	_fit_title()
 	# the spacer only pushes the chips right when there's no title; with a title, the title label
 	# takes all the free room (two EXPAND_FILL siblings would split it and cut the title short)
-	_spacer = Control.new()
+	_spacer = Make.still()
 	_spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_spacer.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_spacer.visible = title == ""
 	row.add_child(_spacer)
 	_money_chip = _mk_chip("coin", Palette.MONEY, 11)
@@ -179,10 +191,8 @@ func _ready() -> void:
 	_rent_chip.reserve(["$888"], ["Rent in 6 days"])
 	GameState.money_changed.connect(_on_money)
 	GameState.time_changed.connect(func(_d, _m): refresh())
-	if GameState.has_signal("day_started"):
-		GameState.day_started.connect(func(_d): refresh())
-	if GameState.has_signal("reputation_changed"):
-		GameState.connect("reputation_changed", func(_v): refresh())
+	GameState.day_started.connect(func(_d): refresh())
+	GameState.reputation_changed.connect(func(_v): refresh())
 	_shown_money = GameState.money
 	refresh()
 
@@ -295,8 +305,7 @@ func _draw() -> void:
 	var plank := Rect2(0, 0, w, H - 12)
 	draw_rect(plank, Palette.WOOD_DARK)
 	draw_rect(Rect2(0, 0, w, 6), Color(Palette.WOOD_DARK.darkened(0.25)))
-	var rng := RandomNumberGenerator.new()
-	rng.seed = 77
+	var rng := Make.rng(77)
 	for i in 14:
 		var y := rng.randf_range(8, H - 18)
 		var pts := PackedVector2Array()

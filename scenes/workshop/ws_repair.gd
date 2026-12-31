@@ -155,11 +155,7 @@ func _pre_build() -> void:
 	accent = Palette.ROSE
 
 func _after_art() -> void:
-	under_fx = Control.new()
-	under_fx.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	under_fx.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	under_fx.draw.connect(_draw_under)
-	add_child(under_fx)
+	under_fx = Make.layer(self, _draw_under)
 	var tex: Texture2D = art.texture
 	if tex:
 		tex_w = float(tex.get_width())
@@ -188,26 +184,18 @@ func _build() -> void:
 	if Fix.steady():
 		rail.add_child(ToolCard.make("bench", "Steady hands", "Perk: less wobble, wider sweet spots"))
 	if Fix.tier(method) == "better" and rl >= Fix.DO_OVER_KIT:
-		btn_over = BrassButton.make("Do that over (1)", "teal", 262, 64)
-		btn_over.icon_name = "back"
-		btn_over.font_size = 18
+		btn_over = BrassButton.make("Do that over (1)", "teal", 262, 64, "back", 18)
 		btn_over.disabled = true
 		btn_over.pressed.connect(do_over)
 		rail.add_child(btn_over)
-	var hb := BrassButton.make("How it works", "paper", 262, 64)
-	hb.icon_name = "info"
-	hb.font_size = 18
+	var hb := BrassButton.make("How it works", "paper", 262, 64, "info", 18)
 	hb.pressed.connect(func():
 		show_hand = true
 		howto_asked.emit())
 	rail.add_child(hb)
 	# (every other piece is offered the restorer on the choice card)
 	if WS.is_beads(inst) and pro_available(inst):
-		var pb := BrassButton.make("Send to a restorer", "plum", 262, 64)
-		pb.icon_name = "coin"
-		pb.font_size = 18
-		pb.pressed.connect(_send_out)
-		rail.add_child(pb)
+		Make.button(BrassButton.make("Send to a restorer", "plum", 262, 64, "coin", 18), _send_out, rail)
 	dot_tip({"iron": "\"Cover the hole, press it, done. Nobody ever framed an iron-on patch, mind.\"",
 		"wax": "\"Wax stick's a fib, love, but a polite one. Stay on the scratch.\"",
 		"rub": "\"One pass, edge to edge. That cloth dries out faster than Gus at a wedding.\"",
@@ -222,15 +210,7 @@ func _build() -> void:
 	set_note(str(info.blurb))
 	grade_meter = add_meter("Workmanship", Palette.MONEY)
 	grade_meter.word = "—"
-	info_lbl = RichTextLabel.new()
-	info_lbl.bbcode_enabled = true
-	info_lbl.fit_content = true
-	info_lbl.scroll_active = false
-	info_lbl.custom_minimum_size.x = NOTE.size.x - 44
-	info_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	info_lbl.add_theme_font_override("normal_font", Palette.font_hand)
-	info_lbl.add_theme_font_size_override("normal_font_size", 19)
-	info_lbl.add_theme_color_override("default_color", Palette.INK_SOFT)
+	info_lbl = Make.rich(Palette.font_hand, 19, Palette.INK_SOFT, NOTE.size.x - 44)
 	note_extra.add_child(info_lbl)
 	btn_primary.text = "Leave it to set" if Fix.tier(method) == "quick" else "Finish" if WS.INSTANT_METHODS.has(method) else "Set it to cure"
 	btn_primary.icon_name = "clock"
@@ -509,12 +489,6 @@ func _snap_draw_under(c: Control) -> void:
 func _snap_extra(parent: Node) -> void:
 	if (method == "glue" or method == "epoxy") and shard_root != null:
 		parent.add_child(shard_root.duplicate())
-
-func uv_list_to_screen(a: PackedVector2Array) -> PackedVector2Array:
-	var out := PackedVector2Array()
-	for p in a:
-		out.append(uv_to_screen(p))
-	return out
 
 static func _rev(a: PackedVector2Array) -> PackedVector2Array:
 	var out := PackedVector2Array()
@@ -1074,9 +1048,7 @@ func _fill_draw() -> void:
 					var a1: Vector2 = g.c + Vector2(g.len * 0.42, yy).rotated(g.a)
 					fx.draw_line(a0, a1, Color(1, 0.97, 0.88, 0.35 * sin(sand * PI)), 1.0, true)
 		# outline of the gouge fades out as it's filled & sanded flush
-		var ol := cav.duplicate()
-		ol.append(cav[0])
-		fx.draw_polyline(ol, Color(Palette.INK, 0.85 * vis), 2.0, true)
+		Palette.outline(fx, cav, Color(Palette.INK, 0.85 * vis), 2.0)
 		# tiny splinters at the ends while it's still open
 		if g.fill < 0.2:
 			for sgn in [-1.0, 1.0]:
@@ -1887,8 +1859,7 @@ func _rs_release(_p: Vector2) -> void:
 	b2.home = home2
 	b2.slot = rs_next
 	var from: Vector2 = b2.p
-	var tw := create_tween()
-	tw.tween_method(func(tt: float): b2.p = from.lerp(home2, tt), 0.0, 1.0, 0.12)
+	create_tween().tween_method(func(tt: float): b2.p = from.lerp(home2, tt), 0.0, 1.0, 0.12)
 	PSfx.play("pop", 1.3, -8.0)
 	rs_phase = "knot"
 	_set_info("Now the knot: hold anywhere to pull the silk, let go in the green.")

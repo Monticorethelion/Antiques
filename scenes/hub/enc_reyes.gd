@@ -30,7 +30,6 @@ const EXAMINE_MIN := 4
 signal _closed(outcome: String)
 
 var script_id := "ch2_marisol_sale"
-var opts := {}
 var rooms := {}
 var room_order := ["parlour", "attic"]
 var current := ""
@@ -62,15 +61,8 @@ func _ready() -> void:
 	bg.color = Palette.NIGHT
 	bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	add_child(bg)
-	_stage = Control.new()
-	_stage.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	_stage.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(_stage)
-	_top = TopBar.new()
-	_top.title = ""
-	_top.show_back = true
-	_top.back_pressed.connect(_on_back)
-	add_child(_top)
+	_stage = Make.layer(self)
+	_top = TopBar.make(self, "", _on_back)
 	rng.seed = 3301 + GameState.day
 
 func play(travel: int) -> String:
@@ -168,22 +160,16 @@ func _free(rid := "") -> Array:
 
 # ------------------------------------------------------------------------------------------- hud
 func _build_hud() -> void:
-	_hud = Control.new()
-	_hud.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	_hud.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(_hud)
+	_hud = Make.layer(self)
 	move_child(_hud, _top.get_index())
 	# Rosalind's sketch of the creamer: what to look for
-	_sketch = Control.new()
+	_sketch = Make.still()
 	_sketch.position = Vector2(16, 92)
 	_sketch.size = Vector2(316, 196)
-	_sketch.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_sketch.draw.connect(_draw_sketch)
 	_hud.add_child(_sketch)
-	var tabs := HBoxContainer.new()
-	tabs.position = Vector2(16, 638)
-	tabs.add_theme_constant_override("separation", 10)
-	_hud.add_child(tabs)
+	var tabs := Make.row(10)
+	Make.put(tabs, Vector2(16, 638), _hud)
 	for rid in room_order:
 		var b := BrassButton.make(str(EData.ROOMS[rid].name), "paper", 168, 66)
 		var r: String = rid
@@ -191,31 +177,17 @@ func _build_hud() -> void:
 		tabs.add_child(b)
 		_room_btns[rid] = b
 	ScreenFit.to_bottom(tabs)
-	var card := PaperPanel.new()
-	card.look = "card"
-	card.padding = 12
-	card.seed = 9
-	card.position = Vector2(792, 606)
-	card.custom_minimum_size = Vector2(472, 100)
-	card.size = card.custom_minimum_size
-	_hud.add_child(card)
+	var card := Make.card("card", 12, 9, Rect2(792, 606, 472, 100), _hud)
 	ScreenFit.to_bottom(card)
 	ScreenFit.to_right(card)
-	var h := HBoxContainer.new()
-	h.add_theme_constant_override("separation", 10)
-	card.add_child(h)
-	var v := VBoxContainer.new()
-	v.add_theme_constant_override("separation", 0)
+	var h := Make.row(10, card)
+	var v := Make.col(0, h)
 	v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	h.add_child(v)
 	_basket_l = Palette.label("", Palette.font_ui_black, 16, Palette.INK)
 	v.add_child(_basket_l)
-	_basket_sub = Palette.label("", Palette.font_hand, 19, Palette.INK_SOFT)
-	_basket_sub.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_basket_sub.custom_minimum_size.x = 260
+	_basket_sub = Make.wrapped("", Palette.font_hand, 19, Palette.INK_SOFT, 260)
 	v.add_child(_basket_sub)
-	_checkout = BrassButton.make("Checkout", "money", 172, 72)
-	_checkout.icon_name = "coin"
+	_checkout = BrassButton.make("Checkout", "money", 172, 72, "coin")
 	_checkout.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	_checkout.pressed.connect(checkout)
 	h.add_child(_checkout)
@@ -240,7 +212,6 @@ func _draw_sketch() -> void:
 		c.draw_line(o + Vector2(x, 14), o + Vector2(x, -12), Color(Palette.PLUM, 0.8), 2.0)
 		for j in 3:
 			c.draw_circle(o + Vector2(x + (2 if j % 2 == 0 else -2), -8 + j * 7), 2.2, Color(Palette.PLUM, 0.7))
-	c.draw_circle(o + Vector2(-36, -38), 4, Color(Palette.ROSE, 0.0))
 	c.draw_arc(o + Vector2(-36, -38), 7, 0, TAU, 12, Color(Palette.ROSE, 0.85), 1.5)
 	var lines := ["thumb-dent in the spout", "gilt rim worn thin", "spur mark PRESSED in", "river green, not bottle"]
 	for i in lines.size():
@@ -532,10 +503,7 @@ class ExamineCard extends PModal:
 	func _build() -> void:
 		var inst: Dictionary = entry.inst
 		var real := bool(inst.get("authentic", true))
-		heading("A closer look")
-		var row := HBoxContainer.new()
-		row.add_theme_constant_override("separation", 22)
-		body.add_child(row)
+		var row := Make.row(22, body)
 		var fr := Panel.new()
 		fr.custom_minimum_size = Vector2(240, 240)
 		fr.add_theme_stylebox_override("panel", Palette.sb_flat(Palette.PAPER_LIGHT, Palette.PAPER_SHADE, 2, 12))
@@ -548,10 +516,8 @@ class ExamineCard extends PModal:
 		a.offset_right = -12
 		a.offset_bottom = -12
 		fr.add_child(a)
-		var v := VBoxContainer.new()
-		v.add_theme_constant_override("separation", 8)
+		var v := Make.col(8, row)
 		v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		row.add_child(v)
 		v.add_child(Palette.label("ROSALIND'S SKETCH SAYS   ·   IN YOUR HAND", Palette.font_ui_black, 16, Palette.PLUM))
 		var rows: Array
 		if real:
@@ -565,29 +531,15 @@ class ExamineCard extends PModal:
 				["Spur mark pressed in", "Printed on. A decal, slightly crooked. 'Souvenir of Larkspur Falls' underneath.", false],
 				["River green", "Bottle green, flat, and it's heavy and cold in the hand.", false]]
 		for r in rows:
-			var h := HBoxContainer.new()
-			h.add_theme_constant_override("separation", 10)
-			v.add_child(h)
-			var mk := Label.new()
-			mk.text = "✓" if r[2] else "✗"
-			mk.add_theme_font_override("font", Palette.font_ui_black)
-			mk.add_theme_font_size_override("font_size", 24)
-			mk.add_theme_color_override("font_color", Palette.ink(Palette.MONEY) if r[2] else Palette.ink(Palette.DANGER))
+			var h := Make.row(10, v)
+			var mk := Palette.label("✓" if r[2] else "✗", Palette.font_ui_black, 24, Palette.ink(Palette.MONEY) if r[2] else Palette.ink(Palette.DANGER))
 			mk.custom_minimum_size.x = 24
 			h.add_child(mk)
-			var tv := VBoxContainer.new()
-			tv.add_theme_constant_override("separation", -2)
-			h.add_child(tv)
+			var tv := Make.col(-2, h)
 			tv.add_child(Palette.label(str(r[0]), Palette.font_hand, 21, Palette.INK_SOFT))
-			var t := Palette.label(str(r[1]), Palette.font_body, 17, Palette.INK)
-			t.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-			t.custom_minimum_size.x = 500
-			tv.add_child(t)
+			tv.add_child(Make.wrapped(str(r[1]), Palette.font_body, 17, Palette.INK, 500))
 		var verdict := "This is Abuela's creamer. The one Rosalind drew." if real else "A gift-shop copy. 1970s, by the decal. Somebody's souvenir."
-		var vl := Palette.label(verdict, Palette.font_title_bold, 24, Palette.ink(Palette.MONEY) if real else Palette.ink(Palette.DANGER))
-		vl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		vl.custom_minimum_size.x = 820
-		body.add_child(vl)
+		body.add_child(Make.wrapped(verdict, Palette.font_title_bold, 24, Palette.ink(Palette.MONEY) if real else Palette.ink(Palette.DANGER), 820))
 		if GameState.has_perk("keen_eye") or GameState.has_perk("spec_glass_ceramics"):
 			var mv := ItemDB.market_value(inst)
 			body.add_child(Palette.label("Your eye says: worth about %s as it stands." % Palette.money_str(mv), Palette.font_hand, 20, Palette.ink(Palette.TEAL)))

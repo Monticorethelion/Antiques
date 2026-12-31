@@ -81,17 +81,14 @@ func _ready() -> void:
 	_build_phone()
 	trend_chip = TrendChip.new()
 	# on the map's left edge, under the Estate Sale pin and above Second Chances (clear of both)
-	trend_chip.position = Vector2(HV.MAP_ORIGIN.x + 12, HV.MAP_ORIGIN.y + 144)
-	add_child(trend_chip)
+	Make.put(trend_chip, Vector2(HV.MAP_ORIGIN.x + 12, HV.MAP_ORIGIN.y + 144), self)
 	standing_chip = StandingChip.new()
 	# on the map's bottom-left, under Second Chances, clear of the phone
-	standing_chip.position = Vector2(HV.MAP_ORIGIN.x + 150, HV.MAP_ORIGIN.y + 478)
-	add_child(standing_chip)
+	Make.put(standing_chip, Vector2(HV.MAP_ORIGIN.x + 150, HV.MAP_ORIGIN.y + 478), self)
 	around_chip = AroundChip.new()
 	# on the map's bottom edge, right of the Mall Standing chip, under Pellerin's tag (bottom at the map's
 	# edge, clear of the hint line)
-	around_chip.position = Vector2(HV.MAP_ORIGIN.x + 404, HV.MAP_ORIGIN.y + 446)
-	add_child(around_chip)
+	Make.put(around_chip, Vector2(HV.MAP_ORIGIN.x + 404, HV.MAP_ORIGIN.y + 446), self)
 	# behind the pins' tags, so Pellerin's third line (when the units open) stays readable
 	move_child(around_chip, (pins[HV.order()[0]] as Node).get_index())
 	fest_flyer = FestivalFlyer.new()
@@ -99,9 +96,7 @@ func _ready() -> void:
 	fest_flyer.position = Vector2(HV.MAP_ORIGIN.x + 818, HV.MAP_ORIGIN.y + 6)
 	fest_flyer.go.connect(_on_festival)
 	add_child(fest_flyer)
-	top = TopBar.new()
-	top.title = ""
-	add_child(top)
+	top = TopBar.make(self)
 	# the map is where you can stop for the day: its Settings also leads to the title
 	top.gear.can_leave = func(): return not busy and not VN.active
 	_center_on_wide_screens.call_deferred()
@@ -113,11 +108,7 @@ func _ready() -> void:
 
 # ------------------------------------------------------------------------------------------ build
 func _build_desk() -> void:
-	desk = Control.new()
-	desk.set_anchors_preset(Control.PRESET_FULL_RECT)
-	desk.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	desk.draw.connect(_draw_desk)
-	add_child(desk)
+	desk = Make.layer(self, _draw_desk)
 
 ## Tracker #9: the map desk is laid out on a 1280-wide stage. On wider phones (Pixel 6, Galaxy S24:
 ## about 1560-1600 px at this height) and taller ones (an open foldable) centre the stage and let the
@@ -154,8 +145,7 @@ func _draw_desk() -> void:
 	var dx := -off.x - 4.0
 	var dw := vs.x + 8.0
 	desk.draw_rect(Rect2(dx, -off.y, dw, vs.y), Color("#5a3a26"))
-	var rng := RandomNumberGenerator.new()
-	rng.seed = 9
+	var rng := Make.rng(9)
 	var above := ceili(off.y / 84.0)
 	for n in 9 + above * 2:
 		# the nine planks of the 720 desk first, then the extra ones above and below them
@@ -186,11 +176,10 @@ func _draw_desk() -> void:
 	desk.draw_set_transform(Vector2.ZERO, 0, Vector2.ONE)
 
 func _build_map() -> void:
-	map_root = Control.new()
+	map_root = Make.still()
 	map_root.position = HV.MAP_ORIGIN
 	map_root.size = MAP_SIZE
 	map_root.clip_contents = true
-	map_root.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(map_root)
 	map_tex = TextureRect.new()
 	if ResourceLoader.exists("res://art/backgrounds/town_map.svg"):
@@ -201,13 +190,11 @@ func _build_map() -> void:
 	map_tex.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	map_root.add_child(map_tex)
 	# drifting cloud shadows
-	var rng := RandomNumberGenerator.new()
-	rng.seed = GameState.day
+	var rng := Make.rng(GameState.day)
 	for i in 4:
 		_clouds.append({"x": rng.randf_range(-200, 1000), "y": rng.randf_range(40, 520), "s": rng.randf_range(0.7, 1.3), "v": rng.randf_range(6, 12)})
-	light = Control.new()
+	light = Make.still()
 	light.size = MAP_SIZE
-	light.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	light.draw.connect(_draw_light)
 	map_root.add_child(light)
 	tint = ColorRect.new()
@@ -218,8 +205,7 @@ func _build_map() -> void:
 	tint.material = mat
 	map_root.add_child(tint)
 	# the van (where you are)
-	van = Control.new()
-	van.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	van = Make.still()
 	van.size = Vector2(60, 40)
 	van.pivot_offset = Vector2(30, 34)
 	van.draw.connect(_draw_van)
@@ -291,7 +277,6 @@ func _draw_light() -> void:
 
 func _draw_van() -> void:
 	var c := Vector2(30, 24)
-	van.draw_circle(c + Vector2(2, 12), 18, Color(0, 0, 0, 0.0))
 	van.draw_rect(Rect2(c + Vector2(-22, 10), Vector2(46, 5)), Color(0, 0, 0, 0.22))
 	var body := PackedVector2Array([c + Vector2(-22, 8), c + Vector2(-22, -10), c + Vector2(8, -10), c + Vector2(16, -2), c + Vector2(22, 0), c + Vector2(22, 8)])
 	var outline := body.duplicate()
@@ -310,13 +295,10 @@ func _build_side() -> void:
 	planner.position = Vector2(1036, 104)
 	planner.size = Vector2(232, 370)
 	add_child(planner)
-	var grid := GridContainer.new()
-	grid.columns = 2
+	var grid := Make.grid(2, 4, 0)
 	# rw1: the planner grew for the foot-traffic chart; the dock buttons are a little shorter (still >= 64)
 	grid.position = Vector2(1036, 480)
 	grid.size = Vector2(232, 144)
-	grid.add_theme_constant_override("h_separation", 4)
-	grid.add_theme_constant_override("v_separation", 0)
 	add_child(grid)
 	for d in [["booth", "booth", "Booth", Palette.ROSE.darkened(0.1)], ["workshop", "wrench", "Workshop", Palette.WOOD], ["notebook", "book", "Notebook", Palette.PLUM], ["office", "door", "Office", Palette.TEAL]]:
 		var b := HubGlyphs.GlyphButton.mk(d[1], d[2], 46)
@@ -327,25 +309,16 @@ func _build_side() -> void:
 		b.pressed.connect(func(): _go_place(key))
 		grid.add_child(b)
 		dock[key] = b
-	end_btn = BrassButton.make("End day", "night", 232, 72)
-	end_btn.icon_name = ""
+	end_btn = BrassButton.make("End day", "night", 232, 72, "")
 	end_btn.position = Vector2(1036, 628)
 	end_btn.pressed.connect(_on_end_day)
 	add_child(end_btn)
-	var moon := Control.new()
-	moon.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	moon.position = Vector2(26, 18)
-	moon.size = Vector2(40, 36)
+	var moon := Make.spot(Rect2(Vector2(26, 18), Vector2(40, 36)))
 	moon.draw.connect(func(): HubGlyphs.draw(moon, "moon", Vector2(16, 17), 26, Palette.PAPER))
 	end_btn.add_child(moon)
 
 func _build_phone() -> void:
-	phone = Button.new()
-	phone.flat = true
-	phone.focus_mode = Control.FOCUS_NONE
-	var empty := StyleBoxEmpty.new()
-	for s in ["normal", "hover", "pressed", "hover_pressed", "disabled", "focus"]:
-		phone.add_theme_stylebox_override(s, empty)
+	phone = Make.bare_area()
 	phone.position = Vector2(30, 534)
 	phone.size = Vector2(110, 160)
 	phone.pivot_offset = Vector2(55, 80)
@@ -491,15 +464,8 @@ func _refresh_light() -> void:
 	var m := float(GameState.minute)
 	var keys := [[420.0, Color(0.86, 0.86, 0.95)], [480.0, Color(1.0, 0.96, 0.9)], [690.0, Color(1, 1, 1)], [900.0, Color(1, 0.98, 0.94)],
 		[1020.0, Color(1.0, 0.9, 0.74)], [1110.0, Color(1.0, 0.76, 0.56)], [1170.0, Color(0.92, 0.62, 0.56)], [1230.0, Color(0.62, 0.52, 0.72)], [1260.0, Color(0.46, 0.48, 0.74)], [1400.0, Color(0.36, 0.4, 0.66)]]
-	var col: Color = keys[0][1]
-	for i in keys.size() - 1:
-		if m >= keys[i][0] and m <= keys[i + 1][0]:
-			col = (keys[i][1] as Color).lerp(keys[i + 1][1], (m - keys[i][0]) / (keys[i + 1][0] - keys[i][0]))
-			break
-		if m > keys[keys.size() - 1][0]:
-			col = keys[keys.size() - 1][1]
 	if tint:
-		tint.color = col
+		tint.color = Palette.at_time(keys, m)
 	if light:
 		light.queue_redraw()
 	if planner:
@@ -554,41 +520,24 @@ func _enter_flow() -> void:
 			return
 	# rw18: Vivian takes booth nineteen (the Nest a Destination, and she a close friend): one big moment a
 	# morning, so not on a morning the standing's scene or a town day played
-	# rw22: the free-play year's end (Dot's year at the Nest, her list for next year), and the first morning of
-	# the free-play year (her list): one big moment a morning
-	if not tier_morning and not _leaving and YE.due() != "":
-		await YE.present(YE.due())
-		tier_morning = true
-		_refresh_all()
-	if not tier_morning and not _leaving and VB.due():
-		await VB.present()
-		tier_morning = true
-		_refresh_all()
-	# rw19: Hazel Kowalczyk comes to the Nest and asks you up to the Historical Society (once; a quiet morning)
-	if not tier_morning and not _leaving and HS.intro_due():
-		await HS.present_intro()
-		tier_morning = true
-		_refresh_all()
-	# rw20: Hartwell's catalogue comes to the Nest, still addressed to Rosalind (once; a quiet morning after the
-	# truce, or whenever a Larkspur piece is bound for the room)
-	if not tier_morning and not _leaving and HW.intro_due():
-		await HW.present_intro()
-		tier_morning = true
-		_refresh_all()
-	# rw21: Hazel's card for the riverbank (once; a quiet morning after the truce); Vivian with Agnes's diary (the
-	# charger's trail, after the kiln book); the charger restored: what becomes of it. One a morning.
-	if not tier_morning and not _leaving and RB.intro_due():
-		await RB.present_intro()
-		tier_morning = true
-		_refresh_all()
-	if not tier_morning and not _leaving and RB.vivian_due():
-		await RB.present_vivian()
-		tier_morning = true
-		_refresh_all()
-	if not tier_morning and not _leaving and RB.payoff_due():
-		await RB.present_payoff()
-		tier_morning = true
-		_refresh_all()
+	for m in [
+		# rw22: the free-play year's end (Dot's year at the Nest, her list for next year), and the first morning
+		# of the free-play year (her list)
+		[func(): return YE.due() != "", func(): await YE.present(YE.due())],
+		[VB.due, VB.present],
+		# rw19: Hazel Kowalczyk comes to the Nest and asks you up to the Historical Society (once; a quiet morning)
+		[HS.intro_due, HS.present_intro],
+		# rw20: Hartwell's catalogue comes to the Nest, still addressed to Rosalind (once; a quiet morning after
+		# the truce, or whenever a Larkspur piece is bound for the room)
+		[HW.intro_due, HW.present_intro],
+		# rw21: Hazel's card for the riverbank (once; a quiet morning after the truce); Vivian with Agnes's diary
+		# (the charger's trail, after the kiln book); the charger restored: what becomes of it
+		[RB.intro_due, RB.present_intro], [RB.vivian_due, RB.present_vivian], [RB.payoff_due, RB.present_payoff],
+	]:
+		if not tier_morning and not _leaving and m[0].call():
+			await m[1].call()
+			tier_morning = true
+			_refresh_all()
 	# rw4: Monday's Gazette: this week's hot and cold categories (once a week, from week 2), with the
 	# re-tag offer; from Thursday, word about next week's hot category (once a week). Round 2: not on a
 	# morning the standing's scene played (one big moment a morning): they wait for the next hub entry.
@@ -637,14 +586,6 @@ func _present_events() -> void:
 				# rw10 round 2: the night's change in the Mall Standing (shown after the morning's scenes)
 				_standing_news = str(e.get("line", ""))
 				_standing_delta = int(e.get("delta", 0))
-			"favour_news":
-				# rw17: Benny's page sold something overnight; June found what you asked for
-				for l in e.get("lines", []):
-					_quiet_toasts.append([str(l), "good", "people"])
-			"hartwells_news":
-				# rw20: your lots sold (or came home) at a sale you weren't in the room for; the next catalogue
-				for l in e.get("lines", []):
-					_quiet_toasts.append([str(l), "good", "note"])
 			"hartwells_call":
 				# rw20 r2: a collector rings through Pip for a star lot on your shelves: sell it, or keep it
 				var hc: Dictionary = HW.call_open()
@@ -664,14 +605,13 @@ func _present_events() -> void:
 						_quiet_toasts.append(["Sold to the buyer %s sent: %s." % [FRh.name_of(str(fb.npc)), Palette.money_str(int(fb.price))], "good", "coin"])
 					elif not fyes:
 						FRh.buyer_decline()
-			"riverbank_news":
-				# rw21: a masterwork off the bench overnight
+			"favour_news", "hartwells_news", "riverbank_news", "society_news":
+				# rw17: Benny's page sold something overnight; June found what you asked for. rw20: your lots sold (or
+				# came home) at a sale you weren't in the room for; the next catalogue. rw21: a masterwork off the bench
+				# overnight. rw19: a loan home from the Historical Society's case; the plaque up at the works
+				var icon: String = {"favour_news": "people", "hartwells_news": "note"}.get(str(e.type), "sparkle")
 				for l in e.get("lines", []):
-					_quiet_toasts.append([str(l), "good", "sparkle"])
-			"society_news":
-				# rw19: a loan home from the Historical Society's case; the plaque up at the works
-				for l in e.get("lines", []):
-					_quiet_toasts.append([str(l), "good", "sparkle"])
+					_quiet_toasts.append([str(l), "good", icon])
 			"lark_news":
 				# rw8: the Larkspur chase out loud: who sold a piece to whom overnight, a piece about to move
 				for l in e.get("lines", []):
@@ -834,7 +774,7 @@ func _play_beat(b: Dictionary, travel: int, morning := false) -> bool:
 		return false
 	if str(b.get("encounter", "")) != "":
 		SD.mark(b)
-		var next := await SetPieces.run(self, b, travel, morning, enc_opts)
+		var next := await SetPieces.run(self, b, travel, morning)
 		GameState.hold_saves = false
 		top.refresh()
 		if next != "":
@@ -844,8 +784,6 @@ func _play_beat(b: Dictionary, travel: int, morning := false) -> bool:
 		return false
 	await SD.play(b)
 	return false
-
-var enc_opts := {}         # shot scripts
 
 var _quiet_toasts: Array = []
 var finale_opts := {}      # shot scripts: {bid_speed, auto_play, auto_cap}

@@ -68,7 +68,7 @@ VN.show_char("benny", "laugh", "right"); VN.hide_char("benny"); VN.set_bg("mall_
 # between lines even if you await other things in between (otherwise it auto-closes 0.6 s after a line).
 VN.begin(); await VN.say(...); await some_tween.finished; var c = await VN.ask(...); await VN.finish()
 VN.hook.connect(func(name, args): ...)  # from `call name args...` lines
-VN.line_shown, VN.finished, VN.choice_made(index, text), VN.sfx_requested(name)
+VN.line_shown, VN.finished
 ```
 Script extras beyond the base format: `choice <speaker>: Prompt text` shows the prompt in the box
 above the cards; option brackets `[if cond]`, `[set flag:x=1]`, `[rel id+N]`, `[money -N]`, `[jump label]`;

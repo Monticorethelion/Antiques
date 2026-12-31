@@ -55,11 +55,7 @@ func _init() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 
 func _ready() -> void:
-	_moving = Control.new()
-	_moving.set_anchors_preset(Control.PRESET_FULL_RECT)
-	_moving.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_moving.draw.connect(_draw_moving)
-	add_child(_moving)
+	_moving = Make.layer(self, _draw_moving)
 	text_label = RichTextLabel.new()
 	text_label.visible_characters_behavior = TextServer.VC_CHARS_AFTER_SHAPING   # no word-jumping while typing
 	text_label.bbcode_enabled = true
@@ -79,8 +75,7 @@ func _ready() -> void:
 	text_label.offset_top = PAPER_TOP + 25
 	text_label.offset_bottom = -4
 	add_child(text_label)
-	quick_bar = HBoxContainer.new()
-	quick_bar.add_theme_constant_override("separation", 0)
+	quick_bar = Make.row(0)
 	quick_bar.set_anchors_preset(Control.PRESET_TOP_RIGHT)
 	quick_bar.grow_horizontal = Control.GROW_DIRECTION_BEGIN
 	quick_bar.offset_right = -22
@@ -221,8 +216,7 @@ func _draw_moving() -> void:
 		var pts := PackedVector2Array([p + Vector2(-10, -7), p + Vector2(10, -7), p + Vector2(0, 7)])
 		_moving.draw_colored_polygon(PackedVector2Array([pts[0] + Vector2(1, 3), pts[1] + Vector2(1, 3), pts[2] + Vector2(1, 3)]), Color(Palette.INK, 0.25 * a))
 		_moving.draw_colored_polygon(pts, Color(Palette.BRASS, a))
-		pts.append(pts[0])
-		_moving.draw_polyline(pts, Color(Palette.BRASS_DARK, a), 2.0, true)
+		Palette.outline(_moving, pts, Color(Palette.BRASS_DARK, a), 2.0)
 		_moving.draw_line(Vector2(size.x - 51, size.y - 16), Vector2(size.x - 29, size.y - 16), Color(Palette.INK, 0.18 * a * (1.0 - b / 8.0)), 3.0, true)
 
 const TAG_FS := 19
